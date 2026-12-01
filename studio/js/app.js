@@ -15,7 +15,7 @@ import { ACCEPT, lockDownload, processFile } from './media.js';
 import { createProject } from './project.js';
 import { createPreview } from './preview.js';
 import { createStore, setPath } from './store.js';
-import { brandPanel, designPanel } from './panels/design.js';
+import { brandPanel, designPanel } from './panels/look.js';
 import { libraryPanel } from './panels/library.js';
 import { pagePanel } from './panels/page.js';
 import { publishPanel } from './panels/publish.js';

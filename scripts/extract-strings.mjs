@@ -21,7 +21,7 @@ export const SOURCES = [
   'engine/audit.js', 'engine/commerce.js', 'engine/health.js', 'engine/lock.js', 'engine/model.js', 'engine/private.js',
   'engine/goals.js', 'engine/proofread.js', 'engine/qr.js', 'engine/resume-coach.js', 'engine/seo.js', 'engine/zip.js', 'engine/csv.js',
   'studio/js/app.js', 'studio/js/forms.js', 'studio/js/github.js', 'studio/js/media.js', 'studio/js/project.js', 'studio/js/preview.js', 'studio/js/richtext.js',
-  'studio/js/panels/cards.js', 'studio/js/panels/design.js', 'studio/js/panels/extras.js', 'studio/js/panels/guide.js', 'studio/js/panels/insights.js', 'studio/js/panels/library.js', 'studio/js/panels/page.js',
+  'studio/js/panels/cards.js', 'studio/js/panels/look.js', 'studio/js/panels/extras.js', 'studio/js/panels/guide.js', 'studio/js/panels/insights.js', 'studio/js/panels/library.js', 'studio/js/panels/page.js',
   'studio/js/panels/publish.js', 'studio/js/panels/qr.js', 'studio/js/panels/settings.js', 'studio/js/panels/welcome.js',
 ];
 

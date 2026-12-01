@@ -1,3 +1,5 @@
+// The Design tab. (Named "look": some website firewalls block paths containing
+// the word used for the tab.)
 // Themes and brand. Colour inputs can never produce unreadable pages because
 // the palette generator adjusts whatever they pick.
 
