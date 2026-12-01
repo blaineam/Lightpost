@@ -10,7 +10,7 @@ import { TABS, createApp, pagesAddress } from '../../studio/js/app.js';
 import { button, check, field, h, input, select, svg, textarea } from '../../studio/js/dom.js';
 import { linkChoices, linkProblem } from '../../studio/js/forms.js';
 import { frameLoader } from '../../studio/js/preview.js';
-import { surprise } from '../../studio/js/panels/gallery.js';
+import { describe, surprise } from '../../studio/js/panels/gallery.js';
 import { qrDefaults, qrTargets } from '../../studio/js/panels/qr.js';
 import { memoryDb } from '../../studio/js/storage.js';
 import { MEDIA, kitchenSink } from '../fixtures.js';
@@ -1382,4 +1382,10 @@ test('languages: add one, write its texts, see progress, and take it away again'
   await t.click('Remove');
   await t.answer('yes');
   assert.deepEqual([t.app.site.languages, t.app.site.translations], [[], {}]);
+});
+
+test('a family without a sentence of its own is described by the parts it is built from', () => {
+  // Which cards the style library shows first depends on a shuffle, so this is checked directly.
+  assert.deepEqual(describe('alcove'), ['A small picture and a letter', ' · ', 'Circles', ' · ', 'Between two lines']);
+  assert.deepEqual(describe('broadsheet'), [FAMILIES.broadsheet.note]);
 });
