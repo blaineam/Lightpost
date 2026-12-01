@@ -91,6 +91,8 @@ test('a paid download opens from its unlock link and leaves no trace in the addr
 });
 
 test('the résumé prints as a clean page with the private phone number', async ({ page }) => {
+  // Check contrast on the settled page, not halfway through a fade-in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/features/resume/');
   await expect(page.locator('li.print-only')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeVisible();

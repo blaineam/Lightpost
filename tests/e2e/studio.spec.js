@@ -155,7 +155,7 @@ test('connect to GitHub and publish from the browser', async ({ page }) => {
     const request = route.request();
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: request.headers().authorization } });
+    const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: (await request.allHeaders()).authorization } });
     return route.fulfill({ status: response.status, headers: cors, contentType: 'application/json', body: await response.text() });
   });
   await start(page);
