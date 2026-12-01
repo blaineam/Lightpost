@@ -390,8 +390,10 @@ export function productPages(site) {
       if (section.type !== 'products' || !section.detailPages || section.hidden || page.protected) continue;
       section.items.forEach((item, index) => {
         if (!item.name.trim()) return;
-        let slug = slugify(item.name, 'item');
-        for (let n = 2; taken.has(slug); n++) slug = `${slugify(item.name, 'item')}-${n}`;
+        // A translated copy carries the address its original had, so a product keeps one address in every language.
+        const base = item.slug || slugify(item.name, 'item');
+        let slug = base;
+        for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
         taken.add(slug);
         out.push({ slug, item, index, section, page });
       });

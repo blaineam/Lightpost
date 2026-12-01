@@ -13,17 +13,16 @@ In the editor, open **Settings → Languages**, choose **Add a language**, then 
 
 ## What gets translated
 
-Everything you can click and type on a page: headings, paragraphs, buttons, questions and answers, steps, card text, plus each page's title and search description, the header button, the banner, the bottom bar and the footer line.
+Everything you can click and type on a page: headings, paragraphs, buttons, questions and answers, steps, card text, product names and descriptions, plus each page's title and search description, the header button, the banner, the bottom bar and the footer line. **Picture descriptions** (alt text) for the pictures your site uses are translated too, so blind visitors hear them in their own language; pictures marked decorative have none.
 
 Left in your own language, on purpose:
 
 - **Contact details and prices** (email, phone, map position, product prices).
-- **Product names**, so each product keeps one address. Their descriptions are translated.
 - **Answers in comparison tables** that use the words yes and no.
-- **Pictures' descriptions** (alt text) and anything inside a custom HTML section.
+- Anything inside a custom HTML section.
 - **Password-protected pages**: they exist in one language only, and every language links to it.
 
-Product pages themselves exist once, in your own language, and the translated shop pages link to them.
+Every product page exists in every language, at the same address in each (`/es/product/mug/`), so a product keeps one address even when its name is translated.
 
 ## Getting help from a translator
 
@@ -78,5 +77,5 @@ A key is where the text lives: a section id and its setting (`<section id>.items
 ## Not yet
 
 - Languages written right to left (Arabic, Hebrew) are not offered: they need their own layout.
-- Translating alt text, product names and table answers.
+- Translating the answers in comparison tables, and the words inside a custom HTML section.
 - Machine drafts in browsers that have no built-in translator.

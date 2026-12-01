@@ -1007,7 +1007,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   const stats = ctx.editing || ctx.inlineCss || h.locks.size ? null : analyticsTag(site.analytics);
   const social = shared || (site.media[site.meta.socialImage] ? site.meta.socialImage : page.sections.find((s) => s.type === 'hero' && site.media[s.image])?.image);
   const socialUrl = social && ctx.siteUrl ? new URL(site.media[social].files.at(-1).path, ctx.siteUrl).href : '';
-  const canonical = ctx.siteUrl ? ctx.siteUrl + (path ?? `${ctx.langPrefix ?? ''}${page.slug ? `${page.slug}/` : ''}`) : '';
+  const canonical = ctx.siteUrl ? ctx.siteUrl + (ctx.langPrefix ?? '') + (path ?? (page.slug ? `${page.slug}/` : '')) : '';
   const logo = site.media[site.brand.logo];
   const favicon = logo ? ctx.asset(logo.files[0].path) : ctx.asset('favicon.svg');
   const themeColors = Object.entries(palette)

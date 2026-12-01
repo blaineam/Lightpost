@@ -59,7 +59,8 @@ test('the texts that can be translated come in reading order, without details th
   const keys = list.map((x) => x.key);
   assert.deepEqual(keys.slice(0, 7), ['site.header.ctaLabel', 'site.banner.text', 'site.actionBar.text', 'site.actionBar.label', 'site.footer.text', 'site.footer.links.0.label', 'page.home.title']);
   assert.ok(keys.includes('s1.heading') && keys.includes('s1.buttons.0.label') && keys.includes('page.about.description'));
-  assert.ok(!keys.some((k) => /email|phone|price|\.name$/.test(k)), 'contact details, prices and product names stay');
+  assert.ok(!keys.some((k) => /email|phone|price/.test(k)), 'contact details and prices stay');
+  assert.ok(keys.includes('s3.items.0.name'), 'product names are translated');
   const heading = list.find((x) => x.key === 's1.heading');
   assert.deepEqual([heading.group, heading.label, heading.value, heading.multiline], ['Home', 'Welcome banner: Heading', 'Hello *world*', false]);
   assert.equal(list.find((x) => x.key === 'page.about.description').multiline, true);
@@ -83,7 +84,8 @@ test('a translated copy changes the words only, and falls back to the original',
   assert.equal(es.pages[0].sections[0].text, 'Welcome', 'not translated: stays');
   assert.equal(es.pages[1].description, 'Quiénes somos');
   assert.deepEqual([es.footer.text, es.footer.links[0].label, es.header.ctaLabel], ['Hecho a mano', 'Privacidad', 'Visita']);
-  assert.equal(es.pages[2].sections[0].items[0].name, 'Mug', 'product names keep their address');
+  assert.equal(es.pages[2].sections[0].items[0].name, 'ignored');
+  assert.equal(es.pages[2].sections[0].items[0].slug, 'mug', 'the product keeps the address its original name gave it');
   // The original is untouched.
   assert.equal(site.pages[0].title, 'Home');
   assert.equal(site.meta.language, 'en');
@@ -124,9 +126,10 @@ test('a build writes each language to its own folder, with its own links, words 
   assert.equal(es.querySelector('a[href="../es/about/"]').closest('nav').getAttribute('aria-label'), 'Principal');
   assert.match(es.querySelector('script[src]').src, /assets\/site\./);
   assert.notEqual(es.querySelector('script[src]').getAttribute('src').replace('../', ''), get('index.html').querySelector('script[src]').getAttribute('src'));
-  // Product pages exist once, in the site's own language; translated pages link to them.
-  assert.ok(files.has('product/mug/index.html') && !files.has('es/product/mug/index.html'));
-  assert.ok([...get('es/shop/index.html').querySelectorAll('a')].some((a) => a.getAttribute('href') === '../../product/mug/'));
+  // Product pages exist in every language, at one address each; translated pages link to their own.
+  assert.ok(files.has('product/mug/index.html') && files.has('es/product/mug/index.html') && files.has('fr/product/mug/index.html'));
+  assert.ok([...get('es/shop/index.html').querySelectorAll('a')].some((a) => a.getAttribute('href') === '../../es/product/mug/'));
+  assert.equal(get('es/product/mug/index.html').querySelector('h1').textContent, 'ignored');
   // The default language keeps its old addresses.
   assert.equal(get('index.html').documentElement.lang, 'en');
   assert.equal(get('about/index.html').querySelector('h1,h2').textContent.length > 0, true);
@@ -177,7 +180,7 @@ test('the sitemap lists every language, and links each page to its twins', async
   const sitemap = files.get('sitemap.xml');
   assert.match(sitemap, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(sitemap, /<loc>https:\/\/example\.net\/es\/about\/<\/loc><xhtml:link rel="alternate" hreflang="en" href="https:\/\/example\.net\/about\/"\/>/);
-  assert.match(sitemap, /<loc>https:\/\/example\.net\/product\/mug\/<\/loc><\/url>/);
+  assert.match(sitemap, /<loc>https:\/\/example\.net\/es\/product\/mug\/<\/loc><xhtml:link rel="alternate" hreflang="en" href="https:\/\/example\.net\/product\/mug\/"\/>/);
   // One language only: the sitemap is as it always was.
   const plain = (await build({ ...base(), languages: [], translations: {} })).files.get('sitemap.xml');
   assert.ok(!plain.includes('xhtml'));
@@ -190,7 +193,7 @@ test('search has a copy for each language, pointing at that language’s pages',
   const es = JSON.parse(files.get(names.find((n) => n.includes('search-es'))));
   assert.ok(es.some((row) => row.u === 'es/'));
   assert.ok(es.some((row) => row.u === 'es/about/' && row.p === 'Acerca'));
-  assert.ok(es.some((row) => row.u === 'product/mug/'), 'product pages are shared');
+  assert.ok(es.some((row) => row.u === 'es/product/mug/'), 'products are found in each language');
   const page = new JSDOM(files.get('es/index.html')).window.document;
   assert.match(page.querySelector('[data-site-search]').dataset.siteSearch, /search-es\./);
 });
@@ -269,4 +272,84 @@ test('the check mentions drafts nobody has read', () => {
   const site = normalizeSite(base({ drafts: { es: ['s1.heading', 'page.home.title'] } }));
   assert.ok(checkSite(site).some((i) => i.level === 'tip' && /^2 texts in Español are machine drafts/.test(i.message)));
   assert.ok(!checkSite(normalizeSite(base())).some((i) => /machine drafts/.test(i.message)));
+});
+
+const shopSite = (extra = {}) => ({
+  meta: { name: 'Juniper', language: 'en' },
+  languages: ['es'],
+  media: {
+    m1: { kind: 'image', name: 'mug.jpg', alt: 'A red mug', width: 10, height: 10, files: [{ path: 'media/m1.jpg', width: 10, type: 'image/jpeg' }] },
+    m2: { kind: 'image', name: 'plate.jpg', alt: 'A plate', width: 10, height: 10, files: [{ path: 'media/m2.jpg', width: 10, type: 'image/jpeg' }] },
+    m3: { kind: 'image', name: 'swirl.jpg', alt: '', decorative: true, width: 10, height: 10, files: [{ path: 'media/m3.jpg', width: 10, type: 'image/jpeg' }] },
+    m4: { kind: 'image', name: 'unused.jpg', alt: 'Never shown', width: 10, height: 10, files: [{ path: 'media/m4.jpg', width: 10, type: 'image/jpeg' }] },
+  },
+  translations: { es: { 'media.m1.alt': 'Una taza roja', 'media.m4.alt': 'no', 'media.m3.alt': 'no', 's3.items.0.name': 'Taza', 's3.items.0.description': 'Redonda', 's3.items.1.name': 'Taza' } },
+  pages: [{ id: 'shop', title: 'Shop', sections: [
+    { type: 'products', id: 's3', detailPages: true, items: [{ name: 'Mug', description: 'Round', price: '5', image: 'm1' }, { name: 'Mug', description: 'Again', price: '6', image: 'm2' }, { name: '', price: '1' }] },
+    { type: 'gallery', id: 's5', items: [{ image: 'm3' }] },
+  ] }],
+  ...extra,
+});
+
+test('picture descriptions are texts to translate, but only the ones a visitor can meet', () => {
+  const site = normalizeSite(shopSite());
+  const pictures = translatableStrings(site).filter((x) => x.key.startsWith('media.'));
+  assert.deepEqual(pictures.map((x) => [x.key, x.group, x.label, x.value, x.where]), [
+    ['media.m1.alt', 'Pictures', 'Picture description', 'A red mug', 'mug.jpg'],
+    ['media.m2.alt', 'Pictures', 'Picture description', 'A plate', 'plate.jpg'],
+  ]);
+  const es = localizeSite(site, 'es');
+  assert.equal(es.media.m1.alt, 'Una taza roja');
+  assert.equal(es.media.m2.alt, 'A plate', 'not translated yet: stays');
+  assert.equal(es.media.m4.alt, 'Never shown', 'a picture nothing uses is not translated');
+  assert.equal(es.media.m3.alt, '', 'a decorative picture has no description to translate');
+  assert.equal(site.media.m1.alt, 'A red mug', 'the original is untouched');
+  // A key for a picture that is gone changes nothing.
+  site.translations.es['media.nope.alt'] = 'x';
+  assert.equal(localizeSite(site, 'es').media.m1.alt, 'Una taza roja');
+});
+
+test('translated pages describe their pictures in their own language', async () => {
+  const { files } = await build(shopSite(), { read: async () => new Uint8Array(1) });
+  const es = new JSDOM(files.get('es/index.html')).window.document;
+  assert.deepEqual([...es.querySelectorAll('img.product__img')].map((i) => i.alt), ['Una taza roja', 'A plate']);
+  assert.equal(new JSDOM(files.get('index.html')).window.document.querySelector('img.product__img').alt, 'A red mug');
+});
+
+test('products are translated, with one address each in every language', async () => {
+  const { files } = await build(shopSite(), { read: async () => new Uint8Array(1) });
+  // Two products with the same name keep the addresses the original gave them, even though both are called Taza.
+  for (const path of ['product/mug/index.html', 'product/mug-2/index.html', 'es/product/mug/index.html', 'es/product/mug-2/index.html']) assert.ok(files.has(path), path);
+  assert.ok(![...files.keys()].some((k) => k.includes('taza')));
+  const page = new JSDOM(files.get('es/product/mug-2/index.html')).window.document;
+  assert.equal(page.querySelector('h1').textContent, 'Taza');
+  assert.equal(page.documentElement.lang, 'es');
+  assert.equal(page.querySelector('.detail__main').alt, 'A plate');
+  assert.deepEqual([...page.querySelectorAll('.langs a')].map((a) => [a.hreflang, a.getAttribute('href')]), [['en', '../../../product/mug-2/'], ['es', '../../../es/product/mug-2/']]);
+  assert.equal(page.querySelector('link[rel=canonical]').href, 'https://example.net/es/product/mug-2/');
+  assert.deepEqual([...page.querySelectorAll('link[rel=alternate]')].map((l) => l.getAttribute('hreflang')), ['en', 'es', 'x-default']);
+  // The shop lists them by their translated names and links to their own language's pages.
+  const shop = new JSDOM(files.get('es/index.html')).window.document;
+  assert.deepEqual([...shop.querySelectorAll('.product__name')].map((n) => n.textContent), ['Taza', 'Taza']);
+  assert.ok([...shop.querySelectorAll('a')].some((a) => a.getAttribute('href') === '../es/product/mug/'));
+  // Own language: nothing changes.
+  const own = new JSDOM(files.get('product/mug/index.html')).window.document;
+  assert.equal(own.querySelector('h1').textContent, 'Mug');
+  assert.equal(own.querySelectorAll('.langs a').length, 2);
+});
+
+test('products on a page nobody can find, or locked, get no pages in other languages', async () => {
+  const input = shopSite({ pages: [
+    { id: 'shop', title: 'Shop', unlisted: true, sections: [{ type: 'products', id: 's3', detailPages: true, items: [{ name: 'Mug', price: '5' }] }] },
+    { id: 'vault', title: 'Vault', slug: 'vault', protected: { salt: 'AAAA', data: 'BBBB', html: 'CCCC' }, sections: [] },
+  ] });
+  const { files } = await build(input, { read: async () => new Uint8Array(1) });
+  const sitemap = files.get('sitemap.xml');
+  assert.ok(!sitemap.includes('product/mug'), 'unlisted products stay out of the sitemap');
+  assert.ok(files.has('es/product/mug/index.html'));
+  // One language only: product pages have no switcher and no extra alternates.
+  const single = await build({ ...input, languages: [] }, { read: async () => new Uint8Array(1) });
+  const doc = new JSDOM(single.files.get('product/mug/index.html')).window.document;
+  assert.equal(doc.querySelector('.langs'), null);
+  assert.equal(doc.querySelectorAll('link[rel=alternate]').length, 0);
 });

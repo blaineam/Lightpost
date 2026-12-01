@@ -7,6 +7,8 @@
   sitemap entries and its own search.
 - A **Translate** view lists every text beside your original. Missing texts show
   in your own words. `check` reports languages that are empty or partly done.
+- Picture descriptions (alt text) and product names are translated too. Every
+  product page now exists in every language, at one address.
 - A visitor whose device uses another language you offer sees a small notice in
   that language, or is switched automatically on a first visit (your choice).
   Their own choice is remembered on their device and always wins.

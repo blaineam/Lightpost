@@ -4,13 +4,13 @@
 //   "page.<page id>.title", "site.footer.text"
 // Anything without a translation falls back to the original.
 
+import { productPages, usedMediaIds } from './model.js';
 import { SECTIONS, STYLE_FIELDS } from './schema.js';
 
 const TEXT = new Set(['text', 'textarea', 'markdown']);
 // Contact details, prices, codes and answers a section reads by their English
 // word are not translated.
 const NEVER = new Set(['email', 'phone', 'price', 'url', 'code', 'mapPosition', 'anchor', 'values']);
-const NOT_IN = { products: new Set(['name']) };
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** The texts a section holds, in the order a person reads them. */
@@ -19,7 +19,7 @@ function sectionTexts(section, add) {
   if (!def) return;
   const walk = (fields, data, path) => {
     for (const f of fields) {
-      if (NEVER.has(f.key) || NOT_IN[section.type]?.has(f.key)) continue;
+      if (NEVER.has(f.key)) continue;
       if (TEXT.has(f.type)) add(`${section.id}.${path}${f.key}`, f.label, data?.[f.key]);
       else if (f.type === 'list' && Array.isArray(data?.[f.key])) {
         data[f.key].forEach((item, i) => walk(f.fields ?? [], item, `${path}${f.key}.${i}.`));
@@ -57,6 +57,14 @@ export function translatableStrings(site) {
       sectionTexts(section, (key, label, value) => put(key, `${def.label}: ${label}`, value));
     }
   }
+  // What a picture shows, for people who cannot see it. Pictures only a locked page uses stay with it.
+  const pictures = add('Pictures');
+  const used = usedMediaIds(site);
+  for (const [id, m] of Object.entries(site.media ?? {})) {
+    if (!used.has(id) || m.decorative || !m.alt?.trim()) continue;
+    pictures(`media.${id}.alt`, 'Picture description', m.alt);
+    out.at(-1).where = m.name || id;
+  }
   return out;
 }
 
@@ -78,6 +86,8 @@ function setText(root, steps, value) {
 export function localizeSite(site, code) {
   const copy = structuredClone(site);
   copy.meta.language = code;
+  // Each product keeps the address its original name gave it.
+  for (const { slug, section, index } of productPages(site)) copy.pages.flatMap((p) => p.sections).find((x) => x.id === section.id).items[index].slug = slug;
   const sections = new Map(copy.pages.flatMap((page) => page.sections.map((s) => [s.id, s])));
   const pages = new Map(copy.pages.map((p) => [p.id, p]));
   // Only texts that can be translated are replaced, whatever a file says.
@@ -86,6 +96,9 @@ export function localizeSite(site, code) {
     if (typeof value !== 'string' || !value.trim() || !allowed.has(key)) continue;
     const steps = key.split('.');
     if (steps[0] === 'site') setText(copy, steps.slice(1), value);
+    else if (steps[0] === 'media') {
+      if (copy.media[steps[1]]) setText(copy.media[steps[1]], steps.slice(2), value);
+    }
     else if (steps[0] === 'page') {
       if (pages.has(steps[1])) setText(pages.get(steps[1]), steps.slice(2), value);
     } else if (sections.has(steps[0])) setText(sections.get(steps[0]), steps.slice(1), value);

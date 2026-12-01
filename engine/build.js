@@ -103,7 +103,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
     const own = { code, site: copy, jsPath: `assets/site.${await shortHash(source)}.js`, searchPath: '' };
     files.set(own.jsPath, source);
     if (site.header.search) {
-      const rows = searchIndex(copy).map((row) => (row.u.startsWith('product/') ? row : { ...row, u: `${code}/${row.u}` }));
+      const rows = searchIndex(copy).map((row) => ({ ...row, u: `${code}/${row.u}` }));
       const index = JSON.stringify(rows);
       own.searchPath = `assets/search-${code}.${await shortHash(index)}.json`;
       files.set(own.searchPath, index);
@@ -141,11 +141,11 @@ export async function buildSite(input, { read, readFont = async () => null, base
   const alternates = (page, prefix, current) => (variants.length > 1 && !page.protected
     ? variants.map((v) => ({ code: v.code || site.meta.language, name: languageName(v.code || site.meta.language), href: `${prefix}${where(v.code, page)}${index}` || './', url: url ? `${url}${where(v.code, page)}` : '', current: v.code === current }))
     : []);
-  const context = (prefix, sheet = cssPath, v = variants[0], page = null) => ({
+  const context = (prefix, sheet = cssPath, v = variants[0], page = null, product = '') => ({
     asset: (path) => prefix + path,
     // A locked page has one version only, so every language links to that.
     page: (target) => `${prefix}${where(target.protected ? '' : v.code, target)}${index}` || './',
-    product: (slug) => `${prefix}product/${slug}/${index}`,
+    product: (slug) => `${prefix}${v.code ? `${v.code}/` : ''}product/${slug}/${index}`,
     offline,
     cssHref: prefix + sheet,
     ...(extras.css && { customCssHref: prefix + extras.css }),
@@ -156,6 +156,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
     siteUrl: url,
     ...(v.code && { langPrefix: `${v.code}/` }),
     ...(page && { alternates: alternates(page, prefix, v.code) }),
+    ...(product && { alternates: variants.length > 1 ? variants.map((o) => ({ code: o.code || site.meta.language, name: languageName(o.code || site.meta.language), href: `${prefix}${o.code ? `${o.code}/` : ''}product/${product}/${index}`, url: url ? `${url}${o.code ? `${o.code}/` : ''}product/${product}/` : '', current: o.code === v.code })) : [] }),
   });
 
   for (const v of variants) {
@@ -173,8 +174,12 @@ export async function buildSite(input, { read, readFont = async () => null, base
   }
 
   const products = productPages(site);
-  for (const entry of products) {
-    files.set(`product/${entry.slug}/index.html`, renderProduct(site, entry, context('../../', sheets.get(entry.page))));
+  // Product pages exist in every language, at the address the product's own name gave it.
+  for (const v of variants) {
+    for (const entry of v.code ? productPages(v.site) : products) {
+      const home = site.pages.find((p) => p.id === entry.page.id);
+      files.set(`${v.code ? `${v.code}/` : ''}product/${entry.slug}/index.html`, renderProduct(v.site, entry, context(`../../${v.code ? '../' : ''}`, sheets.get(home), v, null, entry.slug)));
+    }
   }
   const fonts = new Map(site.pages.flatMap((page) => designFontFiles(pageView(site, page))).map((font) => [font.file, font]));
   for (const font of fonts.values()) {
@@ -204,7 +209,11 @@ export async function buildSite(input, { read, readFont = async () => null, base
       const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + where(o.code, p))}"/>`).join('') : '';
       return entry(where(v.code, p), links);
     }));
-    const paths = products.filter((p) => !p.page.unlisted && !p.page.protected).map((p) => entry(`product/${p.slug}/`));
+    const paths = products.filter((p) => !p.page.unlisted && !p.page.protected).flatMap((p) => variants.map((v) => {
+      const at = (o) => `${o.code ? `${o.code}/` : ''}product/${p.slug}/`;
+      const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + at(o))}"/>`).join('') : '';
+      return entry(at(v), links);
+    }));
     const spaces = variants.length > 1 ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
     files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${spaces}>\n${[...pageEntries, ...paths].join('\n')}\n</urlset>\n`);
   }
