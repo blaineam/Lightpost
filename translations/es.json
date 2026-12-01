@@ -1259,7 +1259,6 @@
  "After dark": "Al caer la noche",
  "Album release": "Lanzamiento de álbum",
  "An email, a form or your links.": "Un correo, un formulario o tus enlaces.",
- "Artwork holds the space until you do.": "Mientras tanto, unas ilustraciones ocupan su lugar.",
  "Big launch": "Gran lanzamiento",
  "Bold colour with an energetic feel.": "Colores intensos con un aire lleno de energía.",
  "Brand story": "Historia de marca",
@@ -1710,5 +1709,6 @@
  "My order": "Orden original",
  "Captions A to Z": "Pies de foto de la A a la Z",
  "Reverse order": "Orden inverso",
- "Shuffle": "Aleatorio"
+ "Shuffle": "Aleatorio",
+ "Sample photos hold the space until you do.": "Las fotos de ejemplo ocupan el sitio hasta que pongas las tuyas."
 }

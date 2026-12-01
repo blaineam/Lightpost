@@ -11,7 +11,8 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       const list = await fetch('manifest.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : []));
-      await cache.addAll(['./', ...list.map((name) => `../${current(name)}`)]);
+      // Sample photos are saved when first seen; there is no need to fetch all.
+      await cache.addAll(['./', ...list.filter((name) => !name.startsWith('studio/samples/')).map((name) => `../${current(name)}`)]);
       await self.skipWaiting();
     })(),
   );

@@ -2,7 +2,7 @@
 
 import { GOALS, createFromDesign } from '../../../engine/goals.js';
 import { icon } from '../../../engine/icons.js';
-import { STARTERS } from '../../../engine/starters.js';
+import { STARTERS, createStarter } from '../../../engine/starters.js';
 import { findTheme } from '../../../engine/theme.js';
 import { button, field, h, input, svg } from '../dom.js';
 import { raw } from '../i18n.js';
@@ -10,7 +10,7 @@ import { thumbnail, thumbnailHtml } from '../thumbnail.js';
 import { connectSteps } from './publish.js';
 
 function starterCard(app, id, starter, name) {
-  const site = starter.create();
+  const site = createStarter(id);
   if (site.meta.name === 'My website') site.meta.name = 'Your name';
   return h(
     'li',

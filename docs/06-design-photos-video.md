@@ -7,6 +7,14 @@ generated artwork. The **Design** tab shows your own home page in every one.
 Under **Fine-tune** you can change light or dark, lettering, corners, buttons and
 animation.
 
+**Sample photos:** the sample designs come with real photographs so you can see
+a finished site. They are copied into your website like your own uploads.
+Replace each one, or use **+ Add several at once** on a gallery: your first
+photos take the place of all its samples. The samples are public domain (CC0)
+pictures listed in `studio/samples/CREDITS.md`. That covers copyright, not
+permission from people or owners shown, so use your own photos for your real
+site.
+
 **Artwork:** where a design wants a picture and you have not added one,
 Porchlight paints one from your colours and name. **Shuffle artwork** gives you a
 different set. You can switch it off.

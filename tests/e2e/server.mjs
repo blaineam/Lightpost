@@ -10,6 +10,7 @@ import { createFromDesign } from '../../engine/goals.js';
 import { unlocker } from '../../engine/lock.js';
 import { createSection, normalizeSite } from '../../engine/model.js';
 import { sealSite } from '../../engine/private.js';
+import { samplePath } from '../../engine/samples.js';
 import { STARTERS, createStarter } from '../../engine/starters.js';
 import { THEMES } from '../../engine/theme.js';
 import { ENGINE_ROOT, build } from '../../scripts/build.mjs';
@@ -30,8 +31,10 @@ async function make(name, site, { studio = false } = {}) {
   let hue = 0;
   for (const path of paths) {
     await mkdir(dirname(join(project, 'content', path)), { recursive: true });
+    const sample = samplePath(path);
+    if (sample) await cp(join(ENGINE_ROOT, 'studio', sample), join(project, 'content', path));
     // Browsers identify images by their bytes, so PNG data works for any name.
-    await writeFile(join(project, 'content', path), png(480, 320, (hue += 47)));
+    else await writeFile(join(project, 'content', path), png(480, 320, (hue += 47)));
   }
   await writeFile(join(project, 'content/site.json'), JSON.stringify(site));
   await build({ root: project, out: join(out, name), env: { BASE_PATH: `/${name}/` }, log: () => {} });

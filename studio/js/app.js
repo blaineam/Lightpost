@@ -3,6 +3,7 @@
 
 import { publicUrl } from '../../engine/build.js';
 import { createFromDesign } from '../../engine/goals.js';
+import { samplePath } from '../../engine/samples.js';
 import { createStarter } from '../../engine/starters.js';
 import { createPage, createSection, newId, uniqueSlug } from '../../engine/model.js';
 import { findSecrets } from '../../engine/secrets.js';
@@ -530,9 +531,27 @@ export function createApp({ root, env }) {
       await project.save(site);
       return app.mount(site);
     },
+    /** Copy a new website's sample photos in, so they behave like uploads. */
+    async keepSamples(site) {
+      const missing = [];
+      await Promise.all(Object.entries(site.media).filter(([, m]) => m.sample).map(async ([id, m]) => {
+        try {
+          for (const file of m.files) {
+            const response = await env.fetch(new URL(`../${samplePath(file.path)}`, import.meta.url).href);
+            if (!response.ok) throw new Error(response.statusText);
+            await project.put(file.path, new Uint8Array(await response.arrayBuffer()));
+          }
+        } catch {
+          missing.push(id);
+        }
+      }));
+      // A photo that could not be fetched leaves its frame to the artwork.
+      for (const id of missing) delete site.media[id];
+    },
     async createFromGoal(goalId, designId, name) {
       const site = createFromDesign(goalId, designId, name);
       app.guideHidden = false;
+      await app.keepSamples(site);
       await app.openSite(site, { dirty: true });
       app.toast('Your sample site is ready. The checklist will help you make it yours.');
     },
@@ -543,6 +562,7 @@ export function createApp({ root, env }) {
     },
     async createFrom(starterId, name) {
       const site = createStarter(starterId, name);
+      await app.keepSamples(site);
       await app.openSite(site, { dirty: true });
     },
     async startOver() {

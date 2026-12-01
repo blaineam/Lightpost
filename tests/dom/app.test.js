@@ -491,6 +491,12 @@ test('photos: bulk add, describe, wrong kinds, clean up', async () => {
   const t = await boot();
   await create(t, 'portfolio');
   const gallery = t.app.page.sections.find((s) => s.type === 'gallery');
+  // Start from empty frames; the sample photos have a test of their own.
+  for (const section of t.app.page.sections) {
+    if ('image' in section) section.image = '';
+    if (section.type === 'gallery') section.items = [];
+  }
+  t.app.site.media = {};
   t.app.select(gallery.id);
   await t.idle();
   await t.click('+ Add several at once');
@@ -523,6 +529,32 @@ test('photos: bulk add, describe, wrong kinds, clean up', async () => {
   assert.match(t.toasts(), /song\.mp3” is the wrong kind of file/);
   assert.deepEqual(await t.app.addFiles([file('a.mp4', 'video/mp4')], 'image'), []);
   assert.match(t.toasts(), /a\.mp4” is the wrong kind of file/);
+});
+
+test('a new design keeps its sample photos, and your first photos replace them', async () => {
+  const asked = [];
+  const t = await boot();
+  const real = t.env.fetch;
+  t.env.fetch = async (url, options) => {
+    if (!String(url).includes('/samples/')) return real(url, options);
+    asked.push(String(url));
+    // One photo cannot be fetched: its frame falls back to artwork.
+    return String(url).includes('portfolio-7') ? new Response('', { status: 404 }) : new Response(new Uint8Array([1, 2, 3]));
+  };
+  await create(t, 'portfolio');
+  assert.equal(asked.length, 15);
+  assert.ok(Object.values(t.app.site.media).every((m) => m.sample));
+  assert.ok(!t.app.site.media['sample-portfolio-7']);
+  const gallery = t.app.page.sections.find((s) => s.type === 'gallery');
+  assert.equal(gallery.items.length, 8);
+  t.app.select(gallery.id);
+  await t.idle();
+  t.queue.push([file('mine.jpg', 'image/jpeg')]);
+  await t.click('+ Add several at once');
+  await until(() => t.app.page.sections[1].items.length === 1, 'replaced');
+  t.queue.push([file('also-mine.jpg', 'image/jpeg')]);
+  await t.click('+ Add several at once');
+  await until(() => t.app.page.sections[1].items.length === 2, 'added');
 });
 
 test('audio and video uploads, and an empty library message', async () => {
@@ -709,11 +741,13 @@ test('publishing: failures, missing permission and slow builds', async () => {
 });
 
 test('two devices: conflicts ask which version wins', async () => {
-  const server = fakeGitHub({ site: createStarter('business', 'Old') });
+  // These copies carry no photos: the pretend GitHub holds no picture files.
+  const plain = (name) => createStarter('business', name, { photos: '' });
+  const server = fakeGitHub({ site: plain('Old') });
   const t = await boot({ server });
   await create(t);
   await connectInEditor(t);
-  const theirs = JSON.stringify(createStarter('business', 'Theirs'));
+  const theirs = JSON.stringify(plain('Theirs'));
 
   server.commitElsewhere('content/site.json', theirs);
   t.findButton('Publish my website').click();
@@ -723,7 +757,7 @@ test('two devices: conflicts ask which version wins', async () => {
 
   await t.tab('brand');
   await t.type('Name of your site or business', 'Mine again');
-  server.commitElsewhere('content/site.json', JSON.stringify(createStarter('business', 'Third')));
+  server.commitElsewhere('content/site.json', JSON.stringify(plain('Third')));
   await t.tab('publish');
   server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://x' }]];
   t.findButton('Publish my website').click();

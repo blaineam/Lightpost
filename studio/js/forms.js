@@ -131,7 +131,12 @@ function listControl(spec, items, { path, change, app }) {
     change(path, [...items, blank()], true);
   });
   const bulk = spec.bulkImages && !full
-    ? button('+ Add several at once', () => app.uploadMany('image', (ids) => change(path, [...items, ...ids.map((id) => ({ ...blank(), image: id }))], true)), { class: 'primary' })
+    ? button('+ Add several at once', () => app.uploadMany('image', (ids) => {
+      // The first photos of your own take the place of the samples.
+      // A sample that could not be fetched leaves an empty frame: that too.
+      const samples = items.length && items.every((x) => !app.site.media[x.image] || app.site.media[x.image].sample);
+      change(path, [...(samples ? [] : items), ...ids.map((id) => ({ ...blank(), image: id }))], true);
+    }), { class: 'primary' })
     : null;
   return h('fieldset', { class: 'field list' }, h('legend', {}, spec.label), rows, h('div', { class: 'row' }, bulk, add));
 }

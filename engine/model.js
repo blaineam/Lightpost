@@ -131,6 +131,8 @@ export function cleanMedia(raw) {
       name: str(e.name),
       alt: str(e.alt),
       decorative: e.decorative === true,
+      // One of the example photos that ship with Porchlight.
+      ...(e.sample === true && { sample: true }),
       width: Math.max(0, Math.round(Number(e.width) || 0)),
       height: Math.max(0, Math.round(Number(e.height) || 0)),
       // Main colours of see-through artwork, used to keep logos visible.

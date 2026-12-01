@@ -1259,7 +1259,6 @@
  "After dark": "夜幕之后",
  "Album release": "专辑发行",
  "An email, a form or your links.": "邮箱、表单或你的链接。",
- "Artwork holds the space until you do.": "在此之前，先用插画占位。",
  "Big launch": "盛大发布",
  "Bold colour with an energetic feel.": "色彩大胆，充满活力。",
  "Brand story": "品牌故事",
@@ -1710,5 +1709,6 @@
  "My order": "我的顺序",
  "Captions A to Z": "按说明文字 A–Z",
  "Reverse order": "倒序",
- "Shuffle": "随机排列"
+ "Shuffle": "随机排列",
+ "Sample photos hold the space until you do.": "在你换上自己的照片之前，先由示例照片占位。"
 }

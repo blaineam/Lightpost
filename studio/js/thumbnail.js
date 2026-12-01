@@ -3,13 +3,20 @@
 
 import { buildCss } from '../../engine/css.js';
 import { renderPage } from '../../engine/render.js';
+import { samplePath } from '../../engine/samples.js';
 import { h } from './dom.js';
 
 export const SCREEN = { width: 1280, height: 860 };
 // Enough to fill the first screen and show what comes next.
 const SECTIONS = 3;
 
-export function thumbnailHtml(site, { asset = () => '', page: chosen = null } = {}) {
+/** Sample photos are shown straight from the editor's own folder. */
+export function sampleAsset(path) {
+  const file = samplePath(path);
+  return file ? new URL(file, globalThis.document.baseURI).href : '';
+}
+
+export function thumbnailHtml(site, { asset = sampleAsset, page: chosen = null } = {}) {
   const base = globalThis.document.baseURI;
   const css = `${buildCss(site, asset, (file) => new URL(`../engine/fonts/${file}`, base).href)}\n*,*::before,*::after{animation:none!important;transition:none!important}\n::-webkit-scrollbar{display:none}\n${chosen ? '' : '\nhtml{overflow:hidden;scrollbar-width:none}'}`;
   const home = chosen ?? site.pages[0];

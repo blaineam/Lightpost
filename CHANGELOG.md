@@ -1,5 +1,14 @@
 # Changes
 
+## Real photos in every sample
+
+- The sample designs now open with real photographs: 39 CC0 pictures, resized
+  small (about 3 MB in all) and listed with their sources in
+  `studio/samples/CREDITS.md`.
+- A design you choose copies its photos into your site, so you can replace or
+  delete them like your own and visitors never contact another server. Your
+  first “Add several at once” takes the place of the sample photos.
+
 ## A friendlier editor
 
 - Galleries can offer sorting and a slideshow, and the full-screen viewer now

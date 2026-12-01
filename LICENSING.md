@@ -44,3 +44,9 @@ part of the editor or of any website it builds.
 To keep the project able to be offered under other terms as well (for example in
 app stores whose rules are not compatible with the AGPL), contributions are
 accepted only under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sample photos
+
+The photographs in `studio/samples/` are not part of the AGPL code. Each was
+listed as CC0 1.0 (public domain dedication) when it was added; see
+`studio/samples/CREDITS.md`.
