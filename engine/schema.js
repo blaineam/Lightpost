@@ -76,9 +76,26 @@ export const SECTIONS = {
       columns,
       toggle('lightbox', 'Open photos full screen when tapped', true),
       toggle('filters', 'Let visitors filter by category', false),
+      toggle('sorting', 'Let visitors sort the photos', false),
+      toggle('slideshow', 'Add a “Play slideshow” button', false),
       list('items', 'Photos', 'photo', [image('image', 'Photo'), text('caption', 'Caption (optional)'), text('category', 'Category (optional)')], { bulkImages: true }),
     ],
     sample: { heading: 'Gallery' },
+  },
+  tabs: {
+    label: 'Tabs', icon: 'sparkle', description: 'Several panels in one space, switched by tapping a tab.',
+    fields: [
+      heading, intro,
+      list('items', 'Tabs', 'tab', [text('title', 'Tab name'), rich('text', 'Words'), image('image', 'Picture (optional)')], { max: 8 }),
+    ],
+    sample: {
+      heading: 'Take a *closer look*',
+      items: [
+        { title: 'For homes', text: 'Say what you do for people at home.' },
+        { title: 'For businesses', text: 'Say what you do for companies.' },
+        { title: 'How we work', text: 'Say what happens after someone gets in touch.' },
+      ],
+    },
   },
   cards: {
     label: 'Cards', icon: 'star', description: 'Services, features or team members side by side.',
@@ -179,8 +196,8 @@ export const SECTIONS = {
     label: 'Steps and timeline', icon: 'calendar', description: 'How it works, a schedule or your story over time.',
     fields: [
       heading, intro,
-      select('style', 'Style', [['numbered', 'Numbered steps'], ['timeline', 'Timeline with times or dates']]),
-      list('items', 'Steps', 'step', [text('label', 'Time or date (timeline only)'), text('title', 'Title'), area('text', 'Details')]),
+      select('style', 'Style', [['numbered', 'Numbered steps'], ['timeline', 'Timeline with times or dates'], ['grouped', 'Grouped by year, opens on tap']]),
+      list('items', 'Steps', 'step', [text('label', 'Time, date or year (timelines only)'), text('title', 'Title'), area('text', 'Details')]),
     ],
     sample: {
       heading: 'How it *works*',

@@ -1697,5 +1697,18 @@
  "A locked file on “{0}” is missing on this device.": "Falta en este equipo un archivo bloqueado de «{0}».",
  "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "Falta en este equipo una foto o un archivo de «{0}», así que la página no se puede bloquear con seguridad. Vuelve a añadirlo.",
  "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "Las fotos de «{0}» aún no están cifradas. Desbloquea la página para editarla y vuelve a publicar.",
- "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Se cifran el texto, los enlaces y las fotos, vídeos y archivos que solo se usan en esta página. Lo que también se usa en otro sitio, como tu logotipo, sigue siendo público, igual que los nombres de página. Lo publicado antes puede quedar en el historial del repositorio. Las inserciones HTML personalizadas se omiten en páginas privadas. Al bloquear se borra el historial de deshacer."
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Se cifran el texto, los enlaces y las fotos, vídeos y archivos que solo se usan en esta página. Lo que también se usa en otro sitio, como tu logotipo, sigue siendo público, igual que los nombres de página. Lo publicado antes puede quedar en el historial del repositorio. Las inserciones HTML personalizadas se omiten en páginas privadas. Al bloquear se borra el historial de deshacer.",
+ "Add a “Play slideshow” button": "Añadir un botón «Reproducir presentación»",
+ "Grouped by year, opens on tap": "Agrupado por año, se abre al tocar",
+ "Let visitors sort the photos": "Permitir que las visitas ordenen las fotos",
+ "Several panels in one space, switched by tapping a tab.": "Varios paneles en un mismo espacio que se cambian con pestañas.",
+ "tab": "pestaña",
+ "Tab name": "Nombre de la pestaña",
+ "Tabs": "Pestañas",
+ "Time, date or year (timelines only)": "Hora, fecha o año (solo cronologías)",
+ "Sort photos": "Ordenar fotos",
+ "My order": "Orden original",
+ "Captions A to Z": "Pies de foto de la A a la Z",
+ "Reverse order": "Orden inverso",
+ "Shuffle": "Aleatorio"
 }

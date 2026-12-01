@@ -241,6 +241,17 @@ const RENDER = {
     return { cls: `media${s.boxed ? ' media--boxed' : ''}`, html: `<div class="wrap"><div class="split split--${s.side}${picture ? '' : ' split--solo'}">${picture ? `<figure class="split__media shape-${s.shape}${framed ? ' split__media--device' : ''}" data-reveal>${device(framed ? s.frame : '', picture)}${framed ? '' : '<span class="frame__deco" aria-hidden="true"></span>'}${h.field('figcaption', 'split__caption', `${s.id}.caption`, s.caption, 'Caption (optional)')}</figure>` : ''}${words}</div></div>` };
   },
 
+  tabs(h, s) {
+    // Without JavaScript the panels simply follow one another.
+    const panels = s.items
+      .map((x, i) => {
+        const base = `${s.id}.items.${i}`;
+        const picture = h.image(x.image, { cls: 'tab__img', sizes: '(min-width: 900px) 480px, 100vw' });
+        return `<div class="tab${picture ? ' tab--pictured' : ''}" id="${s.id}-panel-${i}"><div class="tab__words">${h.field('h3', 'tab__title', `${base}.title`, x.title, 'Tab name')}${h.rich('rich', `${base}.text`, x.text)}</div>${picture ? `<div class="tab__media">${picture}</div>` : ''}</div>`;
+      })
+      .join('');
+    return { cls: 'tabbed', html: `<div class="wrap">${sectionHead(h, s)}<div class="tabs-box"${h.ctx.editing ? '' : ' data-tabs'}>${panels}</div></div>` };
+  },
   gallery(h, s) {
     const items = s.items
       .map((item, i) => {
@@ -260,8 +271,8 @@ const RENDER = {
       : '';
     const empty = !items && h.ctx.editing ? '<p class="empty empty--note">Add photos in the panel. These placeholders are not published.</p>' : '';
     const strip = s.layout === 'strip' ? ` tabindex="0" aria-label="${esc(h.t('Scrollable photos'))}"` : '';
-    const sorts = s.filters ? filterTools(h.t, s.id, [...new Set(s.items.map((x) => x.category.trim()).filter(Boolean))], '') : '';
-    return { cls: 'gallery', html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${sorts}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}"${strip}>${items || ghosts}</ul></div>` };
+    const filters = s.filters ? filterTools(h.t, s.id, [...new Set(s.items.map((x) => x.category.trim()).filter(Boolean))], '') : '';
+    return { cls: 'gallery', html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${filters}${galleryTools(h, s, items)}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}" data-gallery="${s.id}"${strip}>${items || ghosts}</ul></div>` };
   },
 
   cards(h, s) {
@@ -570,6 +581,7 @@ const RENDER = {
   },
 
   steps(h, s) {
+    if (s.style === 'grouped') return groupedSteps(h, s);
     const items = s.items
       .map((x, i) => {
         const base = `${s.id}.items.${i}`;
@@ -671,6 +683,32 @@ export function renderSection(h, s, index) {
     s.hidden && 'is-hidden',
   ].filter(Boolean).join(' ');
   return `<section class="${classes}" id="${esc(id)}"${hooks}>${layers}${html}</section>`;
+}
+
+/** Sorting and slideshow controls, shown only once the script can run them. */
+function galleryTools(h, s, items) {
+  if (!items || (!s.sorting && !(s.slideshow && s.lightbox))) return '';
+  const option = (value, label) => `<option value="${value}">${esc(h.t(label))}</option>`;
+  const sort = s.sorting ? `<label class="gallery-sort"><span>${esc(h.t('Sort photos'))}</span><select data-sort="${s.id}">${option('mine', 'My order')}${option('az', 'Captions A to Z')}${option('reverse', 'Reverse order')}${option('shuffle', 'Shuffle')}</select></label>` : '';
+  const play = s.slideshow && s.lightbox ? `<button type="button" class="btn btn--ghost btn--small" data-play="${s.id}">${esc(h.t('Play slideshow'))}</button>` : '';
+  return `<div class="gallery-tools" data-gallery-tools hidden>${sort}${play}</div>`;
+}
+
+/** A long history, one year (or heading) at a time. The newest stays open. */
+function groupedSteps(h, s) {
+  const groups = new Map();
+  s.items.forEach((x, i) => {
+    const name = x.label.trim();
+    (groups.get(name) ?? groups.set(name, []).get(name)).push([x, i]);
+  });
+  const html = [...groups].map(([name, entries], g) => {
+    const rows = entries.map(([x, i]) => {
+      const base = `${s.id}.items.${i}`;
+      return `<li class="era__item">${h.field('h3', 'step__title', `${base}.title`, x.title, 'Title')}${h.field('p', 'step__text', `${base}.text`, x.text, 'Details')}</li>`;
+    }).join('');
+    return `<details class="era"${g === 0 || h.ctx.editing ? ' open' : ''}><summary><span>${esc(name || '·')}</span><small>${entries.length}</small></summary><ol class="era__list">${rows}</ol></details>`;
+  }).join('');
+  return { cls: 'process process--grouped', html: `<div class="wrap wrap--narrow">${sectionHead(h, s)}<div class="eras">${html}</div></div>` };
 }
 
 function brandMark(h) {

@@ -1697,5 +1697,18 @@
  "A locked file on “{0}” is missing on this device.": "この端末に「{0}」の暗号化ファイルがありません。",
  "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "この端末に「{0}」の写真またはファイルがないため、安全にロックできません。もう一度追加してください。",
  "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "「{0}」の写真はまだ暗号化されていません。ロックを解除して編集し、もう一度公開してください。",
- "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文章、リンク、このページだけで使う写真・動画・ファイルは暗号化されます。ロゴのように他でも使うものは公開されたままで、ページ名も同じです。以前公開した内容はリポジトリの履歴に残る場合があります。非公開ページにはカスタムHTML埋め込みは含まれません。ロックすると元に戻す履歴は消去されます。"
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文章、リンク、このページだけで使う写真・動画・ファイルは暗号化されます。ロゴのように他でも使うものは公開されたままで、ページ名も同じです。以前公開した内容はリポジトリの履歴に残る場合があります。非公開ページにはカスタムHTML埋め込みは含まれません。ロックすると元に戻す履歴は消去されます。",
+ "Add a “Play slideshow” button": "「スライドショーを再生」ボタンを追加",
+ "Grouped by year, opens on tap": "年ごとにまとめ、タップで開く",
+ "Let visitors sort the photos": "訪問者が写真を並べ替えられるようにする",
+ "Several panels in one space, switched by tapping a tab.": "1つの場所に複数のパネルを置き、タブで切り替えます。",
+ "tab": "タブ",
+ "Tab name": "タブ名",
+ "Tabs": "タブ",
+ "Time, date or year (timelines only)": "時刻・日付・年（年表のみ）",
+ "Sort photos": "写真の並べ替え",
+ "My order": "おすすめ順",
+ "Captions A to Z": "キャプション順",
+ "Reverse order": "逆順",
+ "Shuffle": "シャッフル"
 }

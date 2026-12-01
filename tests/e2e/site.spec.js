@@ -224,3 +224,16 @@ test('every background design is readable, and the video can be paused', async (
   expect(seen.problems).toEqual([]);
   expect(seen.outside).toEqual([]);
 });
+
+test('tabs and the year-by-year history work by keyboard', async ({ page }) => {
+  await page.goto('/backgrounds/');
+  await page.getByRole('tab', { name: 'For homes' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'For work' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('At work.')).toBeVisible();
+  await expect(page.getByText('At home.')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Older' })).toBeHidden();
+  await page.getByText('2025').click();
+  await expect(page.getByRole('heading', { name: 'Older' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+});

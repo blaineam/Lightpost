@@ -1697,5 +1697,18 @@
  "A locked file on “{0}” is missing on this device.": "Falta neste aparelho um arquivo protegido de “{0}”.",
  "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "Falta neste aparelho uma foto ou um arquivo de “{0}”, por isso a página não pode ser protegida com segurança. Adicione de novo.",
  "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "As fotos de “{0}” ainda não estão criptografadas. Desbloqueie a página para editá-la e publique de novo.",
- "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Textos, links e as fotos, vídeos e arquivos usados somente nesta página são criptografados. O que também é usado em outro lugar, como seu logotipo, continua público, assim como os nomes das páginas. O que já foi publicado pode permanecer no histórico do repositório. Incorporações de HTML personalizadas ficam fora das páginas privadas. Ao bloquear, o histórico de desfazer é apagado."
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Textos, links e as fotos, vídeos e arquivos usados somente nesta página são criptografados. O que também é usado em outro lugar, como seu logotipo, continua público, assim como os nomes das páginas. O que já foi publicado pode permanecer no histórico do repositório. Incorporações de HTML personalizadas ficam fora das páginas privadas. Ao bloquear, o histórico de desfazer é apagado.",
+ "Add a “Play slideshow” button": "Adicionar o botão “Reproduzir apresentação”",
+ "Grouped by year, opens on tap": "Agrupado por ano, abre ao tocar",
+ "Let visitors sort the photos": "Permitir que visitantes ordenem as fotos",
+ "Several panels in one space, switched by tapping a tab.": "Vários painéis no mesmo espaço, alternados por abas.",
+ "tab": "aba",
+ "Tab name": "Nome da aba",
+ "Tabs": "Abas",
+ "Time, date or year (timelines only)": "Hora, data ou ano (só em linhas do tempo)",
+ "Sort photos": "Ordenar fotos",
+ "My order": "Ordem original",
+ "Captions A to Z": "Legendas de A a Z",
+ "Reverse order": "Ordem inversa",
+ "Shuffle": "Aleatório"
 }

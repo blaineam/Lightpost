@@ -78,6 +78,8 @@ for (const family of Object.keys(FAMILIES)) {
     createSection('hero', { heading: 'Moving *backgrounds*', bgVideo: 'clip' }),
     ...Object.keys(BACKGROUNDS).map((bgDesign, i) => createSection('text', { heading: `Pattern ${i + 1}`, body: 'Words stay readable.', bgDesign, bgEffect: 'drift', tone: ['plain', 'soft', 'brand', 'contrast', 'deep'][i % 5] })),
     createSection('text', { heading: 'Icons', body: 'Repeating.', bgDesign: 'icons', bgIcon: 'leaf', float: 'float' }),
+    createSection('tabs', { heading: 'Tabs', items: [{ title: 'For homes', text: 'At home.' }, { title: 'For work', text: 'At work.' }] }),
+    createSection('steps', { heading: 'History', style: 'grouped', items: [{ label: '2026', title: 'Newest' }, { label: '2025', title: 'Older' }] }),
   ];
   await make('backgrounds', normalizeSite({ ...site, media, pages: [{ sections }] }));
 }

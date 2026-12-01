@@ -1697,5 +1697,18 @@
  "A locked file on “{0}” is missing on this device.": "Un fichier verrouillé de « {0} » est absent de cet appareil.",
  "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "Une photo ou un fichier de « {0} » est absent de cet appareil : la page ne peut pas être verrouillée en sécurité. Ajoutez-le à nouveau.",
  "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "Les photos de « {0} » ne sont pas encore chiffrées. Déverrouillez la page pour la modifier, puis publiez à nouveau.",
- "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Les textes, les liens, ainsi que les photos, vidéos et fichiers utilisés uniquement sur cette page sont chiffrés. Ce qui sert aussi ailleurs, comme votre logo, reste public, tout comme les noms de page. Ce que vous avez déjà publié peut rester dans l’historique de votre dépôt. Les intégrations HTML personnalisées sont retirées des pages privées. Le verrouillage efface l’historique d’annulation."
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Les textes, les liens, ainsi que les photos, vidéos et fichiers utilisés uniquement sur cette page sont chiffrés. Ce qui sert aussi ailleurs, comme votre logo, reste public, tout comme les noms de page. Ce que vous avez déjà publié peut rester dans l’historique de votre dépôt. Les intégrations HTML personnalisées sont retirées des pages privées. Le verrouillage efface l’historique d’annulation.",
+ "Add a “Play slideshow” button": "Ajouter un bouton « Lancer le diaporama »",
+ "Grouped by year, opens on tap": "Groupé par année, s’ouvre au toucher",
+ "Let visitors sort the photos": "Laisser les visiteurs trier les photos",
+ "Several panels in one space, switched by tapping a tab.": "Plusieurs panneaux au même endroit, à changer d’un onglet.",
+ "tab": "onglet",
+ "Tab name": "Nom de l’onglet",
+ "Tabs": "Onglets",
+ "Time, date or year (timelines only)": "Heure, date ou année (frises uniquement)",
+ "Sort photos": "Trier les photos",
+ "My order": "Ordre d’origine",
+ "Captions A to Z": "Légendes de A à Z",
+ "Reverse order": "Ordre inverse",
+ "Shuffle": "Aléatoire"
 }

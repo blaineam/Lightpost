@@ -1697,5 +1697,18 @@
  "A locked file on “{0}” is missing on this device.": "此设备上缺少“{0}”中的一个加密文件。",
  "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "此设备上缺少“{0}”中的照片或文件，因此无法安全锁定该页面。请重新添加。",
  "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "“{0}”上的照片尚未加密。请解锁页面进行编辑，然后重新发布。",
- "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文字、链接，以及仅在此页面使用的照片、视频和文件都会加密。其他地方也在使用的内容（如徽标）保持公开，页面名称也是如此。之前发布过的内容可能保留在仓库历史中。私密页面不包含自定义 HTML 嵌入。锁定会清除撤销记录。"
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文字、链接，以及仅在此页面使用的照片、视频和文件都会加密。其他地方也在使用的内容（如徽标）保持公开，页面名称也是如此。之前发布过的内容可能保留在仓库历史中。私密页面不包含自定义 HTML 嵌入。锁定会清除撤销记录。",
+ "Add a “Play slideshow” button": "添加“播放幻灯片”按钮",
+ "Grouped by year, opens on tap": "按年份分组，点击展开",
+ "Let visitors sort the photos": "允许访客排序照片",
+ "Several panels in one space, switched by tapping a tab.": "多个面板共用一处，点按标签切换。",
+ "tab": "标签页",
+ "Tab name": "标签名称",
+ "Tabs": "标签页",
+ "Time, date or year (timelines only)": "时间、日期或年份（仅时间线）",
+ "Sort photos": "照片排序",
+ "My order": "我的顺序",
+ "Captions A to Z": "按说明文字 A–Z",
+ "Reverse order": "倒序",
+ "Shuffle": "随机排列"
 }

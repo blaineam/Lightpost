@@ -244,6 +244,73 @@ export function enhance(window, scope) {
     tick();
   }
 
+  // Tabs: one panel at a time, arrow keys between them.
+  for (const [n, box] of all('[data-tabs]').entries()) {
+    const panels = [...box.children];
+    if (panels.length < 2) continue;
+    const bar = document.createElement('div');
+    bar.className = 'tabs-bar';
+    bar.setAttribute('role', 'tablist');
+    const buttons = panels.map((panel, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = `tab-${n}-${i}`;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', panel.id);
+      button.textContent = panel.querySelector('.tab__title')?.textContent ?? String(i + 1);
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', button.id);
+      panel.tabIndex = 0;
+      bar.append(button);
+      return button;
+    });
+    const pick = (index, focus) => {
+      const at = (index + panels.length) % panels.length;
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== at;
+        buttons[i].setAttribute('aria-selected', String(i === at));
+        buttons[i].tabIndex = i === at ? 0 : -1;
+      });
+      if (focus) buttons[at].focus();
+    };
+    bar.addEventListener('click', (event) => {
+      const at = buttons.indexOf(event.target.closest('[role="tab"]'));
+      if (at >= 0) pick(at);
+    });
+    bar.addEventListener('keydown', (event) => {
+      const at = buttons.indexOf(event.target);
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: panels.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      pick(to, true);
+    });
+    box.classList.add('is-ready');
+    box.prepend(bar);
+    pick(0);
+  }
+
+  // Gallery sorting: rearranges the photos already on the page.
+  for (const tools of all('[data-gallery-tools]')) {
+    tools.hidden = false;
+    const sort = tools.querySelector('[data-sort]');
+    if (!sort) continue;
+    const list = scope.querySelector(`[data-gallery="${sort.dataset.sort}"]`);
+    const original = [...list.children];
+    const words = (item) => item.querySelector('figcaption')?.textContent || item.querySelector('img')?.alt || '';
+    sort.addEventListener('change', () => {
+      let order = [...original];
+      if (sort.value === 'az') order.sort((a, b) => words(a).localeCompare(words(b)));
+      if (sort.value === 'reverse') order.reverse();
+      if (sort.value === 'shuffle') {
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+      }
+      list.append(...order);
+    });
+  }
+
   for (const tools of all('[data-catalog]')) {
     const section = tools.closest('section');
     const products = [...section.querySelectorAll('[data-item]')];
@@ -344,20 +411,45 @@ export function initSite(window, enhanceScope = enhance) {
     dialog.querySelector('.lightbox__caption').textContent = link.dataset.caption || '';
     dialog.querySelector('.lightbox__count').textContent = `${position + 1} / ${group.length}`;
   };
+  // The viewer's slideshow moves only when someone presses play.
+  let timer = 0;
+  const playing = (on) => {
+    window.clearInterval(timer);
+    timer = on ? window.setInterval(() => show(position + 1), 4000) : 0;
+    const button = dialog.querySelector('[data-act="play"]');
+    button.hidden = group.length < 2;
+    button.textContent = say(on ? 'Pause slideshow' : 'Play slideshow');
+  };
+  // Photos filtered out of sight are not part of the show.
+  const photos = (id) => [...document.querySelectorAll(`a[data-lightbox="${id}"]`)].filter((a) => !a.closest('[hidden]'));
+  const open = (id, link, play) => {
+    if (!dialog) build();
+    if (typeof dialog.showModal !== 'function') return false;
+    group = photos(id);
+    if (!group.length) return false;
+    show(Math.max(0, group.indexOf(link)));
+    dialog.showModal();
+    playing(play);
+    return true;
+  };
   const build = () => {
     dialog = document.createElement('dialog');
     dialog.className = 'lightbox';
     dialog.setAttribute('aria-label', say('Photo viewer'));
     dialog.innerHTML =
-      '<div class="lightbox__bar"><span class="lightbox__count" aria-live="polite"></span><button type="button" data-act="close">Close</button></div><img alt=""><div class="lightbox__foot"><button type="button" data-act="prev" aria-label="Previous photo">&#8249;</button><p class="lightbox__caption"></p><button type="button" data-act="next" aria-label="Next photo">&#8250;</button></div>';
+      '<div class="lightbox__bar"><span class="lightbox__count" aria-live="polite"></span><button type="button" data-act="play"></button><button type="button" data-act="close">Close</button></div><img alt=""><div class="lightbox__foot"><button type="button" data-act="prev" aria-label="Previous photo">&#8249;</button><p class="lightbox__caption"></p><button type="button" data-act="next" aria-label="Next photo">&#8250;</button></div>';
     dialog.querySelector('[data-act="close"]').textContent = say('Close');
     dialog.querySelector('[data-act="prev"]').setAttribute('aria-label', say('Previous photo'));
     dialog.querySelector('[data-act="next"]').setAttribute('aria-label', say('Next photo'));
     dialog.addEventListener('click', (event) => {
       const act = event.target.dataset.act;
+      if (act === 'play') playing(!timer);
       if (act === 'close') dialog.close();
-      if (act === 'prev') show(position - 1);
-      if (act === 'next') show(position + 1);
+      // Stepping by hand stops the show.
+      if (act === 'prev' || act === 'next') {
+        playing(false);
+        show(position + (act === 'next' ? 1 : -1));
+      }
     });
     dialog.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowLeft') show(position - 1);
@@ -372,17 +464,18 @@ export function initSite(window, enhanceScope = enhance) {
       startX = null;
       if (Math.abs(moved) > 60) show(position + (moved < 0 ? 1 : -1));
     });
+    dialog.addEventListener('close', () => playing(false));
     root.append(dialog);
   };
   document.addEventListener('click', (event) => {
+    const start = event.target.closest('[data-play]');
+    if (start) {
+      open(start.dataset.play, null, true);
+      return;
+    }
     const link = event.target.closest('a[data-lightbox]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    if (!dialog) build();
-    if (typeof dialog.showModal !== 'function') return;
-    event.preventDefault();
-    group = [...document.querySelectorAll(`a[data-lightbox="${link.dataset.lightbox}"]`)];
-    show(group.indexOf(link));
-    dialog.showModal();
+    if (open(link.dataset.lightbox, link, false)) event.preventDefault();
   });
 }
 

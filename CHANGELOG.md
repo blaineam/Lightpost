@@ -2,6 +2,9 @@
 
 ## A friendlier editor
 
+- Galleries can offer sorting and a slideshow, and the full-screen viewer now
+  skips photos you have filtered out. New Tabs section, and a year-by-year
+  timeline that opens on tap.
 - Password pages now encrypt their own photos, videos and files, not just words.
 - A style library of 960 styles built from 120 layouts, with search, filters,
   “Surprise me” and mix-your-own parts.

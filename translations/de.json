@@ -1697,5 +1697,18 @@
  "A locked file on “{0}” is missing on this device.": "Auf diesem Gerät fehlt eine gesperrte Datei von „{0}“.",
  "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "Auf diesem Gerät fehlt ein Foto oder eine Datei von „{0}“, daher kann die Seite nicht sicher gesperrt werden. Füge sie erneut hinzu.",
  "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "Die Fotos auf „{0}“ sind noch nicht verschlüsselt. Entsperre die Seite zum Bearbeiten und veröffentliche erneut.",
- "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Texte, Links sowie Fotos, Videos und Dateien, die nur auf dieser Seite verwendet werden, werden verschlüsselt. Was auch anderswo genutzt wird, etwa dein Logo, bleibt öffentlich – ebenso die Seitennamen. Früher Veröffentlichtes kann im Verlauf deines Repositorys bleiben. Eigene HTML-Einbettungen entfallen auf privaten Seiten. Beim Sperren wird der Rückgängig-Verlauf gelöscht."
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Texte, Links sowie Fotos, Videos und Dateien, die nur auf dieser Seite verwendet werden, werden verschlüsselt. Was auch anderswo genutzt wird, etwa dein Logo, bleibt öffentlich – ebenso die Seitennamen. Früher Veröffentlichtes kann im Verlauf deines Repositorys bleiben. Eigene HTML-Einbettungen entfallen auf privaten Seiten. Beim Sperren wird der Rückgängig-Verlauf gelöscht.",
+ "Add a “Play slideshow” button": "Schaltfläche „Diashow abspielen“ hinzufügen",
+ "Grouped by year, opens on tap": "Nach Jahr gruppiert, öffnet sich beim Antippen",
+ "Let visitors sort the photos": "Besucher dürfen Fotos sortieren",
+ "Several panels in one space, switched by tapping a tab.": "Mehrere Flächen an einer Stelle, per Tab umschaltbar.",
+ "tab": "Tab",
+ "Tab name": "Tab-Name",
+ "Tabs": "Tabs",
+ "Time, date or year (timelines only)": "Zeit, Datum oder Jahr (nur Zeitleisten)",
+ "Sort photos": "Fotos sortieren",
+ "My order": "Meine Reihenfolge",
+ "Captions A to Z": "Bildunterschriften A–Z",
+ "Reverse order": "Umgekehrte Reihenfolge",
+ "Shuffle": "Mischen"
 }
