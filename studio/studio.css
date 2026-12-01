@@ -14,9 +14,9 @@
   --accent: #4a3fd1;
   --accent-text: #ffffff;
   --soft: #efedfb;
-  --lamp: #ffc857;
-  --lamp-hi: #ffdd94;
-  --lamp-ink: #241700;
+  --lamp: #46c9c4;
+  --lamp-hi: #8be4df;
+  --lamp-ink: #04201f;
   --ink: #141729;
   --ink-2: #222640;
   --on-ink: #eceefa;
@@ -82,7 +82,7 @@ button { min-height: 2.5rem; padding: 0.4rem 0.95rem; border: 1px solid var(--li
 button:hover:not(:disabled) { border-color: var(--control); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
-button.primary { background: linear-gradient(180deg, var(--lamp-hi), var(--lamp)); border-color: #e9ad32; color: var(--lamp-ink); font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 6px 16px -8px rgb(214 150 20 / 0.85); }
+button.primary { background: linear-gradient(180deg, var(--lamp-hi), var(--lamp)); border-color: #2fa9a5; color: var(--lamp-ink); font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 6px 16px -8px rgb(20 140 140 / 0.85); }
 button.primary:hover:not(:disabled) { filter: brightness(1.04); border-color: #d4991f; }
 button.quiet { border-color: transparent; background: transparent; box-shadow: none; color: var(--accent); }
 button.quiet:hover:not(:disabled) { background: var(--soft); border-color: transparent; }
@@ -135,7 +135,7 @@ input[type="color"] { width: 3.25rem; height: 2.6rem; padding: 0.2rem; border: 1
 .tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.22rem; flex: none; min-height: 3.5rem; padding: 0.4rem 0.2rem; border: 0; border-radius: 12px; background: transparent; box-shadow: none; color: var(--on-ink-muted); font-size: 0.7rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .tabs button .svg svg { width: 1.3rem; height: 1.3rem; }
 .tabs button:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); color: var(--on-ink); }
-.tabs button[aria-current="true"], .tabs button[aria-current="true"]:hover:not(:disabled) { background: rgb(255 200 87 / 0.15); color: var(--lamp-hi); }
+.tabs button[aria-current="true"], .tabs button[aria-current="true"]:hover:not(:disabled) { background: rgb(70 201 196 / 0.15); color: var(--lamp-hi); }
 .tabs button:focus-visible { outline-color: var(--lamp); outline-offset: -3px; }
 .tabs__gap { height: 1px; margin: 0.4rem 0.7rem; background: rgb(255 255 255 / 0.13); flex: none; }
 
@@ -333,7 +333,7 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .guide > summary { cursor: pointer; padding: 0.75rem 0 0.35rem; }
 .guide progress { appearance: none; display: block; width: 100%; height: 0.4rem; margin-top: 0.5rem; border: 0; border-radius: 9px; overflow: hidden; background: var(--line); accent-color: var(--lamp); }
 .guide progress::-webkit-progress-bar { background: var(--line); }
-.guide progress::-webkit-progress-value { background: linear-gradient(90deg, #f2a51e, var(--lamp-hi)); border-radius: 9px; }
+.guide progress::-webkit-progress-value { background: linear-gradient(90deg, #1fb5b0, var(--lamp-hi)); border-radius: 9px; }
 .guide progress::-moz-progress-bar { background: #f2b22e; }
 .guide__steps { list-style: none; padding: 0; margin: 0.25rem 0; }
 .guide__steps li { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; }
@@ -343,7 +343,7 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .guide__steps small { display: block; color: var(--muted); font-size: 0.8rem; }
 .guide__steps .is-done b { text-decoration: line-through; opacity: 0.6; }
 .guide__mark { display: grid; place-items: center; flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1.5px solid var(--control); font-size: 0.7rem; font-weight: 800; color: transparent; }
-.is-next .guide__mark { border-color: #d89a1c; box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 30%, transparent); }
+.is-next .guide__mark { border-color: #1fa6a1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 30%, transparent); }
 .is-done .guide__mark { background: var(--good); border-color: var(--good); color: var(--card); }
 .guide__steps button { min-height: 2.15rem; font-size: 0.8rem; flex: none; padding-inline: 0.7rem; }
 .guide__all > summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--accent); padding: 0.35rem 0; }

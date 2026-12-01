@@ -12,11 +12,11 @@ export const THEME_JS = `(function () {
 
 export const DOCS_CSS = `
 :root {
-  --bg: #fffdf8; --panel: #f7f2e8; --ink: #251f17; --soft: #5c5244; --line: #e5dccb;
-  --accent: #a8480a; --accent-ink: #ffffff; --accent-soft: #fbe9d4; --code-bg: #1e1a14; --code-ink: #f1e9d8;
+  --bg: #fbfcfd; --panel: #f0f4f7; --ink: #14202b; --soft: #475866; --line: #dbe3ea;
+  --accent: #0b6b78; --accent-ink: #ffffff; --accent-soft: #dcf0f2; --code-bg: #121a22; --code-ink: #e6eef5;
   --note: #1f5f8b; --tip: #1f6b43; --warn: #9a3412;
-  --k: #f2b66a; --s: #9fd08a; --n: #8ec5f0; --c: #9a8f7c;
-  --radius: 12px; --shadow: 0 10px 30px rgba(60, 40, 10, .1);
+  --k: #b9aaff; --s: #9fd8a6; --n: #8ec5f0; --c: #8d9db0;
+  --radius: 12px; --shadow: 0 10px 30px rgba(10, 30, 50, .12);
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -24,14 +24,14 @@ export const DOCS_CSS = `
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #15120e; --panel: #1e1913; --ink: #f2ebdf; --soft: #b7ab98; --line: #342c21;
-    --accent: #f0a24a; --accent-ink: #1a1208; --accent-soft: #3a2a14; --code-bg: #0e0c09; --code-ink: #efe6d3;
+    --bg: #0f151b; --panel: #161e26; --ink: #e8eef3; --soft: #9fb0bf; --line: #27323d;
+    --accent: #5fd0d8; --accent-ink: #08161a; --accent-soft: #123036; --code-bg: #0a0f14; --code-ink: #e6eef5;
     --note: #7cc0ee; --tip: #7fd6a2; --warn: #f4a87c; --shadow: 0 10px 30px rgba(0, 0, 0, .5); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #15120e; --panel: #1e1913; --ink: #f2ebdf; --soft: #b7ab98; --line: #342c21;
-  --accent: #f0a24a; --accent-ink: #1a1208; --accent-soft: #3a2a14; --code-bg: #0e0c09; --code-ink: #efe6d3;
+  --bg: #0f151b; --panel: #161e26; --ink: #e8eef3; --soft: #9fb0bf; --line: #27323d;
+  --accent: #5fd0d8; --accent-ink: #08161a; --accent-soft: #123036; --code-bg: #0a0f14; --code-ink: #e6eef5;
   --note: #7cc0ee; --tip: #7fd6a2; --warn: #f4a87c; --shadow: 0 10px 30px rgba(0, 0, 0, .5); color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -102,8 +102,8 @@ h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus { opacity: 1
 .code pre { margin: 0; padding: 16px 18px; overflow: auto; border-radius: var(--radius); background: var(--code-bg); color: var(--code-ink); font: .86rem/1.6 var(--mono); }
 .code pre code { padding: 0; border: 0; background: transparent; font: inherit; overflow-wrap: normal; }
 .code[data-lang]::before { content: attr(data-lang); position: absolute; right: 70px; top: 8px; font: .7rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--c); }
-.copy { position: absolute; right: 8px; top: 6px; padding: 3px 10px; border: 1px solid #4a4132; border-radius: 7px; background: #2a241b; color: #f1e9d8; font: .75rem var(--sans); cursor: pointer; }
-.copy:hover { background: #3a3224; }
+.copy { position: absolute; right: 8px; top: 6px; padding: 3px 10px; border: 1px solid #34414d; border-radius: 7px; background: #1d2731; color: #e6eef5; font: .75rem var(--sans); cursor: pointer; }
+.copy:hover { background: #2a3745; }
 .k { color: var(--k); } .s { color: var(--s); } .n { color: var(--n); } .c { color: var(--c); font-style: italic; }
 .table { margin: 0 0 1.3em; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }
@@ -139,7 +139,7 @@ td code { white-space: nowrap; }
 .site-foot { margin-top: 24px; padding: 24px 16px 40px; border-top: 1px solid var(--line); text-align: center; color: var(--soft); font-size: .88rem; }
 
 .finder { width: min(640px, calc(100vw - 24px)); max-height: min(80vh, 640px); margin: 8vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); box-shadow: var(--shadow); }
-.finder::backdrop { background: rgba(10, 8, 4, .55); }
+.finder::backdrop { background: rgba(5, 10, 16, .6); }
 .finder form { display: flex; flex-direction: column; max-height: inherit; padding: 14px; }
 .finder__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .finder input { width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: 1.05rem var(--sans); }
