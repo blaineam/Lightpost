@@ -1300,3 +1300,21 @@ test('holiday cheer: switch it on, plan the year, preview it and let a page opt 
   await t.click('Try it');
   assert.equal(t.preview().querySelector('.cheer'), null, 'this page opted out');
 });
+
+test('finer type choices work for the whole site and for one page', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  await t.tab('design');
+  const set = [['Small line above headings', 'caps'], ['Headline size', 'calm'], ['Soft light behind sections', 'none'], ['Section heading colour', 'accent']];
+  for (const [label, value] of set) await t.type(label, value);
+  const keys = ['eyebrow', 'type', 'light', 'titles'];
+  assert.deepEqual(keys.map((k) => t.app.site.design[k]), ['caps', 'calm', 'none', 'accent']);
+  assert.ok(t.preview().body.className.includes('type-calm'));
+
+  await t.tab('page');
+  await t.openDetails(t.box('This page’s own style'));
+  await t.click('Give this page its own style');
+  await t.click(t.dialog().querySelector('[data-style]'));
+  for (const [label, value] of [...set, ['Lettering', 'native']]) await t.type(label, value);
+  assert.deepEqual([...keys, 'fonts'].map((k) => t.app.page.look[k]), ['caps', 'calm', 'none', 'accent', 'native']);
+});

@@ -200,6 +200,8 @@ export function initCheer(window, config, matches, today = new Date()) {
   const small = window.matchMedia?.('(max-width: 640px)').matches;
   if (item.garland) {
     const garland = make('div', `cheer__garland cheer__garland--${item.garland}`, art);
+    const bar = document.querySelector('.site-header');
+    if (bar?.offsetHeight) garland.style.setProperty('--top', `${bar.offsetHeight}px`);
     const count = small ? 11 : 26;
     for (let i = 0; i < count; i += 1) {
       const bulb = make('i', '', garland);
@@ -230,7 +232,18 @@ export function initCheer(window, config, matches, today = new Date()) {
   note.setAttribute('aria-label', item.greeting || config.close);
   if (item.greeting) make('span', '', note).textContent = item.greeting;
   // The greeting folds away by itself, so it never sits over a button for long.
-  if (item.greeting) window.setTimeout(() => note.classList.add('cheer__note--bare'), 7000);
+  const fold = () => window.setTimeout(() => note.classList.add('cheer__note--bare'), 7000);
+  if (item.greeting && small && window.scrollY < 320) {
+    // A phone's first screen has no room to spare: say hello after a scroll.
+    note.classList.add('cheer__note--bare');
+    const hello = () => {
+      if (window.scrollY < 320) return;
+      window.removeEventListener('scroll', hello);
+      note.classList.remove('cheer__note--bare');
+      fold();
+    };
+    window.addEventListener('scroll', hello, { passive: true });
+  } else if (item.greeting) fold();
   const close = make('button', '', note);
   close.type = 'button';
   close.textContent = '×';
@@ -261,7 +274,7 @@ const mask = (path) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns
 
 export const CHEER_CSS = `
 .cheer__art{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
-.cheer__garland{position:absolute;inset:0 0 auto;height:2.6rem;display:flex;justify-content:space-around;align-items:flex-start}
+.cheer__garland{position:absolute;inset:var(--top,0) 0 auto;height:2.6rem;display:flex;justify-content:space-around;align-items:flex-start}
 .cheer__garland::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:rgba(40,40,40,.55)}
 .cheer__garland i{display:block;margin-top:var(--drop);width:.55rem;height:.8rem;background:var(--c)}
 .cheer__garland--lights i{border-radius:50% 50% 50% 50%/40% 40% 60% 60%;box-shadow:0 0 .6rem .15rem var(--c);animation:cheer-twinkle 2.8s var(--delay) ease-in-out infinite}

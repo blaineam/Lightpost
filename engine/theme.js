@@ -117,6 +117,11 @@ export function resolveDesign(site) {
     corners: pick('corners', CORNERS),
     buttons: pick('buttons', { solid: 1, outline: 1 }),
     motion: pick('motion', { none: 1, subtle: 1, lively: 1 }),
+    eyebrow: pick('eyebrow', EYEBROWS),
+    // '' leaves headline sizes and colour to the style.
+    type: Object.hasOwn(HEADLINE_SIZES, design.type ?? '') ? design.type ?? '' : '',
+    titles: design.titles === 'accent' ? 'accent' : '',
+    ...(design.light === 'none' && { backdrop: 'none', light: 'none' }),
     artOff: design.art === 'off',
     artSeed: Number(design.artSeed) || 0,
     colors: {
@@ -126,6 +131,9 @@ export function resolveDesign(site) {
     },
   };
 }
+
+export const EYEBROWS = { caps: 'Spaced capitals', rule: 'Capitals after a line', pill: 'In a small capsule', tag: 'On a colour tag', script: 'Handwritten' };
+export const HEADLINE_SIZES = { calm: 'Calm', medium: 'Confident', grand: 'Enormous' };
 
 export const TONES = ['plain', 'soft', 'brand', 'contrast', 'deep'];
 const AA = 4.56;

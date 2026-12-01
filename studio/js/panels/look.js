@@ -4,7 +4,7 @@
 // the palette generator adjusts whatever they pick.
 
 import { STYLES } from '../../../engine/catalog.js';
-import { CORNERS, FONT_PAIRS, THEMES, buildPalette, findTheme, paletteReport, resolveDesign } from '../../../engine/theme.js';
+import { CORNERS, FONT_PAIRS, THEMES, buildPalette, findTheme, paletteReport, resolveDesign, EYEBROWS, HEADLINE_SIZES } from '../../../engine/theme.js';
 import { applyStyle, describe, mixControls, openGallery, styleCard, styleName, surprise } from './gallery.js';
 import { cheerControls } from './cheer.js';
 import { button, check, field, h, input, select } from '../dom.js';
@@ -97,6 +97,10 @@ export function designPanel(app) {
     choose('fonts', 'Lettering', Object.fromEntries(Object.entries(FONT_PAIRS).map(([k, v]) => [k, v.label]))),
     choose('corners', 'Corners', Object.fromEntries(Object.keys(CORNERS).map((k) => [k, k[0].toUpperCase() + k.slice(1)]))),
     choose('buttons', 'Buttons', { solid: 'Filled', outline: 'Outlined' }),
+    choose('eyebrow', 'Small line above headings', EYEBROWS),
+    field('Headline size', select([['', 'The style’s own'], ...Object.entries(HEADLINE_SIZES)], design.type, (v) => setDesign(app, 'type', v))),
+    field('Soft light behind sections', select([['', 'The style’s own'], ['none', 'None: one flat colour']], design.light, (v) => setDesign(app, 'light', v))),
+    field('Section heading colour', select([['', 'Same as the text'], ['accent', 'Your accent colour']], design.titles, (v) => setDesign(app, 'titles', v))),
     h('h3', {}, 'Artwork'),
     check('Paint brand artwork where there is no photo', design.art !== 'off', (on) => setDesign(app, 'art', on ? '' : 'off')),
     button('Shuffle artwork', () => setDesign(app, 'artSeed', (design.artSeed + 1) % 10000), { disabled: design.art === 'off' }),

@@ -20,7 +20,7 @@ export const SETTINGS_GROUPS = [
     f('socialImage', 'image', 'Picture shown when your link is shared'),
   ]],
   ['Top of the page', 'header', [
-    f('style', 'select', 'Header', { options: [['', 'Theme default'], ['bar', 'Full-width bar'], ['pill', 'Floating capsule'], ['centered', 'Centred'], ['none', 'No header']], default: '' }),
+    f('style', 'select', 'Header', { options: [['', 'Theme default'], ['bar', 'Full-width bar'], ['pill', 'Floating capsule'], ['centered', 'Centred'], ['clear', 'See-through over a full photo'], ['none', 'No header']], default: '' }),
     f('backLabel', 'text', 'Back arrow label (optional)', { placeholder: 'All my projects' }),
     f('backHref', 'link', 'Back arrow goes to'),
     f('sticky', 'toggle', 'Keep the header visible while scrolling'),

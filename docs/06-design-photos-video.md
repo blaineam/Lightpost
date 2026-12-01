@@ -27,6 +27,28 @@ icon, links, a button and a footer of its own. Visitors still get a way back to
 your home page. Password pages can have their own style but not their own menu,
 because a menu could not be kept secret.
 
+## Finer touches
+
+- **Design → Fine-tune** (or a page’s own style): headline size, the small line
+  above headings, section heading colour, whether soft light sits behind
+  sections, and lettering, including an elegant serif that needs no download.
+- **Settings → Header → See-through over a full photo:** the menu floats on your
+  opening photo and turns solid as visitors scroll. It needs a Welcome banner
+  with the “Words over a full photo” layout first on the page.
+- **Welcome banner:** a handwritten line, links in the sentence (`[words](address)`),
+  quick links, key numbers, and “Set the words low and to the left”.
+- **Cards:** *Showcase* for projects, *Quiet link tiles* for a set of places to
+  go, *A line of short facts* for reassurance.
+- **Steps and timeline → Year beside a grid:** show the newest 6, 9 or 12 and
+  put the rest behind **Show earlier**. Give an entry “More” text to let it open.
+- **Gallery:** hide captions, start with 8 to 24 photos and a **Show all**
+  button, and add buttons underneath.
+- **Call to action:** your social links, and a box with something to copy.
+- **This page’s own menu → Floating button:** one action that follows visitors
+  down that page.
+- **Mix your own → Quotes → A quiet verse**, **Footer → One quiet line**,
+  **Gallery → Close together**.
+
 ## Holiday cheer
 
 Open **Design**, then **Holiday cheer**.

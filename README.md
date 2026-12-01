@@ -11,6 +11,19 @@ Amazon S3, a USB stick or your own folder.
 [**Start here (no technical knowledge needed)**](docs/01-start-here.md) ·
 [About](https://wemiller.com/tools/porchlight/)
 
+## Build it with your AI
+
+Already use an AI assistant that can work with files and run commands? Paste this:
+
+```text
+Clone https://github.com/blaineam/porchlight and follow AGENTS.md to build my website. Ask me your questions first.
+```
+
+It will interview you, build the site, check it for mistakes and show it to you.
+It is told not to invent reviews, prices or facts, and to ask before anything is
+published. Read what it writes before you publish. You can still change
+everything yourself in the editor.
+
 ## What you get
 
 | | |

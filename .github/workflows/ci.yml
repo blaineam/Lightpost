@@ -15,9 +15,12 @@ permissions:
 jobs:
   test:
     if: github.repository == 'blaineam/porchlight' || github.event_name == 'pull_request'
-    # Pinned: this Playwright version cannot install browsers on newer Ubuntu.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Microsoft's image already holds the browsers, so there is no download to
+    # stall. Keep its version the same as @playwright/test in package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,8 +33,9 @@ jobs:
       - name: Unit and editor tests with coverage gates
         run: npm run coverage
       - name: Every translation is complete
-        run: node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js
-      - run: npx playwright install --with-deps chromium webkit
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js
       - name: Browser, accessibility and security tests
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4

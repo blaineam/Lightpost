@@ -73,7 +73,7 @@ export function checkSite(site, { sizes = new Map() } = {}) {
   for (const page of site.pages) {
     const visible = page.sections.filter((s) => !s.hidden);
     const menu = page.menu;
-    for (const href of [menu?.ctaHref, ...[...(menu?.links ?? []), ...(menu?.footerLinks ?? [])].map((x) => x.href)]) {
+    for (const href of [menu?.ctaHref, menu?.floatHref, ...[...(menu?.links ?? []), ...(menu?.footerLinks ?? [])].map((x) => x.href)]) {
       checkLink(href, { pageId: page.id }, `${page.title} → this page’s menu`);
     }
     if (!visible.length && !page.protected) add('warning', `The page “${page.title}” is empty.`, { pageId: page.id });
@@ -90,7 +90,8 @@ export function checkSite(site, { sizes = new Map() } = {}) {
         if (field.type !== 'link' || !value) return;
         if (field.checkout) {
           const info = checkoutInfo(value);
-          if (!info.ok) add('error', `${label}: ${info.problem}`, where);
+          // Name the link itself: a shop can have many.
+          if (!info.ok) add('error', `${label}: “${value}”: ${info.problem}`, where);
           else if (info.problem) add('warning', `${label}: ${info.problem}`, where);
         } else if (path !== 'formAction' && !value.startsWith('download:')) checkLink(value, where, label);
         else if (value.startsWith('download:') && !site.media[value.slice(9)]) add('error', `${label}: the file this links to was deleted.`, where);

@@ -1,5 +1,24 @@
 # Changes
 
+## Build it with your AI
+
+- `AGENTS.md` tells an AI assistant how to interview you and build your site.
+- `node scripts/ai.mjs` starts a site, adds photos (removing the location and
+  camera details hidden in them), searches styles and checks for mistakes,
+  including settings that would otherwise be ignored without a word.
+- `docs/ai/reference.md` lists every section and setting, generated from the code.
+
+## Closer to a hand-built site
+
+- Headline size, the small line above headings, heading colour, flat
+  backgrounds, a serif that needs no download, and a see-through header.
+- An opening can hold a handwritten hello, links in its text, quick links and
+  key numbers, set low over a full photo.
+- New: showcase cards, quiet link tiles, a line of facts, a history with the
+  year beside a grid, galleries that start short and offer the rest, a quiet
+  verse, a one-line footer, a dusk-and-hills background, social links and a
+  copy box in the closing section, and a floating button for one page.
+
 ## A style and a front door for each page
 
 - Any page can have its own style, colours, menu, button and footer. Use it to

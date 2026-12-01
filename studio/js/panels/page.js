@@ -3,7 +3,7 @@
 import { raw, tr } from '../i18n.js';
 import { createPage, createSection, newId, uniqueSlug } from '../../../engine/model.js';
 import { PAGE_MENU_FIELDS, SECTIONS, STYLE_FIELDS } from '../../../engine/schema.js';
-import { findTheme } from '../../../engine/theme.js';
+import { EYEBROWS, FONT_PAIRS, HEADLINE_SIZES, findTheme } from '../../../engine/theme.js';
 import { openGallery, styleName } from './gallery.js';
 import { icon } from '../../../engine/icons.js';
 import { plainText, slugify } from '../../../engine/safe.js';
@@ -134,6 +134,21 @@ function ownFront(app, page) {
         button('Choose another style for this page', () => openGallery(app, { pageId: page.id }), { class: 'wide' }),
         field('Light or dark', select([['', 'The style’s own'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match the visitor’s device']], look.mode, (v) => change((p) => {
           p.look.mode = v;
+        }))),
+        field('Small line above headings', select([['', 'The style’s own'], ...Object.entries(EYEBROWS)], look.eyebrow, (v) => change((p) => {
+          p.look.eyebrow = v;
+        }))),
+        field('Headline size', select([['', 'The style’s own'], ...Object.entries(HEADLINE_SIZES)], look.type, (v) => change((p) => {
+          p.look.type = v;
+        }))),
+        field('Section heading colour', select([['', 'Same as the text'], ['accent', 'Your accent colour']], look.titles, (v) => change((p) => {
+          p.look.titles = v;
+        }))),
+        field('Soft light behind sections', select([['', 'The style’s own'], ['none', 'None: one flat colour']], look.light, (v) => change((p) => {
+          p.look.light = v;
+        }))),
+        field('Lettering', select([['', 'The style’s own'], ...Object.entries(FONT_PAIRS).map(([k, v]) => [k, v.label])], look.fonts, (v) => change((p) => {
+          p.look.fonts = v;
         }))),
         colour('primary', 'Main colour'),
         colour('accent', 'Accent colour'),

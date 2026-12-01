@@ -154,7 +154,9 @@ function buttonRow(h, base, buttons) {
 }
 
 function sectionHead(h, s) {
-  const head = h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading');
+  const above = s.type === 'cards' ? h.field('p', 'eyebrow', `${s.id}.eyebrow`, s.eyebrow, 'Small line (optional)') : '';
+  const title = h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading');
+  const head = title ? `${above}${title}` : '';
   const intro = 'intro' in s ? h.field('p', 'section__intro', `${s.id}.intro`, s.intro, 'Introduction (optional)') : '';
   return head || intro ? `<header class="section__head">${head}${intro}</header>` : '';
 }
@@ -204,14 +206,27 @@ export function countdownTarget(date, zone = '') {
   return `${iso}${/^[+-]\d{2}:\d{2}$/.test(zone) ? zone : ''}`;
 }
 
+/** Something worth copying: a code, an address, a command. */
+function copyBox(h, s) {
+  if (!s.copyText) return '';
+  const label = s.copyLabel ? `<strong>${esc(s.copyLabel)}</strong>` : '';
+  return `<div class="copybox">${label}<span class="copybox__line"><code>${esc(s.copyText)}</code><button type="button" class="chip" data-copy hidden>${esc(h.t('Copy'))}</button></span></div>`;
+}
+
 const RENDER = {
   hero(h, s, { first }) {
     const has = Boolean(h.site.media[s.image]);
-    const copy = `<div class="hero__copy">${iconMark(h, s.icon, s.iconShape)}${h.field('p', 'eyebrow', `${s.id}.eyebrow`, s.eyebrow, 'Small line (optional)')}${h.title(first ? 'h1' : 'h2', 'hero__title', `${s.id}.heading`, s.heading, 'Big headline')}${h.field('p', 'hero__text', `${s.id}.text`, s.text, 'Supporting sentence')}${buttonRow(h, s.id, s.buttons)}</div>`;
+    // Words with links or bold become formatted text; plain ones stay a line.
+    const words = /\]\(|\*/.test(s.text) ? h.rich('hero__text rich', `${s.id}.text`, s.text) : h.field('p', 'hero__text', `${s.id}.text`, s.text, 'Supporting sentence');
+    const jumps = s.jumps.filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label), h.counted(x.label))}</li>`).join('');
+    const facts = s.facts.map((x, i) => (x.value || x.label ? `<li>${h.field('strong', '', `${s.id}.facts.${i}.value`, x.value, 'Number')}${h.field('span', '', `${s.id}.facts.${i}.label`, x.label, 'What it counts')}</li>` : '')).join('');
+    const extras = `${jumps ? `<ul class="hero__jumps">${jumps}</ul>` : ''}${facts ? `<ul class="hero__facts">${facts}</ul>` : ''}`;
+    const copy = `<div class="hero__copy">${iconMark(h, s.icon, s.iconShape)}${h.field('p', 'hero__hello', `${s.id}.greeting`, s.greeting, 'Handwritten hello (optional)')}${h.field('p', 'eyebrow', `${s.id}.eyebrow`, s.eyebrow, 'Small line (optional)')}${h.title(first ? 'h1' : 'h2', 'hero__title', `${s.id}.heading`, s.heading, 'Big headline')}${words}${buttonRow(h, s.id, s.buttons)}${extras}</div>`;
     if (s.layout === 'cover' || s.layout === 'glass') {
       const picture = has ? h.image(s.image, { cls: 'bg__img', eager: first }) : (h.site.media[s.bgImage] ? '' : h.art(s.id, 'bg__img art'));
       const under = picture || h.image(s.bgImage, { cls: 'bg__img', eager: first, alt: '' });
-      if (under) return { cls: `hero hero--${s.layout}`, backdrop: under, html: `<div class="wrap">${copy}</div>` };
+      const low = s.low && s.layout === 'cover';
+      if (under) return { cls: `hero hero--${s.layout}${low ? ' hero--low' : ''}`, backdrop: under, html: `<div class="wrap${low ? ' wrap--wide' : ''}">${copy}</div>` };
     }
     if (s.layout === 'fade') {
       const picture = has ? h.image(s.image, { cls: 'hero__fadeimg', eager: first, sizes: '(min-width: 900px) 62vw, 100vw' }) : h.art(s.id, 'hero__fadeimg art');
@@ -262,7 +277,9 @@ const RENDER = {
         const label = m.alt && !m.decorative ? '' : ` aria-label="${esc(h.t('Open photo {0}', i + 1))}${item.caption ? `: ${esc(item.caption)}` : ''}"`;
         const body = s.lightbox ? `<a class="zoom" href="${esc(h.mediaUrl(item.image))}" data-lightbox="${s.id}" data-caption="${esc(item.caption)}"${label}>${pic}</a>` : pic;
         const tagged = s.filters ? ` data-item data-category="${esc(item.category.trim())}" data-search=""` : '';
-        return `<li class="shot"${tagged} data-reveal><figure>${body}${h.field('figcaption', '', `${s.id}.items.${i}.caption`, item.caption, 'Caption (optional)')}</figure></li>`;
+        const extra = s.first && i >= Number(s.first) ? ' shot--extra' : '';
+        const caption = s.captions ? h.field('figcaption', '', `${s.id}.items.${i}.caption`, item.caption, 'Caption (optional)') : '';
+        return `<li class="shot${extra}"${tagged} data-reveal><figure>${body}${caption}</figure></li>`;
       })
       .join('');
     // While editing, an empty gallery previews its layout with artwork.
@@ -272,27 +289,34 @@ const RENDER = {
     const empty = !items && h.ctx.editing ? '<p class="empty empty--note">Add photos in the panel. These placeholders are not published.</p>' : '';
     const strip = s.layout === 'strip' ? ` tabindex="0" aria-label="${esc(h.t('Scrollable photos'))}"` : '';
     const filters = s.filters ? filterTools(h.t, s.id, [...new Set(s.items.map((x) => x.category.trim()).filter(Boolean))], '') : '';
-    return { cls: 'gallery', html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${filters}${galleryTools(h, s, items)}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}" data-gallery="${s.id}"${strip}>${items || ghosts}</ul></div>` };
+    const tools = `${filters}${galleryTools(h, s, items)}`;
+    // Shown by the script, which is also what does the hiding.
+    const capped = s.first && s.items.length > Number(s.first) && !h.ctx.editing;
+    const showAll = capped ? `<button type="button" class="btn btn--ghost btn--small" data-show-all="${s.id}" hidden>${esc(h.t('Show all photographs'))}</button>` : '';
+    const under = showAll || s.buttons.some((x) => x.label) ? `<div class="gallery-under">${showAll}${buttonRow(h, s.id, s.buttons)}</div>` : '';
+    return { cls: 'gallery', html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${tools ? `<div class="gallery-bar">${tools}</div>` : ''}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}" data-gallery="${s.id}"${strip}>${items || ghosts}</ul>${under}</div>` };
   },
 
   cards(h, s) {
     const items = s.items
       .map((item, i) => {
         const base = `${s.id}.items.${i}`;
-        const compact = ['apps', 'tiles', 'rows', 'strip'].includes(s.style);
+        const compact = ['apps', 'tiles', 'rows', 'strip', 'showcase', 'quicklinks', 'facts'].includes(s.style);
         const picture = h.image(item.image, { sizes: compact ? '120px' : '(min-width: 960px) 33vw, 100vw', cls: compact ? 'appicon appicon--app' : 'card__img' });
         const glyph = item.emoji ? `<span class="card__emoji" aria-hidden="true">${esc(item.emoji)}</span>` : item.icon && s.style !== 'numbered' ? `<span class="card__icon">${icon(item.icon)}</span>` : '';
         const mark = picture || glyph;
         const number = s.style === 'numbered' ? `<span class="card__number" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>` : '';
-        const more = item.href && item.linkLabel ? h.anchorTag(item.href, 'card__link', esc(item.linkLabel), h.counted(item.linkLabel)) : '';
-        if (s.style === 'rows' || s.style === 'strip') {
+        const more = item.href && item.linkLabel ? h.anchorTag(item.href, 'card__link', `${esc(item.linkLabel)}${s.style === 'showcase' ? '<span class="card__arrow" aria-hidden="true"> &rarr;</span>' : ''}`, h.counted(item.linkLabel)) : '';
+        if (['rows', 'strip', 'quicklinks', 'facts'].includes(s.style)) {
           const words = `<span class="card__words">${h.field('strong', 'card__title', `${base}.title`, item.title, 'Title')}${h.field('span', 'card__text', `${base}.text`, item.text, 'Text')}</span>`;
           const inside = `${mark}${words}`;
           return `<li class="card" data-reveal>${item.href ? h.anchorTag(item.href, 'card__row', inside, h.counted(item.title)) : `<span class="card__row">${inside}</span>`}</li>`;
         }
         const tags = item.tags.split(',').map((t) => t.trim()).filter(Boolean);
         const chips = tags.length ? `<ul class="tags" aria-label="Tags">${tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-        return `<li class="card" data-reveal>${number}${mark}${h.field(hasTitle(s) ? 'h3' : 'h2', 'card__title', `${base}.title`, item.title, 'Title')}${h.field('p', 'card__text', `${base}.text`, item.text, 'Text')}${chips}${more}</li>`;
+        // The showcase borrows each picture's own colours for a soft glow.
+        const tint = s.style === 'showcase' && picture ? `<span class="card__tint" aria-hidden="true">${h.image(item.image, { sizes: '96px', cls: '', alt: '' })}</span>` : '';
+        return `<li class="card" data-reveal>${tint}${number}${mark}${h.field(hasTitle(s) ? 'h3' : 'h2', 'card__title', `${base}.title`, item.title, 'Title')}${h.field('p', 'card__text', `${base}.text`, item.text, 'Text')}${chips}${more}</li>`;
       })
       .join('');
     const grid = s.style === 'strip' ? 'badgeline' : `grid cols-${s.columns}`;
@@ -581,6 +605,7 @@ const RENDER = {
   },
 
   steps(h, s) {
+    if (s.style === 'archive') return archiveSteps(h, s);
     if (s.style === 'grouped') return groupedSteps(h, s);
     const items = s.items
       .map((x, i) => {
@@ -631,7 +656,7 @@ const RENDER = {
   },
 
   cta(h, s) {
-    return { cls: 'cta', html: `<div class="wrap wrap--narrow" data-reveal>${iconMark(h, s.icon)}${h.title('h2', 'cta__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'cta__text', `${s.id}.text`, s.text, 'Supporting sentence')}${buttonRow(h, s.id, s.buttons)}</div>` };
+    return { cls: 'cta', html: `<div class="wrap wrap--narrow" data-reveal>${iconMark(h, s.icon)}${h.title('h2', 'cta__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'cta__text', `${s.id}.text`, s.text, 'Supporting sentence')}${buttonRow(h, s.id, s.buttons)}${s.social ? socialLinks(h.site) : ''}${copyBox(h, s)}</div>` };
   },
 };
 
@@ -694,6 +719,33 @@ function galleryTools(h, s, items) {
   return `<div class="gallery-tools" data-gallery-tools hidden>${sort}${play}</div>`;
 }
 
+/** Years down the side, entries in a grid; older ones wait behind a button. */
+function archiveSteps(h, s) {
+  const limit = h.ctx.editing ? 0 : Number(s.first);
+  const entry = (x, i) => {
+    const base = `${s.id}.items.${i}`;
+    const picture = h.site.media[x.image] ? h.image(x.image, { cls: 'tile__pic', sizes: '48px', alt: '' }) : '';
+    const words = `${picture}<span class="tile__words">${h.field('strong', 'tile__title', `${base}.title`, x.title, 'Title')}${h.field('span', 'tile__text', `${base}.text`, x.text, 'Details')}</span>`;
+    const story = x.story.trim() && !h.ctx.editing;
+    return story
+      ? `<li><details class="tile"><summary>${words}<span class="tile__more" aria-hidden="true"></span></summary><div class="tile__story">${markdown(x.story, (u) => h.href(u) || '#')}</div></details></li>`
+      : `<li><div class="tile tile--plain">${words}</div></li>`;
+  };
+  const years = (list) => {
+    const groups = new Map();
+    for (const [x, i] of list) {
+      const name = x.label.trim();
+      (groups.get(name) ?? groups.set(name, []).get(name)).push([x, i]);
+    }
+    return [...groups].map(([name, entries]) => `<div class="archive__year"><h3 class="archive__label">${esc(name || '·')}</h3><ul class="archive__grid">${entries.map(([x, i]) => entry(x, i)).join('')}</ul></div>`).join('');
+  };
+  const all = s.items.map((x, i) => [x, i]);
+  const head = limit ? all.slice(0, limit) : all;
+  const rest = limit ? all.slice(limit) : [];
+  const more = rest.length ? `<details class="archive__rest"><summary><span class="btn btn--ghost btn--small">${esc(h.t('Show earlier'))}</span></summary>${years(rest)}</details>` : '';
+  return { cls: 'process process--archive', html: `<div class="wrap">${sectionHead(h, s)}<div class="archive">${years(head)}${more}</div></div>` };
+}
+
 /** A long history, one year (or heading) at a time. The newest stays open. */
 function groupedSteps(h, s) {
   const groups = new Map();
@@ -739,7 +791,7 @@ function ownList(h, links) {
 function header(h) {
   const { site, page, ctx } = h;
   const own = hasPageMenu(page.menu) ? page.menu : null;
-  const style = site.header.style || h.design.header;
+  let style = site.header.style || h.design.header;
   // A link page stays clean unless a header was asked for.
   const linksOnly = site.pages.length === 1 && page.sections[0]?.type === 'links';
   if (style === 'none' || (!site.header.style && linksOnly && !own)) return '';
@@ -759,6 +811,12 @@ function header(h) {
   const brand = own && (own.name || own.logo)
     ? `<a class="brand" href="${esc(ctx.page(page))}">${own.logo ? h.image(own.logo, { cls: 'brand__logo brand__logo--page', sizes: '96px', eager: true, alt: own.name ? '' : page.title }) : ''}${own.name ? `<span class="brand__name">${esc(own.name)}</span>` : ''}</a>`
     : `<a class="brand" href="${esc(ctx.page(site.pages[0]))}">${brandMark(h)}</a>`;
+  // See-through only where there is a full photo to see through to.
+  if (style === 'clear') {
+    const first = page.sections.find((s) => !s.hidden);
+    const photo = first?.type === 'hero' && first.layout === 'cover' && (site.media[first.image] || site.media[first.bgImage]);
+    style = photo ? 'bar site-header--clear is-over' : 'bar';
+  }
   return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${cta}</div></header>`;
 }
 
@@ -784,11 +842,14 @@ function footer(h) {
   // The site's name, writ large: a signature to end each page on.
   const wordmark = page.focus || page.sections[0]?.type === 'links' ? '' : `<p class="wordmark" aria-hidden="true">${esc(site.meta.name)}</p>`;
   const extra = page.focus ? '' : (own.footerLinks.length ? own.footerLinks : site.footer.links).filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label))}</li>`).join('');
-  return `<footer class="site-footer tone-${h.design.layout.footer === 'blend' ? 'plain' : 'contrast'}"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${own.footerText ? `<p class="footer-line">${esc(line)}</p>` : h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
+  return `<footer class="site-footer tone-${['blend', 'line'].includes(h.design.layout.footer) ? 'plain' : 'contrast'}"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${own.footerText ? `<p class="footer-line">${esc(line)}</p>` : h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
 }
 
 /** A button that follows the visitor down the page. */
 function actionBar(h) {
+  const own = h.page.menu?.floatLabel && h.href(h.page.menu.floatHref) ? h.page.menu : null;
+  // A page's own button replaces the site's bar and sits in the corner.
+  if (own) return `<aside class="actionbar actionbar--corner" aria-label="${esc(h.t('Quick action'))}">${h.anchorTag(own.floatHref, 'btn', esc(own.floatLabel), h.counted(own.floatLabel))}</aside>`;
   const { actionBar: bar } = h.site;
   if (h.page.unlisted || h.page.protected || !bar.label || !h.href(bar.href)) return '';
   return `<aside class="actionbar tone-contrast" aria-label="${esc(h.t('Quick action'))}"><div class="actionbar__inner">${bar.text ? `<p>${esc(bar.text)}</p>` : ''}${h.anchorTag(bar.href, 'btn btn--small', esc(bar.label), h.counted(bar.label))}</div></aside>`;
@@ -936,7 +997,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     : '';
   const classes = [
     `theme-${design.id}`, `motion-${design.motion}`, `buttons-${design.buttons}`, `accent-${design.accent}`, `cards-${design.cards}`,
-    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', page.noCheer && 'no-cheer',
+    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', design.type && `type-${design.type}`, design.titles && 'titles-accent', page.noCheer && 'no-cheer',
   ].filter(Boolean).join(' ');
   return `<!doctype html>
 <html lang="${esc(site.meta.language)}">

@@ -264,9 +264,40 @@ test('with less motion, nothing drifts', async ({ page }) => {
 test('a page can have its own style, menu and quiet', async ({ page }) => {
   await page.goto('/seasons/');
   const first = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.goto('/seasons/menu/');
+  await page.goto('/seasons/contact/');
   await expect(page.locator('.site-header')).toContainText('Night Menu');
   await expect(page.locator('.cheer')).toHaveCount(0);
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(first);
   expect(await axe(page)).toEqual([]);
 });
+
+for (const mode of ['light', 'dark']) {
+  test(`the finer design features are readable and work, ${mode}`, async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/fine-${mode}/`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width} wide`).toBeLessThanOrEqual(0);
+      expect(await axe(page), `${width} wide`).toEqual([]);
+      expect(await faintText(page), `${width} wide`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/fine-${mode}/`);
+    const header = page.locator('.site-header');
+    await expect(header).not.toHaveClass(/is-stuck/);
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+    await expect(header).toHaveClass(/is-stuck/);
+    expect(await axe(page), 'solid header').toEqual([]);
+    await expect(page.getByRole('heading', { name: '2025' })).toBeHidden();
+    await page.getByText('Show earlier').click();
+    await expect(page.getByRole('heading', { name: '2025' })).toBeVisible();
+    await page.getByText('Entry 1', { exact: true }).click();
+    await expect(page.getByText('The longer story.')).toBeVisible();
+    await expect(page.locator('.shot:visible')).toHaveCount(8);
+    await page.getByRole('button', { name: 'Show all photographs' }).click();
+    await expect(page.locator('.shot:visible')).toHaveCount(10);
+    expect(errors).toEqual([]);
+  });
+}

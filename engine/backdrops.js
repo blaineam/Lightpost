@@ -16,6 +16,7 @@ export const BACKGROUNDS = {
   halo: gradient('Centre halo', 'background:radial-gradient(60% 75% at 50% 45%,var(--glow2),var(--glow1) 45%,transparent 75%)'),
   duotone: gradient('Two halves', 'background:linear-gradient(105deg,var(--glow1) 0 50%,var(--glow2) 50%)'),
   ribbons: gradient('Soft ribbons', 'background:linear-gradient(160deg,transparent 0 22%,var(--glow1) 22% 40%,transparent 40% 58%,var(--glow2) 58% 76%,transparent 76%)'),
+  dusk: gradient('Dusk over hills', 'background:linear-gradient(180deg,transparent 0,var(--glow1) 52%,var(--glow2) 100%)'),
   dots: pattern('Dots', 'background:radial-gradient(var(--glow2) 2.4px,transparent 2.8px) 0 0/1.5rem 1.5rem'),
   polka: pattern('Polka', 'background:radial-gradient(var(--glow1) 18%,transparent 19%) 0 0/4.5rem 4.5rem,radial-gradient(var(--glow2) 18%,transparent 19%) 2.25rem 2.25rem/4.5rem 4.5rem'),
   grid: pattern('Grid', 'background:linear-gradient(var(--glow1) 1.5px,transparent 1.5px) 0 0/2.75rem 2.75rem,linear-gradient(90deg,var(--glow1) 1.5px,transparent 1.5px) 0 0/2.75rem 2.75rem'),
@@ -52,6 +53,8 @@ export const BACKGROUND_CHOICES = [
 ];
 export const BACKGROUND_ICONS = ICON_NAMES;
 
+const HILLS = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 160' preserveAspectRatio='none'><path d='M0 78C90 52 170 96 270 92s150-52 262-38 168 62 292 54 190-62 306-54 196 54 310 38v68H0z'/></svg>")}")`;
+
 /** The CSS for just the backgrounds a site uses. */
 export function backgroundCss(sections) {
   const used = new Set();
@@ -61,6 +64,8 @@ export function backgroundCss(sections) {
     else if (Object.hasOwn(BACKGROUNDS, s.bgDesign)) used.add(s.bgDesign);
   }
   const rules = [...used].map((id) => `.bgfx--${id}>i{${BACKGROUNDS[id].paint}}`);
+  // The hills are cut from the page colour, so the words above stay clear.
+  if (used.has('dusk')) rules.push(`.bgfx--dusk::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:clamp(3.5rem,11vw,9rem);background:var(--bg);-webkit-mask:${HILLS} bottom/100% 100% no-repeat;mask:${HILLS} bottom/100% 100% no-repeat}`);
   if (used.has('plus')) rules.push(stencil('.bgfx--plus', dataUrl(40, PLUS_TILE)));
   if (icons.size) rules.push('.bgfx--icons>i{background:var(--glow2)}');
   for (const name of icons) if (ICON_NAMES.includes(name)) rules.push(stencil(`.bgfx--icon-${name}`, iconTile(name)));

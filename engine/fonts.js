@@ -23,6 +23,7 @@ export const FONTS = {
   spacemono: { family: 'PL Space Mono', fallback: MONO, files: [file('space-mono-latin-400-normal', '400'), file('space-mono-latin-700-normal', '700')] },
   system: { family: '', fallback: SANS, files: [] },
   systemserif: { family: '', fallback: SERIF, files: [] },
+  nativeserif: { family: '', fallback: `ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, ${SERIF}`, files: [] },
 };
 
 const pair = (label, heading, body, extra = {}) => ({ label, heading, body, weight: 700, tracking: '-0.02em', leading: 1.08, transform: 'none', ...extra });
@@ -40,6 +41,8 @@ export const FONT_PAIRS = {
   journal: pair('Journal serif', 'fraunces', 'inter', { weight: 400, tracking: '-0.022em', leading: 1.06 }),
   classic: pair('Classic book', 'systemserif', 'systemserif', { weight: 700, tracking: '-0.01em' }),
   system: pair('Plain and fastest', 'system', 'system', { weight: 750 }),
+  // `cards: 'body'` sets the smaller titles in the body face.
+  native: pair('Elegant serif, no download', 'nativeserif', 'system', { weight: 500, tracking: '-0.022em', leading: 1.06, cards: 'body' }),
 };
 
 export function fontStack(id) {

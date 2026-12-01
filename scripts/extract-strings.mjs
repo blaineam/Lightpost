@@ -16,7 +16,7 @@ import { STARTERS } from '../engine/starters.js';
 import { BACKGROUND_CHOICES, BACKGROUND_ICONS } from '../engine/backdrops.js';
 import { FAMILIES, PALETTES, TAGS } from '../engine/catalog.js';
 import { LAYOUTS } from '../engine/layouts.js';
-import { THEMES } from '../engine/theme.js';
+import { EYEBROWS, HEADLINE_SIZES, THEMES } from '../engine/theme.js';
 import { TOOLBOX } from '../engine/toolbox.js';
 import { ENGINE_ROOT, isMain } from './build.mjs';
 
@@ -151,6 +151,7 @@ export function dataStrings() {
   }
   STYLE_FIELDS.forEach(field);
   PAGE_MENU_FIELDS.forEach(field);
+  add(...Object.values(EYEBROWS), ...Object.values(HEADLINE_SIZES));
   for (const item of Object.values(OCCASIONS)) add(item.label, item.when);
   add(...Object.values(CHEER_EFFECTS));
   for (const item of [...Object.values(THEMES), ...Object.values(STARTERS), ...Object.values(FAMILIES).filter((f) => f.note)]) add(item.label, item.note);

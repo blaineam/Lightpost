@@ -17,7 +17,7 @@ export const faintText = (page) =>
     const found = [];
     for (const el of document.querySelectorAll('body *')) {
       const words = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue.trim()).join('');
-      if (!words || el.closest('.sr-only, .skip, .has-bg, .hp, [aria-hidden="true"], svg, .hero--glass, details:not([open]) > nav, noscript')) continue;
+      if (!words || el.closest('.sr-only, .skip, .has-bg, .site-header--clear.is-over:not(.is-stuck), .hp, [aria-hidden="true"], svg, .hero--glass, details:not([open]) > nav, noscript')) continue;
       const style = getComputedStyle(el);
       const box = el.getBoundingClientRect();
       if (!box.width || !box.height || style.visibility === 'hidden') continue;

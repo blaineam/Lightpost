@@ -96,6 +96,31 @@ test('the greeting folds away after a few seconds, leaving the switch', () => {
   assert.ok(t.all('.cheer__note--bare button').length);
 });
 
+test('on a phone the greeting waits for a scroll, so it covers nothing at first', () => {
+  const t = visit({ narrow: true });
+  let fold;
+  t.window.setTimeout = (fn) => {
+    fold = fn;
+  };
+  let at = 0;
+  Object.defineProperty(t.window, 'scrollY', { get: () => at });
+  initCheer(t.window, party(), cheerMatches, on('2026-12-10'));
+  const folded = () => t.all('.cheer__note--bare').length === 1;
+  const scroll = (to) => {
+    at = to;
+    t.window.dispatchEvent(new t.window.Event('scroll'));
+  };
+  assert.ok(folded());
+  scroll(100);
+  assert.ok(folded());
+  scroll(500);
+  assert.ok(!folded());
+  fold();
+  assert.ok(folded());
+  scroll(900);
+  assert.ok(folded(), 'it only says hello once');
+});
+
 test('a page can ask for no decorations', () => {
   const t = visit();
   t.window.document.body.className = 'no-cheer';

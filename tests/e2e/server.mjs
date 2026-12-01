@@ -101,6 +101,29 @@ for (const family of Object.keys(FAMILIES)) {
   await make('seasons', normalizeSite(site));
 }
 
+// The finer design features together, light and dark.
+for (const mode of ['light', 'dark']) {
+  const base = createStarter('blank', 'Showcase');
+  const pictures = createFromDesign('showcase', 'portfolio-gallerywall--ink', 'x').media;
+  const ids = Object.keys(pictures);
+  const sections = [
+    createSection('hero', { layout: 'cover', image: ids[0], low: true, greeting: 'Hello there', eyebrow: 'Above', heading: 'A *layered* opening', text: 'With a [link](https://one.example.net/).', buttons: [{ label: 'Go', href: '#work' }], jumps: [{ label: 'Work', href: '#work' }, { label: 'History', href: '#history' }], facts: [{ value: '25+', label: 'Things' }, { value: '14', label: 'Years' }] }),
+    createSection('cards', { style: 'showcase', anchor: 'work', eyebrow: 'Chosen', heading: 'Work', items: ids.slice(0, 3).map((image, i) => ({ image, title: `Project ${i + 1}`, text: 'What it is.', tags: 'one, two', href: 'https://one.example.net/', linkLabel: 'Open' })) }),
+    createSection('steps', { style: 'archive', first: '6', anchor: 'history', heading: 'History', items: [...Array(9)].map((_, i) => ({ label: i < 7 ? '2026' : '2025', title: `Entry ${i + 1}`, text: 'Month', image: ids[i % ids.length], story: i ? '' : 'The longer story.' })) }),
+    createSection('gallery', { heading: 'Photos', first: '8', captions: false, filters: true, sorting: true, items: [...Array(10)].map((_, i) => ({ image: ids[i % ids.length], caption: `Photo ${i + 1}`, category: i % 2 ? 'One' : 'Two' })) }),
+    createSection('quotes', { heading: '', items: [{ quote: 'A quiet line.', name: 'Someone' }] }),
+    createSection('cards', { style: 'quicklinks', columns: '4', heading: 'More', items: ['grid', 'globe', 'book', 'terminal'].map((icon) => ({ icon, title: icon, text: 'A short line.', href: 'https://one.example.net/' })) }),
+    createSection('cards', { style: 'facts', heading: 'Facts', items: [{ emoji: '🔒', title: 'Private' }, { emoji: '🔑', title: 'Yours' }] }),
+    createSection('cta', { heading: 'Goodbye', buttons: [{ label: 'Write', href: 'mailto:a@one.example.net' }], social: true, copyLabel: 'Code', copyText: 'WELCOME10' }, { bgDesign: 'dusk', tone: 'deep' }),
+  ];
+  base.media = pictures;
+  base.design = { theme: 'midnight', mode, fonts: 'native', eyebrow: 'caps', type: 'calm', light: 'none', titles: 'accent', layout: { headings: 'left', quotes: 'verse', footer: 'line', gallery: 'snug' } };
+  base.header = { style: 'clear' };
+  base.social = [{ url: 'https://github.com/example' }];
+  base.pages = [{ ...base.pages[0], sections, menu: { floatLabel: 'Book', floatHref: 'https://one.example.net/' } }];
+  await make(`fine-${mode}`, normalizeSite(base));
+}
+
 /** A password page, a paid download, an embed, a catalog and a résumé. */
 async function features() {
   const project = join(root, 'projects/features');

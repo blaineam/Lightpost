@@ -290,6 +290,34 @@ export function enhance(window, scope) {
     pick(0);
   }
 
+  for (const button of all('[data-copy]')) {
+    if (!window.navigator.clipboard) continue;
+    button.hidden = false;
+    const label = button.textContent;
+    button.addEventListener('click', () => {
+      window.navigator.clipboard.writeText(button.previousElementSibling.textContent).then(() => {
+        button.textContent = say('Copied');
+        window.setTimeout(() => { button.textContent = label; }, 2000);
+      }, () => {});
+    });
+  }
+
+  // A long gallery shows its first photos until asked for the rest. Choosing a
+  // category or an order means looking through all of them.
+  for (const more of all('[data-show-all]')) {
+    const list = scope.querySelector(`[data-gallery="${more.dataset.showAll}"]`);
+    list.classList.add('is-capped');
+    more.hidden = false;
+    const open = () => {
+      list.classList.remove('is-capped');
+      more.hidden = true;
+    };
+    more.addEventListener('click', open);
+    const section = more.closest('section');
+    section.addEventListener('change', (event) => event.target.matches('[data-sort]') && open());
+    section.addEventListener('click', (event) => event.target.closest('[data-filter]') && open());
+  }
+
   // Gallery sorting: rearranges the photos already on the page.
   for (const tools of all('[data-gallery-tools]')) {
     tools.hidden = false;
@@ -368,6 +396,14 @@ export function initSite(window, enhanceScope = enhance) {
   const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const root = document.body;
   enhanceScope(window, document);
+
+  // A see-through header turns solid once the page has moved under it.
+  const clear = document.querySelector('.site-header--clear.is-over.is-sticky');
+  if (clear) {
+    const settle = () => clear.classList.toggle('is-stuck', window.scrollY > 80);
+    window.addEventListener('scroll', settle, { passive: true });
+    settle();
+  }
 
   // Click-to-load players: no third party hears from a visitor until they ask.
   document.addEventListener('click', (event) => {
