@@ -1946,5 +1946,11 @@
  "Whole site": "サイト全体",
  "Write each text in this language. Leave one empty to show your own words. Words in *stars* are highlighted, so keep the stars.": "この言語で各文章を書いてください。空のままにすると、あなた自身の言葉が表示されます。*星*で囲んだ言葉は強調されるので、星は残してください。",
  "Your translation": "あなたの翻訳",
- "Language": "言語"
+ "Language": "言語",
+ "{0} rows did not match this site and were skipped.": "{0} 行がこのサイトと一致せず、スキップされました。",
+ "Download spreadsheet": "スプレッドシートをダウンロード",
+ "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "翻訳者に頼むなら、スプレッドシートをダウンロードして送り、戻ってきたらインポートしてください。",
+ "Imported {0} translations.": "{0} 件の翻訳をインポートしました。",
+ "No translations were found in that file.": "そのファイルに翻訳は見つかりませんでした。",
+ "The first row must contain the columns “key” and “translation”.": "1行目には「key」と「translation」の列が必要です。"
 }

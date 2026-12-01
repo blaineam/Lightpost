@@ -1946,5 +1946,11 @@
  "Whole site": "Site inteiro",
  "Write each text in this language. Leave one empty to show your own words. Words in *stars* are highlighted, so keep the stars.": "Escreva cada texto neste idioma. Deixe um vazio para mostrar suas próprias palavras. Palavras entre *estrelas* são destacadas, então mantenha as estrelas.",
  "Your translation": "Sua tradução",
- "Language": "Idioma"
+ "Language": "Idioma",
+ "{0} rows did not match this site and were skipped.": "{0} linhas não correspondiam a este site e foram ignoradas.",
+ "Download spreadsheet": "Baixar planilha",
+ "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "Mais fácil com um tradutor? Baixe uma planilha, envie para ele e importe quando voltar.",
+ "Imported {0} translations.": "{0} traduções importadas.",
+ "No translations were found in that file.": "Nenhuma tradução foi encontrada nesse arquivo.",
+ "The first row must contain the columns “key” and “translation”.": "A primeira linha deve conter as colunas “key” e “translation”."
 }

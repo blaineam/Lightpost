@@ -216,3 +216,19 @@ test('a site with one language builds exactly as before', async () => {
   assert.equal(doc.querySelector('details.langs'), null);
   assert.equal(doc.querySelectorAll('link[rel=alternate]').length, 0);
 });
+
+test('translations travel as a spreadsheet, and come back without erasing or injecting anything', async () => {
+  const { translationsFromCsv, translationsToCsv } = await import('../../engine/csv.js');
+  const strings = [
+    { key: 's1.heading', group: 'Home', label: 'Heading', value: 'Hello, "world"' },
+    { key: 's1.text', group: 'Home', label: 'Text', value: '-5% off\nall week' },
+  ];
+  const sheet = translationsToCsv(strings, { 's1.heading': 'Hola' });
+  assert.equal(sheet, 'key,page,what,original,translation\r\ns1.heading,Home,Heading,"Hello, ""world""",Hola\r\ns1.text,Home,Text,"\'-5% off\nall week",\r\n');
+  // Their sheet, in any column order, with extra columns and quoted lines.
+  const back = translationsFromCsv('Translation,Extra,KEY\r\n"Hola, mundo",x,s1.heading\r\n"\'-5% de descuento\ntoda la semana",y,s1.text\r\n,z,s1.empty\r\n  ,z,\r\n');
+  assert.deepEqual(back, [['s1.heading', 'Hola, mundo'], ['s1.text', '-5% de descuento\ntoda la semana']]);
+  assert.deepEqual(translationsFromCsv('key,translation\n'), []);
+  assert.throws(() => translationsFromCsv(''), /empty/);
+  assert.throws(() => translationsFromCsv('key,text\na,b'), /“key” and “translation”/);
+});

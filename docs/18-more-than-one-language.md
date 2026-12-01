@@ -27,7 +27,9 @@ Product pages themselves exist once, in your own language, and the translated sh
 
 ## Getting help from a translator
 
-Write or paste each text in the **Translate** view. It lists the texts in the order they appear on the site, with your original beside each box. Keep words in `*stars*`: they are highlighted. If you use a translator or a machine translation, read it over before you publish; the check marks languages that are still partly empty.
+In the **Translate** view, **Download spreadsheet** saves a `.csv` file with one row per text: where it is, what it is, your original, and an empty **translation** column. A translator fills in that last column in any spreadsheet app. **Import spreadsheet** reads it back, matching rows by the `key` column, so do not change or delete that column. Rows with an empty translation are skipped, so importing never erases what you already wrote, and rows that do not match this site are reported and skipped. Importing can be undone.
+
+Or write or paste each text in the **Translate** view. It lists the texts in the order they appear on the site, with your original beside each box. Keep words in `*stars*`: they are highlighted. If you use a translator or a machine translation, read it over before you publish; the check marks languages that are still partly empty.
 
 ## For search engines
 
@@ -57,4 +59,3 @@ A key is where the text lives: a section id and its setting (`<section id>.items
 - Languages written right to left (Arabic, Hebrew) are not offered: they need their own layout.
 - Translating alt text, product names and table answers.
 - Picking a language automatically from the visitor's device. Visitors choose from the menu.
-- Importing and exporting translations as a spreadsheet.

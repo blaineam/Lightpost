@@ -7,6 +7,8 @@
   sitemap entries and its own search.
 - A **Translate** view lists every text beside your original. Missing texts show
   in your own words. `check` reports languages that are empty or partly done.
+- **Download spreadsheet** and **Import spreadsheet** in the Translate view: send
+  a sheet to a translator and read it back, without erasing earlier work.
 - Locked pages and product pages stay in one language, and every language links
   to them.
 

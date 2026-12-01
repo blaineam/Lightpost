@@ -1,9 +1,36 @@
 // More than one language: add a language, then write each text in it.
 
+import { translationsFromCsv, translationsToCsv } from '../../../engine/csv.js';
 import { SITE_LANGUAGES, languageName } from '../../../engine/languages.js';
+import { slugify } from '../../../engine/safe.js';
 import { translatableStrings, translationStatus } from '../../../engine/translate.js';
 import { button, field, h, select, textarea } from '../dom.js';
 import { raw } from '../i18n.js';
+
+/** Spreadsheet buttons: a sheet for a translator, and their finished sheet back. */
+function sheetButtons(app, code) {
+  return h(
+    'div',
+    { class: 'row' },
+    button('Download spreadsheet', () => app.download(`${slugify(app.site.meta.name, 'website')}-${code}.csv`, translationsToCsv(translatableStrings(app.site), app.site.translations[code]), 'text/csv')),
+    button('Import spreadsheet', async () => {
+      const [file] = await app.env.pickFiles({ accept: '.csv,text/csv', multiple: false });
+      if (!file) return;
+      try {
+        const rows = translationsFromCsv(await file.text());
+        const known = new Set(translatableStrings(app.site).map((x) => x.key));
+        const fits = rows.filter(([key]) => known.has(key));
+        app.update((d) => {
+          for (const [key, value] of fits) d.translations[code][key] = value;
+        }, { rerender: true });
+        app.toast(fits.length ? `Imported ${fits.length} translations.` : 'No translations were found in that file.', { tone: fits.length ? '' : 'bad', ...(fits.length && { action: 'Undo', onAction: () => app.undo() }) });
+        if (fits.length < rows.length) app.toast(`${rows.length - fits.length} rows did not match this site and were skipped.`, { tone: 'bad' });
+      } catch (error) {
+        app.toast(error.message, { tone: 'bad' });
+      }
+    }),
+  );
+}
 
 /** The editor for one language's texts, in the order they appear on the site. */
 function translator(app, code) {
@@ -15,6 +42,8 @@ function translator(app, code) {
     { class: 'translator' },
     h('h4', {}, languageName(code)),
     h('p', { class: 'help' }, 'Write each text in this language. Leave one empty to show your own words. Words in *stars* are highlighted, so keep the stars.'),
+    h('p', { class: 'help' }, 'Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.'),
+    sheetButtons(app, code),
     ...groups.map((group) => h(
       'div',
       { class: 'translator__group' },

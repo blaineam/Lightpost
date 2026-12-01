@@ -1946,5 +1946,11 @@
  "Whole site": "整个网站",
  "Write each text in this language. Leave one empty to show your own words. Words in *stars* are highlighted, so keep the stars.": "用这种语言写出每段文字。留空则显示你自己的原文。用*星号*括起来的词会被突出显示，请保留星号。",
  "Your translation": "你的翻译",
- "Language": "语言"
+ "Language": "语言",
+ "{0} rows did not match this site and were skipped.": "有 {0} 行与此网站不匹配，已跳过。",
+ "Download spreadsheet": "下载电子表格",
+ "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "有翻译人员？下载电子表格发给他们，收到后再导入。",
+ "Imported {0} translations.": "已导入 {0} 条翻译。",
+ "No translations were found in that file.": "在该文件中没有找到翻译。",
+ "The first row must contain the columns “key” and “translation”.": "第一行必须包含“key”和“translation”两列。"
 }

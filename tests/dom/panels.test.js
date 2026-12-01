@@ -886,3 +886,42 @@ test('a locked page keeps its photos secret, and gives them back when unlocked',
   assert.equal(new TextDecoder().decode(await again.app.project.files.read('media/private-photo.webp')), 'the private photo');
 });
 
+
+test('languages: a spreadsheet for a translator, and their finished sheet imported', async () => {
+  const t = await boot();
+  await t.create('business', 'Rosa');
+  const id = t.app.site.pages[0].id;
+  t.app.update((d) => {
+    d.languages = ['es'];
+    d.translations = { es: { [`page.${id}.description`]: 'Kept' } };
+  }, { rerender: true });
+  t.app.translating = 'es';
+  await t.tab('settings');
+  await t.click('Download spreadsheet');
+  assert.equal(t.downloads.at(-1).name, 'rosa-es.csv');
+  const sheet = String(t.downloads.at(-1).data);
+  assert.match(sheet, /^key,page,what,original,translation\r\n/);
+  assert.match(sheet, new RegExp(`page\\.${id}\\.title,`));
+  // Cancelling the file picker changes nothing.
+  await t.click('Import spreadsheet');
+  assert.equal(t.app.site.translations.es[`page.${id}.title`], undefined);
+  // A sheet with answers, one empty, one for text that is not on this site.
+  t.queue.push([file('es.csv', 'text/csv', `key,translation\r\npage.${id}.title,Inicio\r\n${t.app.site.pages[0].sections[0].id}.heading,\r\nnothing.here,Hola\r\n`)]);
+  await t.click('Import spreadsheet');
+  await until(() => t.app.site.translations.es[`page.${id}.title`] === 'Inicio', 'import');
+  assert.equal(t.app.site.translations.es[`page.${id}.description`], 'Kept', 'empty cells and other work are left alone');
+  assert.match(t.toasts(), /Imported 1 translations\./);
+  assert.match(t.toasts(), /1 rows did not match this site and were skipped\./);
+  await t.click('Undo', t.$$('.toast').find((x) => /Imported/.test(x.textContent)));
+  assert.equal(t.app.site.translations.es[`page.${id}.title`], undefined);
+  // A sheet that matches nothing, one without the right columns, and an empty one.
+  t.queue.push([file('x.csv', 'text/csv', 'key,translation\nnothing.here,Hola\n')]);
+  await t.click('Import spreadsheet');
+  await until(() => /No translations were found/.test(t.toasts()), 'nothing found');
+  t.queue.push([file('x.csv', 'text/csv', 'name,price\nMug,7\n')]);
+  await t.click('Import spreadsheet');
+  await until(() => /columns “key” and “translation”/.test(t.toasts()), 'wrong columns');
+  t.queue.push([file('x.csv', 'text/csv', '')]);
+  await t.click('Import spreadsheet');
+  await until(() => /That file is empty/.test(t.toasts()), 'empty file');
+});

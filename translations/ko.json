@@ -1946,5 +1946,11 @@
  "Whole site": "사이트 전체",
  "Write each text in this language. Leave one empty to show your own words. Words in *stars* are highlighted, so keep the stars.": "이 언어로 각 글을 작성하세요. 비워 두면 직접 쓴 글이 표시됩니다. *별표*로 감싼 단어는 강조되니 별표는 그대로 두세요.",
  "Your translation": "내 번역",
- "Language": "언어"
+ "Language": "언어",
+ "{0} rows did not match this site and were skipped.": "{0}개 행이 이 사이트와 맞지 않아 건너뛰었습니다.",
+ "Download spreadsheet": "스프레드시트 다운로드",
+ "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "번역가가 있다면 스프레드시트를 내려받아 보내고, 돌려받으면 가져오세요.",
+ "Imported {0} translations.": "번역 {0}개를 가져왔습니다.",
+ "No translations were found in that file.": "그 파일에서 번역을 찾을 수 없습니다.",
+ "The first row must contain the columns “key” and “translation”.": "첫 번째 행에 ‘key’와 ‘translation’ 열이 있어야 합니다."
 }

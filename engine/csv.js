@@ -60,3 +60,27 @@ export function productsFromCsv(text) {
     return item;
   });
 }
+
+export const TRANSLATION_COLUMNS = ['key', 'page', 'what', 'original', 'translation'];
+
+/** One row per text, for a translator to fill in the last column. */
+export function translationsToCsv(strings, given = {}) {
+  const rows = strings.map((x) => [x.key, x.group, x.label, x.value, given[x.key] ?? ''].map(cell).join(','));
+  return `${[TRANSLATION_COLUMNS.join(','), ...rows].join('\r\n')}\r\n`;
+}
+
+/**
+ * The texts a translated sheet holds, as [key, text] pairs. Rows with an empty
+ * translation are skipped, so a half-finished sheet never erases earlier work.
+ */
+export function translationsFromCsv(text) {
+  const [header, ...rows] = parseCsv(text);
+  if (!header) throw new Error('That file is empty.');
+  const names = header.map((h) => h.trim().toLowerCase());
+  const at = { key: names.indexOf('key'), translation: names.indexOf('translation') };
+  if (at.key < 0 || at.translation < 0) throw new Error('The first row must contain the columns “key” and “translation”.');
+  const unquote = (value) => value.replace(/^'(?=[=+\-@\t])/, '');
+  return rows
+    .map((row) => [(row[at.key] ?? '').trim(), unquote(row[at.translation] ?? '')])
+    .filter(([key, value]) => key && value.trim());
+}
