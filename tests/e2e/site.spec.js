@@ -30,6 +30,12 @@ function watch(page) {
 }
 
 async function axe(page) {
+  // Fades and slides that will end are allowed to end first, so a slow machine
+  // is not judged halfway through one. Endless loops (snow, twinkling) are left.
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]));
   // evaluate() is not subject to the page's Content-Security-Policy.
   await page.evaluate(axeSource);
   const result = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
