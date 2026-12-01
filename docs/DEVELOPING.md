@@ -1,4 +1,4 @@
-# Developing Porchlight
+# Developing Pathlight
 
 No framework and no runtime dependencies: plain ES modules that run unchanged in
 the browser and in Node.

@@ -1,10 +1,10 @@
-# How Porchlight works
+# How Pathlight works
 
-Everything in Porchlight comes down to a few ideas. Once you know them, the editor, the settings and the command line all make sense.
+Everything in Pathlight comes down to a few ideas. Once you know them, the editor, the settings and the command line all make sense.
 
 ## One file and a folder of pictures
 
-A website is described by **one file**, `content/site.json`, and the pictures, videos and sounds in `content/media/`. That is all of it. The editor writes the file for you as you click and type; an AI assistant or a person with a text editor can write it directly. Nothing about your site lives on a Porchlight server, because there is no Porchlight server.
+A website is described by **one file**, `content/site.json`, and the pictures, videos and sounds in `content/media/`. That is all of it. The editor writes the file for you as you click and type; an AI assistant or a person with a text editor can write it directly. Nothing about your site lives on a Pathlight server, because there is no Pathlight server.
 
 > **Tip:** Because the site is only a file and a folder, you can keep it in a Git repository, back it up by copying it, and move it between hosts whenever you like.
 
@@ -23,7 +23,7 @@ How the site looks is separate from what it says.
 - **Fine-tuning** adjusts light or dark, lettering, corners, buttons and motion.
 - A page can have its **own look and menu** when it should feel different.
 
-Whatever you choose, Porchlight checks every text and background pairing and adjusts colours so text stays readable.
+Whatever you choose, Pathlight checks every text and background pairing and adjusts colours so text stays readable.
 
 ## Pictures are owned media
 

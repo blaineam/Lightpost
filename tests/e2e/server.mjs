@@ -19,7 +19,7 @@ import { kitchenSink } from '../fixtures.js';
 import { png } from './png.mjs';
 
 const port = Number(process.argv[2]) || 4188;
-const root = await mkdtemp(join(tmpdir(), 'porchlight-e2e-'));
+const root = await mkdtemp(join(tmpdir(), 'pathlight-e2e-'));
 const out = join(root, 'www');
 await mkdir(out, { recursive: true });
 

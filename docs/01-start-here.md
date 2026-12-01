@@ -11,7 +11,7 @@ A **static website**: a set of ready-made pages. It is fast, hard to break into
 
 | Thing | Cost |
 |---|---|
-| Porchlight | Free |
+| Pathlight | Free |
 | Hosting on GitHub Pages or Cloudflare | Free for ordinary small sites, within their limits |
 | A free address like `yourname.github.io` or `yourname.pages.dev` | Free |
 | Your own address like `yourname.com` (optional) | A yearly fee paid to the company you buy it from |
@@ -22,7 +22,7 @@ a number.
 
 ## Step 1: Try it, without signing up for anything
 
-1. Open the Porchlight editor. Whoever sent you this can give you the link, or
+1. Open the Pathlight editor. Whoever sent you this can give you the link, or
    use the one on the project's home page.
 2. Type your name or business name.
 3. Pick the starting point that looks closest to what you want. You can change
@@ -37,7 +37,7 @@ Your work saves automatically **in that browser, on that device**.
   stand out.
 - **Design** tab: each card shows *your* home page in that look. Click one.
 - **Brand** tab: add your logo and colours. You cannot make unreadable text:
-  Porchlight adjusts shades until they pass accessibility contrast rules.
+  Pathlight adjusts shades until they pass accessibility contrast rules.
 - **Photos** tab: add pictures and give each a short description for people who
   cannot see them.
 - **Pages** tab: add, reorder or remove sections.

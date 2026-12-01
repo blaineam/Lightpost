@@ -12,7 +12,7 @@ This is the most technical option. If you are unsure, use
 
 1. In the S3 console, create a bucket. **Leave "Block all public access" on.**
    Visitors will reach it only through CloudFront.
-2. In the Porchlight editor, **Download my website (.zip)**, unzip it, and upload
+2. In the Pathlight editor, **Download my website (.zip)**, unzip it, and upload
    everything inside (not the folder itself) to the bucket.
 
 ## 2. Create the CloudFront distribution
@@ -73,7 +73,7 @@ editor.
 |---|---|
 | `S3_BUCKET` | `my-website-bucket` |
 | `AWS_REGION` | `us-east-1` |
-| `AWS_ROLE_ARN` | `arn:aws:iam::123456789012:role/porchlight-publish` |
+| `AWS_ROLE_ARN` | `arn:aws:iam::123456789012:role/pathlight-publish` |
 | `CLOUDFRONT_DISTRIBUTION_ID` | `E1234567890` |
 
 Each publish now uploads to S3 and refreshes CloudFront. **The upload deletes

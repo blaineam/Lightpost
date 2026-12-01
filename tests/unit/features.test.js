@@ -492,7 +492,7 @@ test('the toolbox fills in the live address and tags campaign links', () => {
 });
 
 test('search engines are told only when it is switched on, and failures are harmless', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'porchlight-ping-'));
+  const root = await mkdtemp(join(tmpdir(), 'pathlight-ping-'));
   try {
     await mkdir(join(root, 'content'), { recursive: true });
     await mkdir(join(root, 'dist'), { recursive: true });

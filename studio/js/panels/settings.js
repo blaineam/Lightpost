@@ -37,7 +37,7 @@ export const SETTINGS_GROUPS = [
   ['Bottom of the page', 'footer', [
     f('text', 'text', 'Footer line', { placeholder: '© Your name' }),
     f('links', 'list', 'Extra footer links', { itemName: 'footer link', fields: [f('label', 'text', 'Name'), f('href', 'link', 'Goes to')] }),
-    f('showCredit', 'toggle', 'Add a small “Made with Porchlight” line'),
+    f('showCredit', 'toggle', 'Add a small “Made with Pathlight” line'),
     f('showSocial', 'toggle', 'Show my social links in the footer', true),
   ]],
   ['Selling', 'commerce', [

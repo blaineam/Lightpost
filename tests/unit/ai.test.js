@@ -17,7 +17,7 @@ const folders = [];
 after(() => Promise.all(folders.map((f) => rm(f, { recursive: true, force: true }))));
 
 async function project() {
-  const root = await mkdtemp(join(tmpdir(), 'porchlight-ai-'));
+  const root = await mkdtemp(join(tmpdir(), 'pathlight-ai-'));
   folders.push(root);
   await mkdir(join(root, 'content/media'), { recursive: true });
   await cp(new URL('content/site.json', repo), join(root, 'content/site.json'));
@@ -222,6 +222,6 @@ test('the scripts run on their own', () => {
   const bad = node('scripts/ai.mjs', 'start');
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /--name/);
-  assert.match(node('scripts/reference.mjs').stdout, /# Porchlight reference/);
+  assert.match(node('scripts/reference.mjs').stdout, /# Pathlight reference/);
   assert.equal(node('scripts/reference.mjs', '--write').status, 0);
 });

@@ -16,7 +16,7 @@ permission from people or owners shown, so use your own photos for your real
 site.
 
 **Artwork:** where a design wants a picture and you have not added one,
-Porchlight paints one from your colours and name. **Shuffle artwork** gives you a
+Pathlight paints one from your colours and name. **Shuffle artwork** gives you a
 different set. You can switch it off.
 
 ## A page with its own style or menu
@@ -130,7 +130,7 @@ of your site. [Pexels' licence](https://www.pexels.com/license/) has a few
 limits; for example, don't suggest that anyone pictured endorses you.
 
 **Unsplash:** its rules do not allow this kind of built-in search without a
-server in the middle, and Porchlight has none. Download a photo from
+server in the middle, and Pathlight has none. Download a photo from
 [unsplash.com](https://unsplash.com), then use **Upload from this device**.
 
 ## Video and audio

@@ -36,7 +36,7 @@ Then:
 Now every **Publish** in the editor updates Cloudflare too. Connect the editor
 with a token as in steps 4 and 5 of the GitHub guide.
 
-Cloudflare reads the `_headers` file Porchlight includes, which adds extra
+Cloudflare reads the `_headers` file Pathlight includes, which adds extra
 security and caching settings.
 
 ## Cloudflare now also offers "Workers"

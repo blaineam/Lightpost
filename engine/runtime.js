@@ -11,8 +11,8 @@ import { createUnlocker } from './lock.js';
  *  content added later (an unlocked page). */
 export function enhance(window, scope) {
   const { document } = window;
-  // Porchlight's own wording, in the site's language when one is set.
-  const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  // Pathlight's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.pathlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const root = document.body;
   const calm = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const all = (selector) => [...scope.querySelectorAll(selector)];
@@ -559,8 +559,8 @@ export function enhance(window, scope) {
 
 export function initSite(window, enhanceScope = enhance) {
   const { document } = window;
-  // Porchlight's own wording, in the site's language when one is set.
-  const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  // Pathlight's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.pathlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const root = document.body;
   enhanceScope(window, document);
 
@@ -700,8 +700,8 @@ export function initSite(window, enhanceScope = enhance) {
 /** Password pages and locked downloads. */
 export function initLocks(window, unlock, enhanceScope = enhance) {
   const { document } = window;
-  // Porchlight's own wording, in the site's language when one is set.
-  const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  // Pathlight's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.pathlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const insecure = !window.crypto?.subtle;
   const explain = (error) => say(insecure ? 'This only works over a secure (https) address.' : error.message);
 
@@ -791,7 +791,7 @@ export function initLocks(window, unlock, enhanceScope = enhance) {
 export const THEME_SCRIPT = '(function(){try{var t=localStorage.getItem("porchlight-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();\n';
 
 export function runtimeScript({ locks = false, strings = null, cheer = null } = {}) {
-  const words = strings ? `window.porchlightText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
+  const words = strings ? `window.pathlightText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
   const parts = [words, enhance.toString(), initSite.toString()].filter(Boolean);
   let run = 'initSite(window, enhance);';
   if (locks) {

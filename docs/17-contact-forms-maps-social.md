@@ -6,7 +6,7 @@ Everything here works on a static site, with nothing to host.
 
 In a **Contact** section, turn on **Add a form that opens the visitor's email app** and give your email address. Visitors fill in their name, email and message; their own email app opens with the message ready to send to you.
 
-- Nothing is sent by Porchlight, and no server sees the message.
+- Nothing is sent by Pathlight, and no server sees the message.
 - It needs the visitor to have an email app set up. On a phone or a computer with a browser-only mail account it may do nothing, so also show your email address in the section (the default).
 - It is hidden when the layout is **Big buttons, no form**.
 

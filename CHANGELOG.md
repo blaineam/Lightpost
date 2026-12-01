@@ -19,7 +19,7 @@
   holiday occasions and languages. It has search, light and dark themes, a page
   menu and copy buttons.
 - For AI assistants: `llms.txt`, `llms-full.txt` and a Markdown copy of every page.
-- New guides: how Porchlight works, visitor tools, holiday cheer, questions and
+- New guides: how Pathlight works, visitor tools, holiday cheer, questions and
   answers, and a glossary. Fixed a broken link in `AGENTS.md`.
 - Build it with `node scripts/docs.mjs`.
 

@@ -17,9 +17,9 @@ Go to <https://github.com/signup>. Your username becomes part of your free web
 address, so choose one you are happy to share. Turn on two-factor sign-in when
 GitHub offers it.
 
-## 2. Make your own copy of Porchlight
+## 2. Make your own copy of Pathlight
 
-1. Open <https://github.com/blaineam/porchlight>.
+1. Open <https://github.com/blaineam/pathlight>.
 2. Press **Use this template**, then **Create a new repository**.
 3. **Repository name:** this becomes the end of your address. `my-website` gives
    you `https://yourname.github.io/my-website/`.
@@ -67,7 +67,7 @@ The editor tells you when the new version is live.
 
 Open your `…/studio/` address on any device. Choose **Open my website from
 GitHub** and paste a token (you can make one per device). If you changed your
-site on two devices, Porchlight asks which version to keep. The other one stays
+site on two devices, Pathlight asks which version to keep. The other one stays
 under **Earlier versions**.
 
 ## If your token is lost or stolen
@@ -80,12 +80,12 @@ one.
 
 GitHub's published limits at the time of writing: a published site of up to
 1 GB, a soft limit of 100 GB of visitor traffic a month, and single files no
-larger than 100 MB. Porchlight keeps each upload under 25 MB. GitHub Pages is
+larger than 100 MB. Pathlight keeps each upload under 25 MB. GitHub Pages is
 not meant for running a large online business; read GitHub's current terms if
 you plan to sell a lot.
 
-## Getting new Porchlight features
+## Getting new Pathlight features
 
-**Actions** → **Update Porchlight** → **Run workflow**. It replaces the program
-and leaves your website content alone. The update comes from the main Porchlight
+**Actions** → **Update Pathlight** → **Run workflow**. It replaces the program
+and leaves your website content alone. The update comes from the main Pathlight
 repository, so only run it if you trust that source.

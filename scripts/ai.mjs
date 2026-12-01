@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The command line an AI assistant (or anyone) uses to build a site with
-// Porchlight. See AGENTS.md. No packages to install: only Node.js is needed.
+// Pathlight. See AGENTS.md. No packages to install: only Node.js is needed.
 
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
@@ -17,7 +17,7 @@ import { cleanPhoto } from './photo.mjs';
 import { reference } from './reference.mjs';
 import { ENGINE_ROOT, isMain } from './build.mjs';
 
-const HELP = `Build a website with Porchlight (read AGENTS.md first).
+const HELP = `Build a website with Pathlight (read AGENTS.md first).
 
   node scripts/ai.mjs goals                      goals and their sample designs
   node scripts/ai.mjs start --goal ID --design ID --name "Name"

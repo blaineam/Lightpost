@@ -41,6 +41,9 @@ export function createUnlocker(crypto) {
   };
   const random = (length) => crypto.getRandomValues(new Uint8Array(length));
   // Binding every message to its product stops a key or code being reused on another.
+  // The word "porchlight" below is part of the encryption: it is the project's
+  // original name, mixed into every key. Renaming it would make existing locked
+  // pages and downloads impossible to open.
   const params = (iv, context) => ({ name: 'AES-GCM', iv, additionalData: encoder.encode(`porchlight:${context}`) });
   const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
   const normalizeEmail = (email) => String(email).trim().toLowerCase();

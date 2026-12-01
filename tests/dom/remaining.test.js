@@ -89,7 +89,7 @@ test('one tap fills every missing search description', () => {
 test('built-in wording in the viewer can carry values', () => {
   const dom = setupDom('<!doctype html><body><a data-lightbox="g" href="https://a.example.net/1.jpg"><img alt="x"></a></body>');
   const { window } = dom;
-  window.porchlightText = { Close: 'Close {0}', 'Previous photo': 'Back' };
+  window.pathlightText = { Close: 'Close {0}', 'Previous photo': 'Back' };
   window.HTMLDialogElement.prototype.showModal = function showModal() {};
   initSite(window, () => {});
   window.document.querySelector('a').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -98,7 +98,7 @@ test('built-in wording in the viewer can carry values', () => {
 });
 
 test('the language build runs as a program on a chosen folder', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'porchlight-build-lang-'));
+  const root = await mkdtemp(join(tmpdir(), 'pathlight-build-lang-'));
   const run = promisify(execFile);
   const env = { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE ?? '' };
   const script = join(ENGINE_ROOT, 'scripts/build-locales.mjs');
@@ -117,7 +117,7 @@ test('the language build runs as a program on a chosen folder', async () => {
 });
 
 test('the editor can be exported on its own, keeping other files', async () => {
-  const out = await mkdtemp(join(tmpdir(), 'porchlight-export-'));
+  const out = await mkdtemp(join(tmpdir(), 'pathlight-export-'));
   const run = promisify(execFile);
   const env = { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE ?? '' };
   const script = join(ENGINE_ROOT, 'scripts/export-editor.mjs');
@@ -149,7 +149,7 @@ test('a shared copy of the editor does not remember tokens unless asked', async 
   const { createApp } = await import('../../studio/js/app.js');
   const { memoryDb } = await import('../../studio/js/storage.js');
   const { fakeCodecs, staticFetch } = await import('../helpers.js');
-  const base = 'https://tools.example.net/porchlight/studio/';
+  const base = 'https://tools.example.net/pathlight/studio/';
   // Remembered only when the settings loaded and say this is the owner's copy.
   for (const [files, expected] of [[{ 'studio/config.json': '{"shared":true,"repo":""}' }, false], [{ 'studio/config.json': '{"repo":""}' }, true], [{}, false]]) {
     const dom = setupDom();

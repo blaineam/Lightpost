@@ -879,7 +879,7 @@ function footer(h) {
   const { site, page } = h;
   const own = page.menu ?? blankPageMenu();
   const line = own.footerText || site.footer.text || `© ${new Date().getFullYear()} ${site.meta.name}`;
-  const credit = site.footer.showCredit ? `<p class="credit">${esc(h.t('Made with Porchlight'))}</p>` : '';
+  const credit = site.footer.showCredit ? `<p class="credit">${esc(h.t('Made with Pathlight'))}</p>` : '';
   const links = page.focus || own.footerLinks.length ? '' : navList(h);
   // The site's name, writ large: a signature to end each page on.
   const wordmark = page.focus || page.sections[0]?.type === 'links' ? '' : `<p class="wordmark" aria-hidden="true">${esc(site.meta.name)}</p>`;

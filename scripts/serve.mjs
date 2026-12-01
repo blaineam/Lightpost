@@ -83,7 +83,7 @@ export async function handleLocal(request, response, root) {
     return reply(200, { local: true, site });
   }
   const origin = request.headers.origin;
-  if (request.method !== 'POST' || request.headers['x-porchlight'] !== '1' || (origin && origin !== `http://${host}`)) {
+  if (request.method !== 'POST' || request.headers['x-pathlight'] !== '1' || (origin && origin !== `http://${host}`)) {
     return reply(403, { error: 'That request was not made by the editor.' });
   }
   try {
@@ -124,7 +124,7 @@ export async function serve({ root = ENGINE_ROOT, port = 4173, watchFiles = true
   const folders = ['content', 'engine', 'studio'].map((name) => join(root, name)).filter((path) => existsSync(path));
   const watchers = watchFiles ? folders.map((path) => watch(path, { recursive: true }, rebuild)) : [];
   const server = staticServer(out, (request, response) => {
-    if (/^\/__porchlight(\?|$)/.test(request.url)) {
+    if (/^\/__pathlight(\?|$)/.test(request.url)) {
       handleLocal(request, response, root);
       return true;
     }

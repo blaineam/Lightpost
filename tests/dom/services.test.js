@@ -330,8 +330,8 @@ test('loading, history and earlier versions', async () => {
   assert.deepEqual(history.map((h) => h.message), ['second', 'first']);
 });
 
-test('repositories that are not Porchlight sites are explained', async () => {
-  await assert.rejects(client(fakeGitHub({}), { branch: 'main' }).load(), { code: 'not-porchlight' });
+test('repositories that are not Pathlight sites are explained', async () => {
+  await assert.rejects(client(fakeGitHub({}), { branch: 'main' }).load(), { code: 'not-pathlight' });
   await assert.rejects(client(fakeGitHub({ site: '{oops' }), { branch: 'main' }).load(), { code: 'damaged' });
   assert.equal(await client(fakeGitHub({}), { branch: 'main' }).siteSha(), '');
   const server = fakeGitHub({ site: {} });
@@ -505,7 +505,7 @@ test('backup and restore round-trip the whole project', async () => {
   const restored = await other.restoreBackup(zip);
   assert.deepEqual(restored, site);
   assert.equal(decode(await other.read('media/clip.mp4')), 'media/clip.mp4');
-  await assert.rejects(other.restoreBackup(createZip(new Map([['x.txt', 'y']]))), /not a Porchlight backup/);
+  await assert.rejects(other.restoreBackup(createZip(new Map([['x.txt', 'y']]))), /not a Pathlight backup/);
   await assert.rejects(other.restoreBackup(createZip(new Map([['site.json', '{']]))), /could not be read/);
   assert.ok(await other.restoreBackup(createZip(new Map([['site.json', '{}'], ['evil.html', '<script>']]))));
 });

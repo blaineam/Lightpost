@@ -16,8 +16,8 @@ permissions:
 
 jobs:
   build:
-    # The main Porchlight repository is the program, not somebody's website.
-    if: github.repository != 'blaineam/porchlight'
+    # The main Pathlight repository is the program, not somebody's website.
+    if: github.repository != 'blaineam/pathlight'
     runs-on: ubuntu-latest
     permissions:
       contents: read

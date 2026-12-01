@@ -6,7 +6,7 @@ import { canPublish, checkSite } from '../../../engine/health.js';
 import { button, check, field, h, input } from '../dom.js';
 import { guessRepo, tokenUrl } from '../github.js';
 
-export const GUIDES = 'https://github.com/blaineam/porchlight/blob/main/docs';
+export const GUIDES = 'https://github.com/blaineam/pathlight/blob/main/docs';
 
 export const external = (href, text, attrs = {}) => h('a', { href, target: '_blank', rel: 'noopener', ...attrs }, text);
 const guide = (file, text) => external(`${GUIDES}/${file}`, text);
@@ -79,7 +79,7 @@ export function connectSteps(app, options) {
       'ol',
       { class: 'steps' },
       h('li', {}, external('https://github.com/signup', 'Create a free GitHub account'), ' if you do not have one.'),
-      h('li', {}, external('https://github.com/blaineam/porchlight/generate', 'Make your own copy of Porchlight'), ' (“Create a new repository”). Choose Public: free hosting needs it.'),
+      h('li', {}, external('https://github.com/blaineam/pathlight/generate', 'Make your own copy of Pathlight'), ' (“Create a new repository”). Choose Public: free hosting needs it.'),
       h('li', {}, 'In your new repository open Settings → Pages and set “Source” to “GitHub Actions”.'),
       h('li', {}, external(tokenUrl(), 'Create your access token'), '. Under “Repository access” pick “Only select repositories” and choose your website. Press “Generate token” and copy it.'),
       h('li', {}, 'Paste the two things below.'),
@@ -197,7 +197,7 @@ export function publishPanel(app) {
     draftsBox(app),
     app.guideHidden && app.site.guide.goal ? button('Show the “Make it yours” checklist', () => app.hideGuide(false), { class: 'quiet' }) : null,
     app.project.localMode
-      ? h('div', {}, h('h3', {}, 'Save to this folder'), h('p', { class: 'help' }, 'You are running Porchlight on this computer. This writes your site into the content folder. No internet needed.'), button('Save to folder', () => app.saveToFolder(), { class: 'primary wide', disabled: !ready }))
+      ? h('div', {}, h('h3', {}, 'Save to this folder'), h('p', { class: 'help' }, 'You are running Pathlight on this computer. This writes your site into the content folder. No internet needed.'), button('Save to folder', () => app.saveToFolder(), { class: 'primary wide', disabled: !ready }))
       : null,
     h('h3', {}, 'Publish from anywhere (recommended)'),
     h('p', { class: 'help' }, 'Free hosting on GitHub Pages, and you can edit from any computer, tablet or phone.'),

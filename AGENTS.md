@@ -1,7 +1,7 @@
-# Building a website with Porchlight (instructions for AI assistants)
+# Building a website with Pathlight (instructions for AI assistants)
 
 Someone has given you this repository and asked you to build their website.
-Porchlight turns one file, `content/site.json`, and the pictures in
+Pathlight turns one file, `content/site.json`, and the pictures in
 `content/media/` into a fast, accessible static website. You write that file.
 You need Node.js 20 or newer. Nothing has to be installed.
 
@@ -56,7 +56,7 @@ npm start
   add `--force`; ask first.
 - Replace every sample word and photo. Delete sections they do not need.
 - `check` lists errors (fix them all) and warnings (fix them, or tell the owner
-  why not). It catches settings Porchlight would silently ignore, so **run it
+  why not). It catches settings Pathlight would silently ignore, so **run it
   after every edit**.
 - When you have finished replacing pictures, `node scripts/ai.mjs tidy` deletes
   the ones nothing uses, including unused samples. It only touches
@@ -105,7 +105,7 @@ It cannot be an email address. To take orders by email or phone instead, use a
 
 ## Designing well
 
-- Pick one style that suits them, then change little. Porchlight keeps text
+- Pick one style that suits them, then change little. Pathlight keeps text
   readable whatever colours you choose.
 - Lead with their best photo and one clear sentence. One main button per screen.
 - Short sections. Vary them: words, pictures, cards, a quote only if it is real.

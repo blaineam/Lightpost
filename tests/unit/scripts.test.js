@@ -17,7 +17,7 @@ after(async () => {
 });
 
 async function project(site) {
-  const root = await mkdtemp(join(tmpdir(), 'porchlight-'));
+  const root = await mkdtemp(join(tmpdir(), 'pathlight-'));
   temps.push(root);
   await mkdir(join(root, 'content/media'), { recursive: true });
   await writeFile(join(root, 'content/site.json'), typeof site === 'string' ? site : JSON.stringify(site));
@@ -68,7 +68,7 @@ test('build refuses leaked keys and broken files', async () => {
 
 test('command line build works with no installed packages', async () => {
   const root = await project(kitchenSink());
-  const clean = await mkdtemp(join(tmpdir(), 'porchlight-engine-'));
+  const clean = await mkdtemp(join(tmpdir(), 'pathlight-engine-'));
   temps.push(clean);
   for (const folder of ['engine', 'studio', 'scripts']) await cp(join(ENGINE_ROOT, folder), join(clean, folder), { recursive: true });
   await writeFile(join(clean, 'package.json'), '{"type":"module"}');
@@ -115,7 +115,7 @@ test('preview server serves pages, redirects folders and stays inside dist', asy
 });
 
 test('server without a 404 page still answers', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'porchlight-empty-'));
+  const dir = await mkdtemp(join(tmpdir(), 'pathlight-empty-'));
   temps.push(dir);
   await writeFile(join(dir, 'thing.zzz'), 'x');
   const server = staticServer(dir);
@@ -147,7 +147,7 @@ test('the build script runs as a program', async () => {
 
 test('the preview server runs as a program and stops when asked', async () => {
   // Port 0 lets the system pick a free one.
-  const root = await mkdtemp(join(tmpdir(), 'porchlight-serve-'));
+  const root = await mkdtemp(join(tmpdir(), 'pathlight-serve-'));
   temps.push(root);
   const child = spawn(process.execPath, [join(ENGINE_ROOT, 'scripts/serve.mjs')], { env: { ...inherit, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
   const address = await new Promise((resolve, reject) => {

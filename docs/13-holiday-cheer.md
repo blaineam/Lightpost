@@ -12,7 +12,7 @@ In the editor, open **Design**, then **Holiday cheer**.
 
 ## Occasions
 
-Porchlight knows [18 occasions](reference/holiday-occasions.md), from New Year to winter. Each has a greeting you can rewrite, optional dates, and a choice of what drifts by.
+Pathlight knows [18 occasions](reference/holiday-occasions.md), from New Year to winter. Each has a greeting you can rewrite, optional dates, and a choice of what drifts by.
 
 - **Dates** are `MM-DD` to repeat every year (`12-24`), or `YYYY-MM-DD` for one time only (`2027-03-14`). Leave them empty to use the usual dates.
 - **Easter** and **US Thanksgiving** are calculated.

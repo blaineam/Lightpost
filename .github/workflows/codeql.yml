@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   analyze:
-    if: github.repository == 'blaineam/porchlight'
+    if: github.repository == 'blaineam/pathlight'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

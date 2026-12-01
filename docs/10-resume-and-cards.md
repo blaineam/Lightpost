@@ -49,7 +49,7 @@ the blue dashes.
 
 These were checked in November 2026. Printers change templates and have other
 products and paper sizes, so compare with the current template. MorningPrint's
-safe margin could not be confirmed; Porchlight keeps text 0.125 in inside the
+safe margin could not be confirmed; Pathlight keeps text 0.125 in inside the
 cut. The Europe and "other" presets are common values rather than any one
 company's.
 

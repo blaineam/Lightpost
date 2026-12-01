@@ -800,7 +800,7 @@ export function createApp({ root, env }) {
       h(
         'header',
         { class: 'topbar' },
-        h('span', { class: 'topbar__brand' }, 'Porchlight'),
+        h('span', { class: 'topbar__brand' }, 'Pathlight'),
         h('span', { class: 'save-state', role: 'status' }),
         app.languagePicker(),
         h(

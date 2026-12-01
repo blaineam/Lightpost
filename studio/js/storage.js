@@ -47,4 +47,5 @@ export async function openDb(name, indexedDB = globalThis.indexedDB) {
  * Every site gets its own database: several sites can share one web origin
  * (name.github.io/one, name.github.io/two).
  */
+// The database keeps the project's original name so work saved before the rename is still found.
 export const dbName = (pathname) => `porchlight:${pathname.replace(/index\.html$/, '')}`;

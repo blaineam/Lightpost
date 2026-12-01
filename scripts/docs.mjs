@@ -18,8 +18,8 @@ import { escapeHtml, plain, render } from './docs-markdown.mjs';
 import { GROUPS, GUIDES, pages as collectPages } from './docs-pages.mjs';
 import { ENGINE_ROOT, isMain } from './build.mjs';
 
-export const DEFAULT_BASE = 'https://wemiller.com/tools/porchlight/docs/';
-const REPO = 'https://github.com/blaineam/porchlight/blob/main/';
+export const DEFAULT_BASE = 'https://wemiller.com/tools/pathlight/docs/';
+const REPO = 'https://github.com/blaineam/pathlight/blob/main/';
 const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
 /** From one page's folder to another page, as a relative address. */
@@ -53,7 +53,7 @@ export function makeResolver(list, root = ENGINE_ROOT) {
 }
 
 const icon = {
-  logo: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2a6 6 0 0 0-3.2 11.1c.5.4.7.9.7 1.4v.5h5v-.5c0-.5.2-1 .7-1.4A6 6 0 0 0 12 2z" fill="currentColor"/><path d="M9.5 18h5M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
+  logo: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9.300 7 12 4.500 14.700 7z" fill="currentColor"/><rect x="9.500" y="7" width="5" height="5" rx="1" fill="currentColor"/><path d="M8.500 13.500h7M12 13.500V20M9.500 20h5" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" fill="none"/></svg>',
   search: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   theme: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>',
   menu: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -77,7 +77,7 @@ function layout({ page, list, base, assets, headings, body, prev, next, link }) 
     return `<section class="nav__group"><h2>${escapeHtml(label)}</h2><ul>${top.join('')}</ul></section>`;
   }).join('');
   const toc = headings.filter((h) => h.level === 2 || h.level === 3);
-  const title = page.home ? 'Porchlight documentation' : `${plain(page.title)} · Porchlight docs`;
+  const title = page.home ? 'Pathlight documentation' : `${plain(page.title)} · Pathlight docs`;
   const canonical = `${base}${page.path}${page.path ? '/' : ''}`;
   const crumbs = page.home ? '' : `<nav class="crumbs" aria-label="Breadcrumb"><a href="${root}">Docs</a><span aria-hidden="true">/</span><span>${escapeHtml(GROUPS.find(([id]) => id === page.group)?.[1] ?? '')}</span></nav>`;
   const edit = page.source ? `${REPO}${page.source}` : `${REPO}scripts/docs-pages.mjs`;
@@ -102,17 +102,17 @@ function layout({ page, list, base, assets, headings, body, prev, next, link }) 
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top">
   <button class="top__menu" type="button" data-menu aria-label="Menu" aria-expanded="false" aria-controls="nav">${icon.menu}</button>
-  <a class="top__brand" href="${root}">${icon.logo}<span>Porchlight <b>docs</b></span></a>
+  <a class="top__brand" href="${root}">${icon.logo}<span>Pathlight <b>docs</b></span></a>
   <button class="top__search" type="button" data-search-open aria-label="Search the documentation">${icon.search}<span>Search</span><kbd>/</kbd></button>
-  <a class="top__link" href="https://wemiller.com/tools/porchlight/" rel="noopener">Try the editor</a>
-  <a class="top__icon" href="https://github.com/blaineam/porchlight" rel="noopener" aria-label="Porchlight on GitHub">${icon.github}</a>
+  <a class="top__link" href="https://wemiller.com/tools/pathlight/" rel="noopener">Try the editor</a>
+  <a class="top__icon" href="https://github.com/blaineam/pathlight" rel="noopener" aria-label="Pathlight on GitHub">${icon.github}</a>
   <button class="top__icon" type="button" data-theme aria-label="Switch between light and dark">${icon.theme}</button>
 </header>
 <div class="shell${home ? ' shell--home' : ''}">
   <nav class="nav" id="nav" aria-label="Documentation">${nav}</nav>
   <main id="main" class="doc">
     ${crumbs}
-    ${home ? `<div class="hero"><p class="hero__eyebrow">Documentation</p><h1>Build a website you are proud of.</h1><p class="hero__lede">Everything about Porchlight, for people who have never made a website, people who like to see every setting, and AI assistants asked to build one.</p><div class="hero__actions"><a class="btn btn--primary" href="${toPage(here, 'start/quick-start')}">Quick start</a><a class="btn" href="${toPage(here, 'ai/build-with-ai')}">Build with AI</a><a class="btn" href="${toPage(here, 'reference/site-file')}">Reference</a></div></div>` : ''}
+    ${home ? `<div class="hero"><p class="hero__eyebrow">Documentation</p><h1>Build a website you are proud of.</h1><p class="hero__lede">Everything about Pathlight, for people who have never made a website, people who like to see every setting, and AI assistants asked to build one.</p><div class="hero__actions"><a class="btn btn--primary" href="${toPage(here, 'start/quick-start')}">Quick start</a><a class="btn" href="${toPage(here, 'ai/build-with-ai')}">Build with AI</a><a class="btn" href="${toPage(here, 'reference/site-file')}">Reference</a></div></div>` : ''}
     <article class="prose">
       ${home ? body.replace(/^<h1[^>]*>.*?<\/h1>/, '') : `${body}`}
     </article>
@@ -123,7 +123,7 @@ function layout({ page, list, base, assets, headings, body, prev, next, link }) 
   </main>
   ${toc.length > 2 && !home ? `<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul>${toc.map((h) => `<li class="toc__${h.level}"><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`).join('')}</ul></aside>` : '<span></span>'}
 </div>
-<footer class="site-foot"><p>Porchlight is free and open source (AGPL-3.0). <a href="https://github.com/blaineam/porchlight" rel="noopener">Source</a> · <a href="${root}llms.txt">For AI assistants</a></p></footer>
+<footer class="site-foot"><p>Pathlight is free and open source (AGPL-3.0). <a href="https://github.com/blaineam/pathlight" rel="noopener">Source</a> · <a href="${root}llms.txt">For AI assistants</a></p></footer>
 <dialog class="finder" data-finder aria-label="Search the documentation">
   <form method="dialog" data-finder-form>
     <label class="finder__label" for="finder-input">Search the documentation</label>
@@ -218,10 +218,10 @@ export async function buildDocs({ out = join(ENGINE_ROOT, 'docs-site'), base = D
     await write(`${page.path || 'index'}.md`, header + standalone(page, base, resolveLink));
   }
 
-  const intro = 'Porchlight is a free, open-source (AGPL-3.0) website builder. One file, content/site.json, and the pictures in content/media/ become a fast, accessible static website that publishes to GitHub Pages, Cloudflare or Amazon S3. An AI assistant can build a whole site with it by following the rules in the first AI page below.';
-  await write('llms.txt', `# Porchlight\n\n> ${intro}\n\nEvery page is Markdown. The whole documentation as one file: [llms-full.txt](${base}llms-full.txt).\n\n${lines(list, base)}\n\n## Optional\n\n- [Full documentation in one file](${base}llms-full.txt): every page, in order\n- [Source code](https://github.com/blaineam/porchlight): AGPL-3.0\n`);
+  const intro = 'Pathlight is a free, open-source (AGPL-3.0) website builder. One file, content/site.json, and the pictures in content/media/ become a fast, accessible static website that publishes to GitHub Pages, Cloudflare or Amazon S3. An AI assistant can build a whole site with it by following the rules in the first AI page below.';
+  await write('llms.txt', `# Pathlight\n\n> ${intro}\n\nEvery page is Markdown. The whole documentation as one file: [llms-full.txt](${base}llms-full.txt).\n\n${lines(list, base)}\n\n## Optional\n\n- [Full documentation in one file](${base}llms-full.txt): every page, in order\n- [Source code](https://github.com/blaineam/pathlight): AGPL-3.0\n`);
   const full = list.filter((p) => p.path).map((p) => `# ${plain(p.title)}\n\nSource: ${base}${p.path}/\n\n${standalone(p, base, resolveLink).replace(/^# .*\n+/, '')}`).join('\n\n---\n\n');
-  await write('llms-full.txt', `# Porchlight documentation\n\n> ${intro}\n\n---\n\n${full}`);
+  await write('llms-full.txt', `# Pathlight documentation\n\n> ${intro}\n\n---\n\n${full}`);
   await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map((p) => `  <url><loc>${base}${p.path}${p.path ? '/' : ''}</loc></url>`).join('\n')}\n</urlset>\n`);
   return { files, broken, pages: list.length, assets };
 }

@@ -84,7 +84,7 @@ test('home page details: links, media, shop, embeds, SEO', async () => {
   assert.ok(doc.querySelector('a[href^="https://www.openstreetmap.org/search?query=1%20Main"]'));
   assert.ok(doc.querySelector('a[href="https://maps.example.net/x"]'));
   assert.equal(doc.querySelectorAll('.site-footer .social a').length, 2);
-  assert.match(doc.querySelector('.credit').textContent, /Porchlight/);
+  assert.match(doc.querySelector('.credit').textContent, /Pathlight/);
   assert.ok(doc.querySelector('.logo-link img.plate-logo[alt="Acme"]'));
   const csp = doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
   assert.match(csp, /default-src 'none'/);

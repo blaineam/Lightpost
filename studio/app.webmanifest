@@ -1,6 +1,6 @@
 {
-  "name": "Porchlight website editor",
-  "short_name": "Porchlight",
+  "name": "Pathlight website editor",
+  "short_name": "Pathlight",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
