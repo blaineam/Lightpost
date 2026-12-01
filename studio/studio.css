@@ -53,7 +53,7 @@
     --good-bg: #14301f;
     --bad: #ffb3b3;
     --bad-bg: #3a1a1a;
-    --warn: #ffd98a;
+    --warn: #ffb59a;
     --warn-bg: #362a10;
     --stage: #0a0b11;
     --stage-dot: #242736;
@@ -83,7 +83,7 @@ button:hover:not(:disabled) { border-color: var(--control); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
 button.primary { background: linear-gradient(180deg, var(--lamp-hi), var(--lamp)); border-color: #2fa9a5; color: var(--lamp-ink); font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 6px 16px -8px rgb(20 140 140 / 0.85); }
-button.primary:hover:not(:disabled) { filter: brightness(1.04); border-color: #d4991f; }
+button.primary:hover:not(:disabled) { filter: brightness(1.04); border-color: #2fa9a5; }
 button.quiet { border-color: transparent; background: transparent; box-shadow: none; color: var(--accent); }
 button.quiet:hover:not(:disabled) { background: var(--soft); border-color: transparent; }
 button.danger { color: var(--bad); }
@@ -269,7 +269,7 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .gauges small { color: var(--muted); font-weight: 400; }
 .gauge { --value: 0; --ring: var(--good); width: 5rem; height: 5rem; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, var(--panel) 76%, transparent 77%), conic-gradient(var(--ring) calc(var(--value) * 1%), var(--line) 0); margin-bottom: 0.35rem; }
 .gauge b { font-size: 1.5rem; }
-.gauge--fair { --ring: #c98600; }
+.gauge--fair { --ring: #d9742b; }
 .gauge--poor { --ring: var(--bad); }
 .issues p { margin: 0.25rem 0; }
 .passed { list-style: none; padding: 0; color: var(--muted); font-size: 0.86rem; }
@@ -334,7 +334,7 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .guide progress { appearance: none; display: block; width: 100%; height: 0.4rem; margin-top: 0.5rem; border: 0; border-radius: 9px; overflow: hidden; background: var(--line); accent-color: var(--lamp); }
 .guide progress::-webkit-progress-bar { background: var(--line); }
 .guide progress::-webkit-progress-value { background: linear-gradient(90deg, #1fb5b0, var(--lamp-hi)); border-radius: 9px; }
-.guide progress::-moz-progress-bar { background: #f2b22e; }
+.guide progress::-moz-progress-bar { background: #1fb5b0; }
 .guide__steps { list-style: none; padding: 0; margin: 0.25rem 0; }
 .guide__steps li { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; }
 .guide__steps li + li { border-top: 1px solid var(--line); }
