@@ -15,6 +15,8 @@ this repository. Do not include real tokens, passwords or seller keys.
   browser's storage and sent only to `api.github.com`.
 - The build and editor refuse content that looks like a secret key.
 - Private pages: AES-256-GCM, key from PBKDF2-SHA-256 with 600,000 iterations.
+  Words, links, and the photos, videos, audio and files used only on that page
+  are encrypted, along with their names and descriptions.
 - Locked downloads: AES-256-GCM with a per-product key derived (HKDF) from a
   random 256-bit seller key that is never published.
 - The local save endpoint listens only on this computer and rejects other host
@@ -43,7 +45,7 @@ this repository. Do not include real tokens, passwords or seller keys.
 - Browser storage is not encrypted. Don't "remember" a token on a shared
   computer. Delete the token on GitHub if a device is lost.
 - A public repository exposes everything that is not encrypted, including photos
-  on private pages (and the descriptions you gave them), unlisted pages and history from before you locked a page.
+  unlisted pages, anything also used on a public page, and history from before you locked a page.
 - Password pages can be attacked offline; use long passphrases.
 - Paid content cannot be protected from the people who are given the key.
 - "Update Porchlight" runs code from the main repository inside your

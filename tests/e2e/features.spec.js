@@ -57,6 +57,8 @@ test('a custom HTML embed runs sealed off, and not at all when opened directly',
 });
 
 test('a password page opens only with the password', async ({ page }) => {
+  // Before the password: the photo is not published under any readable name.
+  expect((await page.request.get('/features/media/family-reunion.png')).status()).toBe(404);
   const problems = watch(page);
   const response = await page.goto('/features/family/');
   const delivered = await response.text();
@@ -71,6 +73,11 @@ test('a password page opens only with the password', async ({ page }) => {
   await expect(page.getByText('Meet at the lake.')).toBeVisible();
   await expect(page.locator('[data-countdown]')).toHaveClass(/is-ready/);
   expect(problems).toEqual([]);
+  // After it: the photo is decrypted and really draws, within the page's policy.
+  const photo = page.getByRole('img', { name: 'Everyone at the reunion' });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((img) => img.naturalWidth)).toBe(320);
+  expect(await photo.getAttribute('src')).toMatch(/^blob:/);
 });
 
 test('a paid download opens from its unlock link and leaves no trace in the address', async ({ page, request }) => {

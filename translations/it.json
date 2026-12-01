@@ -1692,5 +1692,10 @@
  "Wide picture, words beneath": "Immagine larga, testo sotto",
  "Words on a card below the picture": "Testo su una scheda sotto l’immagine",
  "Words on a dark block": "Testo su un blocco scuro",
- "Words overlap the picture": "Il testo si sovrappone all’immagine"
+ "Words overlap the picture": "Il testo si sovrappone all’immagine",
+ "A file on this page could not be opened.": "Impossibile aprire un file di questa pagina.",
+ "A locked file on “{0}” is missing on this device.": "Su questo dispositivo manca un file protetto di “{0}”.",
+ "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "Su questo dispositivo manca una foto o un file di “{0}”, quindi la pagina non può essere protetta in sicurezza. Aggiungilo di nuovo.",
+ "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "Le foto di “{0}” non sono ancora cifrate. Sblocca la pagina per modificarla, poi pubblica di nuovo.",
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Testi, link e le foto, i video e i file usati solo in questa pagina vengono cifrati. Ciò che è usato anche altrove, come il logo, resta pubblico, così come i nomi delle pagine. Ciò che hai già pubblicato può restare nella cronologia del repository. Gli incorporamenti HTML personalizzati sono esclusi dalle pagine private. Il blocco cancella la cronologia di annullamento."
 }

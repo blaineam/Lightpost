@@ -309,9 +309,12 @@ export function createApp({ root, env }) {
       app.refresh();
     },
     /** Show a private page's content for editing. Not an undo step. */
-    openPrivate(pageId, password, sections) {
+    async openPrivate(pageId, password, sections, media = {}) {
       project.passwords.set(pageId, password);
+      await project.prepare(Object.values(media).flatMap((m) => m.files.map((f) => f.path)));
       store.amend((d) => {
+        // The page's own photos come back into the library with it.
+        for (const [id, entry] of Object.entries(media)) d.media[id] ??= entry;
         const page = d.pages.find((p) => p.id === pageId);
         page.sections = sections;
         page.protected = null;

@@ -55,7 +55,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
   }
 
   /** The only form of the document that may leave memory. */
-  const seal = (site) => sealSite(normalizeSite(site), passwords, sealCache);
+  const seal = (site) => sealSite(normalizeSite(site), passwords, sealCache, { read, write: put });
 
   const dictionary = (code) => fetchOptional(`locales/${code}.json`);
 
@@ -129,6 +129,9 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
       return normalizeSite(draft.site);
     },
     deleteDraft: (id) => db.delete(`draft:${id}`),
+
+    /** Reading and writing media, for opening a locked page's own files. */
+    files: { read, write: put },
 
     /* ---------- the seller key for locked downloads ---------- */
     sellerKey: () => db.get('sellerKey'),

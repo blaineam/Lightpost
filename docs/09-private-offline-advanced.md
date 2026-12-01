@@ -18,9 +18,14 @@ unrelated words work well).
 
 Limits, please read:
 
-- **Photos and files are not encrypted.** The published site does not list
-  them, but anyone with a file's address can open it. In a public repository,
-  the files, their names and their descriptions are all visible.
+- **Photos, videos and files used only on that page are encrypted too**, with
+  their names and descriptions. They appear after the password is typed.
+  Anything you **also use on a public page** (or as your logo) stays public:
+  upload a separate copy for the private page if that matters.
+- The computer you edit on still has your original files.
+- Pages locked with an earlier version keep readable photos until you unlock
+  them and publish again; the check-up warns you.
+- Big videos take longer to open, because the whole file is decrypted first.
 - The page's name and address stay readable.
 - Anything published **before** you added the password may remain in your
   repository's history.

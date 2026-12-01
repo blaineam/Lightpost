@@ -112,6 +112,19 @@ export function createUnlocker(crypto) {
       return toText(join(iv, new Uint8Array(sealed)));
     },
 
+    async sealBytes(bytes, key, context) {
+      const iv = random(12);
+      return join(iv, new Uint8Array(await crypto.subtle.encrypt(params(iv, context), await aes(key, 'encrypt'), bytes)));
+    },
+
+    async openBytes(sealed, key, context) {
+      try {
+        return new Uint8Array(await crypto.subtle.decrypt(params(sealed.subarray(0, 12), context), await aes(key, 'decrypt'), sealed.subarray(12)));
+      } catch {
+        throw new Error('A file on this page could not be opened.');
+      }
+    },
+
     async openText(value, key, context) {
       const raw = fromText(value);
       try {

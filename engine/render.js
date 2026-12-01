@@ -806,7 +806,7 @@ function structuredData(site, page, ctx, description, socialUrl, product) {
   return data.filter(Boolean).map((d) => `<script type="application/ld+json">${safeJson(d)}</script>`).join('');
 }
 
-export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, domains = [] } = {}) {
+export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [] } = {}) {
   const own = domains.map((d) => `https://${d}`);
   const connect = [unlocks && "'self'", analytics?.connect, ...own].filter(Boolean).join(' ');
   const extra = (...values) => values.flat().filter(Boolean).map((v) => ` ${v}`).join('');
@@ -814,8 +814,9 @@ export function contentSecurityPolicy({ frames = [], forms = [], analytics = nul
     "default-src 'none'",
     `script-src 'self'${extra(analytics?.script, own)}`,
     `style-src 'self'${extra(own)}`,
-    `img-src 'self' data:${extra(analytics?.img, own)}`,
-    `media-src 'self'${extra(own)}`,
+    // A password page shows its photos from memory once they are decrypted.
+    `img-src 'self' data:${extra(opened && 'blob:', analytics?.img, own)}`,
+    `media-src 'self'${extra(opened && 'blob:', own)}`,
     `font-src 'self'${extra(own)}`,
     connect && `connect-src ${connect}`,
     `frame-src ${[...frames, ...own].join(' ') || "'none'"}`,
@@ -846,7 +847,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   // The editor's preview carries its styles inline and must never run scripts.
   const csp = ctx.editing || ctx.inlineCss
     ? "script-src 'none'"
-    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, domains: ownCode ? customDomains(site.custom.domains) : [] });
+    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
   const head = [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${esc(csp)}">`,

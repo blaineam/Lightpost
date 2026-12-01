@@ -855,3 +855,34 @@ test('formatting on the page: toolbar, links, shortcuts and paste', async () => 
   assert.equal(fire(plain, 'keydown', { key: 'b', ctrlKey: true }).defaultPrevented, false);
 });
 
+test('a locked page keeps its photos secret, and gives them back when unlocked', async () => {
+  const db = memoryDb();
+  const t = await boot({ db });
+  await t.create();
+  await t.app.project.put('media/private-photo.webp', new TextEncoder().encode('the private photo'));
+  t.app.update((d) => {
+    d.media.mine = { kind: 'image', name: 'holiday.webp', alt: 'Our holiday', decorative: false, width: 20, height: 10, files: [{ path: 'media/private-photo.webp', width: 20, type: 'image/webp' }], inks: [] };
+    d.pages.push({ ...structuredClone(d.pages[0]), id: 'secretpage', title: 'Album', slug: 'album', sections: [{ ...createSection('media'), image: 'mine' }] });
+  }, { rerender: true });
+  await t.idle();
+  const id = 'secretpage';
+  t.app.lockPage(id, PASS);
+  await t.app.flush();
+  await t.idle();
+  const stored = JSON.stringify((await db.get('project')).site);
+  assert.ok(!stored.includes('Our holiday') && !stored.includes('holiday.webp'), 'nothing about the photo is saved readably');
+  assert.match(stored, /media\/locked-[0-9a-f]+\.lock/);
+
+  // A fresh visit that does not have the original: unlocking restores it.
+  await db.delete('media:media/private-photo.webp');
+  const again = await boot({ db });
+  await again.type('Page', id);
+  assert.equal(again.app.site.media.mine, undefined);
+  await again.type('Password for this page', PASS);
+  again.panel().querySelector('form').dispatchEvent(new again.window.Event('submit', { cancelable: true }));
+  await until(() => again.app.site.media.mine, 'photo back in the library', 60000);
+  await again.idle();
+  assert.equal(again.app.site.media.mine.alt, 'Our holiday');
+  assert.equal(new TextDecoder().decode(await again.app.project.files.read('media/private-photo.webp')), 'the private photo');
+});
+

@@ -2,6 +2,7 @@
 
 ## A friendlier editor
 
+- Password pages now encrypt their own photos, videos and files, not just words.
 - A style library of 960 styles built from 120 layouts, with search, filters,
   “Surprise me” and mix-your-own parts.
 - Video, gradient, pattern and repeating-icon section backgrounds, more parallax

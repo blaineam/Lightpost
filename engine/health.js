@@ -50,6 +50,9 @@ export function checkSite(site, { sizes = new Map() } = {}) {
   for (const name of findSecrets(site)) {
     add('error', `Something that looks like a ${name} is in your site. Everything on a website is public: delete it, then revoke that key where you created it.`);
   }
+  for (const page of site.pages) {
+    if (page.protected && !page.protected.vault && page.protected.media.length) add('warning', `The photos on “${page.title}” are not encrypted yet. Unlock the page to edit it, then publish again.`, { page: page.id });
+  }
   if (site.custom.js.trim() || site.custom.css.trim()) add('tip', 'You have custom code. Test every page after publishing.');
   if (!site.meta.name.trim() || site.meta.name === 'My website') add('warning', 'Give your site its own name (Settings).');
   if (!site.meta.description.trim()) add('warning', 'Add a one-sentence description. Search engines and link previews show it (Settings).');

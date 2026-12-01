@@ -1692,5 +1692,10 @@
  "Wide picture, words beneath": "Image large, texte dessous",
  "Words on a card below the picture": "Texte sur une carte sous l’image",
  "Words on a dark block": "Texte sur un bloc sombre",
- "Words overlap the picture": "Le texte chevauche l’image"
+ "Words overlap the picture": "Le texte chevauche l’image",
+ "A file on this page could not be opened.": "Un fichier de cette page n’a pas pu être ouvert.",
+ "A locked file on “{0}” is missing on this device.": "Un fichier verrouillé de « {0} » est absent de cet appareil.",
+ "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "Une photo ou un fichier de « {0} » est absent de cet appareil : la page ne peut pas être verrouillée en sécurité. Ajoutez-le à nouveau.",
+ "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "Les photos de « {0} » ne sont pas encore chiffrées. Déverrouillez la page pour la modifier, puis publiez à nouveau.",
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Les textes, les liens, ainsi que les photos, vidéos et fichiers utilisés uniquement sur cette page sont chiffrés. Ce qui sert aussi ailleurs, comme votre logo, reste public, tout comme les noms de page. Ce que vous avez déjà publié peut rester dans l’historique de votre dépôt. Les intégrations HTML personnalisées sont retirées des pages privées. Le verrouillage efface l’historique d’annulation."
 }

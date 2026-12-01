@@ -1692,5 +1692,10 @@
  "Wide picture, words beneath": "横長写真と下の文章",
  "Words on a card below the picture": "写真の下のカードに文章",
  "Words on a dark block": "濃色ブロックに文章",
- "Words overlap the picture": "文章を写真に重ねる"
+ "Words overlap the picture": "文章を写真に重ねる",
+ "A file on this page could not be opened.": "このページのファイルを開けませんでした。",
+ "A locked file on “{0}” is missing on this device.": "この端末に「{0}」の暗号化ファイルがありません。",
+ "A photo or file on “{0}” is missing on this device, so the page cannot be locked safely. Add it again.": "この端末に「{0}」の写真またはファイルがないため、安全にロックできません。もう一度追加してください。",
+ "The photos on “{0}” are not encrypted yet. Unlock the page to edit it, then publish again.": "「{0}」の写真はまだ暗号化されていません。ロックを解除して編集し、もう一度公開してください。",
+ "Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文章、リンク、このページだけで使う写真・動画・ファイルは暗号化されます。ロゴのように他でも使うものは公開されたままで、ページ名も同じです。以前公開した内容はリポジトリの履歴に残る場合があります。非公開ページにはカスタムHTML埋め込みは含まれません。ロックすると元に戻す履歴は消去されます。"
 }

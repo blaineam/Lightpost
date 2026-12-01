@@ -103,27 +103,32 @@ test('a private page exists on disk and online only as ciphertext', async () => 
   await assert.rejects(buildSite(draft, { read, readFont }), /Nothing was published/);
   await assert.rejects(sealPage(draft, draft.pages[1], 'short'), new RegExp(`at least ${MIN_PASSWORD}`));
   const cache = new Map();
-  const sealed = await sealSite(draft, new Map([[id, 'quiet river lantern']]), cache);
+  const locked = new Map();
+  const io = { read: async (path) => locked.get(path) ?? read(path), write: async (path, bytes) => void locked.set(path, bytes) };
+  const sealed = await sealSite(draft, new Map([[id, 'quiet river lantern']]), cache, io);
   const written = JSON.stringify(sealed);
   for (const secret of ['surprise is on Tuesday', 'Wedding plans', 'secret description', 'widget-code', 'quiet river lantern']) {
     assert.ok(!written.includes(secret), secret);
   }
-  assert.deepEqual(sealed.pages[1].protected.media, ['photo']);
+  // Its own photo is encrypted, and no longer listed or published readably.
+  assert.deepEqual(sealed.pages[1].protected.media, []);
+  assert.equal(sealed.pages[1].protected.assets.length, locked.size);
+  assert.equal(sealed.media.photo, undefined);
   assert.deepEqual(sealed.pages[1].protected.forms, ['https://forms.example.net']);
   assert.equal(sealed.pages[1].protected.frames.length, 1);
   assert.equal(draft.pages[1].sections.length, 5, 'the open copy is untouched');
   // Sealing is slow on purpose, so unchanged pages are not sealed again.
-  const again = await sealSite(draft, new Map([[id, 'quiet river lantern']]), cache);
+  const again = await sealSite(draft, new Map([[id, 'quiet river lantern']]), cache, io);
   assert.equal(again.pages[1].protected.data, sealed.pages[1].protected.data);
   assert.deepEqual((await sealSite(sealed, new Map())).pages[1].protected, sealed.pages[1].protected);
 
   const stored = normalizeSite(JSON.parse(written));
-  assert.ok(usedMediaIds(stored).has('photo'), 'its photos are still published');
+  assert.ok(!usedMediaIds(stored).has('photo'));
   const sections = await openPage(stored.pages[1], 'quiet river lantern');
   assert.equal(sections[0].heading, 'Wedding plans');
   await assert.rejects(openPage(stored.pages[1], 'wrong password!!'), /not right/);
 
-  const { files } = await buildSite(stored, { read, readFont });
+  const { files } = await buildSite(stored, { read: io.read, readFont });
   const page = files.get('family/index.html');
   const doc = parse(page);
   assert.ok(doc.querySelector('[data-gate][data-salt] input[type=password]'));
@@ -132,7 +137,8 @@ test('a private page exists on disk and online only as ciphertext', async () => 
   assert.doesNotMatch(page, /goatcounter|custom\.[0-9a-f]+\.js|cdn\.example\.net/, 'no outside code beside a password box');
   assert.doesNotMatch(files.get('sitemap.xml'), /family/);
   assert.ok(![...files.keys()].some((f) => f.startsWith('embeds/')));
-  assert.ok(files.has('media/photo-480.webp'));
+  assert.ok(!files.has('media/photo-480.webp'), 'the readable photo stays off the site');
+  assert.ok(stored.pages[1].protected.assets.every((path) => files.has(path)));
   assert.match([...files].find(([f]) => /site\.\w+\.js$/.test(f))[1], /initLocks/);
 });
 
@@ -140,7 +146,7 @@ test('a private page with readable content never builds', async () => {
   const sealed = await sealSite(privateSite(), new Map([[privateSite().pages[1].id, 'x'.repeat(12)]])).catch(() => null);
   assert.equal(sealed, null, 'ids differ between copies, so nothing was sealed silently');
   const draft = privateSite();
-  const ready = await sealSite(draft, new Map([[draft.pages[1].id, 'x'.repeat(12)]]));
+  const ready = await sealSite(draft, new Map([[draft.pages[1].id, 'x'.repeat(12)]]), new Map(), { read, write: async () => {} });
   ready.pages[1].sections = draft.pages[1].sections;
   await assert.rejects(buildSite(ready, { read, readFont }), /not locked/);
   const broken = normalizeSite({ pages: [{}, { title: 'B', private: true, protected: { salt: 'a b', data: 'x', html: 'y' } }] });

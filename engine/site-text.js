@@ -16,7 +16,7 @@ export const SITE_STRINGS = [
   'This page is private', 'Enter the password to see it.', 'Password', 'Open page', 'This page needs JavaScript to unlock.', 'Opening…',
   'Already bought it? Unlock here', 'Open the unlock link you were sent, or enter your personal code.', 'Email you bought it with', 'Your code', 'Unlock', 'Unlocking…', 'Save your file', 'Save {0}', 'Unlocking needs JavaScript.',
   'The file could not be downloaded. Try again.', 'Unlocked. Save your file somewhere safe.', 'Now enter the email address you bought it with.', 'This only works over a secure (https) address.',
-  'That password is not right.', 'That key does not open this download.', 'This is not a locked download.', 'That code is not complete. Copy the whole code, starting with PL1.', 'That code and email do not open this download. Use the email address you bought it with.',
+  'That password is not right.', 'A file on this page could not be opened.', 'That key does not open this download.', 'This is not a locked download.', 'That code is not complete. Copy the whole code, starting with PL1.', 'That code and email do not open this download. Use the email address you bought it with.',
   'Slideshow', 'Slides', '{0} of {1}', 'Previous slide', 'Next slide', 'Pause slideshow', 'Play slideshow', 'Show slide {0}',
   'Before', 'After', 'Slide to compare the two photos', 'Yes', 'No', 'Not stated', 'Comparison',
   'Time remaining', 'days', 'hours', 'minutes', 'seconds', 'It’s here!',

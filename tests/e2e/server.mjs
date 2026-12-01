@@ -1,6 +1,6 @@
 // Builds example sites with the real build and serves them for browser tests.
 
-import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -90,7 +90,13 @@ async function features() {
   const salt = unlocker.createSalt();
   const key = await unlocker.productKey(sellerKey, salt, 'good1');
   await writeFile(join(project, 'content/media/download.lock'), await unlocker.lock(new TextEncoder().encode('the paid content'), { name: 'guide.txt', type: 'text/plain' }, key, 'good1'));
-  const media = { good1: { kind: 'locked', name: 'The Guide', salt, files: [{ path: 'media/download.lock' }] } };
+  // A photo that only the password page shows: it must be encrypted too.
+  const familyPhoto = png(320, 200, 123);
+  await writeFile(join(project, 'content/media/family-reunion.png'), familyPhoto);
+  const media = {
+    good1: { kind: 'locked', name: 'The Guide', salt, files: [{ path: 'media/download.lock' }] },
+    reunion: { kind: 'image', name: 'family-reunion.png', alt: 'Everyone at the reunion', width: 320, height: 200, files: [{ path: 'media/family-reunion.png', width: 320, type: 'image/png' }] },
+  };
   const s = (type, data = {}) => createSection(type, data);
   const draft = normalizeSite({
     meta: { name: 'Features', description: 'Every interactive feature' },
@@ -107,12 +113,16 @@ async function features() {
         s('signup', { formAction: 'https://list.example.net/join' }),
       ] },
       { title: 'Get', sections: [s('unlock', { good: 'good1', heading: 'The guide' })] },
-      { title: 'Family', private: true, sections: [s('text', { heading: 'Secret plans', body: 'Meet at the lake.' }), s('countdown', { date: '2031-01-01 00:00' })] },
+      { title: 'Family', private: true, sections: [s('text', { heading: 'Secret plans', body: 'Meet at the lake.' }), s('media', { image: 'reunion' }), s('countdown', { date: '2031-01-01 00:00' })] },
       { title: 'Resume', sections: [s('resume', { name: 'Dana Cruz', phone: '555 0100' })] },
     ],
   });
   const family = draft.pages[2];
-  const sealed = await sealSite(draft, new Map([[family.id, 'quiet river lantern']]));
+  const io = {
+    read: async (path) => new Uint8Array(await readFile(join(project, 'content', path))),
+    write: (path, bytes) => writeFile(join(project, 'content', path), bytes),
+  };
+  const sealed = await sealSite(draft, new Map([[family.id, 'quiet river lantern']]), new Map(), io);
   sealed.publish.includeStudio = false;
   await writeFile(join(project, 'content/site.json'), JSON.stringify(sealed));
   await build({ root: project, out: join(out, 'features'), env: { BASE_PATH: '/features/' }, log: () => {} });

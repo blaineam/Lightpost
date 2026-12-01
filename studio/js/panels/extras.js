@@ -5,7 +5,7 @@ import { raw, tr } from '../i18n.js';
 import { productsFromCsv, productsToCsv } from '../../../engine/csv.js';
 import { unlocker } from '../../../engine/lock.js';
 import { customDomains } from '../../../engine/model.js';
-import { MIN_PASSWORD, openPage } from '../../../engine/private.js';
+import { MIN_PASSWORD, openMedia, openPage } from '../../../engine/private.js';
 import { coachResume } from '../../../engine/resume-coach.js';
 import { slugify } from '../../../engine/safe.js';
 import { SECTIONS, cleanFields } from '../../../engine/schema.js';
@@ -147,7 +147,7 @@ export function lockedPage(app, page) {
           problem.textContent = tr('Opening…');
           try {
             const sections = await openPage(page, password);
-            app.openPrivate(page.id, password, sections);
+            app.openPrivate(page.id, password, sections, await openMedia(page, password, app.project.files));
           } catch (error) {
             problem.textContent = tr(error.message);
           }
@@ -199,7 +199,7 @@ export function privacyControls(app, page) {
         app.toast('Page locked. Its words are encrypted whenever your site is saved or published.');
       }),
       problem,
-      h('p', { class: 'help' }, 'Words and links are encrypted. Photos and their descriptions are not, page names stay readable, and anything you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.'),
+      h('p', { class: 'help' }, 'Words, links, and the photos, videos and files used only on this page are encrypted. Anything also used elsewhere, such as your logo, stays public, as do page names. Whatever you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.'),
     );
   }
   return parts;
