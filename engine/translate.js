@@ -1,0 +1,101 @@
+// Translated copies of a site. The owner's words stay as written; each added
+// language holds only the texts that differ, keyed by where they live:
+//   "<section id>.heading", "<section id>.items.0.title",
+//   "page.<page id>.title", "site.footer.text"
+// Anything without a translation falls back to the original.
+
+import { SECTIONS, STYLE_FIELDS } from './schema.js';
+
+const TEXT = new Set(['text', 'textarea', 'markdown']);
+// Contact details, prices, codes and answers a section reads by their English
+// word are not translated.
+const NEVER = new Set(['email', 'phone', 'price', 'url', 'code', 'mapPosition', 'anchor', 'values']);
+const NOT_IN = { products: new Set(['name']) };
+const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** The texts a section holds, in the order a person reads them. */
+function sectionTexts(section, add) {
+  const def = SECTIONS[section.type];
+  if (!def) return;
+  const walk = (fields, data, path) => {
+    for (const f of fields) {
+      if (NEVER.has(f.key) || NOT_IN[section.type]?.has(f.key)) continue;
+      if (TEXT.has(f.type)) add(`${section.id}.${path}${f.key}`, f.label, data?.[f.key]);
+      else if (f.type === 'list' && Array.isArray(data?.[f.key])) {
+        data[f.key].forEach((item, i) => walk(f.fields ?? [], item, `${path}${f.key}.${i}.`));
+      }
+    }
+  };
+  walk([...STYLE_FIELDS, ...def.fields], section, '');
+}
+
+/**
+ * Every text in the site that can be translated.
+ * @returns {{key: string, group: string, label: string, value: string, multiline: boolean}[]}
+ */
+export function translatableStrings(site) {
+  const out = [];
+  const add = (group) => (key, label, value, multiline = false) => {
+    if (typeof value === 'string' && value.trim()) out.push({ key, group, label, value, multiline: multiline || value.includes('\n') || value.length > 90 });
+  };
+  const top = add('Whole site');
+  top('site.header.ctaLabel', 'Header button', site.header.ctaLabel);
+  top('site.banner.text', 'Welcome banner', site.banner.text);
+  top('site.actionBar.text', 'Bottom bar text', site.actionBar.text);
+  top('site.actionBar.label', 'Bottom bar button', site.actionBar.label);
+  top('site.footer.text', 'Footer line', site.footer.text);
+  site.footer.links.forEach((link, i) => top(`site.footer.links.${i}.label`, 'Footer link', link.label));
+  for (const page of site.pages) {
+    if (page.protected) continue;
+    const here = add(page.title || 'Page');
+    here(`page.${page.id}.title`, 'Page title', page.title);
+    here(`page.${page.id}.seoTitle`, 'Search result title', page.seoTitle);
+    here(`page.${page.id}.description`, 'Search result description', page.description, true);
+    for (const section of page.sections) {
+      const def = SECTIONS[section.type];
+      const put = add(page.title || 'Page');
+      sectionTexts(section, (key, label, value) => put(key, `${def.label}: ${label}`, value));
+    }
+  }
+  return out;
+}
+
+const safeSteps = (steps) => steps.every((s) => s && !UNSAFE.has(s));
+
+/** Set a text that already exists at the end of a path. Nothing is ever created. */
+function setText(root, steps, value) {
+  if (!safeSteps(steps)) return;
+  let at = root;
+  for (const step of steps.slice(0, -1)) {
+    if (at === null || typeof at !== 'object' || !Object.hasOwn(at, step)) return;
+    at = at[step];
+  }
+  const last = steps.at(-1);
+  if (at !== null && typeof at === 'object' && Object.hasOwn(at, last) && typeof at[last] === 'string') at[last] = value;
+}
+
+/** The site as visitors of one language see it. Missing translations stay in the original words. */
+export function localizeSite(site, code) {
+  const copy = structuredClone(site);
+  copy.meta.language = code;
+  const sections = new Map(copy.pages.flatMap((page) => page.sections.map((s) => [s.id, s])));
+  const pages = new Map(copy.pages.map((p) => [p.id, p]));
+  // Only texts that can be translated are replaced, whatever a file says.
+  const allowed = new Set(translatableStrings(site).map((x) => x.key));
+  for (const [key, value] of Object.entries(site.translations?.[code] ?? {})) {
+    if (typeof value !== 'string' || !value.trim() || !allowed.has(key)) continue;
+    const steps = key.split('.');
+    if (steps[0] === 'site') setText(copy, steps.slice(1), value);
+    else if (steps[0] === 'page') {
+      if (pages.has(steps[1])) setText(pages.get(steps[1]), steps.slice(2), value);
+    } else if (sections.has(steps[0])) setText(sections.get(steps[0]), steps.slice(1), value);
+  }
+  return copy;
+}
+
+/** How much of the site one language covers. */
+export function translationStatus(site, code) {
+  const strings = translatableStrings(site);
+  const done = strings.filter((x) => (site.translations?.[code]?.[x.key] ?? '').trim()).length;
+  return { done, total: strings.length };
+}

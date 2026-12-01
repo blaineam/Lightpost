@@ -5,6 +5,7 @@ import { cleanUrl } from '../../../engine/safe.js';
 import { button, h } from '../dom.js';
 import { renderFields } from '../forms.js';
 import { advancedControls } from './extras.js';
+import { languageControls } from './languages.js';
 import { setPath } from '../store.js';
 
 const f = (key, type, label, extra = {}) => ({ key, type, label, ...extra });
@@ -75,6 +76,7 @@ export function settingsPanel(app) {
   return [
     h('h2', {}, 'Settings'),
     ...groups,
+    h('details', { class: 'box', open: app.open.has('settings:languages') || Boolean(app.translating), ontoggle: (e) => app.open[e.target.open ? 'add' : 'delete']('settings:languages') }, h('summary', {}, 'Languages'), languageControls(app)),
     ...social,
     found.length ? h('p', { class: 'help' }, `Showing: ${found.join(', ')}`) : null,
     advancedControls(app),

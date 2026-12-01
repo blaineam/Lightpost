@@ -1,0 +1,60 @@
+# More than one language
+
+Show the same website in several languages. Visitors choose theirs from a menu at the top, and search engines are told which page is which.
+
+## Add a language
+
+In the editor, open **Settings → Languages**, choose **Add a language**, then write each text in it. Texts you leave empty show in your own words, so you can translate a little at a time.
+
+- Your site's own language is set under **About your site**. It stays at the usual addresses.
+- Each added language gets its own folder: `/es/`, `/fr/about/`, `/pt-BR/`. Every page is published in every language.
+- A menu with the languages' own names (Español, Français, 日本語) appears in the header. It works without scripts.
+- The small words Pathlight adds itself (search, buttons, directions, greetings) switch language too, in [nine languages](reference/languages.md); other languages show them in English.
+
+## What gets translated
+
+Everything you can click and type on a page: headings, paragraphs, buttons, questions and answers, steps, card text, plus each page's title and search description, the header button, the banner, the bottom bar and the footer line.
+
+Left in your own language, on purpose:
+
+- **Contact details and prices** (email, phone, map position, product prices).
+- **Product names**, so each product keeps one address. Their descriptions are translated.
+- **Answers in comparison tables** that use the words yes and no.
+- **Pictures' descriptions** (alt text) and anything inside a custom HTML section.
+- **Password-protected pages**: they exist in one language only, and every language links to it.
+
+Product pages themselves exist once, in your own language, and the translated shop pages link to them.
+
+## Getting help from a translator
+
+Write or paste each text in the **Translate** view. It lists the texts in the order they appear on the site, with your original beside each box. Keep words in `*stars*`: they are highlighted. If you use a translator or a machine translation, read it over before you publish; the check marks languages that are still partly empty.
+
+## For search engines
+
+When your site has a public address, every page gets a `hreflang` link to its twins, with your own language as the default, and the sitemap lists every version. Search is built separately for each language. A translated page is only indexed if it has real translated text, so translate the title and description of each page you want people to find.
+
+## In the site file
+
+```json
+{
+  "meta": { "language": "en" },
+  "languages": ["es", "fr"],
+  "translations": {
+    "es": {
+      "page.home.title": "Inicio",
+      "s_hero.heading": "Hecho a *mano*",
+      "s_hero.buttons.0.label": "Ver más",
+      "site.footer.text": "Hecho con cariño"
+    }
+  }
+}
+```
+
+A key is where the text lives: a section id and its setting (`<section id>.items.0.title`), a page (`page.<page id>.title`, `.seoTitle`, `.description`) or the whole site (`site.header.ctaLabel`, `site.footer.text`, `site.banner.text`). Unknown keys are ignored, so a translation can only replace text that exists. The [reference](reference/site-file.md) lists the settings.
+
+## Not yet
+
+- Languages written right to left (Arabic, Hebrew) are not offered: they need their own layout.
+- Translating alt text, product names and table answers.
+- Picking a language automatically from the visitor's device. Visitors choose from the menu.
+- Importing and exporting translations as a spreadsheet.

@@ -43,6 +43,7 @@ export const GUIDES = [
   ['docs/14-visitor-tools.md', 'build/visitor-tools', 'build', 'Site-wide search, a light and dark switch, copy buttons and more for your visitors.'],
   ['docs/13-holiday-cheer.md', 'build/holiday-cheer', 'build', 'Seasonal lights, falling snow, greetings and more, on a schedule or on demand.'],
   ['docs/17-contact-forms-maps-social.md', 'build/contact-maps-social', 'build', 'A form that opens the email app, form services, map links and embeds, and social profile icons.'],
+  ['docs/18-more-than-one-language.md', 'build/more-than-one-language', 'build', 'Publish the site in several languages, with a switcher and search-engine links.'],
   ['docs/07-selling.md', 'build/selling', 'build', 'Products, payment links and locked downloads.'],
   ['docs/08-funnels-and-growth.md', 'build/funnels-and-growth', 'build', 'Email sign-ups, countdowns, search engines and getting found.'],
   ['docs/09-private-offline-advanced.md', 'build/private-and-offline', 'build', 'Password pages, offline sites and advanced options.'],
@@ -424,7 +425,7 @@ The editor, and the small pieces of wording Pathlight puts on a published site (
 |---|---|
 ${LANGUAGES.map(([c, n]) => `| ${code(c)} | ${n} |`).join('\n')}
 
-Set the site's language in \`meta.language\`. Your own words are yours to write in any language; Pathlight does not translate them. To correct or add a translation, edit \`translations/<code>.json\` and run \`node scripts/build-locales.mjs\`.
+Set the site's language in \`meta.language\`, and add more with [more than one language](build/more-than-one-language.md). Your own words are yours to write in any language; Pathlight does not translate them. To correct or add a translation, edit \`translations/<code>.json\` and run \`node scripts/build-locales.mjs\`.
 `,
   };
 }

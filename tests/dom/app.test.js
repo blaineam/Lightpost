@@ -1350,3 +1350,36 @@ test('a section can be coloured by hand, and buttons can be soft and compact', a
   assert.deepEqual([t.app.site.design.buttons, t.app.site.design.buttonSize], ['soft', 'compact']);
   assert.ok(t.preview().body.className.includes('buttons-soft') && t.preview().body.className.includes('bsize-compact'));
 });
+
+test('languages: add one, write its texts, see progress, and take it away again', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  await t.tab('settings');
+  await t.openDetails(t.box('Languages'));
+  assert.deepEqual(t.app.site.languages, []);
+  await t.type('Add a language', '');
+  assert.deepEqual(t.app.site.languages, [], 'the empty choice adds nothing');
+  await t.type('Add a language', 'es');
+  assert.deepEqual(t.app.site.languages, ['es']);
+  // Adding one opens its texts.
+  assert.match(t.panel().textContent, /Español/);
+  const first = t.$$('.translator__row textarea')[0];
+  first.value = 'Hola';
+  first.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  await t.idle();
+  assert.equal(Object.values(t.app.site.translations.es)[0], 'Hola');
+  await t.click('Done');
+  await t.openDetails(t.box('Languages'));
+  assert.match(t.panel().textContent, /Translated: 1 \//);
+  // Back into the same texts, then drop the language.
+  await t.click('Translate');
+  assert.ok(t.$$('.translator__row').length > 5);
+  await t.click('Done');
+  await t.openDetails(t.box('Languages'));
+  await t.click('Remove');
+  await t.answer('no');
+  assert.deepEqual(t.app.site.languages, ['es']);
+  await t.click('Remove');
+  await t.answer('yes');
+  assert.deepEqual([t.app.site.languages, t.app.site.translations], [[], {}]);
+});

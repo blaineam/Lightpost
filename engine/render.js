@@ -858,6 +858,11 @@ function header(h) {
   const sharing = !own || own.tools;
   if (site.header.search && ctx.searchHref && sharing) tools.push(`<button type="button" class="tool${site.header.searchPill ? ' tool--pill' : ''}" data-site-search="${esc(ctx.searchHref)}" aria-haspopup="dialog" aria-keyshortcuts="/" hidden>${icon('search')}${site.header.searchPill ? `<span>${esc(h.t('Search'))}</span><kbd aria-hidden="true">/</kbd>` : `<span class="sr-only">${esc(h.t('Search this site'))}</span>`}</button>`);
   if (site.header.themeSwitch && !ctx.editing && sharing) tools.push(`<button type="button" class="tool" data-theme-switch="${h.design.mode === 'dark' ? 'dark' : h.design.mode === 'auto' ? 'auto' : 'light'}" hidden>${icon('moon', 'icon ic-moon')}${icon('sun', 'icon ic-sun')}<span class="sr-only"></span></button>`);
+  // Language links work without scripts, so they are not hidden.
+  if (ctx.alternates?.length > 1 && !ctx.editing && sharing) {
+    const here = ctx.alternates.find((x) => x.current) ?? ctx.alternates[0];
+    tools.push(`<details class="langs"><summary aria-label="${esc(h.t('Language'))}">${icon('globe')}<span>${esc(here.name)}</span></summary><ul>${ctx.alternates.map((x) => `<li><a href="${esc(x.href)}" lang="${esc(x.code)}" hreflang="${esc(x.code)}"${x.current ? ' aria-current="true"' : ''}>${esc(x.name)}</a></li>`).join('')}</ul></details>`);
+  }
   const extras = tools.length ? `<span class="header-tools">${tools.join('')}</span>` : '';
   return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${extras}${cta}</div></header>`;
 }
@@ -1000,7 +1005,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   const stats = ctx.editing || ctx.inlineCss || h.locks.size ? null : analyticsTag(site.analytics);
   const social = shared || (site.media[site.meta.socialImage] ? site.meta.socialImage : page.sections.find((s) => s.type === 'hero' && site.media[s.image])?.image);
   const socialUrl = social && ctx.siteUrl ? new URL(site.media[social].files.at(-1).path, ctx.siteUrl).href : '';
-  const canonical = ctx.siteUrl ? ctx.siteUrl + (path ?? (page.slug ? `${page.slug}/` : '')) : '';
+  const canonical = ctx.siteUrl ? ctx.siteUrl + (path ?? `${ctx.langPrefix ?? ''}${page.slug ? `${page.slug}/` : ''}`) : '';
   const logo = site.media[site.brand.logo];
   const favicon = logo ? ctx.asset(logo.files[0].path) : ctx.asset('favicon.svg');
   const themeColors = Object.entries(palette)
@@ -1019,6 +1024,9 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     description && `<meta name="description" content="${esc(description)}">`,
     (robots || page.unlisted || page.protected || !site.publish.searchEngines) && '<meta name="robots" content="noindex">',
     canonical && !robots && !page.unlisted && !page.protected && site.publish.searchEngines && `<link rel="canonical" href="${esc(canonical)}">`,
+    // The same page in other languages, so search engines send each visitor to theirs.
+    ...(site.publish.searchEngines && !page.unlisted && !robots ? (ctx.alternates ?? []).filter((x) => x.url).map((x) => `<link rel="alternate" hreflang="${esc(x.code)}" href="${esc(x.url)}">`) : []),
+    site.publish.searchEngines && !page.unlisted && !robots && ctx.alternates?.[0]?.url && `<link rel="alternate" hreflang="x-default" href="${esc(ctx.alternates[0].url)}">`,
     `<meta property="og:title" content="${esc(title)}">`,
     '<meta property="og:type" content="website">',
     description && `<meta property="og:description" content="${esc(description)}">`,

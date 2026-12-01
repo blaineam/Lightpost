@@ -7,6 +7,8 @@ import { parseAudio, parseVideo } from './embeds.js';
 import { MEDIA_PATH, usedMediaIds } from './model.js';
 import { cleanUrl } from './safe.js';
 import { SECTIONS } from './schema.js';
+import { languageName } from './languages.js';
+import { translationStatus } from './translate.js';
 import { findSecrets } from './secrets.js';
 import { buildPalette, resolveDesign } from './theme.js';
 
@@ -52,6 +54,12 @@ export function checkSite(site, { sizes = new Map() } = {}) {
   }
   for (const page of site.pages) {
     if (page.protected && !page.protected.vault && page.protected.media.length) add('warning', `The photos on “${page.title}” are not encrypted yet. Unlock the page to edit it, then publish again.`, { page: page.id });
+  }
+  for (const code of site.languages) {
+    const { done, total } = translationStatus(site, code);
+    if (site.pages.some((p) => p.slug === code)) add('error', `A page is named “${code}”, which is also the address of the ${languageName(code)} version of your site. Rename the page.`);
+    if (!done) add('warning', `${languageName(code)} is added but nothing is translated yet. Visitors will see your own words in it (Settings, Languages).`);
+    else if (done < total) add('tip', `${languageName(code)}: ${done} of ${total} texts are translated. The rest show in your own words.`);
   }
   if (site.custom.js.trim() || site.custom.css.trim()) add('tip', 'You have custom code. Test every page after publishing.');
   if (!site.meta.name.trim() || site.meta.name === 'My website') add('warning', 'Give your site its own name (Settings).');

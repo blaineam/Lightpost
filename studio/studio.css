@@ -399,3 +399,13 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .cheer-list>li{border-bottom:1px solid var(--line);padding-bottom:.5rem}
 .cheer-list .help{margin:.1rem 0 0}
 .cheer-details{margin:.5rem 0 0;padding-left:.75rem;border-left:3px solid var(--line)}
+
+/* ---------- more than one language ---------- */
+.language-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
+.language-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); }
+.language-list li > .help { flex: 1; margin: 0; }
+.translator__group { margin: 1.2rem 0; }
+.translator__group h5 { margin: 0 0 0.5rem; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.translator__row { padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.translator__label { margin: 0; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.translator__original { margin: 0.25rem 0 0.4rem; padding: 0.5rem 0.65rem; border-radius: var(--r-s, 8px); background: var(--soft); white-space: pre-wrap; }

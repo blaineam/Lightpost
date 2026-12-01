@@ -1,5 +1,15 @@
 # Changes
 
+## More than one language
+
+- Publish a site in several languages: **Settings → Languages**. Each language
+  has its own folder (`/es/`), a menu in the header, `hreflang` links, its own
+  sitemap entries and its own search.
+- A **Translate** view lists every text beside your original. Missing texts show
+  in your own words. `check` reports languages that are empty or partly done.
+- Locked pages and product pages stay in one language, and every language links
+  to them.
+
 ## Forms, maps, social profiles and simple pages
 
 - A contact form that opens the visitor's own email app, with no service needed.
