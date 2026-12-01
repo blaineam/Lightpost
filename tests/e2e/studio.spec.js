@@ -151,11 +151,24 @@ test('connect to GitHub and publish from the browser', async ({ page }) => {
   const problems = watch(page);
   const server = fakeGitHub({ site: createStarter('business', 'Old name') });
   server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://github.com/run' }]];
+  // Playwright's WebKit does not always report the Authorization header of an
+  // intercepted request, so also record what the editor hands to fetch().
+  const sent = [];
+  await page.exposeFunction('recordAuthorization', (value) => sent.push(value));
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (String(input?.url ?? input).startsWith('https://api.github.com/')) {
+        await window.recordAuthorization(new Headers(init?.headers ?? input?.headers).get('authorization') ?? '');
+      }
+      return real(input, init);
+    };
+  });
   await page.route('https://api.github.com/**', async (route) => {
     const request = route.request();
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: (await request.allHeaders()).authorization } });
+    const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: (await request.allHeaders()).authorization ?? sent.at(-1) } });
     return route.fulfill({ status: response.status, headers: cors, contentType: 'application/json', body: await response.text() });
   });
   await start(page);
@@ -163,7 +176,13 @@ test('connect to GitHub and publish from the browser', async ({ page }) => {
   await page.getByLabel('Your website’s repository').fill('rosa/site');
   await page.getByLabel('Access token').fill(['github', 'pat', 'E2ETEST'].join('_'));
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await page.getByRole('button', { name: 'What I have here' }).click();
+  const choice = page.getByRole('button', { name: 'What I have here' });
+  // If connecting fails, say what the editor told the person.
+  await expect(choice.or(page.getByRole('alert').filter({ hasText: /\S/ }))).toBeVisible();
+  expect(await page.getByRole('alert').allTextContents(), `fetch calls: ${JSON.stringify(sent)}`).not.toContainEqual(expect.stringMatching(/\S/));
+  expect(sent.length).toBeGreaterThan(0);
+  expect(new Set(sent)).toEqual(new Set(['Bearer github_pat_E2ETEST']));
+  await choice.click();
   await page.getByRole('button', { name: 'Publish my website' }).click();
   await expect(page.getByText('Your website is live.').first()).toBeVisible({ timeout: 20000 });
   expect(JSON.parse(server.read('content/site.json')).meta.name).toBe('Rosa’s Repairs');
