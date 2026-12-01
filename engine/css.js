@@ -34,8 +34,8 @@ const VARS = {
 
 const declarations = (tone) => Object.entries(VARS).map(([k, v]) => `${v}:${tone[k]}`).join(';');
 
-function toneRules(tones) {
-  return Object.entries(tones).map(([name, t]) => `.tone-${name}{${declarations(t)}}`).join('\n');
+function toneRules(tones, scope = '') {
+  return Object.entries(tones).map(([name, t]) => `${scope}.tone-${name}{${declarations(t)}}`).join('\n');
 }
 
 /** A logo colour below this ratio against the page is hard to make out. */
@@ -53,15 +53,15 @@ export function logoPlate(inks, background) {
 }
 
 /** Backing plates for logos, judged against each background they can sit on. */
-function plateRules(site, tones) {
+function plateRules(site, tones, scope = '') {
   return Object.entries(site.media)
     .filter(([, m]) => m.inks.length)
     .flatMap(([id, m]) =>
       Object.entries(tones).map(([name, tone]) => {
         const plate = logoPlate(m.inks, tone.bg);
         return plate
-          ? `.tone-${name} .plate-${id}{background:${plate};padding:.35em .55em;border-radius:var(--radius)}`
-          : `.tone-${name} .plate-${id}{background:transparent;padding:0}`;
+          ? `${scope}.tone-${name} .plate-${id}{background:${plate};padding:.35em .55em;border-radius:var(--radius)}`
+          : `${scope}.tone-${name} .plate-${id}{background:transparent;padding:0}`;
       }),
     )
     .join('\n');
@@ -112,26 +112,39 @@ const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
  */
 export function buildCss(site, asset = (p) => `../${p}`, fontUrl = (file) => `fonts/${file}`) {
   const design = withHandwriting(site, resolveDesign(site));
-  const palette = buildPalette(design);
+  // A visitor who may switch needs both looks in the stylesheet.
+  const switchable = Boolean(site.header?.themeSwitch);
+  const palette = buildPalette(switchable ? { ...design, mode: 'auto' } : design);
   const pair = FONT_PAIRS[design.fonts];
   const corners = CORNERS[design.corners];
   const own = fontRules(site, asset);
   const bundled = designFontFiles(site)
     .map((f) => `@font-face{font-family:"${f.family}";src:url("${fontUrl(f.file)}") format("woff2");font-weight:${f.weight};font-style:${f.style};font-display:swap}`)
     .join('\n');
-  const base = palette.light ?? palette.dark;
-  const scheme = design.mode === 'auto' ? 'light dark' : design.mode;
+  const base = (design.mode === 'dark' ? palette.dark : palette.light) ?? palette.light ?? palette.dark;
+  const scheme = design.mode === 'auto' || switchable ? 'light dark' : design.mode;
   let colors = `:root{color-scheme:${scheme}}\nbody{${declarations(base.plain)}}\n${toneRules(base)}\n${plateRules(site, base)}`;
-  if (design.mode === 'auto') {
+  if (design.mode === 'auto' && !switchable) {
     colors += `\n@media (prefers-color-scheme: dark){body{${declarations(palette.dark.plain)}}\n${toneRules(palette.dark)}\n${plateRules(site, palette.dark)}}`;
+  }
+  if (switchable) {
+    // Following the visitor's device unless they choose; their choice wins.
+    if (design.mode === 'auto') colors += `\n@media (prefers-color-scheme: dark){body{${declarations(palette.dark.plain)}}\n${toneRules(palette.dark)}\n${plateRules(site, palette.dark)}}`;
+    for (const name of ['light', 'dark']) {
+      const scope = `html[data-theme="${name}"] `;
+      colors += `\nhtml[data-theme="${name}"]{color-scheme:${name}}\n${scope}body{${declarations(palette[name].plain)}}\n${toneRules(palette[name], scope)}\n${plateRules(site, palette[name], scope)}`;
+    }
   }
   const script = design.eyebrow === 'script' ? fontStack('caveat') : 'inherit';
   const hello = design.handwriting ? `\n.hero__hello{font-family:${fontStack('caveat')}}` : '';
   const cardFace = pair.cards === 'body' ? '\n.card .card__title,.card h3,.era h3,.step__title{font-family:var(--font-body);font-weight:650;letter-spacing:-.012em;text-transform:none}' : '';
   const tokens = `:root{--font-heading:${own.stacks.heading ?? ''}${fontStack(pair.heading)};--font-body:${own.stacks.body ?? ''}${fontStack(pair.body)};--font-script:${script};--heading-weight:${pair.weight};--tracking:${pair.tracking};--leading:${pair.leading};--transform:${pair.transform};--scale:${design.headingScale};--space:${design.spacing};--radius:${corners.radius};--radius-btn:${corners.button};--radius-large:${corners.large};--scrim:rgba(0,0,0,${SCRIM_ALPHA});--grain:${design.backdrop === 'paper' ? GRAIN : 'none'}}`;
   // These come last: whatever the theme, a photo background wins.
-  const onPhoto = `.site-header--clear.is-over:not(.is-stuck),.section.has-bg,.slider--full .slide--words .slide__body{${declarations(ON_PHOTO)};color:var(--text)}\n.section.has-bg .hl{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;text-decoration-color:#fff;padding:0}\n.section.has-bg .eyebrow-fix,.slider--full .slide__body .hl{background:none;color:#fff}`;
-  const brandButtons = design.mode === 'dark' ? `\n.hero.has-bg,.site-header--clear.is-over:not(.is-stuck){--btn-bg:${base.plain.buttonBg};--btn-text:${base.plain.buttonText}}` : '';
+  const photoSelectors = ['.site-header--clear.is-over:not(.is-stuck)', '.section.has-bg', '.slider--full .slide--words .slide__body'];
+  // A chosen light or dark theme would otherwise win over these.
+  const onPhoto = `${photoSelectors.concat(switchable ? photoSelectors.map((x) => `html[data-theme] ${x}`) : []).join(',')}{${declarations(ON_PHOTO)};color:var(--text)}\n.section.has-bg .hl{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;text-decoration-color:#fff;padding:0}\n.section.has-bg .eyebrow-fix,.slider--full .slide__body .hl{background:none;color:#fff}`;
+  const buttonsOnPhoto = (scope, tones) => `\n${scope}.hero.has-bg,${scope}.site-header--clear.is-over:not(.is-stuck){--btn-bg:${tones.plain.buttonBg};--btn-text:${tones.plain.buttonText}}`;
+  const brandButtons = (design.mode === 'dark' ? buttonsOnPhoto('', base) : '') + (switchable ? buttonsOnPhoto('html[data-theme="dark"] ', palette.dark) : '');
   const resume = site.pages?.flatMap((p) => p.sections).find((x) => x.type === 'resume' && !x.hidden);
   const print = resume ? RESUME_PRINT(resume.paper === 'a4' ? 'A4' : 'letter') : '';
   return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), TYPE_CSS, hello, cardFace, backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto + brandButtons, site.cheer && site.cheer.mode !== 'off' ? CHEER_CSS : '', print].filter(Boolean).join('\n');

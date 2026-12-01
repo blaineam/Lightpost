@@ -127,6 +127,23 @@ ul.t-center,ol.t-center{list-style-position:inside;padding-left:0!important}
 .site-header.site-header--clear.is-over.is-sticky.is-stuck{position:fixed;top:0;background:var(--bg);border-bottom:1px solid var(--line)}
 .site-header--clear.is-over+main>.hero:first-child{padding-top:6.5rem}
 .site-header--clear.is-over .menu-toggle nav{background:#0b0d12}
+.header-tools{display:flex;align-items:center;gap:.25rem;margin-left:auto}
+.header-tools+.btn,.header-tools+.menu-toggle{margin-left:.5rem}
+.nav+.header-tools{margin-left:1rem}
+.tool{display:grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:var(--radius-btn);background:transparent;color:var(--text);cursor:pointer}
+.tool:hover{background:var(--line)}.tool svg{width:1.3rem;height:1.3rem}.tool[hidden]{display:none}
+[data-theme-switch] .ic-sun,[data-theme-switch][data-state="dark"] .ic-moon{display:none}
+[data-theme-switch][data-state="dark"] .ic-sun{display:block}
+.finder{width:min(36rem,calc(100% - 2rem));max-height:80vh;margin:8vh auto auto;padding:1rem;border:1px solid var(--line);border-radius:var(--radius-large);background:var(--bg);color:var(--text);box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.finder::backdrop{background:rgba(0,0,0,.55)}
+.finder__box{display:flex;gap:.5rem}
+.finder__box input{flex:1;min-width:0;min-height:3rem;font:inherit;padding:0 1rem;color:var(--text);background:var(--surface);border:1px solid var(--control);border-radius:var(--radius)}
+.finder__list{list-style:none;margin:1rem 0 0;padding:0;overflow:auto;max-height:55vh}
+.finder__list a{display:block;padding:.7rem .85rem;border-radius:var(--radius);color:inherit;text-decoration:none}
+.finder__list a:hover,.finder__list a:focus-visible{background:var(--surface);outline:2px solid var(--focus)}
+.finder__list small{display:block;color:var(--muted)}
+.finder__none{margin:1rem 0 0;color:var(--muted)}
+@media print{.header-tools,.finder{display:none}}
 .site-header--pill{background:transparent;border:0;padding:.7rem clamp(.6rem,2vw,1.5rem) 0;margin-bottom:-5.1rem}
 .site-header--pill+main>.section:first-child{padding-top:calc(var(--pad) + 4.2rem)}
 .site-header--pill+main>.hero--cover:first-child{padding-top:7rem}

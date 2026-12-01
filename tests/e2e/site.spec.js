@@ -301,3 +301,39 @@ for (const mode of ['light', 'dark']) {
     expect(errors).toEqual([]);
   });
 }
+
+test('visitors can switch light and dark, and search the site', async ({ page }) => {
+  await page.goto('/fine-light/');
+  const back = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const start = await back();
+  const toggle = page.getByRole('button', { name: /Switch to (dark|light) theme/ });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAccessibleName('Switch to dark theme');
+  await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+  await toggle.click();
+  expect(await back()).not.toBe(start);
+  await expect(toggle).toHaveAccessibleName('Switch to light theme');
+  // Buttons fade between colours; look once they have settled.
+  await page.waitForTimeout(900);
+  expect(await axe(page), 'after switching').toEqual([]);
+  expect(await faintText(page), 'after switching').toEqual([]);
+  // Words over a photograph keep their own colours, whichever theme is chosen.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.hero__title')).color)).toBe('rgb(255, 255, 255)');
+  // The choice is remembered, and applied before the page is drawn.
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  await page.getByRole('button', { name: 'Search this site' }).click();
+  const box = page.getByRole('dialog', { name: 'Search this site' });
+  await expect(box).toBeVisible();
+  await box.getByRole('searchbox').fill('Project 2');
+  await expect(box.getByRole('link', { name: /Work/ })).toBeVisible();
+  expect(await axe(page), 'search open').toEqual([]);
+  await box.getByRole('searchbox').fill('zzzzz');
+  await expect(box.getByText('Nothing matches. Try another word.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await page.getByRole('button', { name: 'Search this site' }).click();
+  await box.getByRole('searchbox').fill('Entry 3');
+  await box.getByRole('link').first().click();
+  await expect(page).toHaveURL(/#history/);
+});

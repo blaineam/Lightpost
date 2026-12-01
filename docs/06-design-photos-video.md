@@ -41,6 +41,12 @@ because a menu could not be kept secret.
   go, *A line of short facts* for reassurance.
 - **Steps and timeline → Year beside a grid:** show the newest 6, 9 or 12 and
   put the rest behind **Show earlier**. Give an entry “More” text to let it open.
+- **Settings → Top of the page:** **Let visitors switch between light and dark**
+  (their choice stays on their own device) and **Add a search box**, which looks
+  through the words of your public pages. Pages marked unlisted, private or locked
+  are never searched. A page with its own menu shows them only if you tick “Show the site’s search and light/dark switch” in that menu.
+- **Backgrounds:** *Night sky with twinkling stars*, still for anyone who prefers
+  less motion.
 - **Gallery:** hide captions, start with 8 to 24 photos and a **Show all**
   button, and add buttons underneath.
 - **Call to action:** your social links, and a box with something to copy.

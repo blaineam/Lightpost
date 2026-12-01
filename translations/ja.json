@@ -1871,5 +1871,12 @@
  "Your discount code": "割引コード",
  "Show earlier": "以前のものを表示",
  "Show all photographs": "すべての写真を表示",
- "Copied": "コピーしました"
+ "Copied": "コピーしました",
+ "Add a search box for visitors": "訪問者向けの検索ボックスを追加",
+ "Gradient: Night sky with twinkling stars": "グラデーション：星がまたたく夜空",
+ "Let visitors switch between light and dark": "訪問者がライトとダークを切り替えられるようにする",
+ "Search this site": "このサイトを検索",
+ "Switch to dark theme": "ダークテーマに切り替える",
+ "Switch to light theme": "ライトテーマに切り替える",
+ "Show the site’s search and light/dark switch": "サイトの検索とライト/ダーク切替を表示"
 }

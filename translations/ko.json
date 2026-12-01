@@ -1871,5 +1871,12 @@
  "Your discount code": "할인 코드",
  "Show earlier": "이전 항목 보기",
  "Show all photographs": "모든 사진 보기",
- "Copied": "복사됨"
+ "Copied": "복사됨",
+ "Add a search box for visitors": "방문자용 검색창 추가",
+ "Gradient: Night sky with twinkling stars": "그러데이션: 별이 반짝이는 밤하늘",
+ "Let visitors switch between light and dark": "방문자가 밝은 모드와 어두운 모드를 전환할 수 있게 하기",
+ "Search this site": "이 사이트에서 검색",
+ "Switch to dark theme": "어두운 테마로 전환",
+ "Switch to light theme": "밝은 테마로 전환",
+ "Show the site’s search and light/dark switch": "사이트의 검색과 밝게/어둡게 전환 표시"
 }

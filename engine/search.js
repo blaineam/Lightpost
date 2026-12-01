@@ -1,0 +1,44 @@
+// What visitors can search: the words of every public page, collected when the
+// site is built. Nothing leaves the visitor's device.
+
+import { plainMarkdown } from './seo.js';
+import { SECTIONS } from './schema.js';
+import { plainText } from './safe.js';
+
+const TEXT = new Set(['text', 'textarea', 'markdown']);
+
+/** All the readable words in one section. */
+function wordsOf(fields, data) {
+  const out = [];
+  for (const field of fields) {
+    const value = data[field.key];
+    if (field.type === 'list') for (const item of value) out.push(...wordsOf(field.fields, item));
+    else if (TEXT.has(field.type) && typeof value === 'string' && value.trim()) out.push(field.type === 'text' ? plainText(value) : plainMarkdown(value));
+  }
+  return out;
+}
+
+/**
+ * @returns {{p: string, h: string, u: string, x: string}[]} page title, section
+ *   title, address from the site's root, and lower-case words to match
+ */
+export function searchIndex(site) {
+  const out = [];
+  for (const page of site.pages) {
+    // Hidden, private and locked pages stay out of anyone's search.
+    if (page.unlisted || page.private || page.protected) continue;
+    for (const section of page.sections) {
+      if (section.hidden || section.type === 'html') continue;
+      const words = wordsOf(SECTIONS[section.type].fields, section).filter(Boolean);
+      if (!words.length) continue;
+      const heading = plainText(section.heading || section.name || '');
+      out.push({
+        p: page.title,
+        h: heading || words[0].slice(0, 60),
+        u: `${page.slug ? `${page.slug}/` : ''}${section.anchor ? `#${section.anchor}` : ''}`,
+        x: `${page.title} ${words.join(' ')}`.toLowerCase().replace(/\s+/g, ' ').slice(0, 1200),
+      });
+    }
+  }
+  return out;
+}

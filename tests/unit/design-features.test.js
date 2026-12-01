@@ -192,3 +192,177 @@ test('the dusk background brings its hills only when used', () => {
   assert.ok(backgroundCss([{ bgDesign: 'dusk' }]).includes('.bgfx--dusk::after'));
   assert.ok(!backgroundCss([{ bgDesign: 'rise' }]).includes('.bgfx--dusk'));
 });
+
+/* ---------- tools for visitors ---------- */
+
+import { buildSite } from '../../engine/build.js';
+import { searchIndex } from '../../engine/search.js';
+
+const toolSite = (header = { themeSwitch: true, search: true }, extra = {}) => normalizeSite({
+  media,
+  header,
+  design: { theme: 'daylight', mode: 'light' },
+  pages: [
+    { ...createPage('Home', [createSection('text', { heading: 'Welcome *home*', body: 'We bake **sourdough** daily.' }), createSection('html', { code: '<b>x</b>' }), { ...createSection('cards', { heading: 'Menu', items: [{ title: 'Rye loaf', text: 'Dark and sweet' }] }), anchor: 'menu' }, { ...createSection('text', { heading: 'Secret' }), hidden: true }]), id: 'home' },
+    { ...createPage('About', [createSection('text', { heading: 'Our story', body: 'Since 1999.' })]), id: 'about' },
+    { ...createPage('Hidden', [createSection('text', { heading: 'Unlisted words', body: 'nobody' })]), id: 'hid', unlisted: true },
+  ],
+  ...extra,
+});
+
+test('the search index holds public words only', () => {
+  const index = searchIndex(toolSite());
+  assert.deepEqual(index.map((x) => [x.p, x.h, x.u]), [['Home', 'Welcome home', ''], ['Home', 'Menu', '#menu'], ['About', 'Our story', 'about/']]);
+  assert.ok(index[0].x.includes('sourdough') && !index[0].x.includes('**'));
+  assert.ok(!JSON.stringify(index).includes('Unlisted') && !JSON.stringify(index).includes('Secret'));
+});
+
+test('light and dark can be switched by the visitor, and each is a complete set of colours', async () => {
+  const site = toolSite();
+  const css = buildCss(site);
+  for (const scheme of ['light', 'dark']) {
+    assert.ok(css.includes(`html[data-theme="${scheme}"] body{`), scheme);
+    assert.ok(css.includes(`html[data-theme="${scheme}"] .tone-deep{`), scheme);
+  }
+  assert.ok(css.includes('html[data-theme="dark"] .hero.has-bg'));
+  assert.ok(!buildCss(toolSite({})).includes('html[data-theme'));
+  const auto = buildCss(normalizeSite({ header: { themeSwitch: true }, design: { mode: 'auto' } }));
+  assert.ok(auto.includes('@media (prefers-color-scheme: dark)') && auto.includes('html[data-theme="light"] body'));
+  const { files } = await buildSite(site, { read: async () => new Uint8Array([1]), readFont: async () => new Uint8Array([1]) });
+  const names = [...files.keys()];
+  assert.ok(names.some((n) => /^assets\/theme\..*\.js$/.test(n)) && names.some((n) => /^assets\/search\..*\.json$/.test(n)));
+  const page = files.get('index.html');
+  assert.match(page, /<script src="assets\/theme\.[\w]+\.js"><\/script>/);
+  assert.ok(page.includes('data-theme-switch="light"') && page.includes('data-site-search="assets/search.'));
+  const plain = await buildSite(toolSite({}), { read: async () => null, readFont: async () => null });
+  assert.ok(![...plain.files.keys()].some((n) => /theme\.|search\./.test(n)));
+  assert.ok(!plain.files.get('index.html').includes('header-tools'));
+});
+
+function open(header, mode = 'light') {
+  const site = toolSite(header, { design: { theme: 'daylight', mode } });
+  const html = renderPage(site, site.pages[0], { ...context, searchHref: 'assets/search.x.json', themeHref: 'assets/theme.x.js' });
+  const { window } = new JSDOM(html, { url: 'https://example.net/dir/', pretendToBeVisual: true });
+  let dark = false;
+  window.matchMedia = (q) => ({ matches: q.includes('prefers-color-scheme') ? dark : false });
+  window.HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+  const index = searchIndex(site);
+  window.fetch = async (url) => ({ json: async () => (url.includes('boom') ? Promise.reject(new Error('x')) : index) });
+  return { window, html, setDark: (v) => { dark = v; }, index, all: (s) => [...window.document.querySelectorAll(s)] };
+}
+
+test('the theme switch follows the device, remembers a choice and says what it will do', () => {
+  for (const [mode, device, expected] of [['light', false, 'light'], ['dark', false, 'dark'], ['auto', true, 'dark'], ['auto', false, 'light']]) {
+    const t = open({ themeSwitch: true }, mode);
+    t.setDark(device);
+    initSite(t.window);
+    const button = t.all('[data-theme-switch]')[0];
+    assert.equal(button.hidden, false);
+    assert.equal(button.dataset.state, expected, `${mode} ${device}`);
+    assert.equal(button.querySelector('.sr-only').textContent, expected === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    button.click();
+    assert.equal(t.window.document.documentElement.dataset.theme, expected === 'dark' ? 'light' : 'dark');
+    assert.equal(t.window.localStorage.getItem('porchlight-theme'), expected === 'dark' ? 'light' : 'dark');
+    button.click();
+    assert.equal(button.dataset.state, expected);
+  }
+  const blocked = open({ themeSwitch: true });
+  Object.defineProperty(blocked.window, 'localStorage', { get: () => { throw new Error('blocked'); } });
+  initSite(blocked.window);
+  blocked.all('[data-theme-switch]')[0].click();
+  assert.equal(blocked.window.document.documentElement.dataset.theme, 'dark');
+});
+
+test('search finds words, links to the right place and forgives a failed download', async () => {
+  const t = open({ search: true });
+  initSite(t.window);
+  const button = t.all('[data-site-search]')[0];
+  assert.equal(button.hidden, false);
+  button.click();
+  await new Promise((r) => setImmediate(r));
+  const box = t.all('dialog.finder')[0];
+  assert.ok(box.open);
+  const input = box.querySelector('input');
+  const type = (value) => {
+    input.value = value;
+    input.dispatchEvent(new t.window.Event('input'));
+  };
+  type('sour');
+  assert.deepEqual([...box.querySelectorAll('li a')].map((a) => a.firstChild.textContent), ['Welcome home']);
+  assert.equal(box.querySelector('li a').href, 'https://example.net/dir/', 'from the site’s own root');
+  type('rye dark');
+  assert.equal(box.querySelector('li a').href, 'https://example.net/dir/#menu');
+  type('1999');
+  assert.equal(box.querySelector('small').textContent, 'About');
+  assert.equal(box.querySelector('li a').href, 'https://example.net/dir/about/');
+  type('zzz');
+  assert.equal(box.querySelector('[role="status"]').textContent, 'Nothing matches. Try another word.');
+  type('');
+  assert.equal(box.querySelectorAll('li').length, 0);
+  input.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'a' }));
+  assert.ok(box.open);
+  input.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.ok(!box.open);
+  button.click();
+  await new Promise((r) => setImmediate(r));
+  box.querySelector('li, a') ?? type('sour');
+  box.querySelector('li a').click();
+  assert.ok(!box.open);
+  button.click();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(t.all('dialog.finder').length, 1, 'one box, reused');
+  box.dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));
+  assert.ok(!box.open);
+  const broken = open({ search: true });
+  broken.window.fetch = async () => { throw new Error('offline'); };
+  initSite(broken.window);
+  broken.all('[data-site-search]')[0].click();
+  await new Promise((r) => setImmediate(r));
+  const quiet = broken.all('dialog.finder')[0];
+  quiet.querySelector('input').value = 'x';
+  quiet.querySelector('input').dispatchEvent(new broken.window.Event('input'));
+  assert.equal(quiet.querySelector('[role="status"]').textContent, 'Nothing matches. Try another word.');
+});
+
+test('a page with its own menu leaves the site’s tools out, and the editor shows no search', () => {
+  const site = toolSite();
+  site.pages[0].menu = { name: 'Own', logo: '', links: [], ctaLabel: '', ctaHref: '', floatLabel: '', floatHref: '', footerText: '', footerLinks: [] };
+  const own = renderPage(site, site.pages[0], { ...context, searchHref: 'a.json', themeHref: 'a.js' });
+  assert.ok(!own.includes('header-tools'));
+  site.pages[0].menu.tools = true;
+  assert.ok(renderPage(site, site.pages[0], { ...context, searchHref: 'a.json', themeHref: 'a.js' }).includes('header-tools'));
+  site.pages[0].menu.tools = false;
+  const editing = renderPage(toolSite(), toolSite().pages[0], { ...context, editing: true, searchHref: 'a.json' });
+  assert.ok(editing.includes('data-site-search') === true && !editing.includes('data-theme-switch'));
+  const none = renderPage(toolSite({ search: true }), toolSite({ search: true }).pages[0], context);
+  assert.ok(!none.includes('data-site-search'));
+});
+
+test('twinkling stars come only when used, and hold still for those who ask', () => {
+  assert.ok(Object.hasOwn(BACKGROUNDS, 'night'));
+  const css = backgroundCss([{ bgDesign: 'night' }]);
+  assert.ok(css.includes('night-a') && css.includes('prefers-reduced-motion'));
+  assert.ok(!backgroundCss([{ bgDesign: 'rise' }]).includes('night-a'));
+});
+
+test('search may read only the site’s own files', () => {
+  const policy = (header) => /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(renderPage(toolSite(header), toolSite(header).pages[0], { ...context, searchHref: 'assets/search.x.json' }))[1].replaceAll('&#39;', "'");
+  assert.match(policy({ search: true }), /connect-src 'self'/);
+  assert.doesNotMatch(policy({}), /connect-src/);
+});
+
+test('a site hidden from search engines says so on every page, and can still be searched', () => {
+  const html = (searchEngines) => {
+    const site = toolSite({ search: true }, { publish: { searchEngines }, meta: { name: 'N', url: 'https://example.net/' } });
+    return renderPage(site, site.pages[0], { ...context, siteUrl: 'https://example.net/', searchHref: 'a.json' });
+  };
+  assert.ok(html(false).includes('name="robots" content="noindex"') && !html(false).includes('rel="canonical"'));
+  assert.ok(!html(true).includes('noindex') && html(true).includes('rel="canonical"'));
+  const site = toolSite({ search: true }, { publish: { searchEngines: false } });
+  assert.ok(searchIndex(site).length > 0, 'ordinary pages are still searched');
+});

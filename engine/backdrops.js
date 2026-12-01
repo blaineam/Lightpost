@@ -17,6 +17,7 @@ export const BACKGROUNDS = {
   duotone: gradient('Two halves', 'background:linear-gradient(105deg,var(--glow1) 0 50%,var(--glow2) 50%)'),
   ribbons: gradient('Soft ribbons', 'background:linear-gradient(160deg,transparent 0 22%,var(--glow1) 22% 40%,transparent 40% 58%,var(--glow2) 58% 76%,transparent 76%)'),
   dusk: gradient('Dusk over hills', 'background:linear-gradient(180deg,transparent 0,var(--glow1) 52%,var(--glow2) 100%)'),
+  night: gradient('Night sky with twinkling stars', 'background:radial-gradient(70% 55% at 50% 0,var(--glow1),transparent 75%)'),
   dots: pattern('Dots', 'background:radial-gradient(var(--glow2) 2.4px,transparent 2.8px) 0 0/1.5rem 1.5rem'),
   polka: pattern('Polka', 'background:radial-gradient(var(--glow1) 18%,transparent 19%) 0 0/4.5rem 4.5rem,radial-gradient(var(--glow2) 18%,transparent 19%) 2.25rem 2.25rem/4.5rem 4.5rem'),
   grid: pattern('Grid', 'background:linear-gradient(var(--glow1) 1.5px,transparent 1.5px) 0 0/2.75rem 2.75rem,linear-gradient(90deg,var(--glow1) 1.5px,transparent 1.5px) 0 0/2.75rem 2.75rem'),
@@ -66,6 +67,14 @@ export function backgroundCss(sections) {
   const rules = [...used].map((id) => `.bgfx--${id}>i{${BACKGROUNDS[id].paint}}`);
   // The hills are cut from the page colour, so the words above stay clear.
   if (used.has('dusk')) rules.push(`.bgfx--dusk::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:clamp(3.5rem,11vw,9rem);background:var(--bg);-webkit-mask:${HILLS} bottom/100% 100% no-repeat;mask:${HILLS} bottom/100% 100% no-repeat}`);
+  // Two sets of tiny stars that take turns to glow. Held still when asked for less motion.
+  if (used.has('night')) {
+    const stars = (...at) => at.map(([x, y, r]) => `radial-gradient(${r}px ${r}px at ${x}% ${y}%,var(--muted) 50%,transparent 55%)`).join(',');
+    rules.push(`.bgfx--night::before,.bgfx--night::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.8}`);
+    rules.push(`.bgfx--night::before{background:${stars([8, 14, 1], [21, 63, 1.5], [34, 28, 1], [47, 81, 1], [58, 18, 1.5], [71, 52, 1], [83, 9, 1], [92, 74, 1.5], [14, 88, 1], [64, 91, 1])};animation:night-a 7s ease-in-out infinite alternate}`);
+    rules.push(`.bgfx--night::after{background:${stars([5, 47, 1], [17, 22, 1], [29, 94, 1.5], [41, 8, 1], [52, 57, 1], [66, 33, 1.5], [77, 84, 1], [88, 41, 1], [96, 19, 1], [38, 69, 1])};animation:night-b 9s ease-in-out infinite alternate}`);
+    rules.push('@keyframes night-a{from{opacity:.25}to{opacity:.9}}@keyframes night-b{from{opacity:.9}to{opacity:.25}}@media (prefers-reduced-motion:reduce){.bgfx--night::before,.bgfx--night::after{animation:none}}');
+  }
   if (used.has('plus')) rules.push(stencil('.bgfx--plus', dataUrl(40, PLUS_TILE)));
   if (icons.size) rules.push('.bgfx--icons>i{background:var(--glow2)}');
   for (const name of icons) if (ICON_NAMES.includes(name)) rules.push(stencil(`.bgfx--icon-${name}`, iconTile(name)));

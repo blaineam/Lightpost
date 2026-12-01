@@ -40,6 +40,7 @@ export const PAGE_MENU_FIELDS = [
   list('links', 'Menu links', 'link', [text('label', 'Words'), link('href', 'Goes to')], { max: 8 }),
   text('ctaLabel', 'Button text'),
   link('ctaHref', 'Button goes to'),
+  toggle('tools', 'Show the site’s search and light/dark switch', false),
   text('floatLabel', 'Floating button text (optional)'),
   link('floatHref', 'Floating button goes to'),
   text('footerText', 'Footer line on this page'),

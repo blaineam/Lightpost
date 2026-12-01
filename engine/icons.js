@@ -45,6 +45,7 @@ const P = {
   puzzle: '<path d="M10 4.500a2 2 0 0 1 4 0V6h4v4h-1.500a2 2 0 0 0 0 4H18v5h-4v-1.500a2 2 0 0 0-4 0V19H6v-4h1.500a2 2 0 0 0 0-4H6V6h4Z"/>',
   gauge: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/><circle cx="12" cy="17" r="1.200"/>',
   terminal: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9.500 3 2.500-3 2.500M12.500 15H17"/>',
+  search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   play: '<path d="m8 5 11 7-11 7Z" fill="currentColor"/>',
 };
 

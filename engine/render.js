@@ -817,7 +817,14 @@ function header(h) {
     const photo = first?.type === 'hero' && first.layout === 'cover' && (site.media[first.image] || site.media[first.bgImage]);
     style = photo ? 'bar site-header--clear is-over' : 'bar';
   }
-  return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${cta}</div></header>`;
+  // Tools only work once scripts run, so they start hidden.
+  const tools = [];
+  // A page with its own front door shows the site's tools only if it says so.
+  const sharing = !own || own.tools;
+  if (site.header.search && ctx.searchHref && sharing) tools.push(`<button type="button" class="tool" data-site-search="${esc(ctx.searchHref)}" aria-haspopup="dialog" hidden>${icon('search')}<span class="sr-only">${esc(h.t('Search this site'))}</span></button>`);
+  if (site.header.themeSwitch && !ctx.editing && sharing) tools.push(`<button type="button" class="tool" data-theme-switch="${h.design.mode === 'dark' ? 'dark' : h.design.mode === 'auto' ? 'auto' : 'light'}" hidden>${icon('moon', 'icon ic-moon')}${icon('sun', 'icon ic-sun')}<span class="sr-only"></span></button>`);
+  const extras = tools.length ? `<span class="header-tools">${tools.join('')}</span>` : '';
+  return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${extras}${cta}</div></header>`;
 }
 
 /** Credit for stock photos the site uses, as their library asks. */
@@ -925,9 +932,10 @@ function structuredData(site, page, ctx, description, socialUrl, product) {
   return data.filter(Boolean).map((d) => `<script type="application/ld+json">${safeJson(d)}</script>`).join('');
 }
 
-export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [] } = {}) {
+export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [], search = false } = {}) {
   const own = domains.map((d) => `https://${d}`);
-  const connect = [unlocks && "'self'", analytics?.connect, ...own].filter(Boolean).join(' ');
+  // Search reads one small file from the site itself.
+  const connect = [(unlocks || search) && "'self'", analytics?.connect, ...own].filter(Boolean).join(' ');
   const extra = (...values) => values.flat().filter(Boolean).map((v) => ` ${v}`).join('');
   return [
     "default-src 'none'",
@@ -966,7 +974,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   // The editor's preview carries its styles inline and must never run scripts.
   const csp = ctx.editing || ctx.inlineCss
     ? "script-src 'none'"
-    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
+    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, search: Boolean(site.header.search && ctx.searchHref), opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
   const head = [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${esc(csp)}">`,
@@ -974,8 +982,8 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     '<meta name="referrer" content="strict-origin-when-cross-origin">',
     `<title>${esc(title)}</title>`,
     description && `<meta name="description" content="${esc(description)}">`,
-    (robots || page.unlisted || page.protected) && '<meta name="robots" content="noindex">',
-    canonical && !robots && !page.unlisted && !page.protected && `<link rel="canonical" href="${esc(canonical)}">`,
+    (robots || page.unlisted || page.protected || !site.publish.searchEngines) && '<meta name="robots" content="noindex">',
+    canonical && !robots && !page.unlisted && !page.protected && site.publish.searchEngines && `<link rel="canonical" href="${esc(canonical)}">`,
     `<meta property="og:title" content="${esc(title)}">`,
     '<meta property="og:type" content="website">',
     description && `<meta property="og:description" content="${esc(description)}">`,
@@ -987,6 +995,8 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     `<link rel="icon" href="${esc(favicon)}">`,
     ctx.inlineCss ? `<style>${ctx.inlineCss}</style>` : `<link rel="stylesheet" href="${esc(ctx.cssHref)}">`,
     ctx.customCssHref && `<link rel="stylesheet" href="${esc(ctx.customCssHref)}">`,
+    // Runs before the page is drawn, so a chosen theme never flashes the other.
+    site.header.themeSwitch && ctx.themeHref && `<script src="${esc(ctx.themeHref)}"></script>`,
     ctx.jsHref && `<script src="${esc(ctx.jsHref)}" defer></script>`,
     ownCode && ctx.customJsHref && `<script src="${esc(ctx.customJsHref)}" defer></script>`,
     !ctx.editing && structuredData(site, page, ctx, description, socialUrl, product),

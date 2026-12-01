@@ -111,6 +111,7 @@ export function cleanPageMenu(raw) {
     links: cleanLinks(m.links),
     ctaLabel: str(m.ctaLabel).slice(0, 80),
     ctaHref: str(m.ctaHref),
+    tools: m.tools === true,
     floatLabel: str(m.floatLabel).slice(0, 80),
     floatHref: str(m.floatHref),
     footerText: str(m.footerText).slice(0, 400),
@@ -283,6 +284,9 @@ export function normalizeSite(input) {
       // '' follows the theme.
       style: oneOf(header.style, ['', 'bar', 'pill', 'centered', 'clear', 'none'], ''),
       sticky: header.sticky !== false,
+      // Visitor tools: a light and dark switch, and a search box.
+      themeSwitch: header.themeSwitch === true,
+      search: header.search === true,
       ctaLabel: str(header.ctaLabel),
       ctaHref: str(header.ctaHref),
       backLabel: str(header.backLabel),

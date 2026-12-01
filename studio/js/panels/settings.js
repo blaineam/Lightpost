@@ -24,6 +24,8 @@ export const SETTINGS_GROUPS = [
     f('backLabel', 'text', 'Back arrow label (optional)', { placeholder: 'All my projects' }),
     f('backHref', 'link', 'Back arrow goes to'),
     f('sticky', 'toggle', 'Keep the header visible while scrolling'),
+    f('themeSwitch', 'toggle', 'Let visitors switch between light and dark'),
+    f('search', 'toggle', 'Add a search box for visitors'),
     f('ctaLabel', 'text', 'Header button text'),
     f('ctaHref', 'link', 'Header button goes to'),
   ]],

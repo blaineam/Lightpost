@@ -1,5 +1,12 @@
 # Changes
 
+## Visitor tools
+
+- A header switch for light and dark, remembered on the visitor's device and
+  applied before the page is drawn, and a header search box that reads a small
+  index built from your public pages.
+- A background of twinkling stars.
+
 ## Build it with your AI
 
 - `AGENTS.md` tells an AI assistant how to interview you and build your site.

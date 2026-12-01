@@ -1871,5 +1871,12 @@
  "Your discount code": "Seu código de desconto",
  "Show earlier": "Ver anteriores",
  "Show all photographs": "Ver todas as fotos",
- "Copied": "Copiado"
+ "Copied": "Copiado",
+ "Add a search box for visitors": "Adicionar uma caixa de busca para visitantes",
+ "Gradient: Night sky with twinkling stars": "Degradê: céu noturno com estrelas cintilantes",
+ "Let visitors switch between light and dark": "Permitir que visitantes alternem entre claro e escuro",
+ "Search this site": "Pesquisar neste site",
+ "Switch to dark theme": "Mudar para o tema escuro",
+ "Switch to light theme": "Mudar para o tema claro",
+ "Show the site’s search and light/dark switch": "Mostrar a busca e a troca claro/escuro do site"
 }

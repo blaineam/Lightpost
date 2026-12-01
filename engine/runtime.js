@@ -302,6 +302,94 @@ export function enhance(window, scope) {
     });
   }
 
+  // Light and dark, by the visitor's choice (kept on their device only).
+  for (const button of all('[data-theme-switch]')) {
+    const root = document.documentElement;
+    const start = button.dataset.themeSwitch;
+    const now = () => root.dataset.theme || (start === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : start);
+    const paint = () => {
+      const dark = now() === 'dark';
+      button.dataset.state = dark ? 'dark' : 'light';
+      button.querySelector('.sr-only').textContent = say(dark ? 'Switch to light theme' : 'Switch to dark theme');
+    };
+    button.hidden = false;
+    paint();
+    button.addEventListener('click', () => {
+      const next = now() === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try {
+        window.localStorage.setItem('porchlight-theme', next);
+      } catch {
+        // Private windows may refuse; it still changes for this visit.
+      }
+      paint();
+    });
+  }
+
+  // Search the site's own words: a small box over the page.
+  for (const button of all('[data-site-search]')) {
+    button.hidden = false;
+    let box = null;
+    let words = null;
+    button.addEventListener('click', async () => {
+      if (!box) {
+        box = document.createElement('dialog');
+        box.className = 'finder';
+        box.setAttribute('aria-label', say('Search this site'));
+        const form = document.createElement('form');
+        form.className = 'finder__box';
+        form.method = 'dialog';
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.setAttribute('aria-label', say('Search this site'));
+        input.placeholder = say('Search this site');
+        const close = document.createElement('button');
+        close.className = 'btn btn--ghost btn--small';
+        close.textContent = say('Close');
+        form.append(input, close);
+        const list = document.createElement('ul');
+        list.className = 'finder__list';
+        const note = document.createElement('p');
+        note.className = 'finder__none';
+        note.setAttribute('role', 'status');
+        box.append(form, list, note);
+        document.body.append(box);
+        const root = new URL('../', new URL(button.dataset.siteSearch, window.location.href));
+        const show = () => {
+          const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+          list.replaceChildren();
+          note.textContent = '';
+          if (!terms.length || !words) return;
+          const found = words.filter((entry) => terms.every((t) => entry.x.includes(t))).slice(0, 8);
+          for (const entry of found) {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = new URL(entry.u, root).href;
+            link.textContent = entry.h;
+            const where = document.createElement('small');
+            where.textContent = entry.p;
+            link.append(where);
+            link.addEventListener('click', () => box.close());
+            item.append(link);
+            list.append(item);
+          }
+          if (!found.length) note.textContent = say('Nothing matches. Try another word.');
+        };
+        input.addEventListener('input', show);
+        // A search box would only clear itself on the first press.
+        input.addEventListener('keydown', (event) => event.key === 'Escape' && box.close());
+        box.addEventListener('click', (event) => event.target === box && box.close());
+        try {
+          words = await (await window.fetch(button.dataset.siteSearch)).json();
+        } catch {
+          words = [];
+        }
+      }
+      box.showModal();
+      box.querySelector('input').focus();
+    });
+  }
+
   // A long gallery shows its first photos until asked for the rest. Choosing a
   // category or an order means looking through all of them.
   for (const more of all('[data-show-all]')) {
@@ -605,6 +693,9 @@ export function initLocks(window, unlock, enhanceScope = enhance) {
     }
   }
 }
+
+/** Applies a chosen theme before anything is drawn. */
+export const THEME_SCRIPT = '(function(){try{var t=localStorage.getItem("porchlight-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();\n';
 
 export function runtimeScript({ locks = false, strings = null, cheer = null } = {}) {
   const words = strings ? `window.porchlightText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';

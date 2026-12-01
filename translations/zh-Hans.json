@@ -1871,5 +1871,12 @@
  "Your discount code": "你的优惠码",
  "Show earlier": "显示更早内容",
  "Show all photographs": "显示全部照片",
- "Copied": "已复制"
+ "Copied": "已复制",
+ "Add a search box for visitors": "为访客添加搜索框",
+ "Gradient: Night sky with twinkling stars": "渐变：繁星闪烁的夜空",
+ "Let visitors switch between light and dark": "允许访客切换浅色和深色",
+ "Search this site": "在本站搜索",
+ "Switch to dark theme": "切换到深色主题",
+ "Switch to light theme": "切换到浅色主题",
+ "Show the site’s search and light/dark switch": "显示网站的搜索和浅色/深色切换"
 }
