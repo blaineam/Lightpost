@@ -1,0 +1,138 @@
+// The pre-publish check-up, in words a non-technical person can act on.
+// "error" blocks publishing; "warning" and "tip" do not.
+
+import { contrast } from './color.js';
+import { checkoutInfo } from './commerce.js';
+import { parseAudio, parseVideo } from './embeds.js';
+import { MEDIA_PATH, usedMediaIds } from './model.js';
+import { cleanUrl } from './safe.js';
+import { SECTIONS } from './schema.js';
+import { findSecrets } from './secrets.js';
+import { buildPalette, resolveDesign } from './theme.js';
+
+export const LIMITS = {
+  /** Cloudflare's per-file limit, the strictest of the supported hosts. */
+  fileBytes: 25 * 1024 * 1024,
+  /** GitHub Pages published site limit is 1 GB. */
+  siteBytes: 900 * 1024 * 1024,
+  /** Cloudflare Pages drag-and-drop upload limit. */
+  dragDropFiles: 1000,
+};
+
+const SAMPLE_KEYS = ['heading', 'text', 'body', 'title', 'description', 'quote', 'name', 'answer', 'question', 'label'];
+const SAMPLES = new Set();
+(function collect(value, key) {
+  if (typeof value === 'string') {
+    // Short generic headings such as "Shop" are fine to keep.
+    if (SAMPLE_KEYS.includes(key) && value.split(' ').length > 2) SAMPLES.add(value);
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) collect(v, k);
+  }
+})(Object.values(SECTIONS).map((d) => d.sample));
+
+function walk(fields, data, visit, path = '') {
+  for (const field of fields) {
+    const value = data[field.key];
+    const here = `${path}${field.key}`;
+    if (field.type === 'list') {
+      value.forEach((item, i) => walk(field.fields, item, visit, `${here}.${i}.`));
+    } else visit(field, value, here);
+  }
+}
+
+/** Typed sizes: Map of media path -> bytes (optional). */
+export function checkSite(site, { sizes = new Map() } = {}) {
+  const issues = [];
+  const add = (level, message, where = {}) => issues.push({ level, message, ...where });
+  const pageIds = new Set(site.pages.map((p) => p.id));
+  const anchors = new Set(site.pages.flatMap((p) => p.sections.filter((s) => !s.hidden).map((s) => s.anchor)).filter(Boolean));
+
+  for (const name of findSecrets(site)) {
+    add('error', `Something that looks like a ${name} is in your site. Everything on a website is public: delete it, then revoke that key where you created it.`);
+  }
+  if (site.custom.js.trim() || site.custom.css.trim()) add('tip', 'You have custom code. Test every page after publishing.');
+  if (!site.meta.name.trim() || site.meta.name === 'My website') add('warning', 'Give your site its own name (Settings).');
+  if (!site.meta.description.trim()) add('warning', 'Add a one-sentence description. Search engines and link previews show it (Settings).');
+
+  const checkLink = (value, where, label) => {
+    if (!value) return;
+    const url = cleanUrl(value);
+    if (!url) add('error', `${label}: “${value}” is not a link that works. Use a full web address, an email or a phone link.`, where);
+    else if (url.startsWith('page:') && !pageIds.has(url.slice(5).split('#')[0])) add('error', `${label}: points to a page that was deleted.`, where);
+    else if (url.startsWith('#') && url !== '#' && !anchors.has(url.slice(1))) add('warning', `${label}: nothing on the site is named “${url}”.`, where);
+    else if (/^https?:\/\/(www\.)?example\.(com|org)/.test(url)) add('warning', `${label}: still points to the example address.`, where);
+  };
+
+  checkLink(site.header.ctaHref, {}, 'Header button');
+  checkLink(site.banner.href, {}, 'Announcement bar');
+  site.social.forEach((s, i) => checkLink(s.url, {}, `Social link ${i + 1}`));
+
+  for (const page of site.pages) {
+    const visible = page.sections.filter((s) => !s.hidden);
+    if (!visible.length && !page.protected) add('warning', `The page “${page.title}” is empty.`, { pageId: page.id });
+    if (page.private && !page.protected && visible.some((s) => s.type === 'html' && s.code.trim())) {
+      add('warning', `“${page.title}” is private, so its custom HTML embed is left out.`, { pageId: page.id });
+    }
+    for (const section of visible) {
+      const def = SECTIONS[section.type];
+      const where = { pageId: page.id, sectionId: section.id };
+      const label = `${page.title} → ${def.label}`;
+      let placeholder = false;
+      walk(def.fields, section, (field, value, path) => {
+        if (SAMPLES.has(value)) placeholder = true;
+        if (field.type !== 'link' || !value) return;
+        if (field.checkout) {
+          const info = checkoutInfo(value);
+          if (!info.ok) add('error', `${label}: ${info.problem}`, where);
+          else if (info.problem) add('warning', `${label}: ${info.problem}`, where);
+        } else if (path !== 'formAction' && !value.startsWith('download:')) checkLink(value, where, label);
+        else if (value.startsWith('download:') && !site.media[value.slice(9)]) add('error', `${label}: the file this links to was deleted.`, where);
+      });
+      if (placeholder) add('warning', `${label}: still has the starter text. Replace it with your own words.`, where);
+      if (section.type === 'products') {
+        for (const item of section.items) {
+          const urls = [item.url, ...item.options.map((o) => o.url)].filter(Boolean);
+          if (!item.soldOut && !urls.length) add('warning', `${label}: “${item.name || 'a product'}” has no payment link, so it has no buy button.`, where);
+        }
+      }
+      if (section.type === 'video' && section.url && !parseVideo(section.url)) add('error', `${label}: that is not a YouTube or Vimeo video link.`, where);
+      if (section.type === 'audio' && section.url && !parseAudio(section.url)) add('error', `${label}: that is not a Spotify or SoundCloud link.`, where);
+      if (section.type === 'unlock' && !site.media[section.good]) add('warning', `${label}: no file has been chosen yet.`, where);
+      if (section.type === 'compare' && (!site.media[section.before] || !site.media[section.after])) add('warning', `${label}: add both photos.`, where);
+      if (section.type === 'signup' && !section.formAction) add('warning', `${label}: add your mailing service’s form address, or visitors will not see the form.`, where);
+      if (section.type === 'contact' && section.formAction && !cleanUrl(section.formAction).startsWith('https://')) add('error', `${label}: the form service address must start with https://`, where);
+    }
+  }
+
+  const used = usedMediaIds(site);
+  let total = 0;
+  let files = 0;
+  const undescribed = [...used].filter((id) => {
+    const m = site.media[id];
+    return m.kind === 'image' && !m.alt.trim() && !m.decorative;
+  });
+  if (undescribed.length) {
+    add('warning', `${undescribed.length} picture(s) have no description. Describe them in Photos & files so blind visitors and search engines can understand them.`);
+  }
+  for (const id of used) {
+    for (const file of site.media[id].files) {
+      if (!MEDIA_PATH.test(file.path)) continue;
+      const bytes = sizes.get(file.path) ?? 0;
+      total += bytes;
+      files += 1;
+      if (bytes > LIMITS.fileBytes) add('error', `“${site.media[id].name}” is larger than 25 MB. Use a shorter clip, or put video on YouTube or Vimeo.`);
+    }
+  }
+  if (total > LIMITS.siteBytes) add('error', 'Your photos and files add up to more than free hosting allows. Remove some, or move video to YouTube.');
+  if (files > LIMITS.dragDropFiles - 50) add('warning', 'You have many files. Cloudflare drag-and-drop accepts at most 1,000; publish through GitHub instead.');
+
+  const design = resolveDesign(site);
+  const palette = buildPalette(design);
+  const scheme = palette.light ?? palette.dark;
+  if (site.brand.colors.primary && contrast(design.colors.primary, scheme.plain.bg) < 4.5) {
+    add('tip', 'Your main brand colour is hard to read as text, so we use a nearby shade for words and links. Your colour is still used where it is safe.');
+  }
+  return issues;
+}
+
+export const canPublish = (issues) => !issues.some((i) => i.level === 'error');

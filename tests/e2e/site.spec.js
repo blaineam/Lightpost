@@ -1,0 +1,192 @@
+// The published website in a real browser.
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { expect, test } from '@playwright/test';
+
+import { STARTERS } from '../../engine/starters.js';
+import { THEMES } from '../../engine/theme.js';
+import { qrSvg } from '../../engine/qr.js';
+
+const require = createRequire(import.meta.url);
+const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+/** Fails the test on script errors or Content-Security-Policy violations. */
+function watch(page) {
+  const problems = [];
+  const outside = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    const text = message.text();
+    // The fake media files cannot be played; that is expected.
+    if (message.type() === 'error' && !/media resource|Failed to load resource/.test(text)) problems.push(text);
+  });
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (!['127.0.0.1', ''].includes(url.hostname) && url.protocol !== 'data:') outside.push(request.url());
+  });
+  return { problems, outside };
+}
+
+async function axe(page) {
+  // evaluate() is not subject to the page's Content-Security-Policy.
+  await page.evaluate(axeSource);
+  const result = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
+  return result.violations.map((v) => `${v.id}: ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+}
+
+const overflow = (page) =>
+  page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const wide = [...document.querySelectorAll('body *')]
+      .filter((el) => !el.closest('.shots--strip, .ribbon, .slider__track, .hero, .table-scroll, .sr-only, .hp, .skip, details:not([open]) > nav'))
+      // Shapes inside a drawing are clipped by it; the <svg> itself is checked.
+      .filter((el) => !el.ownerSVGElement)
+      .filter((el) => el.getBoundingClientRect().right > width + 1)
+      .map((el) => `${el.tagName}.${el.className}`);
+    return { scroll: document.documentElement.scrollWidth - width, wide: wide.slice(0, 4) };
+  });
+
+for (const theme of Object.keys(THEMES)) {
+  for (const mode of ['light', 'dark']) {
+    test(`accessibility: ${theme} ${mode} theme with awkward brand colours`, async ({ page }) => {
+      const seen = watch(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/theme-${theme}-${mode}/`);
+      expect(await axe(page)).toEqual([]);
+      await page.setViewportSize({ width: 360, height: 740 });
+      expect(await axe(page)).toEqual([]);
+      expect(seen.problems).toEqual([]);
+    });
+  }
+}
+
+for (const id of Object.keys(STARTERS)) {
+  test(`starter “${id}” is accessible and never scrolls sideways`, async ({ page }) => {
+    const seen = watch(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/starter-${id}/`);
+    const links = await page.locator('.nav a').evaluateAll((all) => all.map((a) => a.href));
+    for (const url of links.length ? links : [page.url()]) {
+      await page.goto(url);
+      for (const width of [320, 390, 768, 1024, 1440, 2200]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await overflow(page), `${url} at ${width}px`).toEqual({ scroll: 0, wide: [] });
+      }
+      await page.setViewportSize({ width: 1280, height: 900 });
+      expect(await axe(page), url).toEqual([]);
+    }
+    expect(seen.problems).toEqual([]);
+    expect(seen.outside).toEqual([]);
+  });
+}
+
+test('a page with every section: no third-party requests until play is pressed', async ({ page }) => {
+  const seen = watch(page);
+  await page.goto('/sink/');
+  await page.waitForLoadState('networkidle');
+  expect(seen.outside).toEqual([]);
+  expect(seen.problems).toEqual([]);
+  expect(await page.locator('iframe').count()).toBe(0);
+  await page.route(/youtube-nocookie/, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }));
+  await page.locator('.embed__play').first().click();
+  await expect(page.locator('iframe[title="Our film"]')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  expect(seen.outside.every((u) => u.startsWith('https://www.youtube-nocookie.com/'))).toBe(true);
+  expect(seen.problems).toEqual([]);
+});
+
+test('photo viewer works by mouse and keyboard and returns focus', async ({ page }) => {
+  await page.goto('/sink/');
+  const first = page.locator('a.zoom').first();
+  await first.scrollIntoViewIfNeeded();
+  await first.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.locator('dialog.lightbox');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.lightbox__count')).toHaveText('1 / 3');
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.locator('.lightbox__caption')).toHaveText('Two');
+  await dialog.getByRole('button', { name: 'Next photo' }).click();
+  await expect(dialog.locator('.lightbox__count')).toHaveText('3 / 3');
+  expect(await axe(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(first).toBeFocused();
+});
+
+test('content reveals on scroll and is all visible afterwards', async ({ page }) => {
+  await page.goto('/sink/');
+  const last = page.locator('.faq [data-reveal]').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveCSS('opacity', '1');
+});
+
+test('reduced motion turns animation off', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/sink/');
+  await expect(page.locator('.faq [data-reveal]').last()).toHaveCSS('opacity', '1');
+  await expect(page.locator('.hero__copy > *').first()).toHaveCSS('animation-name', 'none');
+});
+
+test('without JavaScript everything is readable and linked', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  await page.goto('/sink/');
+  await expect(page.locator('.faq [data-reveal]').last()).toHaveCSS('opacity', '1');
+  await expect(page.locator('.embed__play').first()).toHaveAttribute('href', /youtube\.com\/watch/);
+  await expect(page.locator('a.zoom').first()).toHaveAttribute('href', /media\/photo-1600/);
+  await context.close();
+});
+
+test('phone menu, skip link and the not-found page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/sink/');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('a.skip')).toBeFocused();
+  await expect(page.locator('a.skip')).toBeInViewport();
+  const menu = page.locator('.menu-toggle');
+  await menu.locator('summary').click();
+  await expect(menu.getByRole('link', { name: 'About' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toHaveAttribute('open');
+  await menu.locator('summary').click();
+  await menu.getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveURL(/\/sink\/about\/$/);
+  // 404.html must find its stylesheet from any depth.
+  await page.goto('/sink/404.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We can’t find that page');
+  await expect(page.locator('link[rel=stylesheet]')).toHaveAttribute('href', /^\/sink\/assets\//);
+  expect(await axe(page)).toEqual([]);
+});
+
+test('every styled QR code scans once drawn by a real browser', async ({ page }) => {
+  await page.goto('/ready.txt');
+  await page.addScriptTag({ url: '/jsqr.js' });
+  const text = 'https://rosa.example.net/menu?table=12';
+  const logo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 200;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#c2410c';
+    g.fillRect(0, 0, 200, 200);
+    return canvas.toDataURL('image/png');
+  });
+  for (const style of ['square', 'rounded', 'dots']) {
+    for (const options of [{}, { logo }, { foreground: '#ffd400', background: '#202020', caption: 'Scan for our menu' }, { foreground: '#2457d6', background: '#fff8e7', logo }]) {
+      const markup = qrSvg(text, { style, ...options, size: 600 });
+      const decoded = await page.evaluate(async (source) => {
+        const image = new Image();
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const g = canvas.getContext('2d');
+        g.drawImage(image, 0, 0);
+        const data = g.getImageData(0, 0, canvas.width, canvas.height);
+        return window.jsQR(data.data, canvas.width, canvas.height)?.data ?? null;
+      }, markup);
+      expect(decoded, `${style} ${Object.keys(options).join('+') || 'plain'}`).toBe(text);
+    }
+  }
+});

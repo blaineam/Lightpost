@@ -1,0 +1,172 @@
+// Interactive and protective features in a real browser.
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { expect, test } from '@playwright/test';
+
+const require = createRequire(import.meta.url);
+const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+function watch(page) {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) problems.push(message.text());
+  });
+  return problems;
+}
+
+async function axe(page) {
+  await page.evaluate(axeSource);
+  const result = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'], iframes: false }));
+  return result.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+}
+
+test('slideshows, countdown and catalog search work and stay accessible', async ({ page }) => {
+  const problems = watch(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/features/');
+  const slider = page.locator('.slider').first();
+  await expect(slider).toHaveClass(/is-ready/);
+  await slider.getByRole('button', { name: 'Next slide' }).click();
+  await expect(slider.getByRole('button', { name: 'Show slide 2' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.slider.is-fade .slider__play')).toHaveAttribute('aria-label', 'Play slideshow');
+  await expect(page.locator('[data-countdown] [data-unit="d"]')).not.toHaveText('0');
+  await page.getByRole('searchbox', { name: 'Search products' }).fill('mug');
+  await expect(page.locator('.product:visible')).toHaveCount(1);
+  await page.getByRole('searchbox').fill('');
+  await page.getByRole('button', { name: 'Tops', exact: true }).click();
+  await expect(page.locator('.product:visible')).toHaveCount(1);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('link', { name: 'Blue mug' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Blue mug');
+  expect(await axe(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('a custom HTML embed runs sealed off, and not at all when opened directly', async ({ page }) => {
+  await page.goto('/features/');
+  const frame = page.frameLocator('iframe.html-embed');
+  await page.locator('iframe.html-embed').scrollIntoViewIfNeeded();
+  await expect(frame.locator('#w')).toHaveAttribute('data-blocked', 'yes');
+  await expect(page.locator('body')).not.toHaveAttribute('data-hacked');
+  const source = await page.locator('iframe.html-embed').getAttribute('src');
+  await page.goto(`/features/${source}`);
+  await expect(page.locator('#w')).toHaveCount(0);
+});
+
+test('a password page opens only with the password', async ({ page }) => {
+  const problems = watch(page);
+  const response = await page.goto('/features/family/');
+  const delivered = await response.text();
+  expect(delivered).not.toContain('Secret plans');
+  expect(delivered).not.toContain('Meet at the lake');
+  expect(await axe(page)).toEqual([]);
+  await page.getByLabel('Password').fill('wrong password');
+  await page.getByRole('button', { name: 'Open page' }).click();
+  await expect(page.getByText('That password is not right.')).toBeVisible();
+  await page.getByLabel('Password').fill('quiet river lantern');
+  await page.getByRole('button', { name: 'Open page' }).click();
+  await expect(page.getByText('Meet at the lake.')).toBeVisible();
+  await expect(page.locator('[data-countdown]')).toHaveClass(/is-ready/);
+  expect(problems).toEqual([]);
+});
+
+test('a paid download opens from its unlock link and leaves no trace in the address', async ({ page, request }) => {
+  const problems = watch(page);
+  const secret = await (await request.get('/features-key.txt')).text();
+  const sealed = await (await request.get('/features/media/download.lock')).body();
+  expect(sealed.toString('latin1')).not.toContain('the paid content');
+  await page.goto(`/features/get/#key=${secret}`);
+  const button = page.locator('.unlock__download');
+  await expect(button).toBeVisible({ timeout: 20000 });
+  expect(new URL(page.url()).hash).toBe('');
+  const wait = page.waitForEvent('download');
+  await button.click();
+  const download = await wait;
+  expect(download.suggestedFilename()).toBe('guide.txt');
+  expect(await readFile(await download.path(), 'utf8')).toBe('the paid content');
+  expect(problems).toEqual([]);
+});
+
+test('the résumé prints as a clean page with the private phone number', async ({ page }) => {
+  await page.goto('/features/resume/');
+  await expect(page.locator('li.print-only')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('li.print-only').first()).toBeVisible();
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.site-footer')).toBeHidden();
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
+});
+
+test('the offline copy works straight from a folder', async ({ page, request }) => {
+  const folder = await (await request.get('/offline-path.txt')).text();
+  const requests = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.goto(pathToFileURL(`${folder}/index.html`).href);
+  await expect(page.locator('.slider').first()).toHaveClass(/is-ready/);
+  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).margin)).toBe('0px');
+  await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Resume' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dana Cruz');
+  expect(requests.every((url) => url.startsWith('file:') || url.startsWith('data:'))).toBe(true);
+});
+
+test('the editor reopens with no connection once it has been visited', async ({ page, context }) => {
+  await page.goto('/app/studio/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByText('Browse every starting point, including a blank page').click();
+  await page.locator('[data-starter="blank"]').click();
+  await expect(page.frameLocator('.stage iframe').locator('main')).toBeVisible();
+  await context.setOffline(false);
+});
+
+test('the editor speaks other languages', async ({ page }) => {
+  await page.goto('/app/studio/');
+  for (const [code, words] of [['de', 'Website'], ['ja', 'サイト'], ['zh-Hans', '网站']]) {
+    await page.locator('.languages').selectOption(code);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(words);
+    await expect(page.locator('html')).toHaveAttribute('lang', code);
+  }
+});
+
+test('business card artwork renders with embedded fonts and exports at print size', async ({ page }) => {
+  await page.goto('/app/studio/');
+  await page.getByText('Browse every starting point, including a blank page').click();
+  await page.getByLabel('Name for your new site').fill('Rosa');
+  await page.locator('[data-starter="restaurant"]').click();
+  await page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name: 'Cards' }).click();
+  const front = page.getByRole('img', { name: 'Front of the card' });
+  await expect.poll(() => front.evaluate((img) => img.naturalWidth)).toBeGreaterThan(900);
+  const wait = page.waitForEvent('download', { timeout: 60000 });
+  await page.getByRole('button', { name: 'Download print PDF' }).click();
+  const pdf = (await readFile(await (await wait).path())).toString('latin1');
+  expect(pdf).toContain('/MediaBox [0 0 259.92 151.92]');
+  expect(pdf).toContain('/TrimBox [3.96 3.96 255.96 147.96]');
+});
+
+test('start from a goal, look around a sample, then make it yours', async ({ page }) => {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/app/studio/');
+  await page.getByRole('button', { name: /^Get hired/ }).click();
+  await page.getByLabel('What is it called?').fill('Jordan Avery');
+  await page.getByRole('button', { name: 'Look around: Personal story and résumé' }).click();
+  const sample = page.frameLocator('.lookframe');
+  await expect(sample.getByRole('heading', { level: 1 })).toContainText('calm systems');
+  await page.getByRole('dialog').getByRole('button', { name: 'Résumé', exact: true }).click();
+  await expect(sample.getByRole('heading', { name: 'Jordan Avery' }).first()).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Use this design' }).click();
+  const guide = page.locator('.guide');
+  await expect(guide).toContainText('Make it yours: 1 of 7 done');
+  await page.getByRole('button', { name: 'Take me there: Replace the sample words' }).click();
+  await expect(page.getByLabel('Heading', { exact: true })).toBeVisible();
+  expect(problems).toEqual([]);
+});

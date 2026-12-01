@@ -1,0 +1,41 @@
+# Tests for Porchlight itself. Copies made from the template skip this, so
+# publishing your own website never spends minutes on tests.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['content/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.repository == 'blaineam/porchlight' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Unit and editor tests with coverage gates
+        run: npm run coverage
+      - name: Every translation is complete
+        run: node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Browser, accessibility and security tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results
+          retention-days: 7

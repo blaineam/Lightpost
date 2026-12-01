@@ -1,0 +1,108 @@
+// Builds example sites with the real build and serves them for browser tests.
+
+import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { unlocker } from '../../engine/lock.js';
+import { createSection, normalizeSite } from '../../engine/model.js';
+import { sealSite } from '../../engine/private.js';
+import { STARTERS, createStarter } from '../../engine/starters.js';
+import { THEMES } from '../../engine/theme.js';
+import { ENGINE_ROOT, build } from '../../scripts/build.mjs';
+import { staticServer } from '../../scripts/serve.mjs';
+import { kitchenSink } from '../fixtures.js';
+import { png } from './png.mjs';
+
+const port = Number(process.argv[2]) || 4188;
+const root = await mkdtemp(join(tmpdir(), 'porchlight-e2e-'));
+const out = join(root, 'www');
+await mkdir(out, { recursive: true });
+
+async function make(name, site, { studio = false } = {}) {
+  const project = join(root, 'projects', name);
+  site.publish.includeStudio = studio;
+  const paths = Object.values(site.media).flatMap((m) => m.files.map((f) => f.path));
+  await mkdir(join(project, 'content/media'), { recursive: true });
+  let hue = 0;
+  for (const path of paths) {
+    await mkdir(dirname(join(project, 'content', path)), { recursive: true });
+    // Browsers identify images by their bytes, so PNG data works for any name.
+    await writeFile(join(project, 'content', path), png(480, 320, (hue += 47)));
+  }
+  await writeFile(join(project, 'content/site.json'), JSON.stringify(site));
+  await build({ root: project, out: join(out, name), env: { BASE_PATH: `/${name}/` }, log: () => {} });
+}
+
+/** A starter filled with pictures and long, awkward words. */
+function stressed(id, theme, mode) {
+  const site = createStarter(id, 'Supercalifragilisticexpialidocious Bakery & Co');
+  site.design = { ...site.design, theme, mode };
+  const sink = kitchenSink();
+  site.media = sink.media;
+  for (const page of site.pages) {
+    for (const s of page.sections) {
+      if ('image' in s) s.image = 'photo';
+      if (s.type === 'slideshow') s.items = s.items.map((x) => ({ ...x, image: 'photo' }));
+      if (s.type === 'gallery') s.items = ['photo', 'second', 'deco', 'photo', 'second'].map((image) => ({ image, caption: 'Caption' }));
+    }
+  }
+  return site;
+}
+
+await make('sink', kitchenSink());
+for (const [i, theme] of Object.keys(THEMES).entries()) {
+  for (const mode of ['light', 'dark']) {
+    const site = kitchenSink();
+    site.design = { ...site.design, theme, mode };
+    // Awkward brand colours: the palette has to cope.
+    site.brand.colors = { primary: ['#ffff00', '#00ffcc', '#777777', '#ff0000'][i % 4], accent: '#ffc0cb', background: i % 2 ? '#8844ff' : '' };
+    await make(`theme-${theme}-${mode}`, site);
+  }
+}
+for (const id of Object.keys(STARTERS)) await make(`starter-${id}`, stressed(id, createStarter(id).design.theme, 'light'));
+
+/** A password page, a paid download, an embed, a catalog and a résumé. */
+async function features() {
+  const project = join(root, 'projects/features');
+  await mkdir(join(project, 'content/media'), { recursive: true });
+  const sellerKey = 'seller-' + 'A'.repeat(43);
+  const salt = unlocker.createSalt();
+  const key = await unlocker.productKey(sellerKey, salt, 'good1');
+  await writeFile(join(project, 'content/media/download.lock'), await unlocker.lock(new TextEncoder().encode('the paid content'), { name: 'guide.txt', type: 'text/plain' }, key, 'good1'));
+  const media = { good1: { kind: 'locked', name: 'The Guide', salt, files: [{ path: 'media/download.lock' }] } };
+  const s = (type, data = {}) => createSection(type, data);
+  const draft = normalizeSite({
+    meta: { name: 'Features', description: 'Every interactive feature' },
+    analytics: { provider: '', code: '' },
+    media,
+    pages: [
+      { sections: [
+        s('slideshow', { heading: 'Slides', transition: 'slide' }),
+        s('slideshow', { style: 'framed', transition: 'fade', autoplay: true }),
+        s('countdown', { date: '2031-01-01 00:00' }),
+        s('products', { filters: true, detailPages: true, items: [{ name: 'Blue mug', category: 'Cups', price: '5' }, { name: 'Red tee', category: 'Tops', price: '9' }] }),
+        s('table'),
+        s('html', { title: 'Widget', code: '<p id="w">widget ran</p><script>try { parent.document.body.dataset.hacked = "yes" } catch (e) { document.getElementById("w").dataset.blocked = "yes" }</script>' }),
+        s('signup', { formAction: 'https://list.example.net/join' }),
+      ] },
+      { title: 'Get', sections: [s('unlock', { good: 'good1', heading: 'The guide' })] },
+      { title: 'Family', private: true, sections: [s('text', { heading: 'Secret plans', body: 'Meet at the lake.' }), s('countdown', { date: '2031-01-01 00:00' })] },
+      { title: 'Resume', sections: [s('resume', { name: 'Dana Cruz', phone: '555 0100' })] },
+    ],
+  });
+  const family = draft.pages[2];
+  const sealed = await sealSite(draft, new Map([[family.id, 'quiet river lantern']]));
+  sealed.publish.includeStudio = false;
+  await writeFile(join(project, 'content/site.json'), JSON.stringify(sealed));
+  await build({ root: project, out: join(out, 'features'), env: { BASE_PATH: '/features/' }, log: () => {} });
+  await writeFile(join(out, 'features-key.txt'), `good1.${unlocker.toText(key)}`);
+  await build({ root: project, out: join(out, 'offline'), env: { OFFLINE: '1' }, log: () => {} });
+  await writeFile(join(out, 'offline-path.txt'), join(out, 'offline'));
+}
+await features();
+
+await make('app', createStarter('blank'), { studio: true });
+await cp(join(ENGINE_ROOT, 'node_modules/jsqr/dist/jsQR.js'), join(out, 'jsqr.js'));
+await writeFile(join(out, 'ready.txt'), 'ok');
+staticServer(out).listen(port, '127.0.0.1', () => console.log(`e2e sites on ${port}`));

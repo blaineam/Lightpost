@@ -1,0 +1,289 @@
+// The site document: creation, clean-up and the few operations on it.
+
+import { isHex, normalizeHex } from './color.js';
+import { SECTIONS, STYLE_FIELDS, cleanFields } from './schema.js';
+import { slugify } from './safe.js';
+import { FONT_PAIRS, THEMES, TONES } from './theme.js';
+
+export const SCHEMA_VERSION = 1;
+
+/** Folder names the build owns, so pages may not use them. */
+export const RESERVED_SLUGS = ['studio', 'engine', 'assets', 'media', 'product', 'embeds', '404'];
+
+export function newId(prefix = 'id') {
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return `${prefix}_${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const str = (v, fallback = '') => (typeof v === 'string' ? v : fallback);
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const arr = (v) => (Array.isArray(v) ? v : []);
+const oneOf = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback);
+const hexOrEmpty = (v) => (isHex(v) ? normalizeHex(v) : '');
+const safeId = (v) => (/^[\w-]{1,64}$/.test(str(v)) ? v : '');
+
+export function createSection(type, data = {}) {
+  const def = SECTIONS[type];
+  if (!def) throw new Error(`Unknown section type: ${type}`);
+  return {
+    id: newId('s'),
+    type,
+    tone: type === 'cta' ? 'brand' : 'plain',
+    anchor: type === 'contact' ? 'contact' : '',
+    hidden: false,
+    ...cleanFields(STYLE_FIELDS, data),
+    ...cleanFields(def.fields, { ...structuredClone(def.sample), ...data }),
+  };
+}
+
+function cleanSection(raw) {
+  const data = obj(raw);
+  const def = Object.hasOwn(SECTIONS, data.type) ? SECTIONS[data.type] : null;
+  if (!def) return null;
+  return {
+    id: safeId(data.id) || newId('s'),
+    type: data.type,
+    tone: oneOf(data.tone, TONES, 'plain'),
+    anchor: data.anchor ? slugify(data.anchor, '') : '',
+    hidden: data.hidden === true,
+    ...cleanFields(STYLE_FIELDS, data),
+    ...cleanFields(def.fields, data),
+  };
+}
+
+export function uniqueSlug(wanted, taken) {
+  let base = slugify(wanted);
+  if (RESERVED_SLUGS.includes(base)) base = `${base}-page`;
+  let slug = base;
+  for (let n = 2; taken.includes(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+export function createPage(title, sections = []) {
+  return { id: newId('p'), title, slug: slugify(title), seoTitle: '', description: '', inNav: true, focus: false, unlisted: false, private: false, protected: null, sections };
+}
+
+const B64 = /^[\w-]+$/;
+
+/** Accepts the code alone or the whole <meta> tag a search console shows. */
+export function verificationCode(value) {
+  const text = str(value).trim();
+  const code = /content=["']([^"']+)["']/i.exec(text)?.[1] ?? text;
+  return /^[\w=+/.-]{8,128}$/.test(code) ? code : '';
+}
+
+/**
+ * A password-protected page keeps its content only as ciphertext. The few things
+ * listed in the clear are what the build needs to publish it.
+ */
+function cleanProtected(raw) {
+  const p = obj(raw);
+  if (![p.salt, p.data, p.html].every((v) => typeof v === 'string' && B64.test(v))) return null;
+  return {
+    salt: p.salt,
+    data: p.data,
+    html: p.html,
+    media: arr(p.media).filter((id) => safeId(id)),
+    frames: arr(p.frames).filter((x) => /^https:\/\/[a-z0-9.-]+$/i.test(x)),
+    forms: arr(p.forms).filter((x) => /^https:\/\/[a-z0-9.:-]+$/i.test(x)),
+  };
+}
+
+/** Hosts an advanced user has allowed their own code to talk to. */
+export function customDomains(text) {
+  return [...new Set(String(text ?? '').split(/[\s,]+/).map((x) => x.trim().toLowerCase().replace(/^https:\/\//, '').replace(/\/.*$/, '')))]
+    .filter((x) => /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x))
+    .slice(0, 20);
+}
+
+/** Media entries only ever point at files we created under media/. */
+export const MEDIA_PATH = /^media\/[a-z0-9][a-z0-9._-]{0,120}\.(avif|webp|jpg|jpeg|png|gif|ico|mp4|webm|mp3|m4a|ogg|wav|woff2|woff|ttf|otf|pdf|lock)$/;
+
+function cleanMedia(raw) {
+  const out = {};
+  for (const [id, entry] of Object.entries(obj(raw))) {
+    const e = obj(entry);
+    const files = arr(e.files)
+      .map((x) => ({
+        path: str(obj(x).path),
+        width: Math.max(0, Math.round(Number(obj(x).width) || 0)),
+        type: str(obj(x).type),
+      }))
+      .filter((x) => MEDIA_PATH.test(x.path))
+      .sort((a, b) => a.width - b.width);
+    if (!safeId(id) || !files.length) continue;
+    out[id] = {
+      kind: oneOf(e.kind, ['image', 'video', 'audio', 'font', 'file', 'locked'], 'file'),
+      // Public, random value used to derive a locked download's key.
+      ...(/^[\w-]{16,64}$/.test(str(e.salt)) && { salt: e.salt }),
+      name: str(e.name),
+      alt: str(e.alt),
+      decorative: e.decorative === true,
+      width: Math.max(0, Math.round(Number(e.width) || 0)),
+      height: Math.max(0, Math.round(Number(e.height) || 0)),
+      // Main colours of see-through artwork, used to keep logos visible.
+      inks: arr(e.inks).map(hexOrEmpty).filter(Boolean).slice(0, 6),
+      files,
+    };
+  }
+  return out;
+}
+
+export function normalizeSite(input) {
+  const s = obj(input);
+  if (Number(s.version) > SCHEMA_VERSION) {
+    throw new Error('This site was saved by a newer version of Porchlight. Update Porchlight, then try again.');
+  }
+  const meta = obj(s.meta);
+  const brand = obj(s.brand);
+  const colors = obj(brand.colors);
+  const design = obj(s.design);
+  const header = obj(s.header);
+  const footer = obj(s.footer);
+  const publish = obj(s.publish);
+  const banner = obj(s.banner);
+
+  const slugs = [];
+  const pages = arr(s.pages).map((raw, index) => {
+    const p = obj(raw);
+    const title = str(p.title) || (index ? 'Page' : 'Home');
+    // The first page is always the home page and lives at the site root.
+    const slug = index === 0 ? '' : uniqueSlug(str(p.slug) || title, slugs);
+    slugs.push(slug);
+    return {
+      id: safeId(p.id) || newId('p'),
+      title,
+      slug,
+      seoTitle: str(p.seoTitle),
+      description: str(p.description),
+      inNav: p.inNav !== false,
+      // A focused landing page drops the menu so visitors see one clear action.
+      focus: p.focus === true,
+      // Unlisted: reachable by its address only (not in menus or search).
+      unlisted: p.unlisted === true,
+      // `private` survives even if the sealed record is missing, so the build
+      // can refuse to publish rather than publish readable text.
+      private: p.private === true || cleanProtected(p.protected) !== null,
+      protected: cleanProtected(p.protected),
+      sections: arr(p.sections).map(cleanSection).filter(Boolean),
+    };
+  });
+  if (!pages.length) pages.push({ ...createPage('Home', [createSection('hero')]), slug: '' });
+
+  return {
+    version: SCHEMA_VERSION,
+    meta: {
+      name: str(meta.name, 'My website'),
+      description: str(meta.description),
+      language: /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(str(meta.language)) ? meta.language : 'en',
+      url: str(meta.url),
+      socialImage: safeId(meta.socialImage),
+      businessType: oneOf(meta.businessType, ['', 'LocalBusiness', 'Restaurant', 'Organization', 'Person'], ''),
+    },
+    brand: {
+      logo: safeId(brand.logo),
+      showName: brand.showName !== false,
+      colors: {
+        primary: hexOrEmpty(colors.primary),
+        accent: hexOrEmpty(colors.accent),
+        background: hexOrEmpty(colors.background),
+      },
+      headingFont: safeId(brand.headingFont),
+      bodyFont: safeId(brand.bodyFont),
+    },
+    design: {
+      theme: Object.hasOwn(THEMES, design.theme) ? design.theme : 'daylight',
+      mode: oneOf(design.mode, ['', 'light', 'dark', 'auto'], ''),
+      fonts: Object.hasOwn(FONT_PAIRS, design.fonts) ? design.fonts : '',
+      corners: oneOf(design.corners, ['', 'sharp', 'soft', 'round'], ''),
+      buttons: oneOf(design.buttons, ['', 'solid', 'outline'], ''),
+      art: oneOf(design.art, ['', 'off'], ''),
+      artSeed: Math.max(0, Math.min(9999, Math.round(Number(design.artSeed) || 0))),
+      motion: oneOf(design.motion, ['', 'none', 'subtle', 'lively'], ''),
+    },
+    header: {
+      // '' follows the theme.
+      style: oneOf(header.style, ['', 'bar', 'pill', 'centered', 'none'], ''),
+      sticky: header.sticky !== false,
+      ctaLabel: str(header.ctaLabel),
+      ctaHref: str(header.ctaHref),
+      backLabel: str(header.backLabel),
+      backHref: str(header.backHref),
+    },
+    banner: { text: str(banner.text), href: str(banner.href) },
+    actionBar: { text: str(obj(s.actionBar).text), label: str(obj(s.actionBar).label), href: str(obj(s.actionBar).href) },
+    analytics: {
+      provider: oneOf(obj(s.analytics).provider, ['', 'cloudflare', 'goatcounter'], ''),
+      // Only the characters these services use, so nothing else can reach the page.
+      code: /^[A-Za-z0-9-]{1,64}$/.test(str(obj(s.analytics).code).trim()) ? s.analytics.code.trim() : '',
+    },
+    footer: {
+      text: str(footer.text),
+      showCredit: footer.showCredit === true,
+      links: arr(footer.links).slice(0, 60).map((x) => ({ label: str(obj(x).label), href: str(obj(x).href) })),
+    },
+    social: arr(s.social).map((x) => ({ url: str(obj(x).url) })),
+    commerce: { currency: /^[A-Z]{3}$/.test(str(obj(s.commerce).currency)) ? s.commerce.currency : 'USD' },
+    publish: {
+      includeStudio: publish.includeStudio !== false,
+      domain: str(publish.domain).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''),
+      searchEngines: publish.searchEngines !== false,
+      googleVerification: verificationCode(publish.googleVerification),
+      bingVerification: verificationCode(publish.bingVerification),
+      // A public key (not a secret) that lets the publish step notify search engines.
+      indexNowKey: /^[a-f0-9]{32}$/.test(str(publish.indexNowKey)) ? publish.indexNowKey : '',
+    },
+    custom: {
+      css: str(obj(s.custom).css).slice(0, 200000),
+      js: str(obj(s.custom).js).slice(0, 200000),
+      domains: str(obj(s.custom).domains).slice(0, 2000),
+    },
+    // Which goal the owner started from, and the sample words not yet replaced.
+    guide: {
+      goal: /^[a-z]{1,20}$/.test(str(obj(s.guide).goal)) ? s.guide.goal : '',
+      sample: arr(obj(s.guide).sample).filter((x) => typeof x === 'string').slice(0, 200),
+    },
+    pages,
+    media: cleanMedia(s.media),
+  };
+}
+
+/** Ids of every media entry the site actually uses. */
+export function usedMediaIds(site) {
+  const used = new Set();
+  const visit = (value) => {
+    if (typeof value === 'string') {
+      const id = value.startsWith('download:') ? value.slice(9) : value;
+      if (Object.hasOwn(site.media, id)) used.add(id);
+    } else if (value && typeof value === 'object') {
+      Object.values(value).forEach(visit);
+    }
+  };
+  visit({ meta: site.meta, brand: site.brand, pages: site.pages, links: [site.header, site.footer, site.actionBar, site.banner] });
+  // Sealed pages cannot be searched, so they list their media openly.
+  for (const page of site.pages) for (const id of page.protected?.media ?? []) if (Object.hasOwn(site.media, id)) used.add(id);
+  return used;
+}
+
+export function mediaPaths(site, ids = Object.keys(site.media)) {
+  return [...new Set([...ids].flatMap((id) => site.media[id]?.files.map((x) => x.path) ?? []))];
+}
+
+/** Every product that gets a page of its own, with its unique address. */
+export function productPages(site) {
+  const taken = new Set();
+  const out = [];
+  for (const page of site.pages) {
+    for (const section of page.sections) {
+      if (section.type !== 'products' || !section.detailPages || section.hidden || page.protected) continue;
+      section.items.forEach((item, index) => {
+        if (!item.name.trim()) return;
+        let slug = slugify(item.name, 'item');
+        for (let n = 2; taken.has(slug); n++) slug = `${slugify(item.name, 'item')}-${n}`;
+        taken.add(slug);
+        out.push({ slug, item, index, section, page });
+      });
+    }
+  }
+  return out;
+}

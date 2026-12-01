@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "meta": {
+    "name": "My website",
+    "description": "",
+    "language": "en",
+    "url": "",
+    "socialImage": "",
+    "businessType": ""
+  },
+  "brand": {
+    "logo": "",
+    "showName": true,
+    "colors": {
+      "primary": "",
+      "accent": "",
+      "background": ""
+    },
+    "headingFont": "",
+    "bodyFont": ""
+  },
+  "design": {
+    "theme": "daylight",
+    "mode": "",
+    "fonts": "",
+    "corners": "",
+    "buttons": "",
+    "motion": ""
+  },
+  "header": {
+    "style": "bar",
+    "sticky": true,
+    "ctaLabel": "",
+    "ctaHref": ""
+  },
+  "banner": {
+    "text": "",
+    "href": ""
+  },
+  "footer": {
+    "text": "",
+    "showCredit": false
+  },
+  "social": [],
+  "commerce": {
+    "currency": "USD"
+  },
+  "publish": {
+    "includeStudio": true,
+    "domain": "",
+    "searchEngines": true
+  },
+  "pages": [
+    {
+      "id": "p_35372f6847",
+      "title": "Home",
+      "slug": "",
+      "description": "",
+      "inNav": true,
+      "sections": [
+        {
+          "id": "s_9c08dad533",
+          "type": "hero",
+          "tone": "plain",
+          "anchor": "",
+          "hidden": false,
+          "layout": "center",
+          "eyebrow": "It works",
+          "heading": "Your website starts here",
+          "text": "To start building, add studio/ to the end of this page’s address.",
+          "image": "",
+          "buttons": []
+        }
+      ]
+    }
+  ],
+  "media": {}
+}

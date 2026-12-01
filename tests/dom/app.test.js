@@ -1,0 +1,1009 @@
+// The editor driven the way a person uses it: by its visible controls.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { SECTIONS } from '../../engine/schema.js';
+import { STARTERS, createStarter } from '../../engine/starters.js';
+import { createZip, readZip } from '../../engine/zip.js';
+import { TABS, createApp, pagesAddress } from '../../studio/js/app.js';
+import { button, check, field, h, input, select, svg, textarea } from '../../studio/js/dom.js';
+import { linkChoices, linkProblem } from '../../studio/js/forms.js';
+import { frameLoader } from '../../studio/js/preview.js';
+import { qrDefaults, qrTargets } from '../../studio/js/panels/qr.js';
+import { memoryDb } from '../../studio/js/storage.js';
+import { MEDIA, kitchenSink } from '../fixtures.js';
+import { fakeCodecs, fakeGitHub, file, pixels, setupDom, staticFetch, tick, until } from '../helpers.js';
+
+const TOKEN = ['github', 'pat', 'TEST123'].join('_');
+const STUDIO = 'https://rosa.github.io/site/studio/';
+
+async function boot({ files = {}, server, db = memoryDb(), codecs = fakeCodecs(), start = true } = {}) {
+  const dom = setupDom();
+  const { window } = dom;
+  const { document } = window;
+  const downloads = [];
+  const queue = [];
+  const timers = new Map();
+  let nextTimer = 0;
+  const env = {
+    window, db, codecs, studioBase: STUDIO,
+    fetch: staticFetch(files, STUDIO, server?.fetch),
+    URL: { createObjectURL: () => `blob:https://rosa.github.io/${Math.random()}`, revokeObjectURL() {} },
+    frameReady: async () => {},
+    pickFiles: async () => queue.shift() ?? [],
+    download: (name, data, type) => downloads.push({ name, data, type }),
+    schedule: (fn, ms) => {
+      const id = ++nextTimer;
+      if (ms >= 1000) return id; // toast expiry: leave messages on screen
+      timers.set(id, setImmediate(() => {
+        timers.delete(id);
+        fn();
+      }));
+      return id;
+    },
+    unschedule: (id) => clearImmediate(timers.get(id)),
+    delay: async () => {},
+  };
+  const app = createApp({ root: document.getElementById('app'), env });
+  if (start) await app.start();
+
+  const idle = async () => {
+    for (let i = 0; i < 4; i++) await tick(1);
+    await app.settled();
+    await app.qrReady;
+    await tick(1);
+  };
+  const $ = (selector, within = document) => within.querySelector(selector);
+  const $$ = (selector, within = document) => [...within.querySelectorAll(selector)];
+  const nameOf = (el) => el.getAttribute('aria-label') || el.textContent.trim();
+  const findButton = (name, within = document) => $$('button', within).find((b) => (typeof name === 'string' ? nameOf(b) === name : name.test(nameOf(b))));
+  const click = async (target, within) => {
+    const el = typeof target === 'string' || target instanceof RegExp ? findButton(target, within) : target;
+    assert.ok(el, `button ${target}`);
+    el.click();
+    await idle();
+    return el;
+  };
+  const control = (label, within = document) => {
+    const found = $$('label', within).find((l) => l.textContent.trim() === label);
+    if (found) return found.htmlFor ? document.getElementById(found.htmlFor) : found.querySelector('input');
+    return $$('[aria-label]', within).find((el) => el.getAttribute('aria-label') === label);
+  };
+  const type = async (label, value, within) => {
+    const el = typeof label === 'string' ? control(label, within) : label;
+    assert.ok(el, `field ${label}`);
+    el.value = value;
+    el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    await idle();
+    return el;
+  };
+  const toggle = async (label, within) => {
+    const el = control(label, within);
+    assert.ok(el, `checkbox ${label}`);
+    el.click();
+    await idle();
+  };
+  const tab = (id) => click($(`[data-tab="${id}"]`));
+  const toasts = () => $('.toasts').textContent;
+  const panel = () => $('.panel');
+  const preview = () => $('.stage iframe').contentDocument;
+  const dialog = () => $$('dialog').at(-1);
+  const answer = async (choice) => {
+    await until(() => dialog()?.querySelector(`[data-choice="${choice}"]`), `dialog ${choice}`);
+    await click(dialog().querySelector(`[data-choice="${choice}"]`));
+  };
+  const openDetails = async (el) => {
+    el.open = true;
+    el.dispatchEvent(new window.Event('toggle'));
+    await idle();
+    return el;
+  };
+  const box = (title) => $$('details', panel()).find((d) => d.querySelector('summary').textContent === title);
+  return { app, env, window, document, downloads, queue, idle, $, $$, click, type, toggle, tab, toasts, panel, preview, dialog, answer, openDetails, box, findButton, control, db };
+}
+
+const showStarters = (t) => {
+  const everything = t.document.querySelector('.all-starters');
+  everything.open = true;
+  everything.dispatchEvent(new t.window.Event('toggle'));
+};
+const create = async (t, starter = 'business', name = 'Rosa') => {
+  showStarters(t);
+  const box = t.$('.all-starters input');
+  box.value = name;
+  box.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  await t.click(t.$(`[data-starter="${starter}"]`));
+};
+
+test('dom helpers', () => {
+  setupDom();
+  let clicks = 0;
+  const el = h('div', { class: 'a', hidden: false, 'data-x': true, dataset: { k: 'v' }, title: null, 'aria-busy': false }, 'text', [null, false, h('b')]);
+  assert.equal(el.outerHTML, '<div class="a" data-x="" data-k="v">text<b></b></div>');
+  assert.equal(h('p', null, '<img>').innerHTML, '&lt;img&gt;');
+  button('x', () => clicks++).click();
+  assert.equal(clicks, 1);
+  assert.equal(select([['a', 'A'], ['b', 'B']], 'b', () => {}).value, 'b');
+  assert.equal(input('v', () => {}).value, 'v');
+  assert.equal(textarea('t', () => {}).value, 't');
+  assert.equal(check('c', true, () => {}).querySelector('input').checked, true);
+  const wrapped = field('Label', input('', () => {}), 'Help');
+  assert.equal(wrapped.querySelector('label').htmlFor, wrapped.querySelector('input').id);
+  assert.ok(svg('<svg></svg>').querySelector('svg'));
+});
+
+test('link helpers explain problems', () => {
+  const site = createStarter('restaurant', 'R');
+  assert.ok(linkChoices(site).some(([v]) => v === '#menu'));
+  assert.equal(linkProblem(''), '');
+  assert.equal(linkProblem('example.com'), '');
+  assert.match(linkProblem('hello'), /does not look like a link/);
+  assert.match(linkProblem(['sk_', 'live_', 'a'.repeat(20)].join('')), /secret key/);
+  assert.match(linkProblem('https://buy.stripe.com/test_x', true), /TEST/);
+});
+
+test('QR defaults and targets', () => {
+  const site = kitchenSink();
+  assert.equal(qrTargets(site, '').length, 3);
+  assert.equal(qrTargets(createStarter('blank'), '').length, 1);
+  assert.equal(qrDefaults(site).logo, true);
+  assert.match(qrDefaults({ ...site, design: { theme: 'midnight' } }).foreground, /^#/);
+  assert.equal(pagesAddress(''), '');
+  assert.equal(pagesAddress('Rosa/rosa.github.io'), 'https://rosa.github.io/');
+  assert.equal(pagesAddress('rosa/shop'), 'https://rosa.github.io/shop/');
+});
+
+test('first visit: pick a starter, and the work is saved and restored', async () => {
+  const t = await boot();
+  assert.match(t.document.body.textContent, /get your website online/);
+  showStarters(t);
+  assert.equal(t.$$('.starter').length, Object.keys(STARTERS).length);
+  assert.ok(!t.findButton('Edit this website'));
+  await create(t);
+  assert.equal(t.preview().querySelector('.brand').textContent, 'Rosa');
+  assert.match(t.$('.save-state').textContent, /Not saved: download a backup/);
+  assert.equal((await t.db.get('project')).site.meta.name, 'Rosa');
+  const again = await boot({ db: t.db });
+  assert.equal(again.app.site.meta.name, 'Rosa');
+});
+
+test('a published site is offered for editing', async () => {
+  const published = createStarter('shop', 'Live Shop');
+  const t = await boot({ files: { 'studio/project.json': JSON.stringify(published) } });
+  await t.click('Edit this website');
+  assert.equal(t.app.site.meta.name, 'Live Shop');
+});
+
+test('the untouched template placeholder is not offered', async () => {
+  const placeholder = createStarter('blank');
+  const t = await boot({ files: { 'studio/project.json': JSON.stringify(placeholder) } });
+  assert.ok(!t.findButton('Edit this website'));
+});
+
+test('a saved project from a newer version is reported, not destroyed', async () => {
+  const db = memoryDb();
+  await db.set('project', { site: { version: 99 } });
+  const t = await boot({ db });
+  assert.match(t.toasts(), /newer version/);
+  assert.ok(await db.get('project'));
+});
+
+test('pages: add, rename, reorder, hide from menu and delete', async () => {
+  const t = await boot();
+  await create(t);
+  await t.click('+ New page');
+  assert.equal(t.app.site.pages.length, 3);
+  await t.type('Page name', 'Our Prices');
+  assert.equal(t.app.page.slug, 'our-prices');
+  await t.type('Description for search results (optional)', 'Costs');
+  await t.toggle('Show in the menu');
+  assert.equal(t.app.page.inNav, false);
+  await t.click('Move earlier');
+  assert.equal(t.app.site.pages[1].title, 'Our Prices');
+  await t.click('Move later');
+  assert.equal(t.app.site.pages[2].title, 'Our Prices');
+  await t.click('Delete page');
+  await t.answer('no');
+  assert.equal(t.app.site.pages.length, 3);
+  await t.click('Delete page');
+  await t.answer('yes');
+  assert.equal(t.app.site.pages.length, 2);
+  assert.equal(t.app.page.title, 'Home');
+  await t.type('Page', t.app.site.pages[1].id);
+  assert.equal(t.app.page.title, 'Contact');
+  await t.type('Page', t.app.site.pages[0].id);
+  await t.openDetails(t.box('Page settings'));
+  assert.match(t.panel().textContent, /home page/);
+  t.box('Page settings').open = false;
+  t.box('Page settings').dispatchEvent(new t.window.Event('toggle'));
+  assert.ok(!t.app.open.has('page-settings'));
+});
+
+test('sections: add every type, edit, move, duplicate, hide and delete', async () => {
+  const t = await boot();
+  await create(t, 'blank');
+  for (const [, def] of Object.entries(SECTIONS)) {
+    await t.click('+ Add a section');
+    const choice = t.$$('.picker button', t.dialog()).find((b) => b.querySelector('strong').textContent === def.label);
+    await t.click(choice);
+    assert.equal(t.panel().querySelector('h2').textContent, def.label);
+    // Every list in every form can gain a row and open it.
+    for (const add of t.$$('button', t.panel()).filter((b) => /^\+ Add (?!several)/.test(b.textContent))) {
+      if (add.isConnected) await t.click(add);
+    }
+    await t.click('← All sections');
+    assert.equal(t.app.selected, '');
+  }
+  assert.equal(t.app.page.sections.length, Object.keys(SECTIONS).length + 1);
+  const ids = () => t.app.page.sections.map((s) => s.id);
+  const [first, second] = ids();
+  await t.click(/^Move Welcome down$|^Move .* down$/, t.$$('.sections li')[0]);
+  assert.deepEqual(ids().slice(0, 2), [second, first]);
+  await t.click(/ up$/, t.$$('.sections li')[1]);
+  assert.deepEqual(ids().slice(0, 2), [first, second]);
+
+  await t.click(t.$$('.sections__open')[0]);
+  await t.type('Heading', 'Brand new headline');
+  assert.match(t.preview().querySelector('h1').textContent, /Brand new headline/);
+  await t.type('Background', 'brand');
+  assert.ok(t.preview().querySelector('section.tone-brand'));
+  await t.type('Section name', 'Top Part!');
+  assert.equal(t.app.page.sections[0].anchor, 'top-part');
+  await t.click('Hide');
+  assert.ok(t.preview().querySelector('section.is-hidden'));
+  await t.click('Show');
+  await t.click('Duplicate');
+  assert.equal(t.app.page.sections[1].heading, 'Brand new headline');
+  const count = ids().length;
+  await t.click('Delete');
+  assert.equal(ids().length, count - 1);
+  await t.click('Undo', t.$('.toasts'));
+  assert.equal(ids().length, count);
+});
+
+test('lists: add, edit, reorder and delete rows; links can pick a page', async () => {
+  const t = await boot();
+  await create(t, 'links', '@me');
+  await t.click(t.$$('.sections__open')[0]);
+  const rows = () => t.$$('details.item', t.panel());
+  const labels = () => t.app.page.sections[0].items.map((x) => x.label);
+  const before = labels();
+  await t.click(`Move ${before[0]} down`);
+  assert.deepEqual(labels().slice(0, 2), [before[1], before[0]]);
+  await t.click(`Move ${before[0]} up`);
+  assert.deepEqual(labels(), before);
+  await t.openDetails(rows()[0]);
+  await t.type('Title', 'Renamed link', rows()[0]);
+  assert.equal(labels()[0], 'Renamed link');
+  await t.type('Goes to', 'not a link', rows()[0]);
+  assert.match(rows()[0].querySelector('.problem').textContent, /does not look like/);
+  await t.type('Goes to: pick a page', `page:${t.app.page.id}`, rows()[0]);
+  assert.equal(t.app.page.sections[0].items[0].href, `page:${t.app.page.id}`);
+  await t.type('Goes to: pick a page', '', rows()[0]);
+  await t.toggle('Highlight this one', rows()[0]);
+  assert.equal(t.app.page.sections[0].items[0].featured, false);
+  rows()[0].open = false;
+  rows()[0].dispatchEvent(new t.window.Event('toggle'));
+  await t.idle();
+  await t.click('Delete Renamed link');
+  assert.equal(labels().length, before.length - 1);
+});
+
+test('typing on the page updates the document without rebuilding the preview', async () => {
+  const t = await boot();
+  await create(t);
+  const heading = t.preview().querySelector('h1[data-edit]');
+  assert.equal(heading.getAttribute('contenteditable'), 'plaintext-only');
+  const fire = (el, type, init = {}) => {
+    const event = new (type === 'keydown' ? t.window.KeyboardEvent : t.window.Event)(type, { bubbles: true, cancelable: true, ...init });
+    el.dispatchEvent(event);
+    return event;
+  };
+  heading.click();
+  await t.idle();
+  assert.ok(heading.closest('section').classList.contains('is-selected'));
+  heading.textContent = 'Typed\u00a0on the page\n';
+  fire(heading, 'input');
+  await t.idle();
+  assert.equal(t.app.page.sections[0].heading, 'Typed on the page');
+  assert.equal(t.preview().querySelector('h1[data-edit]'), heading, 'caret is not lost');
+  assert.equal(t.control('Heading').value, 'Typed on the page');
+  assert.equal(fire(heading, 'keydown', { key: 'Enter' }).defaultPrevented, true);
+  assert.equal(fire(heading, 'keydown', { key: 'a' }).defaultPrevented, false);
+  const paragraph = t.preview().querySelector('p[data-edit]');
+  assert.equal(fire(paragraph, 'keydown', { key: 'Enter' }).defaultPrevented, false);
+  heading.textContent = '';
+  fire(heading, 'input');
+  assert.equal(t.app.page.sections[0].heading, '');
+
+  const footer = t.preview().querySelector('[data-edit="footer.text"]');
+  footer.textContent = 'Footer words';
+  fire(footer, 'input');
+  const brand = t.preview().querySelector('[data-edit="meta.name"]');
+  brand.textContent = 'New Name';
+  fire(brand, 'input');
+  assert.deepEqual([t.app.site.footer.text, t.app.site.meta.name], ['Footer words', 'New Name']);
+  brand.dataset.edit = '__proto__.polluted';
+  fire(brand, 'input');
+  assert.equal({}.polluted, undefined);
+  assert.ok(fire(t.preview().body, 'submit').defaultPrevented);
+});
+
+test('tapping the preview opens the matching control', async () => {
+  const t = await boot();
+  await create(t);
+  await t.tab('design');
+  // A card inside a list: its row opens in the form.
+  t.preview().querySelector('[data-edit$="items.1.title"]').click();
+  await t.idle();
+  assert.equal(t.app.tab, 'page');
+  assert.ok(t.$('details.item[data-item="items.1"]').open);
+  // Rich text jumps to its box in the panel.
+  t.preview().querySelector('[data-rich$="items.0.answer"]').click();
+  await t.idle();
+  assert.equal(t.document.activeElement.tagName, 'TEXTAREA');
+  // Clicking a question never collapses it while editing; blank space just selects.
+  const click = (el) => {
+    const event = new t.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event;
+  };
+  assert.ok(click(t.preview().querySelector('summary')).defaultPrevented);
+  assert.ok(click(t.preview().querySelector('section a.btn')).defaultPrevented);
+  click(t.preview().querySelector('section'));
+  click(t.preview().body);
+  await t.idle();
+  // Menu links outside sections switch pages.
+  click(t.preview().querySelector(`.nav a[href="#page:${t.app.site.pages[1].id}"]`));
+  await t.idle();
+  assert.equal(t.app.page.title, 'Contact');
+});
+
+test('“Try it” behaves like the published site', async () => {
+  const t = await boot();
+  await create(t);
+  await t.click('Try it');
+  const doc = t.preview();
+  // The published policy would block the preview's inline styles.
+  assert.equal(doc.querySelector('meta[http-equiv]').getAttribute('content'), "script-src 'none'");
+  assert.ok(doc.querySelector('style'));
+  assert.equal(doc.querySelector('[data-section]'), null);
+  assert.equal(doc.querySelector('[contenteditable]'), null);
+  const click = (el) => {
+    const event = new t.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event;
+  };
+  click(doc.querySelector('.nav a:not([aria-current])'));
+  await t.idle();
+  assert.equal(t.app.page.title, 'Contact');
+  click(t.preview().querySelector('main'));
+  t.preview().querySelector('main').dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  assert.equal(t.$('.studio').dataset.view, 'preview');
+  await t.click('Try it');
+  assert.ok(t.preview().querySelector('[data-section]'));
+});
+
+test('toolbar: undo, redo, keyboard shortcuts, devices and phone view', async () => {
+  const t = await boot();
+  await create(t);
+  assert.ok(t.findButton('Undo').disabled);
+  await t.tab('brand');
+  await t.type('Name of your site or business', 'Changed');
+  await t.click('Undo');
+  assert.equal(t.app.site.meta.name, 'Rosa');
+  await t.click('Redo');
+  assert.equal(t.app.site.meta.name, 'Changed');
+  const press = async (init, target = t.document.body) => {
+    target.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+    await t.idle();
+  };
+  await press({ key: 'z', metaKey: true });
+  assert.equal(t.app.site.meta.name, 'Rosa');
+  await press({ key: 'Z', ctrlKey: true, shiftKey: true });
+  assert.equal(t.app.site.meta.name, 'Changed');
+  await press({ key: 'z' });
+  await press({ key: 'y', metaKey: true });
+  await press({ key: 'z', metaKey: true }, t.control('Name of your site or business'));
+  assert.equal(t.app.site.meta.name, 'Changed', 'text boxes keep native undo');
+
+  const stage = t.$('.stage');
+  Object.defineProperty(stage, 'clientWidth', { value: 640, configurable: true });
+  Object.defineProperty(stage, 'clientHeight', { value: 800, configurable: true });
+  await t.click('Phone');
+  assert.equal(t.$('.stage iframe').style.width, '390px');
+  assert.equal(t.$('.stage iframe').style.transform, 'scale(1)');
+  await t.click('Desktop');
+  assert.equal(t.$('.stage iframe').style.width, '1280px');
+  assert.equal(t.$('.stage iframe').style.transform, 'scale(0.5)');
+  t.window.dispatchEvent(new t.window.Event('resize'));
+  await t.click('Preview');
+  assert.equal(t.$('.studio').dataset.view, 'preview');
+  await t.click('Edit');
+  assert.equal(t.$('.studio').dataset.view, 'edit');
+  t.window.dispatchEvent(new t.window.Event('pagehide'));
+  for (const [id] of TABS) {
+    await t.tab(id);
+    assert.equal(t.$(`[data-tab="${id}"]`).getAttribute('aria-current'), 'true');
+  }
+});
+
+test('design and brand: themes, fine-tuning, colours and the contrast badge', async () => {
+  const t = await boot();
+  await create(t);
+  await t.tab('design');
+  assert.match(t.panel().textContent, /All \d+ colour pairs pass/);
+  await t.click(t.$$('.theme').find((b) => b.querySelector('strong').textContent === 'Midnight'));
+  assert.equal(t.app.site.design.theme, 'midnight');
+  await t.type('Light or dark', 'light');
+  await t.type('Lettering', 'poster');
+  await t.type('Corners', 'round');
+  await t.type('Buttons', 'outline');
+  await t.type('Animation', 'none');
+  assert.deepEqual(t.app.site.design, { theme: 'midnight', mode: 'light', fonts: 'poster', corners: 'round', buttons: 'outline', motion: 'none', art: '', artSeed: 0 });
+  await t.toggle('Paint brand artwork where there is no photo');
+  assert.equal(t.app.site.design.art, 'off');
+  assert.ok(t.findButton('Shuffle artwork').disabled);
+  await t.toggle('Paint brand artwork where there is no photo');
+  await t.click('Shuffle artwork');
+  assert.equal(t.app.site.design.artSeed, 1);
+  assert.ok(t.preview().body.classList.contains('buttons-outline'));
+  await t.tab('brand');
+  await t.type('Main colour code', '#FFEE00');
+  assert.equal(t.app.site.brand.colors.primary, '#ffee00');
+  await t.type('Main colour code', '#12');
+  assert.equal(t.app.site.brand.colors.primary, '#ffee00', 'half-typed codes are ignored');
+  assert.match(t.panel().textContent, /All \d+ colour pairs pass/);
+  await t.type('Accent colour picker', '#ff0000');
+  assert.equal(t.app.site.brand.colors.accent, '#ff0000');
+  for (const label of ['Main colour code', 'Accent colour picker']) t.control(label).dispatchEvent(new t.window.Event('change'));
+  await t.click('Reset Main colour');
+  assert.equal(t.app.site.brand.colors.primary, '');
+});
+
+test('uploading a logo suggests brand colours', async () => {
+  const sample = pixels([[100, 190, 50, 20], [40, 10, 10, 10], [200, 0, 0, 0, 0]]);
+  const t = await boot({ codecs: fakeCodecs({ width: 400, height: 100, sample }) });
+  await create(t);
+  await t.tab('brand');
+  await t.click('Choose Logo');
+  t.queue.push([]);
+  await t.click('Upload from this device', t.dialog());
+  assert.ok(t.dialog(), 'cancelling the file picker keeps the dialog');
+  t.queue.push([file('logo.png', 'image/png')]);
+  await t.click('Upload from this device', t.dialog());
+  await until(() => t.app.site.brand.logo, 'logo');
+  await t.idle();
+  const logo = t.app.site.media[t.app.site.brand.logo];
+  assert.deepEqual(logo.inks.length, 2);
+  await t.toggle('Show the name next to the logo');
+  assert.equal(t.app.site.brand.showName, false);
+  await t.click(/^Use #be3214/);
+  assert.equal(t.app.site.brand.colors.primary, '#be3214');
+  await t.type('Picture description', 'Our logo');
+  assert.equal(t.app.site.media[t.app.site.brand.logo].alt, 'Our logo');
+  await t.toggle('Decoration only, no description needed');
+  assert.ok(t.control('Picture description').disabled);
+  // The library offers it again; choosing an existing file works.
+  await t.click('Replace Logo');
+  await t.click(t.$('.picker--media button', t.dialog()));
+  await t.click('Remove Logo');
+  assert.equal(t.app.site.brand.logo, '');
+});
+
+test('photos: bulk add, describe, wrong kinds, clean up', async () => {
+  const t = await boot();
+  await create(t, 'portfolio');
+  const gallery = t.app.page.sections.find((s) => s.type === 'gallery');
+  t.app.select(gallery.id);
+  await t.idle();
+  await t.click('+ Add several at once');
+  assert.equal(t.app.page.sections[1].items.length, 0, 'nothing chosen, nothing added');
+  t.queue.push([file('one.jpg', 'image/jpeg'), file('two.jpg', 'image/jpeg'), file('bad.exe', '')]);
+  await t.click('+ Add several at once');
+  await until(() => t.app.page.sections[1].items.length === 2, 'photos');
+  await t.idle();
+  assert.match(t.toasts(), /not a file type/);
+  assert.ok(t.$('.item__thumb'));
+  assert.equal(t.preview().querySelectorAll('.shot img').length, 2);
+
+  await t.tab('library');
+  assert.equal(t.$$('.asset').length, 2);
+  await t.type('Description of one.jpg', 'First photo');
+  await t.toggle('Decoration only', t.$$('.asset')[1]);
+  t.queue.push([file('three.jpg', 'image/jpeg')]);
+  await t.click('+ Add photos');
+  await until(() => t.$$('.asset').length === 3, 'third');
+  assert.match(t.panel().textContent, /Not used/);
+  await t.click('Delete three.jpg');
+  assert.equal(t.$$('.asset').length, 2);
+  t.queue.push([file('four.jpg', 'image/jpeg')]);
+  await t.click('+ Add photos');
+  await until(() => t.$$('.asset').length === 3, 'fourth');
+  await t.click('Delete 1 unused');
+  assert.equal(Object.keys(t.app.site.media).length, 2);
+
+  assert.deepEqual(await t.app.addFiles([file('song.mp3', 'audio/mpeg')], 'video'), []);
+  assert.match(t.toasts(), /song\.mp3” is the wrong kind of file/);
+  assert.deepEqual(await t.app.addFiles([file('a.mp4', 'video/mp4')], 'image'), []);
+  assert.match(t.toasts(), /a\.mp4” is the wrong kind of file/);
+});
+
+test('audio and video uploads, and an empty library message', async () => {
+  const t = await boot();
+  await create(t, 'creator');
+  await t.tab('library');
+  assert.match(t.panel().textContent, /Nothing here yet/);
+  const video = t.app.page.sections.find((s) => s.type === 'video');
+  t.app.select(video.id);
+  await t.idle();
+  await t.click('Choose Or upload a short video');
+  t.queue.push([file('notes.txt', 'text/plain')]);
+  await t.click('Upload from this device', t.dialog());
+  assert.ok(t.dialog());
+  t.queue.push([file('clip.mp4', 'video/mp4')]);
+  await t.click('Upload from this device', t.dialog());
+  await until(() => t.panel().textContent.includes('clip.mp4'), 'video');
+  await t.tab('library');
+  assert.ok(t.$('.thumb--file'));
+});
+
+test('settings update the site', async () => {
+  const t = await boot();
+  await create(t);
+  await t.tab('settings');
+  await t.openDetails(t.box('About your site'));
+  await t.type('One-sentence description', 'Repairs done well');
+  await t.type('What kind of site is this?', 'Restaurant');
+  await t.openDetails(t.box('Announcement bar'));
+  await t.type('Announcement', 'Open late', t.box('Announcement bar'));
+  assert.deepEqual([t.app.site.meta.description, t.app.site.meta.businessType, t.app.site.banner.text], ['Repairs done well', 'Restaurant', 'Open late']);
+  t.box('Announcement bar').open = false;
+  t.box('Announcement bar').dispatchEvent(new t.window.Event('toggle'));
+  await t.click('+ Add social link');
+  const row = t.$('details.item[data-item="social.0"]');
+  await t.type('Link', 'instagram.com/rosa', row);
+  await t.tab('settings');
+  assert.match(t.panel().textContent, /Showing: Instagram/);
+});
+
+test('QR panel draws, adjusts and downloads', async () => {
+  const t = await boot();
+  await create(t);
+  await t.tab('qr');
+  assert.match(t.panel().textContent, /Type a link or some text/);
+  await t.type('Link or text', 'https://rosa.example.net/');
+  assert.match(t.$('.qr img').src, /^data:image\/svg\+xml/);
+  await t.type('Code colour', '#ffff00');
+  assert.match(t.panel().textContent, /adjusted your colours/);
+  await t.type('Background colour', '#ffffff');
+  await t.type('Code colour', '#000000');
+  assert.match(t.panel().textContent, /Test it with your phone/);
+  await t.type('Style', 'dots');
+  await t.type('Words under the code (optional)', 'Scan me');
+  await t.click('Download SVG (for print)');
+  await t.click('Download PNG');
+  assert.deepEqual(t.downloads.map((d) => d.name), ['qr-rosa.svg', 'qr-rosa.png']);
+  assert.match(t.downloads[0].data, /<circle[\s\S]*Scan me/);
+  assert.match(new TextDecoder().decode(t.downloads[1].data), /^png 2048x\d+/);
+  await t.type('Link or text', 'x'.repeat(4000));
+  assert.match(t.panel().textContent, /too much text/);
+  t.app.config = { siteUrl: 'https://rosa.example.net/' };
+  await t.tab('qr');
+  assert.ok(t.control('The code opens').options.length > 1);
+  await t.type('The code opens', 'custom');
+  await t.type('The code opens', 'https://rosa.example.net/');
+});
+
+test('QR can carry the logo', async () => {
+  const t = await boot();
+  await create(t);
+  await t.tab('brand');
+  await t.click('Choose Logo');
+  t.queue.push([file('logo.png', 'image/png')]);
+  await t.click('Upload from this device', t.dialog());
+  await until(() => t.app.site.brand.logo, 'logo');
+  await t.tab('qr');
+  await t.type('Link or text', 'https://a.example.net');
+  assert.match(decodeURIComponent(t.$('.qr img').src), /<image href="data:image\/webp;base64,/);
+  await t.toggle('Put my logo in the middle');
+  assert.doesNotMatch(decodeURIComponent(t.$('.qr img').src), /<image/);
+});
+
+test('check-up blocks publishing until errors are fixed', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Rosa') });
+  const t = await boot({ server });
+  await create(t);
+  t.app.update((d) => {
+    d.pages[0].sections.push({ ...d.pages[0].sections[0], id: 's_bad', buttons: [{ label: 'x', href: 'nonsense', style: 'primary' }] });
+  });
+  await t.click('Publish', t.$('.topbar'));
+  assert.match(t.panel().textContent, /Must fix/);
+  assert.ok(!t.findButton(/Download my website/));
+  await t.app.publish();
+  assert.equal(t.app.deploy, null);
+  await t.click('Show me', t.$('.issues .error'));
+  assert.equal(t.app.selected, 's_bad');
+});
+
+async function connectInEditor(t, choice = 'mine') {
+  await t.tab('publish');
+  await t.type('Your website’s repository', 'rosa/site');
+  await t.type('Access token', TOKEN);
+  await t.click('Connect');
+  await t.answer(choice);
+}
+
+test('connect, publish, watch it go live, restore a version and disconnect', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Old') });
+  const t = await boot({ server });
+  await create(t);
+  await t.tab('publish');
+  await t.type('Access token', 'wrong');
+  await t.click('Connect');
+  assert.match(t.$('.connect .problem').textContent, /does not look like a GitHub token|your-name/);
+  await t.toggle('Remember me on this device (leave off on a shared computer)');
+  await t.toggle('Remember me on this device (leave off on a shared computer)');
+  await connectInEditor(t, 'mine');
+  assert.match(t.panel().textContent, /Connected to rosa\/site/);
+
+  server.runs = [
+    [{ name: 'Publish website', status: 'in_progress', html_url: 'https://github.com/r' }],
+    [{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://github.com/r' }],
+  ];
+  await t.click('Publish my website');
+  await until(() => t.app.deploy?.state === 'live', 'live');
+  await t.idle();
+  assert.equal(JSON.parse(server.read('content/site.json')).meta.name, 'Rosa');
+  assert.match(t.panel().textContent, /Your website is live[\s\S]*Visit https:\/\/rosa\.github\.io\/site\//);
+  assert.equal(t.app.project.status.dirty, false);
+
+  await t.click('Earlier versions');
+  await until(() => t.$$('.versions li').length, 'history');
+  await t.click(t.$$('.versions button').at(-1));
+  assert.equal(t.app.site.meta.name, 'Old');
+  assert.match(t.toasts(), /Earlier version loaded/);
+  await t.click('Undo', t.$$('.toast').at(-1));
+  assert.equal(t.app.site.meta.name, 'Rosa');
+  await t.app.restoreVersion('commit999');
+  server.failures.set('GET /commits', { status: 500, message: 'no history' });
+  await t.tab('publish');
+  await t.click('Earlier versions');
+  await until(() => t.panel().textContent.includes('no history'), 'error');
+
+  await t.click('Disconnect');
+  await t.answer('no');
+  assert.ok(t.app.project.connection);
+  await t.click('Disconnect');
+  await t.answer('yes');
+  assert.equal(t.app.project.connection, null);
+});
+
+test('publishing: failures, missing permission and slow builds', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Old') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+
+  server.failures.set('POST /git/blobs', { status: 403, message: 'no' });
+  await t.click('Publish my website');
+  assert.equal(t.app.deploy.state, 'error');
+  assert.match(t.panel().textContent, /not allowed/);
+  server.failures.clear();
+
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'failure', html_url: 'https://x' }]];
+  await t.click('Publish my website');
+  await until(() => t.app.deploy.state === 'failed', 'failed');
+  assert.match(t.toasts(), /Publishing failed/);
+
+  server.failures.set('GET /actions/runs', { status: 403, message: 'no actions permission' });
+  await t.app.publish();
+  assert.equal(t.app.deploy.state, 'saved');
+  server.failures.clear();
+  server.runs = [];
+  await t.tab('design');
+  await t.app.watchDeploy('abc', 2);
+  assert.equal(t.app.deploy.state, 'slow');
+  t.app.busy = true;
+  await t.app.publish();
+  t.app.busy = false;
+  await t.app.project.disconnect();
+  await t.app.watchDeploy('abc', 2);
+  assert.equal(t.app.deploy.state, 'waiting');
+});
+
+test('two devices: conflicts ask which version wins', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Old') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  const theirs = JSON.stringify(createStarter('business', 'Theirs'));
+
+  server.commitElsewhere('content/site.json', theirs);
+  t.findButton('Publish my website').click();
+  await t.answer('theirs');
+  await until(() => t.app.site.meta.name === 'Theirs', 'theirs');
+  await t.idle();
+
+  await t.tab('brand');
+  await t.type('Name of your site or business', 'Mine again');
+  server.commitElsewhere('content/site.json', JSON.stringify(createStarter('business', 'Third')));
+  await t.tab('publish');
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://x' }]];
+  t.findButton('Publish my website').click();
+  await t.answer('mine');
+  await until(() => t.app.deploy?.state === 'live', 'live');
+  assert.equal(JSON.parse(server.read('content/site.json')).meta.name, 'Mine again');
+
+  // Dismissing the question changes nothing.
+  await t.tab('brand');
+  await t.type('Name of your site or business', 'Undecided');
+  server.commitElsewhere('content/site.json', theirs);
+  await t.tab('publish');
+  t.findButton('Publish my website').click();
+  await until(() => t.dialog(), 'dialog');
+  await t.click('Close', t.dialog());
+  assert.equal(t.app.site.meta.name, 'Undecided');
+
+  // Pulling over unpublished work asks first.
+  await t.click('Get the latest from GitHub');
+  await t.answer('no');
+  assert.equal(t.app.site.meta.name, 'Undecided');
+  await t.click('Get the latest from GitHub');
+  await t.answer('yes');
+  await until(() => t.app.site.meta.name === 'Theirs', 'pulled');
+  await t.idle();
+  server.offline = true;
+  await t.click('Get the latest from GitHub');
+  assert.match(t.toasts(), /Could not reach GitHub/);
+});
+
+test('connecting can adopt the GitHub copy, or be cancelled', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Remote') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t, 'theirs');
+  assert.equal(t.app.site.meta.name, 'Remote');
+
+  const other = await boot({ server });
+  await create(other);
+  await other.tab('publish');
+  await other.type('Your website’s repository', 'rosa/site');
+  await other.type('Access token', TOKEN);
+  other.findButton('Connect').click();
+  await until(() => other.dialog(), 'dialog');
+  other.dialog().dispatchEvent(new other.window.Event('cancel'));
+  await other.idle();
+  assert.equal(other.app.project.connection, null);
+});
+
+test('open from GitHub on a new device, then pick up later changes', async () => {
+  const server = fakeGitHub({ site: createStarter('links', 'From GitHub') });
+  const t = await boot({ server });
+  const form = t.$('.welcome');
+  await t.type('Your website’s repository', 'rosa/site', form);
+  await t.type('Access token', TOKEN, form);
+  await t.click('Open my website', form);
+  await until(() => t.app.project.connection && t.$('.studio'), 'editor');
+  await t.idle();
+  assert.equal(t.app.site.meta.name, 'From GitHub');
+  assert.match(t.$('.save-state').textContent, /Published version|Not saved/);
+
+  server.commitElsewhere('content/site.json', JSON.stringify(createStarter('links', 'Newer')));
+  t.app.project.status.dirty = false;
+  await t.app.flush();
+  const next = await boot({ server, db: t.db });
+  await next.idle();
+  assert.equal(next.app.site.meta.name, 'Newer');
+  assert.match(next.toasts(), /newest version/);
+
+  next.app.update((d) => {
+    d.meta.name = 'Local edit';
+  });
+  await next.idle();
+  server.commitElsewhere('content/site.json', JSON.stringify(createStarter('links', 'Newest')));
+  const clash = await boot({ server, db: t.db });
+  await clash.idle();
+  assert.equal(clash.app.site.meta.name, 'Local edit');
+  assert.match(clash.toasts(), /unpublished changes/);
+
+  server.offline = true;
+  const offline = await boot({ server, db: t.db });
+  await offline.idle();
+  assert.match(offline.toasts(), /Could not reach GitHub/);
+  assert.equal(offline.app.site.meta.name, 'Local edit');
+});
+
+test('download, backup, restore and start over', async () => {
+  const t = await boot();
+  await t.click('Choose backup .zip');
+  t.queue.push([file('bad.zip', 'application/zip', 'not a zip')]);
+  await t.click('Choose backup .zip');
+  await until(() => t.dialog(), 'error dialog');
+  assert.match(t.dialog().textContent, /not a ZIP/);
+  await t.click('Close', t.dialog());
+  const zip = createZip(new Map([['content/site.json', JSON.stringify(createStarter('shop', 'Restored'))]]));
+  t.queue.push([new File([zip], 'b.zip')]);
+  await t.click('Choose backup .zip');
+  await until(() => t.$('.studio'), 'editor');
+  await t.idle();
+  assert.equal(t.app.site.meta.name, 'Restored');
+
+  await t.tab('publish');
+  await t.click('Download my website (.zip)');
+  await until(() => t.downloads.length, 'zip');
+  await t.click('Download backup');
+  await until(() => t.downloads.length === 2, 'backup');
+  assert.deepEqual(t.downloads.map((d) => d.name), ['restored-website.zip', 'restored-backup.zip']);
+  assert.ok((await readZip(t.downloads[0].data)).has('shop/index.html'));
+
+  t.app.update((d) => {
+    d.media = structuredClone(MEDIA);
+    d.brand.logo = 'logo';
+    d.footer.text = ['sk_', 'live_', 'a'.repeat(20)].join('');
+  });
+  await t.idle();
+  await t.app.downloadWebsite();
+  await t.app.downloadBackup();
+  assert.match(t.toasts(), /could not be included/);
+
+  t.queue.push([file('bad.zip', 'application/zip', 'nope')]);
+  await t.tab('publish');
+  await t.click('Restore a backup');
+  await until(() => t.toasts().includes('not a ZIP'), 'toast');
+  t.queue.push([new File([zip], 'b.zip')]);
+  await t.click('Restore a backup');
+  await until(() => t.app.site.brand.logo === '', 'restored');
+  await t.idle();
+
+  await t.tab('settings');
+  await t.click('Start over with a new site');
+  await t.answer('no');
+  assert.ok(t.$('.studio'));
+  await t.click('Start over with a new site');
+  await t.answer('yes');
+  await until(() => t.$('.welcome'), 'welcome');
+  assert.equal(await t.db.get('project'), undefined);
+});
+
+test('storage failures, preview failures and message limits', async () => {
+  const db = { ...memoryDb(), persistent: true };
+  const t = await boot({ db });
+  await create(t);
+  assert.match(t.$('.save-state').textContent, /Saved on this device/);
+  db.set = async () => {
+    throw new Error('quota');
+  };
+  await t.app.flush();
+  assert.match(t.toasts(), /could not save your work/);
+  for (let i = 0; i < 5; i++) t.app.toast(`m${i}`);
+  assert.equal(t.$$('.toast').length, 3);
+  await t.click('Dismiss', t.$$('.toast')[0]);
+  assert.equal(t.$$('.toast').length, 2);
+  Object.defineProperty(t.$('.stage iframe'), 'contentDocument', { get: () => {
+    throw new Error('frame gone');
+  } });
+  await t.app.draw();
+  assert.match(t.toasts(), /preview hit a problem: frame gone/);
+});
+
+test('calls made before the editor exists are harmless', async () => {
+  const t = await boot({ start: false });
+  t.app.toast('nothing');
+  t.app.refresh();
+  await t.app.draw();
+  t.window.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'z', metaKey: true }));
+  t.window.dispatchEvent(new t.window.Event('pagehide'));
+  await t.app.syncOnStart();
+});
+
+test('native dialogs are used when the browser has them', async () => {
+  const t = await boot();
+  const calls = [];
+  t.window.HTMLDialogElement.prototype.showModal = function showModal() {
+    calls.push('show');
+    this.open = true;
+  };
+  await create(t);
+  const answer = t.app.confirm('Sure?');
+  await t.idle();
+  t.dialog().dispatchEvent(new t.window.Event('close'));
+  assert.equal(await answer, false);
+  assert.deepEqual(calls, ['show']);
+});
+
+test('the frame loader waits for a blank standards page', async () => {
+  const { window } = setupDom();
+  const frame = window.document.createElement('iframe');
+  let loaded = 0;
+  const ready = frameLoader();
+  const wait = (reload) => ready(frame, reload).then(() => loaded++);
+  const a = wait(false);
+  assert.equal(frame.getAttribute('src'), 'preview.html');
+  frame.dispatchEvent(new window.Event('load'));
+  await a;
+  await wait(false);
+  const c = wait(true);
+  frame.dispatchEvent(new window.Event('load'));
+  await c;
+  assert.equal(loaded, 3);
+});
+
+test('with real browser timers the editor saves and redraws on its own', async () => {
+  const dom = setupDom();
+  const db = memoryDb();
+  const app = createApp({
+    root: dom.window.document.getElementById('app'),
+    env: { window: dom.window, db, codecs: fakeCodecs(), studioBase: STUDIO, fetch: staticFetch({}, STUDIO), URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, frameReady: async () => {}, pickFiles: async () => [], download() {} },
+  });
+  await app.start();
+  await app.createFrom('blank', 'Timers');
+  app.update((d) => {
+    d.meta.name = 'Saved later';
+  }, { key: 'meta.name' });
+  app.update((d) => {
+    d.meta.name = 'Saved last';
+  }, { key: 'meta.name' });
+  await until(() => dom.window.document.querySelector('.stage iframe').contentDocument.querySelector('.brand')?.textContent === 'Saved last', 'redraw');
+  await tick(500);
+  assert.equal((await db.get('project')).site.meta.name, 'Saved last');
+  app.toast('goes away');
+  const watching = app.watchDeploy('x', 1);
+  dom.window.close();
+  void watching;
+});
+
+test('the editor’s default delay waits on the window timer', async () => {
+  const dom = setupDom();
+  const waits = [];
+  dom.window.setTimeout = (fn, ms) => {
+    waits.push(ms);
+    return setTimeout(fn, 0);
+  };
+  const server = fakeGitHub({ site: createStarter('blank', 'D') });
+  const app = createApp({
+    root: dom.window.document.getElementById('app'),
+    env: { window: dom.window, db: memoryDb(), codecs: fakeCodecs(), studioBase: STUDIO, fetch: staticFetch({}, STUDIO, server.fetch), URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, frameReady: async () => {}, pickFiles: async () => [], download() {} },
+  });
+  await app.start();
+  await app.project.connect({ repo: 'rosa/site', token: TOKEN });
+  await app.openFromGitHub();
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'u' }]];
+  await app.watchDeploy('x', 2);
+  assert.ok(waits.includes(3000));
+  assert.equal(app.deploy.state, 'live');
+});
+
+test('the preview never follows links, and can jump to a section', async () => {
+  const t = await boot();
+  await create(t, 'links');
+  const link = t.preview().createElement('a');
+  link.href = 'https://elsewhere.example.net/';
+  t.preview().body.append(link);
+  const event = new t.window.MouseEvent('click', { bubbles: true, cancelable: true });
+  link.dispatchEvent(event);
+  assert.ok(event.defaultPrevented);
+  const scrolled = [];
+  t.window.document.querySelector('.stage iframe').contentWindow.HTMLElement.prototype.scrollIntoView = function scrollIntoView() {
+    scrolled.push(this.id);
+  };
+  await create2(t);
+  assert.ok(scrolled.includes('menu'));
+});
+
+async function create2(t) {
+  const restaurant = createStarter('restaurant', 'R');
+  t.app.update((d) => {
+    d.pages = restaurant.pages;
+  }, { rerender: true });
+  await t.idle();
+  const menuLink = t.preview().querySelector('a[href$="#menu"]');
+  const target = restaurant.pages[1].id;
+  // From the menu bar (outside a section) a link both switches page and scrolls.
+  const outside = t.preview().createElement('a');
+  outside.href = menuLink.getAttribute('href');
+  t.preview().body.append(outside);
+  outside.click();
+  await t.idle();
+  assert.equal(t.app.page.id, target);
+}

@@ -1,0 +1,437 @@
+// The only JavaScript a published site ships (besides the owner's own). All of
+// it is an enhancement: with scripts off, links, photos, menus, slides and
+// videos still work. Each function is serialised into the build, so each must
+// be self-contained.
+
+import { createUnlocker } from './lock.js';
+
+/** Reveal-on-scroll, parallax, word bands, sliders, comparisons, countdowns and
+ *  catalog filters for everything inside `scope`. Safe to call again for
+ *  content added later (an unlocked page). */
+export function enhance(window, scope) {
+  const { document } = window;
+  // Porchlight's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  const root = document.body;
+  const calm = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const all = (selector) => [...scope.querySelectorAll(selector)];
+  const canObserve = 'IntersectionObserver' in window;
+
+  // Content is only hidden once we know we can show it again.
+  const targets = all('[data-reveal]');
+  if (targets.length && canObserve) {
+    const observer = new window.IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const el = entry.target;
+            el.classList.add('is-in');
+            observer.unobserve(el);
+            // Drop the stagger so later hover effects respond at once.
+            window.setTimeout(() => el.classList.add('is-done'), 1200);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px' },
+    );
+    root.classList.add('reveal-ready');
+    targets.forEach((el) => observer.observe(el));
+  }
+
+  // Parallax photos and the gliding word bands share one scroll painter.
+  const layers = all('[data-parallax]');
+  const bands = all('[data-drift]');
+  if ((layers.length || bands.length) && !calm) {
+    root.classList.add('parallax-ready');
+    let queued = false;
+    const paint = () => {
+      queued = false;
+      const height = window.innerHeight || 800;
+      // -1 (leaving at the top) .. 0 (centred) .. 1 (arriving at the bottom).
+      const position = (el) => {
+        const r = el.getBoundingClientRect();
+        return Math.max(-1, Math.min(1, (r.top + r.height / 2 - height / 2) / ((height + r.height) / 2)));
+      };
+      for (const layer of layers) {
+        const picture = layer.firstElementChild;
+        const p = position(layer.parentElement);
+        const kind = layer.dataset.parallax;
+        picture.style.transform = kind === 'zoom'
+          ? `scale(${(1 + ((1 - p) / 2) * 0.18).toFixed(4)})`
+          : `translate3d(0, ${(-p * (kind === 'deep' ? 16 : 8)).toFixed(3)}%, 0)`;
+      }
+      bands.forEach((band, i) => {
+        const shift = ((1 - position(band)) / 2) * 18;
+        band.firstElementChild.style.transform = `translate3d(${(i % 2 ? shift - 18 : -shift).toFixed(3)}%, 0, 0)`;
+      });
+    };
+    const request = () => {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(paint);
+    };
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    paint();
+  }
+
+  for (const slider of all('[data-slider]')) {
+    const track = slider.querySelector('.slider__track');
+    const slides = [...track.children];
+    if (slides.length < 2) continue;
+    const fade = slider.dataset.transition === 'fade';
+    const dots = slider.querySelector('.slider__dots');
+    const play = slider.querySelector('.slider__play');
+    let current = 0;
+    const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
+    // With several slides in view there are fewer places to stop.
+    const stops = () => {
+      const size = step();
+      const inView = size ? Math.max(1, Math.round(track.clientWidth / size)) : 1;
+      return fade ? slides.length : Math.max(1, slides.length - inView + 1);
+    };
+    const mark = () => {
+      [...dots.children].forEach((dot, i) => dot.setAttribute('aria-current', String(i === current)));
+      if (fade) {
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('is-current', i === current);
+          slide.inert = i !== current;
+        });
+      }
+    };
+    const drawDots = () => {
+      const count = stops();
+      if (dots.children.length === count) return;
+      dots.replaceChildren(...Array.from({ length: count }, (_, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.setAttribute('aria-label', say('Show slide {0}', i + 1));
+        dot.addEventListener('click', () => go(i));
+        return dot;
+      }));
+      current = Math.min(current, count - 1);
+      mark();
+    };
+    const go = (index) => {
+      const count = stops();
+      current = ((index % count) + count) % count;
+      if (!fade) track.scrollTo?.({ left: slides[current].offsetLeft - slides[0].offsetLeft, behavior: calm ? 'auto' : 'smooth' });
+      mark();
+    };
+    if (fade) slider.classList.add('is-fade');
+    slider.classList.add('is-ready');
+    drawDots();
+    mark();
+    window.addEventListener('resize', drawDots);
+    slider.querySelector('.slider__prev').addEventListener('click', () => go(current - 1));
+    slider.querySelector('.slider__next').addEventListener('click', () => go(current + 1));
+    track.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      go(current + (event.key === 'ArrowLeft' ? -1 : 1));
+    });
+    if (fade) {
+      let startX = null;
+      track.addEventListener('pointerdown', (event) => {
+        startX = event.clientX;
+      });
+      track.addEventListener('pointerup', (event) => {
+        const moved = startX === null ? 0 : event.clientX - startX;
+        startX = null;
+        if (Math.abs(moved) > 50) go(current + (moved < 0 ? 1 : -1));
+      });
+    } else {
+      track.addEventListener('scroll', () => {
+        if (!step()) return;
+        current = Math.max(0, Math.min(stops() - 1, Math.round(track.scrollLeft / step())));
+        mark();
+      }, { passive: true });
+    }
+
+    const seconds = Number(slider.dataset.autoplay);
+    if (play) {
+      // Motion starts only for people who have not asked for less of it.
+      let paused = calm || !seconds;
+      let held = false;
+      const label = () => {
+        play.toggleAttribute('data-paused', paused);
+        play.setAttribute('aria-label', say(paused ? 'Play slideshow' : 'Pause slideshow'));
+      };
+      play.addEventListener('click', () => {
+        paused = !paused;
+        label();
+      });
+      for (const [on, value] of [['mouseenter', true], ['mouseleave', false], ['focusin', true], ['focusout', false]]) {
+        track.addEventListener(on, () => {
+          held = value;
+        });
+      }
+      label();
+      if (seconds) {
+        window.setInterval(() => {
+          if (!paused && !held && !document.hidden) go(current + 1);
+        }, seconds * 1000);
+      }
+    }
+  }
+
+  for (const box of all('[data-compare]')) {
+    const range = box.querySelector('input');
+    const set = () => box.style.setProperty('--pos', `${range.value}%`);
+    box.classList.add('is-ready');
+    range.addEventListener('input', set);
+    set();
+  }
+
+  for (const box of all('[data-countdown]')) {
+    const end = new Date(box.dataset.countdown).getTime();
+    const done = box.querySelector('.count__done');
+    const units = box.querySelector('.count__units');
+    let timer;
+    const tick = () => {
+      const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      const values = { d: Math.floor(left / 86400), h: Math.floor(left / 3600) % 24, m: Math.floor(left / 60) % 60, s: left % 60 };
+      for (const [key, value] of Object.entries(values)) units.querySelector(`[data-unit="${key}"]`).textContent = String(value);
+      if (!left) {
+        // A deadline that has passed says so; it never quietly restarts.
+        box.classList.remove('is-ready');
+        done.hidden = false;
+        window.clearInterval(timer);
+      }
+    };
+    box.classList.add('is-ready');
+    timer = window.setInterval(tick, 1000);
+    tick();
+  }
+
+  for (const tools of all('[data-catalog]')) {
+    const section = tools.closest('section');
+    const products = [...section.querySelectorAll('[data-item]')];
+    const search = tools.querySelector('input');
+    const status = tools.querySelector('[role="status"]');
+    const chips = [...tools.querySelectorAll('[data-filter]')];
+    let category = '';
+    const apply = () => {
+      const words = (search?.value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const product of products) {
+        const match = (!category || product.dataset.category === category) && words.every((w) => product.dataset.search.includes(w));
+        product.hidden = !match;
+        if (match) {
+          shown += 1;
+          product.classList.add('is-in');
+        }
+      }
+      status.textContent = shown === products.length ? '' : shown ? say('Showing {0} of {1}', shown, products.length) : say('Nothing matches. Try another word.');
+    };
+    search?.addEventListener('input', apply);
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        category = chip.dataset.filter;
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        apply();
+      });
+    }
+    tools.hidden = false;
+  }
+
+  // "Save as PDF" uses the browser's own print dialog: real, selectable text.
+  for (const holder of all('[data-print]')) {
+    holder.querySelector('button').addEventListener('click', () => window.print());
+    holder.hidden = false;
+  }
+
+  // Campaign tags (utm_...) travel with sign-ups so you can see what worked.
+  const campaign = [...new URLSearchParams(window.location.search)].filter(([key]) => /^utm_[a-z_]{1,20}$/.test(key));
+  for (const form of all('form[data-utm]')) {
+    for (const [key, value] of campaign) {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value.slice(0, 120);
+      form.append(input);
+    }
+  }
+}
+
+export function initSite(window, enhanceScope = enhance) {
+  const { document } = window;
+  // Porchlight's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  const root = document.body;
+  enhanceScope(window, document);
+
+  // Click-to-load players: no third party hears from a visitor until they ask.
+  document.addEventListener('click', (event) => {
+    const play = event.target.closest('.embed__play');
+    if (!play || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const box = play.closest('[data-embed]');
+    const frame = document.createElement('iframe');
+    frame.src = box.dataset.embed;
+    frame.title = box.dataset.title;
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    event.preventDefault();
+    box.replaceChildren(frame);
+    frame.focus();
+  });
+
+  // Close the phone menu with Escape or a tap outside.
+  const menu = document.querySelector('.menu-toggle');
+  if (menu) {
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (menu.open && (!menu.contains(event.target) || event.target.closest('a'))) menu.open = false;
+    });
+  }
+
+  // Full-screen photo viewer on a native <dialog> (focus trap and Esc built in).
+  let dialog;
+  let group = [];
+  let position = 0;
+  const show = (index) => {
+    position = (index + group.length) % group.length;
+    const link = group[position];
+    const img = dialog.querySelector('img');
+    img.src = link.href;
+    img.alt = link.querySelector('img').alt;
+    dialog.querySelector('.lightbox__caption').textContent = link.dataset.caption || '';
+    dialog.querySelector('.lightbox__count').textContent = `${position + 1} / ${group.length}`;
+  };
+  const build = () => {
+    dialog = document.createElement('dialog');
+    dialog.className = 'lightbox';
+    dialog.setAttribute('aria-label', say('Photo viewer'));
+    dialog.innerHTML =
+      '<div class="lightbox__bar"><span class="lightbox__count" aria-live="polite"></span><button type="button" data-act="close">Close</button></div><img alt=""><div class="lightbox__foot"><button type="button" data-act="prev" aria-label="Previous photo">&#8249;</button><p class="lightbox__caption"></p><button type="button" data-act="next" aria-label="Next photo">&#8250;</button></div>';
+    dialog.querySelector('[data-act="close"]').textContent = say('Close');
+    dialog.querySelector('[data-act="prev"]').setAttribute('aria-label', say('Previous photo'));
+    dialog.querySelector('[data-act="next"]').setAttribute('aria-label', say('Next photo'));
+    dialog.addEventListener('click', (event) => {
+      const act = event.target.dataset.act;
+      if (act === 'close') dialog.close();
+      if (act === 'prev') show(position - 1);
+      if (act === 'next') show(position + 1);
+    });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') show(position - 1);
+      if (event.key === 'ArrowRight') show(position + 1);
+    });
+    let startX = null;
+    dialog.addEventListener('pointerdown', (event) => {
+      startX = event.clientX;
+    });
+    dialog.addEventListener('pointerup', (event) => {
+      const moved = startX === null ? 0 : event.clientX - startX;
+      startX = null;
+      if (Math.abs(moved) > 60) show(position + (moved < 0 ? 1 : -1));
+    });
+    root.append(dialog);
+  };
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-lightbox]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!dialog) build();
+    if (typeof dialog.showModal !== 'function') return;
+    event.preventDefault();
+    group = [...document.querySelectorAll(`a[data-lightbox="${link.dataset.lightbox}"]`)];
+    show(group.indexOf(link));
+    dialog.showModal();
+  });
+}
+
+/** Password pages and locked downloads. */
+export function initLocks(window, unlock, enhanceScope = enhance) {
+  const { document } = window;
+  // Porchlight's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.porchlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  const insecure = !window.crypto?.subtle;
+  const explain = (error) => say(insecure ? 'This only works over a secure (https) address.' : error.message);
+
+  for (const gate of document.querySelectorAll('[data-gate]')) {
+    const form = gate.querySelector('form');
+    const status = gate.querySelector('.gate__status');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = say('Opening…');
+      try {
+        const key = await unlock.passwordKey(form.querySelector('input').value, gate.dataset.salt);
+        const html = await unlock.openText(gate.dataset.gate, key, `page:${gate.dataset.page}`);
+        // This HTML was produced and encrypted by the owner's own editor.
+        const holder = document.createElement('div');
+        holder.innerHTML = html;
+        const main = gate.parentElement;
+        main.replaceChildren(...holder.childNodes);
+        enhanceScope(window, main);
+        main.focus();
+      } catch (error) {
+        status.textContent = explain(error);
+      }
+    });
+  }
+
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const linkKey = hash.get('key');
+  const linkCode = hash.get('code');
+  // Take the secret out of the address bar and history straight away.
+  if (linkKey || linkCode) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+  for (const box of document.querySelectorAll('[data-unlock]')) {
+    const product = box.dataset.product;
+    const details = box.querySelector('details');
+    const form = box.querySelector('form');
+    const status = box.querySelector('.unlock__status');
+    const result = box.querySelector('.unlock__result');
+    const open = async (getKey) => {
+      status.textContent = say('Unlocking…');
+      try {
+        const key = await getKey();
+        const response = await window.fetch(box.dataset.unlock);
+        if (!response.ok) throw new Error('The file could not be downloaded. Try again.');
+        const file = await unlock.open(new Uint8Array(await response.arrayBuffer()), key, product);
+        const link = result.querySelector('a');
+        link.href = window.URL.createObjectURL(new window.Blob([file.bytes], { type: 'application/octet-stream' }));
+        link.download = file.name;
+        link.textContent = say('Save {0}', file.name);
+        form.hidden = true;
+        result.hidden = false;
+        status.textContent = say('Unlocked. Save your file somewhere safe.');
+        link.focus();
+      } catch (error) {
+        status.textContent = explain(error);
+      }
+    };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = (name) => form.querySelector(`[name="${name}"]`).value;
+      open(() => unlock.keyFromCode(value('code'), value('email'), product));
+    });
+    // "#key=<product>.<key>" or "#code=<personal code>" opens the right box.
+    const [target, secret] = (linkKey || '').split('.');
+    if (secret && target === product) {
+      details.open = true;
+      open(async () => unlock.fromText(secret));
+    } else if (linkCode) {
+      details.open = true;
+      form.querySelector('[name="code"]').value = linkCode;
+      status.textContent = say('Now enter the email address you bought it with.');
+    }
+  }
+}
+
+export function runtimeScript({ locks = false, strings = null } = {}) {
+  const words = strings ? `window.porchlightText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
+  const parts = [words, enhance.toString(), initSite.toString()].filter(Boolean);
+  let run = 'initSite(window, enhance);';
+  if (locks) {
+    parts.push(createUnlocker.toString(), initLocks.toString());
+    run += '\ninitLocks(window, createUnlocker(window.crypto), enhance);';
+  }
+  return `(function () {\n${parts.join('\n')}\n${run}\n})();\n`;
+}

@@ -1,0 +1,55 @@
+# Developing Porchlight
+
+No framework and no runtime dependencies: plain ES modules that run unchanged in
+the browser and in Node.
+
+## Commands
+
+```bash
+npm ci                              # test tools only
+npm start                           # build, serve and watch
+npm run coverage                    # unit + editor tests; fails under 100% lines/functions, 95% branches
+npm run test:e2e                    # real browsers: accessibility, layout, security, offline
+node scripts/build-locales.mjs      # rebuild language files after editing translations/
+node scripts/extract-strings.mjs    # list every translatable string
+```
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `engine/` | Content model and schema, themes and contrast, renderer, styles, visitor script, build, SEO, audit, QR, PDF, ZIP, encryption |
+| `studio/js/` | Editor: store and history, project/persistence, GitHub client, preview, forms, panels |
+| `translations/` | Source translations keyed by English text |
+| `tests/unit`, `tests/dom` | `node:test` (jsdom for the editor) |
+| `tests/e2e` | Playwright with axe-core |
+
+## Rules that must not regress
+
+1. **No unreadable text.** Foreground colours come from `engine/theme.js`. Add any
+   new pairing to `paletteReport` so the fuzz test covers it.
+2. **No raw HTML from content.** Everything goes through `esc`, `cleanUrl` or the
+   Markdown subset. Custom HTML runs only in a sandboxed frame without
+   `allow-same-origin`.
+3. **No third-party requests** before a visitor asks, except analytics the owner
+   switched on. Never on password or unlock pages.
+4. **Secrets never reach files.** Private pages are sealed before any save;
+   the build refuses a private page that is not sealed; seller keys stay local.
+5. **The editor never runs site JavaScript.**
+6. Add a section type in `schema.js` (form and defaults come with it), a renderer
+   in `render.js`, styles in `styles.js`, and tests.
+
+## Adding interface text
+
+Write it in English in the code. Use `raw()` for the owner's own words. Don't
+build sentences from fragments (no `'s'` plurals). Add the translation to every
+file in `translations/`, then run `build-locales.mjs`. A test fails if any
+language is incomplete.
+
+## Test notes
+
+- Playwright's WebKit build can stall loading many ES modules (a bare page of 40
+  empty modules does too). The WebKit project therefore fetches through
+  Playwright.
+- The QR test pins version 23-L, which the jsQR decoder cannot read; the output
+  was verified with Apple's Vision framework.

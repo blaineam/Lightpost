@@ -1,0 +1,49 @@
+# Brings the newest Porchlight into your copy. Your website (the content folder)
+# is never touched. Run it from the Actions tab when you want new features.
+name: Update Porchlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    if: github.repository != 'blaineam/porchlight'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Fetch the newest version
+        run: git clone --depth 1 https://github.com/blaineam/porchlight.git "$RUNNER_TEMP/porchlight"
+      - name: Copy the program (never your content)
+        run: |
+          set -euo pipefail
+          for folder in engine studio scripts translations docs tests; do
+            rsync -a --delete "$RUNNER_TEMP/porchlight/$folder/" "$folder/"
+          done
+          for file in LICENSE LICENSING.md SECURITY.md CHANGELOG.md package.json package-lock.json playwright.config.js; do
+            cp "$RUNNER_TEMP/porchlight/$file" "$file"
+          done
+      - name: Make sure your website still builds
+        run: node scripts/build.mjs
+      - name: Save the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine studio scripts translations docs tests LICENSE LICENSING.md SECURITY.md CHANGELOG.md package.json package-lock.json playwright.config.js
+          if git diff --cached --quiet; then
+            echo "You already have the newest version."
+          else
+            git commit -m "Update Porchlight"
+            git push
+            gh workflow run publish.yml --ref main
+          fi

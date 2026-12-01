@@ -1,0 +1,59 @@
+# Design, photos and video
+
+## Themes
+
+Eleven looks, each with its own lettering, shapes, boxes, backdrops, header and
+generated artwork. The **Design** tab shows your own home page in every one.
+Under **Fine-tune** you can change light or dark, lettering, corners, buttons and
+animation.
+
+**Artwork:** where a design wants a picture and you have not added one,
+Porchlight paints one from your colours and name. **Shuffle artwork** gives you a
+different set. You can switch it off.
+
+## Sections
+
+Welcome banner, text, picture and text, photo gallery, slideshow, before and
+after, cards (including app grids, tiles, rows and badge lines), link list, shop,
+packages and pricing, comparison table, steps and timeline, moving word band,
+email sign-up, countdown, quotes, menu or price list, highlights, logo row,
+questions and answers, contact, call to action, résumé, locked download, video,
+audio and custom HTML.
+
+Every section also has **Design this section**: background colour, a background
+photo with parallax or zoom, how content appears, spacing, height, a shaped top
+edge and heading position.
+
+## Words
+
+Text boxes have a formatting bar: bold, italic, underline, strike-through,
+highlight, links, headings, lists, quotes, alignment, size and accent colour.
+Your browser underlines spelling mistakes using your website's language
+(**Settings** → **Language code**). The **Scores** tab also points out doubled
+words and punctuation slips.
+
+## Photos
+
+- Add JPG, PNG, WebP, GIF or SVG. Photos are resized into several widths, so
+  phones download small ones.
+- Re-saving removes hidden camera details, including location. (Animated GIFs
+  are kept exactly as they are.)
+- SVG drawings are converted to PNG, because SVG files can contain scripts.
+- If your browser cannot open a photo (some iPhone HEIC files), save it as JPG.
+- **Describe your photos.** It helps blind visitors and search engines.
+- A see-through logo that would be hard to see on a background gets a backing
+  plate automatically.
+
+## Video and audio
+
+Paste a YouTube, Vimeo, Spotify or SoundCloud link. Nothing loads from those
+companies until a visitor presses play. You can upload short clips and audio of
+up to 25 MB; use YouTube or Vimeo for anything longer.
+
+Only upload photos, music and fonts you have the right to use.
+
+## Movement
+
+Parallax, reveals, slideshows and the word band switch off for visitors who have
+asked their device for less motion. Auto-playing slideshows always have a pause
+button.

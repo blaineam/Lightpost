@@ -1,0 +1,25 @@
+{
+  "name": "porchlight",
+  "version": "1.0.0",
+  "description": "A free, open-source, what-you-see-is-what-you-get website builder that publishes fast, accessible static sites to GitHub Pages, Cloudflare or S3.",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test \"tests/unit/*.test.js\" \"tests/dom/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"engine/**\" --test-coverage-include=\"studio/js/**\" --test-coverage-include=\"scripts/**\" --test-coverage-exclude=\"studio/js/main.js\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 \"tests/unit/*.test.js\" \"tests/dom/*.test.js\"",
+    "test:e2e": "playwright test",
+    "check": "npm run coverage && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "^29.1.1",
+    "jsqr": "^1.4.0"
+  }
+}

@@ -1,0 +1,224 @@
+// Starting points. Each is a complete, good-looking site that only needs the
+// owner's own words and photos.
+
+import { createPage, createSection, normalizeSite } from './model.js';
+
+const s = (type, data = {}, extra = {}) => ({ ...createSection(type, data), ...extra });
+
+function assemble(theme, pages, extra = {}) {
+  const built = pages.map(([title, sections, props = {}], i) => ({ ...createPage(title, sections), ...props, ...(i === 0 && { slug: '' }) }));
+  return normalizeSite({ version: 1, design: { theme }, pages: built, ...extra });
+}
+
+/** Link starter buttons to real pages. */
+function point(site, sectionPageIndex, targetPageIndex, buttonIndex = 0) {
+  const hero = site.pages[sectionPageIndex].sections.find((x) => x.buttons?.[buttonIndex]);
+  hero.buttons[buttonIndex].href = `page:${site.pages[targetPageIndex].id}`;
+  return site;
+}
+
+export const STARTERS = {
+  links: {
+    label: 'Link page', note: 'One page of big buttons. Perfect for a social media bio.',
+    create: () => assemble('bloom', [['Home', [
+      s('links', {
+        heading: '*Hey,* I’m Sam', text: 'Maker of lovely things. Everything I do, all in one place.',
+        items: [
+          { label: 'My newest project', href: '', note: 'Fresh this week', featured: true },
+          { label: 'Shop my favourites', href: '', icon: 'cart' },
+          { label: 'Watch the latest video', href: '', icon: 'youtube' },
+          { label: 'Email me', href: '', icon: 'email' },
+        ],
+      }),
+    ]]]),
+  },
+  portfolio: {
+    label: 'Photo portfolio', note: 'Image-first, for photographers, artists and makers.',
+    create: () => point(assemble('gallery', [
+      ['Home', [
+        s('hero', { layout: 'editorial', eyebrow: 'Photography', heading: 'Light worth *keeping*', text: 'Portraits and places, photographed with patience.', buttons: [{ label: 'See the work', style: 'primary' }] }),
+        s('gallery', { heading: 'Selected *work*', layout: 'masonry', columns: '3' }),
+        s('quotes', { heading: 'Kind *words*' }, { tone: 'soft' }),
+        s('cta', { heading: 'Let’s make something *beautiful*', text: 'Tell me about the day you want to remember.', buttons: [{ label: 'Book a session', href: '#contact', style: 'primary' }] }, { tone: 'contrast' }),
+      ]],
+      ['Work', [s('gallery', { heading: 'The *collection*', layout: 'grid', columns: '3' })]],
+      ['About', [
+        s('media', { heading: 'Behind the *camera*', body: 'Share who you are, what you love to photograph and where you are based.', side: 'left', shape: 'tall' }),
+        s('contact', { heading: 'Book a *session*', text: 'Tell me about the day you want to remember.' }, { tone: 'soft' }),
+      ]],
+    ]), 0, 1),
+  },
+  business: {
+    label: 'Local business', note: 'Services, reviews, hours and an easy way to get in touch.',
+    create: () => assemble('daylight', [
+      ['Home', [
+        s('hero', { layout: 'split', eyebrow: 'Serving our neighbourhood', heading: 'Honest work, *done right*', text: 'Say what you do, where you do it and why people come back.', buttons: [{ label: 'Get a free quote', href: '#contact', style: 'primary' }, { label: 'How it works', href: '#how', style: 'secondary' }] }),
+        s('ribbon', { items: [{ text: 'Free quotes' }, { text: 'Local and trusted' }, { text: 'On time, every time' }] }, { tone: 'contrast' }),
+        s('cards', { heading: 'What we *do best*', intro: 'Three ways we can help.', style: 'bento', items: [
+          { icon: 'star', title: 'Our signature service', text: 'The thing people recommend you for. Describe it with pride.' },
+          { icon: 'heart', title: 'Second service', text: 'Describe it in a sentence or two.' },
+          { icon: 'sparkle', title: 'Third service', text: 'Describe it in a sentence or two.' },
+          { icon: 'clock', title: 'Fast help', text: 'How quickly you respond.' },
+          { icon: 'pin', title: 'Close by', text: 'The places you serve.' },
+        ] }),
+        s('steps', {}, { tone: 'soft', anchor: 'how', edge: 'curve' }),
+        s('stats', { items: [{ value: '10+', label: 'years of practice' }, { value: '300', label: 'happy customers' }, { value: '5★', label: 'average review' }] }),
+        s('quotes', { heading: 'Neighbours *say*' }, { tone: 'soft' }),
+        s('faq', { heading: 'Good to *know*' }),
+        s('cta', { heading: 'Ready when *you* are', text: 'Tell us what you need and we will reply quickly.', buttons: [{ label: 'Contact us', href: '#contact', style: 'primary' }] }, { edge: 'slant' }),
+      ]],
+      ['Contact', [s('contact', { heading: 'Let’s *talk*', hours: [{ days: 'Monday to Friday', times: '9am to 5pm' }, { days: 'Weekends', times: 'Closed' }] })]],
+    ], { meta: { businessType: 'LocalBusiness' }, header: { ctaLabel: 'Contact us', ctaHref: '#contact' } }),
+  },
+  restaurant: {
+    label: 'Café or restaurant', note: 'Menu, hours, photos and directions.',
+    create: () => assemble('hearth', [
+      ['Home', [
+        s('hero', { layout: 'split', eyebrow: 'Open daily', heading: 'Come hungry, *stay a while*', text: 'Fresh food, made here, shared at a friendly table.', buttons: [{ label: 'See the menu', href: '#menu', style: 'primary' }, { label: 'Find us', href: '#contact', style: 'secondary' }] }),
+        s('ribbon', { items: [{ text: 'Baked every morning' }, { text: 'Local farms' }, { text: 'Good coffee' }] }, { tone: 'brand' }),
+        s('media', { heading: 'From our *kitchen*', body: 'Tell people what makes your food yours: the family recipe, the farm down the road, the oven you never turn off.', side: 'right', shape: 'natural' }),
+        s('gallery', { heading: 'From the *table*', layout: 'strip' }, { tone: 'soft' }),
+        s('quotes', { heading: 'Regulars *say*' }),
+        s('cta', { heading: 'Your table is *waiting*', text: 'Walk in, or tell us you are coming.', buttons: [{ label: 'Visit us', href: '#contact', style: 'primary' }] }, { tone: 'contrast', edge: 'wave' }),
+      ]],
+      ['Menu', [s('menu', { heading: 'The *menu*' }, { anchor: 'menu' })]],
+      ['Visit', [s('contact', { heading: 'Come *visit*', text: 'We would love to feed you.', hours: [{ days: 'Tuesday to Sunday', times: '8am to 3pm' }] })]],
+    ], { meta: { businessType: 'Restaurant' } }),
+  },
+  shop: {
+    label: 'Small shop', note: 'A product catalog with Stripe or PayPal checkout. No monthly fee.',
+    create: () => point(assemble('coastal', [
+      ['Home', [
+        s('hero', { layout: 'split', eyebrow: 'Small batch', heading: 'Made by hand, *made to last*', text: 'A small collection, restocked when it is ready.', buttons: [{ label: 'Shop now', style: 'primary' }] }),
+        s('cards', { heading: 'Why buy *from us*', style: 'numbered' }, { tone: 'soft', edge: 'wave' }),
+        s('signup', { heading: 'Hear about *restocks* first' }),
+      ]],
+      ['Shop', [s('products', { heading: 'The *shop*', note: 'Orders ship within a week. Questions? Just write to us.', filters: true, detailPages: true, items: [
+        { name: 'Sample product', category: 'Favourites', price: '18.00', description: 'What it is and why it is lovely.', details: 'Sizes, materials and care.' },
+        { name: 'Second product', category: 'Favourites', price: '32.00', description: 'What it is and why it is lovely.' },
+        { name: 'Third product', category: 'New', price: '12.00', description: 'What it is and why it is lovely.', badge: 'New' },
+      ] })]],
+      ['About', [s('text', { heading: 'Our *story*', body: 'How it started, who makes everything and what you care about.' }), s('contact', {}, { tone: 'soft' })]],
+    ]), 0, 1),
+  },
+  funnel: {
+    label: 'Free-download funnel', note: 'A focused landing page that grows your email list, with a thank-you page.',
+    create: () => {
+      const site = assemble('midnight', [
+        ['Home', [
+          s('hero', { layout: 'center', eyebrow: 'Free guide', heading: 'Get the checklist that *saves you a weekend*', text: 'One clear page. No fluff. Yours free.', buttons: [{ label: 'Send it to me', href: '#join', style: 'primary' }] }),
+          s('cards', { heading: 'What is *inside*' }),
+          s('quotes', { heading: 'Readers *say*' }, { tone: 'soft' }),
+          s('signup', { eyebrow: 'It’s free', heading: 'Where should we *send it?*', benefits: 'The full checklist\nA short follow-up with extra tips\nUnsubscribe any time' }, { anchor: 'join' }),
+          s('faq', { heading: 'Quick *answers*' }),
+        ]],
+        ['Thank you', [
+          s('hero', { layout: 'simple', eyebrow: 'You’re in', heading: 'Check your *inbox*', text: 'Your download is on its way.' }),
+          s('steps', { heading: 'What happens *next*' }, { tone: 'soft' }),
+        ], { unlisted: true, inNav: false }],
+      ]);
+      site.pages[0].focus = true;
+      site.pages[1].focus = true;
+      return site;
+    },
+  },
+  launch: {
+    label: 'Sales page', note: 'Launch an offer: countdown, proof, pricing and answers.',
+    create: () => assemble('marquee', [['Home', [
+      s('hero', { layout: 'center', eyebrow: 'Launching soon', heading: 'The thing you have been *waiting for*', text: 'Say the single biggest promise of your offer in one sentence.', buttons: [{ label: 'See pricing', href: '#pricing', style: 'primary' }] }),
+      s('ribbon', { items: [{ text: 'Limited first run' }, { text: 'Made to order' }, { text: 'Ships worldwide' }] }, { tone: 'brand' }),
+      s('countdown', { heading: 'Doors open *soon*' }),
+      s('steps', {}, { tone: 'soft' }),
+      s('quotes', { heading: 'Early *fans*' }),
+      s('plans', {}, { anchor: 'pricing', tone: 'soft' }),
+      s('faq', { heading: 'Before you *buy*' }),
+      s('signup', { heading: 'Not ready? *Stay in the loop*' }),
+    ]]], { header: { ctaLabel: 'Get it', ctaHref: '#pricing' }, actionBar: { text: 'Launch pricing is open', label: 'See pricing', href: '#pricing' } }),
+  },
+  resume: {
+    label: 'Résumé / CV', note: 'An online résumé that saves as a clean PDF, with a built-in coach.',
+    create: () => assemble('journal', [['Résumé', [s('resume')]]], { header: { style: 'none' } }),
+  },
+  event: {
+    label: 'Event or celebration', note: 'Weddings, reunions, fundraisers and parties.',
+    create: () => assemble('atelier', [['Home', [
+      s('hero', { layout: 'cover', eyebrow: 'Saturday, June 14', heading: 'Come *celebrate* with us', text: 'Everything you need to know, all in one place.', buttons: [{ label: 'The details', href: '#details', style: 'primary' }] }, { bgEffect: 'parallax' }),
+      s('countdown', { heading: 'See you *soon*', date: '2027-06-14 16:00', done: 'Today is the day!' }),
+      s('cards', { heading: 'The *details*', items: [{ icon: 'calendar', title: 'When', text: 'Date and start time.' }, { icon: 'pin', title: 'Where', text: 'Venue name and address.' }, { icon: 'gift', title: 'Good to know', text: 'Dress, parking and gifts.' }] }, { anchor: 'details', tone: 'soft', edge: 'arch' }),
+      s('steps', { heading: 'The *day*', style: 'timeline', items: [{ label: '4:00 pm', title: 'Arrive and say hello', text: 'Drinks in the garden.' }, { label: '5:00 pm', title: 'The main event', text: 'Find a seat.' }, { label: '7:00 pm', title: 'Dinner and dancing', text: 'Stay as late as you like.' }] }),
+      s('faq', { heading: 'Good to *know*' }, { tone: 'soft' }),
+      s('contact', { heading: 'Will you *join us?*', text: 'Let us know whether you can make it.' }),
+    ]]]),
+  },
+  creator: {
+    label: 'Creator or musician', note: 'Videos, music, tour dates and links.',
+    create: () => assemble('midnight', [['Home', [
+      s('hero', { layout: 'cover', eyebrow: 'New release', heading: 'Your name *in lights*', text: 'One line about what you make.', buttons: [{ label: 'Listen now', href: '#listen', style: 'primary' }] }, { bgEffect: 'deep' }),
+      s('ribbon', { items: [{ text: 'New single out now' }, { text: 'On tour this autumn' }] }, { tone: 'brand' }),
+      s('audio', { heading: '*Listen*' }, { anchor: 'listen' }),
+      s('video', { heading: '*Watch*' }, { tone: 'soft' }),
+      s('steps', { heading: 'On *tour*', style: 'timeline', items: [{ label: 'Sep 12', title: 'City one', text: 'Venue name' }, { label: 'Sep 19', title: 'City two', text: 'Venue name' }] }),
+      s('signup', { heading: 'Join the *inner circle*' }, { tone: 'soft' }),
+      s('contact', { heading: '*Bookings*', text: 'For shows and collaborations.' }),
+    ]]]),
+  },
+  brand: {
+    label: 'Brand story', note: 'Introduce a brand: its story, what it offers and why it matters.',
+    create: () => point(assemble('atelier', [
+      ['Home', [
+        s('hero', { layout: 'split', eyebrow: 'Est. in a small workshop', heading: 'Everyday things, *made beautifully*', text: 'Linden & Loom makes quiet, hard-wearing goods for homes that are actually lived in.', buttons: [{ label: 'Read our story', style: 'primary' }, { label: 'Say hello', href: '#contact', style: 'secondary' }] }),
+        s('text', { align2: 'statement', body: 'We would rather make one thing that lasts ten years than ten things that last one.' }),
+        s('cards', { heading: 'What we *stand for*', style: 'numbered', items: [{ title: 'Honest materials', text: 'We name every fibre and finish, and where it came from.' }, { title: 'Small batches', text: 'We make what we can stand behind, then make more.' }, { title: 'Repair first', text: 'Send it back and we will mend it before you replace it.' }] }, { tone: 'soft', edge: 'curve' }),
+        s('slideshow', { heading: 'From the *studio*', style: 'carousel', items: [{ title: 'Cutting day', text: 'Where every piece begins.' }, { title: 'The dye bench', text: 'Colour mixed by hand.' }, { title: 'Finishing', text: 'The slow part we love.' }, { title: 'On its way', text: 'Wrapped without plastic.' }] }),
+        s('quotes', { heading: 'In *their words*', items: [{ quote: 'The first thing I own that looks better a year on.', name: 'A customer', detail: 'Replace with a real review' }] }, { tone: 'soft' }),
+        s('signup', { heading: 'Letters from the *workshop*', text: 'A short note when something new is ready. No more than once a month.' }),
+        s('contact', { heading: 'Say *hello*', text: 'Stockists, press and friendly questions are all welcome.' }),
+      ]],
+      ['Our story', [
+        s('media', { heading: 'How it *began*', body: 'Tell the moment that started it: the problem you could not ignore, and the first thing you made to fix it.', side: 'right', shape: 'tall' }),
+        s('steps', { heading: 'The *years* so far', style: 'timeline', items: [{ label: 'Year one', title: 'A kitchen table', text: 'Where the first batch was made.' }, { label: 'Year two', title: 'Our first stockist', text: 'Someone else believed in it too.' }, { label: 'Today', title: 'A proper workshop', text: 'And the same care as day one.' }] }),
+      ]],
+    ]), 0, 1),
+  },
+  professional: {
+    label: 'Personal site and résumé', note: 'Who you are, selected work and a printable résumé.',
+    create: () => point(assemble('journal', [
+      ['Home', [
+        s('hero', { layout: 'split', eyebrow: 'Hello, I am Jordan', heading: 'I turn messy problems into *calm systems*', text: 'Operations lead with eight years making busy teams faster and happier. Open to new roles.', buttons: [{ label: 'See my résumé', style: 'primary' }, { label: 'Get in touch', href: '#contact', style: 'secondary' }] }),
+        s('stats', { style: 'quiet', items: [{ value: '8', label: 'years leading teams' }, { value: '38%', label: 'fewer order errors' }, { value: '24', label: 'people coached' }] }, { space: 'compact' }),
+        s('cards', { heading: 'Selected *work*', intro: 'Three projects I am proud of, and what changed because of them.', style: 'tiles', items: [{ icon: 'sparkle', title: 'Warehouse move', text: 'Moved a whole site over one weekend with no missed shipments.', tags: 'planning, logistics' }, { icon: 'star', title: 'Cross-training', text: 'Built a programme so any shift could cover any station.', tags: 'coaching, process' }, { icon: 'clock', title: 'Faster dispatch', text: 'Cut the time from order to truck by almost a third.', tags: 'data, improvement' }] }),
+        s('quotes', { heading: 'Colleagues *say*', items: [{ quote: 'The calmest person in the room, and the one with a plan.', name: 'Former manager', detail: 'Replace with a real recommendation' }] }, { tone: 'soft' }),
+        s('contact', { heading: 'Let’s *talk*', text: 'I reply to every serious message within two days.', email: 'you@yourname.com' }),
+      ]],
+      ['Résumé', [s('resume', { name: 'Jordan Avery', headline: 'Operations Lead', experience: [{ role: 'Operations Lead', company: 'Northwind Supply', start: 'Mar 2021', end: 'Present', bullets: 'Led 24 people across two shifts\nReduced order errors by 38% in one year\nLaunched cross-training that 18 people completed' }, { role: 'Shift Supervisor', company: 'Harbor Goods', start: 'Jun 2017', end: 'Feb 2021', bullets: 'Planned daily work for 12 people\nCut overtime hours by 20%' }] })]],
+    ]), 0, 1),
+  },
+  album: {
+    label: 'Album release', note: 'Your release, videos, tour dates, merch and a mailing list.',
+    create: () => assemble('midnight', [
+      ['Home', [
+        s('hero', { layout: 'cover', eyebrow: 'The new album', heading: 'Paper *Lanterns*', text: 'Eleven songs about leaving town and finding your way back. Out now everywhere.', buttons: [{ label: 'Listen now', href: '#listen', style: 'primary' }, { label: 'Tour dates', href: '#tour', style: 'secondary' }] }, { bgEffect: 'deep' }),
+        s('ribbon', { items: [{ text: 'Out now' }, { text: 'Vinyl in stores' }, { text: 'On tour this spring' }] }, { tone: 'brand' }),
+        s('audio', { heading: '*Listen*', caption: 'Paste your Spotify or SoundCloud link in the panel.' }, { anchor: 'listen' }),
+        s('media', { eyebrow: 'The story', heading: 'Written in *one winter*', body: 'Say where and how the record was made, and what you hope people hear in it.', side: 'left', shape: 'square' }, { tone: 'soft' }),
+        s('video', { heading: '*Watch*', caption: 'Your newest video.' }),
+        s('steps', { heading: 'On *tour*', style: 'timeline', items: [{ label: 'Apr 4', title: 'Riverton', text: 'The Lantern Room. Doors at 7.' }, { label: 'Apr 11', title: 'Eastport', text: 'Harbor Hall with special guests.' }, { label: 'Apr 19', title: 'Millbrook', text: 'The hometown show.' }] }, { anchor: 'tour', tone: 'soft' }),
+        s('quotes', { heading: 'What they are *saying*', items: [{ quote: 'Add a line from a review, a radio host or a fan.', name: 'Who said it' }] }),
+        s('products', { heading: '*Merch*', columns: '2', items: [{ name: 'Paper Lanterns on vinyl', price: '28', description: 'Pressed on warm amber vinyl.', badge: 'New' }, { name: 'Tour shirt', price: '24', description: 'Soft cotton, printed locally.' }] }, { tone: 'soft' }),
+        s('signup', { heading: 'Join the *inner circle*', text: 'First listens, presale codes and letters from the road.' }),
+        s('contact', { heading: '*Bookings*', text: 'For shows, press and collaborations.' }),
+      ]],
+    ]),
+  },
+  blank: {
+    label: 'Blank page', note: 'Start from nothing and build it your way.',
+    create: () => assemble('daylight', [['Home', [s('hero', { heading: 'Make it *yours*' })]]]),
+  },
+};
+
+export function createStarter(id, name) {
+  const starter = STARTERS[id] ?? STARTERS.blank;
+  const site = starter.create();
+  if (name?.trim()) site.meta.name = name.trim();
+  return site;
+}

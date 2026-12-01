@@ -1,0 +1,97 @@
+# Porchlight
+
+**A free, open-source website builder that publishes fast, accessible, private
+static websites. No server to run, no subscription.**
+
+Pick what you want your website to do, choose a finished sample design, and make
+it yours by clicking on the page and typing. Publish to GitHub Pages, Cloudflare,
+Amazon S3, a USB stick or your own folder.
+
+[**Try the editor**](https://wemiller.com/tools/porchlight/studio/) ·
+[**Start here (no technical knowledge needed)**](docs/01-start-here.md) ·
+[About](https://wemiller.com/tools/porchlight/)
+
+## What you get
+
+| | |
+|---|---|
+| **Start from a goal** | Sell, get customers, promote a brand or album, get hired, grow fans, show work, share an event. Full sample sites and a "Make it yours" checklist. |
+| **Edit on the page** | Click and type. Formatting toolbar. Unlimited undo that survives restarts. Named drafts. |
+| **Design that holds up** | 11 art-directed themes with bundled fonts and artwork generated from your colours. Every text/background pair is derived and checked against WCAG AA, so colour choices cannot make text unreadable. Logos that would disappear get a backing. |
+| **Sections** | Heroes, galleries, slideshows, before/after, parallax photos, cards, pricing, comparison tables, timelines, countdowns, sign-ups, catalogs with product pages, menus, FAQs, contact, résumé, media, HTML embeds and more. |
+| **Selling** | Stripe, PayPal and other payment links. CSV product import/export. Encrypted digital downloads. |
+| **Privacy and control** | Password-protected pages, unlisted pages, offline editing, sites that never go public. |
+| **Growth** | Landing pages, funnels, campaign links, optional cookie-free analytics, search-console links, IndexNow. |
+| **Scores** | Built-in accessibility, SEO, speed and best-practice checks with one-tap fixes. |
+| **Extras** | Branded QR codes, business cards for print shops and Avery sheets, résumé builder with a writing coach and PDF export. |
+| **Languages** | Editor and built-in site wording in English, 简体中文, 日本語, Deutsch, Français, Español, 한국어, Português (Brasil) and Italiano. |
+
+## Make your own website
+
+1. Press **Use this template** → **Create a new repository** (Public).
+2. In it: **Settings → Pages → Source: GitHub Actions**.
+3. **Actions → Publish website → Run workflow**.
+4. Add `studio/` to your site's address to open your editor.
+
+Full walkthroughs: [GitHub](docs/02-publish-with-github.md) ·
+[Cloudflare](docs/03-publish-with-cloudflare.md) ·
+[Amazon S3](docs/04-publish-with-s3.md) ·
+[Your own domain](docs/05-your-own-domain.md)
+
+## Run it on your computer
+
+Only [Node.js](https://nodejs.org) 20 or newer is needed. There is nothing to
+install to build or edit a site.
+
+```bash
+node scripts/serve.mjs
+```
+
+Open <http://localhost:4173/studio/>.
+
+## How it works
+
+```
+content/site.json + content/media/   your website (the only thing you own and edit)
+engine/                              turns that into static HTML, CSS and a little JS
+studio/                              the editor, which runs entirely in your browser
+scripts/build.mjs                    the same engine, run by GitHub or Cloudflare
+```
+
+The editor's preview and your published site come from the same code. Publishing
+from the browser uses GitHub's API with a token you create and limit to one
+repository. There is no Porchlight server.
+
+## Honest limits
+
+- A static site cannot check payments, run a shopping cart, count stock or
+  receive form messages without an outside service.
+- Locked downloads and password pages are real encryption, but cannot stop a
+  buyer or guest sharing what they unlocked. See
+  [Selling](docs/07-selling.md) and [Private pages](docs/09-private-offline-advanced.md).
+- Free GitHub Pages needs a public repository.
+- Score numbers are Porchlight's own estimates, not Google Lighthouse. Automatic
+  checks cannot prove a site is fully accessible.
+- Published sites are in one language each; there is no multi-language site
+  feature. Sample website text and these guides are in English. Translations of
+  the interface were produced by AI and have not been reviewed by native
+  speakers; corrections are welcome.
+
+## Documentation
+
+[Start here](docs/01-start-here.md) ·
+[Design, photos and video](docs/06-design-photos-video.md) ·
+[Selling](docs/07-selling.md) ·
+[Funnels and growth](docs/08-funnels-and-growth.md) ·
+[Private, offline and advanced](docs/09-private-offline-advanced.md) ·
+[Résumé and cards](docs/10-resume-and-cards.md) ·
+[Troubleshooting](docs/11-troubleshooting.md) ·
+[Developing](docs/DEVELOPING.md) ·
+[Security](SECURITY.md) ·
+[Changes](CHANGELOG.md)
+
+## Licence
+
+[AGPL-3.0-or-later](LICENSE), with an additional permission so that
+**[the websites you build are yours](LICENSING.md)**. Bundled fonts are under the
+SIL Open Font License.

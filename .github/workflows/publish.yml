@@ -1,0 +1,126 @@
+# Builds your website and puts it online every time you press Publish in the
+# editor. Nothing to install: only Node.js, which GitHub already has.
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The main Porchlight repository is the program, not somebody's website.
+    if: github.repository != 'blaineam/porchlight'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pages: ${{ steps.pages.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # Succeeds only once Settings → Pages → Source is "GitHub Actions".
+      - id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v6
+
+      - name: Build the website
+        run: node scripts/build.mjs
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: How to switch on free hosting
+        if: steps.pages.outcome != 'success' && vars.S3_BUCKET == ''
+        run: |
+          echo "::notice::To use free GitHub hosting, open Settings → Pages and set Source to 'GitHub Actions', then run this again."
+
+      - if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - uses: actions/upload-artifact@v4
+        if: vars.S3_BUCKET != '' || vars.INDEXNOW != 'off'
+        with:
+          name: website
+          path: dist
+          include-hidden-files: true
+          retention-days: 3
+
+  github-pages:
+    needs: build
+    if: needs.build.outputs.pages == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # Optional: set the repository variables from docs/04-publish-with-s3.md.
+  amazon-s3:
+    needs: build
+    if: needs.build.result == 'success' && vars.S3_BUCKET != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: website
+          path: dist
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Upload
+        env:
+          BUCKET: ${{ vars.S3_BUCKET }}
+          DISTRIBUTION: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+          # Files with a fingerprint in their name never change, so cache them for a year.
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude '*' --include 'assets/*' --include 'media/*' --cache-control 'public,max-age=31536000,immutable'
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude 'assets/*' --exclude 'media/*' --exclude '.nojekyll' --cache-control 'public,max-age=300'
+          if [ -n "$DISTRIBUTION" ]; then
+            aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths '/*'
+          fi
+
+  tell-search-engines:
+    needs: [build, github-pages]
+    if: needs.build.outputs.pages == 'success' && vars.INDEXNOW != 'off'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: website
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # Does nothing unless you switched IndexNow on in the editor.
+      - run: node scripts/indexnow.mjs

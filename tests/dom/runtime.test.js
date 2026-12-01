@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { initSite, runtimeScript } from '../../engine/runtime.js';
+import { setupDom } from '../helpers.js';
+
+const PAGE = `<!doctype html><body>
+<details class="menu-toggle"><summary>Menu</summary><a href="#x">x</a></details>
+<div data-reveal id="a"></div><div data-reveal id="b"></div>
+<div data-embed="https://www.youtube-nocookie.com/embed/abc" data-title="Film"><a class="embed__play" href="https://youtu.be/abc"><span id="play">Play</span></a></div>
+<a data-lightbox="g1" href="https://s/one.jpg" data-caption="First"><img alt="One"></a>
+<a data-lightbox="g1" href="https://s/two.jpg"><img alt="Two"></a>
+<a data-lightbox="g2" href="https://s/other.jpg"><img alt="Other"></a>
+</body>`;
+
+function setup({ observe = true, dialogs = true } = {}) {
+  const dom = setupDom(PAGE);
+  const { window } = dom;
+  const observed = [];
+  let notify;
+  if (observe) {
+    window.IntersectionObserver = class {
+      constructor(callback) {
+        notify = callback;
+      }
+      observe(el) {
+        observed.push(el);
+      }
+      unobserve(el) {
+        observed.splice(observed.indexOf(el), 1);
+      }
+    };
+  }
+  if (dialogs) {
+    window.HTMLDialogElement.prototype.showModal = function showModal() {
+      this.open = true;
+    };
+    window.HTMLDialogElement.prototype.close = function close() {
+      this.open = false;
+    };
+  } else {
+    delete window.HTMLDialogElement.prototype.showModal;
+  }
+  initSite(window);
+  const click = (el, init = {}) => {
+    const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+    el.dispatchEvent(event);
+    return event;
+  };
+  const key = (el, k) => el.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true }));
+  return { window, document: window.document, observed, notify: (e) => notify(e), click, key };
+}
+
+test('content reveals as it scrolls into view', () => {
+  const { document, observed, notify } = setup();
+  assert.ok(document.body.classList.contains('reveal-ready'));
+  assert.equal(observed.length, 2);
+  const [a, b] = [document.getElementById('a'), document.getElementById('b')];
+  notify([{ isIntersecting: true, target: a }, { isIntersecting: false, target: b }]);
+  assert.ok(a.classList.contains('is-in') && !b.classList.contains('is-in'));
+  assert.equal(observed.length, 1);
+});
+
+test('without IntersectionObserver nothing is ever hidden', () => {
+  const { document } = setup({ observe: false });
+  assert.ok(!document.body.classList.contains('reveal-ready'));
+});
+
+test('video players load only when asked', () => {
+  const { document, click } = setup();
+  assert.equal(document.querySelector('iframe'), null);
+  assert.equal(click(document.getElementById('play'), { metaKey: true }).defaultPrevented, false);
+  assert.equal(document.querySelector('iframe'), null);
+  assert.ok(click(document.getElementById('play')).defaultPrevented);
+  const frame = document.querySelector('iframe');
+  assert.equal(frame.src, 'https://www.youtube-nocookie.com/embed/abc');
+  assert.equal(frame.title, 'Film');
+  assert.equal(frame.referrerPolicy, 'strict-origin-when-cross-origin');
+});
+
+test('the phone menu closes with Escape, outside taps and link taps', () => {
+  const { document, click, key } = setup();
+  const menu = document.querySelector('.menu-toggle');
+  key(document.body, 'Escape');
+  menu.open = true;
+  key(document.body, 'a');
+  assert.ok(menu.open);
+  key(document.body, 'Escape');
+  assert.ok(!menu.open);
+  menu.open = true;
+  click(menu);
+  assert.ok(menu.open);
+  click(document.body);
+  assert.ok(!menu.open);
+  menu.open = true;
+  click(menu.querySelector('a'));
+  assert.ok(!menu.open);
+});
+
+test('photo viewer: open, step through its own gallery, swipe and close', () => {
+  const { window, document, click, key } = setup();
+  const [one] = document.querySelectorAll('[data-lightbox="g1"]');
+  assert.equal(click(one, { ctrlKey: true }).defaultPrevented, false);
+  assert.ok(click(one.querySelector('img')).defaultPrevented);
+  const dialog = document.querySelector('dialog.lightbox');
+  const img = dialog.querySelector('img');
+  const state = () => [img.src, img.alt, dialog.querySelector('.lightbox__caption').textContent, dialog.querySelector('.lightbox__count').textContent];
+  assert.deepEqual(state(), ['https://s/one.jpg', 'One', 'First', '1 / 2']);
+  click(dialog.querySelector('[data-act=next]'));
+  assert.deepEqual(state(), ['https://s/two.jpg', 'Two', '', '2 / 2']);
+  click(dialog.querySelector('[data-act=next]'));
+  assert.equal(state()[3], '1 / 2', 'wraps around');
+  click(dialog.querySelector('[data-act=prev]'));
+  assert.equal(state()[3], '2 / 2');
+  key(dialog, 'ArrowLeft');
+  assert.equal(state()[3], '1 / 2');
+  key(dialog, 'ArrowRight');
+  assert.equal(state()[3], '2 / 2');
+  const pointer = (type, x) => {
+    const event = new window.Event(type, { bubbles: true });
+    event.clientX = x;
+    dialog.dispatchEvent(event);
+  };
+  pointer('pointerdown', 200);
+  pointer('pointerup', 80);
+  assert.equal(state()[3], '1 / 2', 'swipe left goes forward');
+  pointer('pointerdown', 80);
+  pointer('pointerup', 200);
+  assert.equal(state()[3], '2 / 2');
+  pointer('pointerdown', 80);
+  pointer('pointerup', 90);
+  pointer('pointerup', 900);
+  assert.equal(state()[3], '2 / 2', 'taps and stray releases do nothing');
+  click(dialog.querySelector('[data-act=close]'));
+  assert.ok(!dialog.open);
+  click(one);
+  assert.equal(document.querySelectorAll('dialog').length, 1, 'viewer is reused');
+});
+
+test('without dialog support photo links behave like ordinary links', () => {
+  const { document, click } = setup({ dialogs: false });
+  assert.equal(click(document.querySelector('[data-lightbox]')).defaultPrevented, false);
+});
+
+test('the shipped script is self-contained', () => {
+  const dom = setupDom(PAGE);
+  // Runs with nothing but `window`, exactly as on a published site.
+  new Function('window', runtimeScript())(dom.window);
+  assert.match(runtimeScript(), /^\(function \(\) \{\nfunction enhance\(window, scope\)/);
+  assert.doesNotMatch(runtimeScript(), /createUnlocker/, 'unlock code ships only when a site needs it');
+  const withLocks = setupDom(PAGE);
+  new Function('window', runtimeScript({ locks: true }))(withLocks.window);
+});

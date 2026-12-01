@@ -1,0 +1,200 @@
+// The editor in real browsers: canvas, IndexedDB, CSP, downloads and a stand-in
+// GitHub reached through the browser's own fetch.
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { expect, test } from '@playwright/test';
+
+import { createStarter } from '../../engine/starters.js';
+import { readZip } from '../../engine/zip.js';
+import { fakeGitHub } from '../helpers.js';
+import { png } from './png.mjs';
+
+const require = createRequire(import.meta.url);
+const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+// Playwright's WebKit build sometimes never sends one of many module requests
+// (a bare page of 40 empty modules stalls the same way). Fetching on its behalf
+// avoids that bug without changing what the editor does.
+test.beforeEach(async ({ context, browserName }) => {
+  if (browserName !== 'webkit') return;
+  await context.route(/^http:\/\/127\.0\.0\.1:/, async (route) => route.fulfill({ response: await route.fetch() }));
+});
+
+function watch(page) {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    // Playwright's trace recorder tries to run a script inside the script-free
+    // theme miniatures; the sandbox refusing it is the intended behaviour.
+    const expected = /Failed to load resource|Blocked script execution in 'about:srcdoc'/;
+    if (message.type() === 'error' && !expected.test(message.text())) problems.push(message.text());
+  });
+  return problems;
+}
+
+async function start(page, starter = 'business', name = 'Rosa’s Repairs') {
+  await page.goto('/app/studio/');
+  await page.getByText('Browse every starting point, including a blank page').click();
+  await page.getByLabel('Name for your new site').fill(name);
+  await page.locator(`[data-starter="${starter}"]`).click();
+  await expect(page.frameLocator('.stage iframe').locator('main')).toBeVisible();
+}
+
+async function audit(page) {
+  await page.evaluate(axeSource);
+  const result = await page.evaluate(() => window.axe.run({ exclude: [['iframe']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'], iframes: false }));
+  return result.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+}
+
+const tab = (page, name) => page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name, exact: true }).click();
+
+test('build a site: type on the page, add photos, and keep it after reload', async ({ page }) => {
+  const problems = watch(page);
+  await start(page);
+  const preview = page.frameLocator('.stage iframe');
+  const headline = preview.locator('h1[data-edit]');
+  await headline.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('We fix it right');
+  await expect(headline).toHaveText('We fix it right');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Heading', { exact: true })).toHaveValue('We fix it right');
+
+  await tab(page, 'Photos');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: '+ Add photos' }).click();
+  await (await chooser).setFiles([{ name: 'Front Door.png', mimeType: 'image/png', buffer: png(1800, 1200, 40) }]);
+  const thumb = page.locator('.asset img');
+  await expect(thumb).toHaveCount(1);
+  await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.getByLabel('Description of Front Door.png').fill('Our front door');
+
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(preview.locator('h1')).toHaveText('We fix it right');
+  await tab(page, 'Photos');
+  await expect(page.getByLabel('Description of Front Door.png')).toHaveValue('Our front door');
+  expect(problems).toEqual([]);
+});
+
+test('phone, tablet and desktop previews are truly responsive', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 950 });
+  await start(page);
+  const preview = page.frameLocator('.stage iframe');
+  await page.getByRole('button', { name: 'Phone' }).click();
+  await expect(preview.locator('.menu-toggle')).toBeVisible();
+  await expect(preview.locator('.nav')).toBeHidden();
+  await page.getByRole('button', { name: 'Desktop' }).click();
+  await expect(preview.locator('.nav')).toBeVisible();
+  await expect(preview.locator('.menu-toggle')).toBeHidden();
+});
+
+test('the editor itself is accessible on every tab', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the audit');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app/studio/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await audit(page)).toEqual([]);
+  await start(page);
+  for (const name of ['Pages', 'Design', 'Brand', 'Photos', 'QR code', 'Settings', 'Publish']) {
+    await tab(page, name);
+    expect(await audit(page), name).toEqual([]);
+  }
+  await tab(page, 'Pages');
+  await page.locator('.sections__open').first().click();
+  expect(await audit(page), 'section form').toEqual([]);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  expect(await audit(page), 'dark').toEqual([]);
+});
+
+test('the editor works on a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await start(page, 'links', '@rosa');
+  await expect(page.getByRole('button', { name: '+ Add a section' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.frameLocator('.stage iframe').locator('.linktree__title')).toBeVisible();
+  await expect(page.locator('.panel')).toBeHidden();
+});
+
+test('download the finished website and a backup', async ({ page }) => {
+  await start(page, 'shop', 'Corner Shop');
+  await tab(page, 'Publish');
+  const site = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download my website (.zip)' }).click();
+  const download = await site;
+  expect(download.suggestedFilename()).toBe('corner-shop-website.zip');
+  const files = await readZip(new Uint8Array(await readFile(await download.path())));
+  for (const name of ['index.html', 'shop/index.html', '404.html', 'studio/index.html', 'studio/project.json', 'engine/render.js']) {
+    expect(files.has(name), name).toBe(true);
+  }
+  const backup = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  expect((await backup).suggestedFilename()).toBe('corner-shop-backup.zip');
+});
+
+test('“Try it” runs the real visitor behaviour inside the editor', async ({ page }) => {
+  const problems = watch(page);
+  await start(page, 'business');
+  await page.getByRole('button', { name: 'Try it' }).click();
+  const preview = page.frameLocator('.stage iframe');
+  await expect(preview.locator('body')).toHaveClass(/reveal-ready/);
+  await expect(preview.locator('[data-section]')).toHaveCount(0);
+  await preview.getByRole('link', { name: 'Contact', exact: true }).first().click();
+  await expect(preview.getByRole('heading', { name: 'Let’s talk' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try it' }).click();
+  await expect(preview.locator('[data-section]').first()).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('connect to GitHub and publish from the browser', async ({ page }) => {
+  const problems = watch(page);
+  const server = fakeGitHub({ site: createStarter('business', 'Old name') });
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://github.com/run' }]];
+  await page.route('https://api.github.com/**', async (route) => {
+    const request = route.request();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: request.headers().authorization } });
+    return route.fulfill({ status: response.status, headers: cors, contentType: 'application/json', body: await response.text() });
+  });
+  await start(page);
+  await tab(page, 'Publish');
+  await page.getByLabel('Your website’s repository').fill('rosa/site');
+  await page.getByLabel('Access token').fill(['github', 'pat', 'E2ETEST'].join('_'));
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await page.getByRole('button', { name: 'What I have here' }).click();
+  await page.getByRole('button', { name: 'Publish my website' }).click();
+  await expect(page.getByText('Your website is live.').first()).toBeVisible({ timeout: 20000 });
+  expect(JSON.parse(server.read('content/site.json')).meta.name).toBe('Rosa’s Repairs');
+  expect(problems).toEqual([]);
+});
+
+test('theme miniatures are sandboxed and contain no scripts', async ({ page }) => {
+  await page.goto('/app/studio/');
+  await page.getByText('Browse every starting point, including a blank page').click();
+  const frames = page.locator('iframe.thumbframe');
+  await expect.poll(() => frames.count()).toBeGreaterThan(8);
+  for (const frame of await frames.all()) {
+    await expect(frame).toHaveAttribute('sandbox', 'allow-same-origin');
+    expect(await frame.getAttribute('srcdoc')).not.toMatch(/<script/i);
+  }
+});
+
+test('hostile text stays text, in the editor and on the page', async ({ page }) => {
+  const problems = watch(page);
+  const dialogs = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    d.dismiss();
+  });
+  const evil = '"><img src=x onerror=alert(1)><script>alert(2)</script>';
+  await start(page, 'blank', evil);
+  await tab(page, 'Pages');
+  await page.locator('.sections__open').first().click();
+  await page.getByLabel('Heading', { exact: true }).fill(evil);
+  await expect(page.frameLocator('.stage iframe').locator('h1')).toHaveText(evil);
+  await expect(page.frameLocator('.stage iframe').locator('main img, script')).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+  expect(problems).toEqual([]);
+});

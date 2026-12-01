@@ -1,0 +1,31 @@
+# Asks wemiller.com to refresh its copy of Porchlight at /tools/porchlight/.
+# Only the main repository does this. Without the secret, the portfolio's daily
+# mirror still picks changes up.
+name: Notify portfolio
+
+on:
+  push:
+    branches: [main]
+    paths: ['studio/**', 'engine/**', '.github/workflows/notify-portfolio.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.repository == 'blaineam/porchlight'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the portfolio to mirror
+        env:
+          TOKEN: ${{ secrets.PORTFOLIO_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "No PORTFOLIO_DISPATCH_TOKEN secret; the daily mirror will pick this up."
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/blaineam/blaineam.github.io/dispatches \
+            -d '{"event_type":"mirror-app-docs"}'

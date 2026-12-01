@@ -1,0 +1,401 @@
+// One description per section type. It drives defaults, clean-up of loaded
+// files, and the forms in the editor, so the three cannot drift apart.
+
+import { ICON_NAMES } from './icons.js';
+
+const f = (key, type, label, extra = {}) => ({ key, type, label, ...extra });
+const text = (key, label, extra) => f(key, 'text', label, extra);
+const area = (key, label, extra) => f(key, 'textarea', label, extra);
+const rich = (key, label, extra) =>
+  f(key, 'markdown', label, { help: '**bold**, *italic*, [link text](https://…), lines starting with "- " make a list.', ...extra });
+const link = (key, label, extra) => f(key, 'link', label, extra);
+const image = (key, label, extra) => f(key, 'image', label, extra);
+const toggle = (key, label, fallback = false, extra = {}) => f(key, 'toggle', label, { default: fallback, ...extra });
+const select = (key, label, options, extra) =>
+  f(key, 'select', label, { options, default: options[0][0], ...extra });
+const list = (key, label, itemName, fields, extra) => f(key, 'list', label, { itemName, fields, ...extra });
+
+const iconField = (key = 'icon') =>
+  select(key, 'Icon', [['', 'None'], ...ICON_NAMES.map((n) => [n, n[0].toUpperCase() + n.slice(1)])]);
+
+const heading = text('heading', 'Heading', { help: 'Wrap words in *stars* to highlight them.' });
+const intro = area('intro', 'Short introduction');
+const columns = select('columns', 'Columns on wide screens', [['3', 'Three'], ['2', 'Two'], ['4', 'Four']]);
+
+const buttons = list('buttons', 'Buttons', 'button', [
+  text('label', 'Button text'),
+  link('href', 'Goes to'),
+  select('style', 'Look', [['primary', 'Main button'], ['secondary', 'Second button'], ['link', 'Small text link']]),
+], { max: 5 });
+
+const FRAMES = [['', 'Nothing'], ['phone', 'A phone'], ['tablet', 'A tablet'], ['window', 'A computer window'], ['watch', 'A watch']];
+const frame = select('frame', 'Show the picture inside', FRAMES, { help: 'Perfect for app and website screenshots.' });
+
+export const SECTIONS = {
+  hero: {
+    label: 'Welcome banner', icon: 'sparkle', description: 'The big first thing visitors see.',
+    fields: [
+      select('layout', 'Layout', [['center', 'Centred'], ['split', 'Words beside picture'], ['cover', 'Words over a full photo'], ['editorial', 'Magazine: huge headline'], ['glass', 'Frosted card over a photo'], ['fade', 'Words on the left, photo fading in'], ['simple', 'Small and simple']]),
+      image('icon', 'Icon or round photo above the words'),
+      select('iconShape', 'Its shape', [['app', 'App icon'], ['circle', 'Circle'], ['plain', 'As uploaded']]),
+      text('eyebrow', 'Small line above the heading'),
+      heading,
+      area('text', 'Supporting sentence'),
+      image('image', 'Picture', { help: 'Leave empty and we paint artwork in your brand colours.' }),
+      frame,
+      toggle('peek', 'Let the picture run off the bottom edge', false),
+      buttons,
+    ],
+    sample: { heading: 'Welcome', text: 'Say in one sentence what you do and who it is for.' },
+  },
+  text: {
+    label: 'Text', icon: 'message', description: 'A heading with paragraphs.',
+    fields: [heading, rich('body', 'Text'), select('align2', 'Layout', [['left', 'Reading column'], ['center', 'Centred'], ['statement', 'One big statement']])],
+    sample: { heading: 'About', body: 'Tell your story here.' },
+  },
+  media: {
+    label: 'Picture and text', icon: 'camera', description: 'A photo next to a few paragraphs.',
+    fields: [
+      text('eyebrow', 'Small line above the heading', { placeholder: '01 · Photos' }),
+      heading, rich('body', 'Text'), image('image', 'Picture'), frame,
+      text('caption', 'Caption under the picture'),
+      toggle('boxed', 'Put it all in one card', false),
+      select('side', 'Picture goes on the', [['left', 'Left'], ['right', 'Right']]),
+      select('shape', 'Picture shape', [['natural', 'As uploaded'], ['square', 'Square'], ['circle', 'Circle'], ['tall', 'Tall']]),
+      buttons,
+    ],
+    sample: { heading: 'Meet us', body: 'A few friendly paragraphs about the people behind this.' },
+  },
+  gallery: {
+    label: 'Photo gallery', icon: 'camera', description: 'Many photos, with a full-screen viewer.',
+    fields: [
+      heading, intro,
+      select('layout', 'Layout', [['masonry', 'Staggered (keeps photo shapes)'], ['grid', 'Even squares'], ['feature', 'One large, rest small'], ['strip', 'Sideways scroll']]),
+      columns,
+      toggle('lightbox', 'Open photos full screen when tapped', true),
+      toggle('filters', 'Let visitors filter by category', false),
+      list('items', 'Photos', 'photo', [image('image', 'Photo'), text('caption', 'Caption (optional)'), text('category', 'Category (optional)')], { bulkImages: true }),
+    ],
+    sample: { heading: 'Gallery' },
+  },
+  cards: {
+    label: 'Cards', icon: 'star', description: 'Services, features or team members side by side.',
+    fields: [
+      heading, intro, columns,
+      select('style', 'Card style', [['card', 'Boxed'], ['bento', 'Mosaic (first one large)'], ['numbered', 'Numbered'], ['apps', 'App grid (centred icons)'], ['tiles', 'Tiles with small icons'], ['rows', 'Compact rows with icons'], ['strip', 'A single line of badges'], ['plain', 'Open'], ['people', 'People (round photos)']]),
+      list('items', 'Cards', 'card', [iconField(), text('emoji', 'Or an emoji'), image('image', 'Picture or app icon'), text('title', 'Title'), area('text', 'Text'), text('tags', 'Small tags (separated by commas)'), link('href', 'Link (optional)'), text('linkLabel', 'Link text')]),
+      buttons,
+    ],
+    sample: {
+      heading: 'What we offer',
+      items: [
+        { icon: 'star', title: 'First thing', text: 'Describe it in a sentence or two.' },
+        { icon: 'heart', title: 'Second thing', text: 'Describe it in a sentence or two.' },
+        { icon: 'sparkle', title: 'Third thing', text: 'Describe it in a sentence or two.' },
+      ],
+    },
+  },
+  links: {
+    label: 'Link list', icon: 'link', description: 'Big tappable buttons, like a link-in-bio page.',
+    fields: [
+      image('avatar', 'Round picture or logo'),
+      heading, area('text', 'Short bio'),
+      toggle('showSocial', 'Show my social icons here', true),
+      list('items', 'Links', 'link', [text('label', 'Title'), link('href', 'Goes to'), text('note', 'Small second line'), iconField(), toggle('featured', 'Highlight this one')]),
+    ],
+    sample: { heading: '@yourname', text: 'All my links in one place.', items: [{ label: 'My latest thing', href: 'https://example.com', featured: true }] },
+  },
+  products: {
+    label: 'Shop', icon: 'cart', description: 'Products with Stripe or PayPal buy buttons.',
+    fields: [
+      heading, intro, columns,
+      toggle('filters', 'Let shoppers search and filter by category', false),
+      toggle('detailPages', 'Give each product its own page', false),
+      list('items', 'Products', 'product', [
+        text('name', 'Name'),
+        text('price', 'Price', { placeholder: '18.00', help: 'Numbers only get your currency symbol. You can also write “From $20”.' }),
+        text('category', 'Category', { placeholder: 'Mugs' }),
+        area('description', 'Short description'),
+        rich('details', 'Full details (shown on the product’s own page)'),
+        image('image', 'Photo'),
+        list('photos', 'More photos', 'photo', [image('image', 'Photo')], { bulkImages: true, max: 20 }),
+        link('url', 'Payment link', { help: 'Paste a Stripe Payment Link or a PayPal link. Never paste a secret key.', checkout: true }),
+        text('buttonLabel', 'Button text', { placeholder: 'Buy now' }),
+        list('options', 'Choices with their own payment link', 'choice', [text('label', 'Choice (for example “Large”)'), link('url', 'Payment link', { checkout: true })]),
+        text('badge', 'Badge', { placeholder: 'New' }),
+        toggle('soldOut', 'Sold out'),
+      ]),
+      area('note', 'Small print', { placeholder: 'Shipping, returns, pickup…' }),
+    ],
+    sample: { heading: 'Shop', items: [{ name: 'Sample product', price: '18.00', description: 'What it is and why it is lovely.' }] },
+  },
+  slideshow: {
+    label: 'Slideshow', icon: 'camera', description: 'Swipeable slides: photos, announcements or featured work.',
+    fields: [
+      heading, intro,
+      select('style', 'Style', [['full', 'Edge-to-edge banner'], ['framed', 'Framed photos with captions'], ['carousel', 'Several side by side']]),
+      select('transition', 'Change slides by', [['slide', 'Sliding'], ['fade', 'Fading (banner and framed)']]),
+      select('ratio', 'Slide shape', [['wide', 'Wide'], ['classic', 'Classic'], ['tall', 'Tall'], ['screen', 'Fill the screen']]),
+      toggle('autoplay', 'Move on by itself (visitors can pause it)', false),
+      select('seconds', 'Seconds per slide', [['6', '6'], ['4', '4'], ['8', '8'], ['12', '12']]),
+      list('items', 'Slides', 'slide', [image('image', 'Photo'), text('title', 'Title (optional)'), area('text', 'Words (optional)'), link('href', 'Button goes to'), text('linkLabel', 'Button text')], { bulkImages: true }),
+    ],
+    sample: {
+      items: [
+        { title: 'Your first slide', text: 'Add a photo, a few words and a button.' },
+        { title: 'Your second slide', text: 'Visitors can swipe or use the arrows.' },
+      ],
+    },
+  },
+  compare: {
+    label: 'Before and after', icon: 'camera', description: 'Drag a handle to compare two photos.',
+    fields: [heading, intro, image('before', 'Before photo'), image('after', 'After photo'), text('beforeLabel', 'Label for the first', { placeholder: 'Before' }), text('afterLabel', 'Label for the second', { placeholder: 'After' }), text('caption', 'Caption')],
+    sample: { heading: 'See the *difference*' },
+  },
+  plans: {
+    label: 'Packages and pricing', icon: 'gift', description: 'Compare offers side by side, each with a button.',
+    fields: [
+      heading, intro, columns,
+      list('items', 'Packages', 'package', [
+        text('name', 'Name'), text('price', 'Price'), text('period', 'Per what?', { placeholder: 'per month' }),
+        text('description', 'Who it is for'), area('features', 'What is included (one per line)'),
+        text('buttonLabel', 'Button text'), link('href', 'Button goes to', { help: 'A payment link, booking page or contact link.' }),
+        toggle('highlight', 'Mark as the recommended choice'), text('badge', 'Badge', { placeholder: 'Most popular' }),
+      ], { max: 6 }),
+      area('note', 'Small print'),
+    ],
+    sample: {
+      heading: 'Choose your *package*',
+      items: [
+        { name: 'Starter', price: '49', features: 'One thing\nAnother thing', buttonLabel: 'Choose Starter', href: '#contact' },
+        { name: 'Complete', price: '99', features: 'Everything in Starter\nSomething extra\nPriority replies', buttonLabel: 'Choose Complete', href: '#contact', highlight: true, badge: 'Most popular' },
+        { name: 'Custom', price: 'Let’s talk', features: 'Built around you', buttonLabel: 'Ask us', href: '#contact' },
+      ],
+    },
+  },
+  steps: {
+    label: 'Steps and timeline', icon: 'calendar', description: 'How it works, a schedule or your story over time.',
+    fields: [
+      heading, intro,
+      select('style', 'Style', [['numbered', 'Numbered steps'], ['timeline', 'Timeline with times or dates']]),
+      list('items', 'Steps', 'step', [text('label', 'Time or date (timeline only)'), text('title', 'Title'), area('text', 'Details')]),
+    ],
+    sample: {
+      heading: 'How it *works*',
+      items: [
+        { title: 'Say hello', text: 'Tell us what you have in mind.' },
+        { title: 'We plan together', text: 'You get a clear plan and price.' },
+        { title: 'Enjoy the result', text: 'We deliver, and follow up.' },
+      ],
+    },
+  },
+  ribbon: {
+    label: 'Moving word band', icon: 'sparkle', description: 'A big strip of words that glides as visitors scroll.',
+    fields: [list('items', 'Words', 'word', [text('text', 'Word or short phrase')]), select('size', 'Size', [['large', 'Large'], ['medium', 'Medium']])],
+    sample: { items: [{ text: 'Made with care' }, { text: 'Open daily' }, { text: 'Come say hello' }] },
+  },
+  signup: {
+    label: 'Email sign-up', icon: 'email', description: 'Grow a mailing list or give away a free download.',
+    fields: [
+      text('eyebrow', 'Small line above the heading'), heading, area('text', 'Why should someone sign up?'),
+      area('benefits', 'What they get (one per line)'),
+      image('image', 'Picture (optional)'),
+      link('formAction', 'Your mailing service’s form address', { help: 'From Buttondown, Mailchimp, Kit, MailerLite and others. See the guide “Funnels and email lists”.' }),
+      text('emailField', 'Email field name', { placeholder: 'email', help: 'Your service’s guide says what it is. Mailchimp uses EMAIL.' }),
+      toggle('askName', 'Also ask for a first name', false),
+      text('nameField', 'Name field name', { placeholder: 'first_name' }),
+      text('buttonLabel', 'Button text', { placeholder: 'Sign me up' }),
+      area('consent', 'Permission sentence people must tick', { placeholder: 'Yes, email me news. I can unsubscribe at any time.' }),
+      text('fineprint', 'Reassurance under the button', { placeholder: 'No spam. Unsubscribe any time.' }),
+    ],
+    sample: { heading: 'Get the *good stuff* first', text: 'Occasional news and offers, straight to your inbox.', consent: 'Yes, email me news. I can unsubscribe at any time.' },
+  },
+  countdown: {
+    label: 'Countdown', icon: 'clock', description: 'Time left until a real date: a launch, event or deadline.',
+    fields: [
+      heading, area('text', 'What happens then?'),
+      text('date', 'Date and time', { placeholder: '2027-06-14 17:00', help: 'Year-month-day hour:minute.' }),
+      select('zone', 'Time zone offset', [['', 'The visitor’s own time'], ...['-10:00', '-09:00', '-08:00', '-07:00', '-06:00', '-05:00', '-04:00', '-03:00', '+00:00', '+01:00', '+02:00', '+03:00', '+05:30', '+08:00', '+09:00', '+10:00', '+12:00'].map((z) => [z, `UTC${z}`])]),
+      text('done', 'Words shown once it has passed', { placeholder: 'It’s here!' }),
+      buttons,
+    ],
+    sample: { heading: 'Doors open *soon*', date: '2027-06-14 17:00', done: 'It’s here!' },
+  },
+  unlock: {
+    label: 'Locked download', icon: 'download', description: 'Sell a file. Only people with a key or code can open it.',
+    fields: [
+      heading, area('text', 'What buyers get'),
+      f('good', 'good', 'The file to protect'),
+      image('image', 'Cover picture'),
+      text('price', 'Price'),
+      link('buyUrl', 'Payment link', { help: 'Stripe or PayPal. After payment, send buyers to your unlock link.', checkout: true }),
+      text('buttonLabel', 'Buy button text', { placeholder: 'Buy now' }),
+    ],
+    sample: { heading: 'Your *download*', text: 'Describe what is inside.' },
+  },
+  html: {
+    label: 'Custom HTML embed', icon: 'link', description: 'Advanced: paste a widget’s code. It runs in a sealed box, never in the editor.',
+    fields: [
+      heading,
+      f('code', 'code', 'Embed code', { help: 'Only paste code from services you trust. It is not run inside the editor.' }),
+      text('title', 'Describe it (for screen readers)'),
+      select('size', 'Height', [['medium', 'Medium'], ['small', 'Small'], ['large', 'Large'], ['xlarge', 'Very large']]),
+    ],
+    sample: { heading: '' },
+  },
+  table: {
+    label: 'Comparison table', icon: 'star', description: 'Compare plans, products or you against the alternatives.',
+    fields: [
+      heading, intro,
+      area('columns', 'Column names (one per line)', { placeholder: 'Us\nOthers' }),
+      select('highlight', 'Highlight column', [['1', 'First'], ['2', 'Second'], ['3', 'Third'], ['4', 'Fourth'], ['0', 'None']]),
+      list('items', 'Rows', 'row', [text('label', 'What is compared'), text('values', 'One answer per column, separated by |', { placeholder: 'yes | no | $5 a month' })]),
+      text('note', 'Small print'),
+    ],
+    sample: {
+      heading: 'How we *compare*', columns: 'Us\nThe usual way',
+      items: [{ label: 'Free to start', values: 'yes | no' }, { label: 'Works offline', values: 'yes | partly' }, { label: 'Price', values: 'Free | $20 a month' }],
+    },
+  },
+  resume: {
+    label: 'Résumé', icon: 'star', description: 'An online CV that also saves as a clean PDF, with a built-in coach.',
+    fields: [
+      text('name', 'Your name'),
+      text('headline', 'Headline', { placeholder: 'The role you do or want' }),
+      image('photo', 'Photo (optional)'),
+      text('location', 'City and region'),
+      text('email', 'Email'),
+      text('phone', 'Phone'),
+      toggle('privateContact', 'Keep phone out of the web page (still in the PDF)', true),
+      list('links', 'Links', 'link', [text('label', 'Name'), link('url', 'Address')], { max: 8 }),
+      area('summary', 'Summary', { help: 'Two or three sentences: who you are, your best evidence, what you want next.' }),
+      list('experience', 'Experience (newest first)', 'role', [
+        text('role', 'Job title'), text('company', 'Organisation'), text('location', 'Place'),
+        text('start', 'From', { placeholder: 'Mar 2023' }), text('end', 'To', { placeholder: 'Present' }),
+        area('bullets', 'What you achieved (one point per line)'),
+      ]),
+      list('education', 'Education and training', 'entry', [text('degree', 'Qualification'), text('school', 'School or provider'), text('dates', 'Dates'), area('details', 'Details (optional)')]),
+      list('skills', 'Skills', 'group', [text('group', 'Group name', { placeholder: 'Tools' }), area('items', 'Skills, separated by commas')]),
+      list('projects', 'Projects (optional)', 'project', [text('name', 'Name'), link('url', 'Link'), area('description', 'What it is'), area('bullets', 'Highlights (one per line)')]),
+      list('extras', 'Certificates, awards and more', 'line', [text('title', 'Title'), text('detail', 'Issuer or year')]),
+      toggle('downloadButton', 'Show a “Save as PDF” button', true),
+      select('paper', 'PDF paper size', [['letter', 'US Letter'], ['a4', 'A4']]),
+    ],
+    sample: {
+      name: 'Your Name', headline: 'The role you want', location: 'City, Region', email: 'you@yourname.com',
+      summary: 'Two or three sentences about who you are, your strongest evidence and what you want next.',
+      experience: [{ role: 'Job title', company: 'Organisation', start: 'Jan 2023', end: 'Present', bullets: 'Led a project that changed something measurable\nBuilt something people use every day' }],
+      education: [{ degree: 'Qualification', school: 'School', dates: '2019' }],
+      skills: [{ group: 'Core', items: 'First skill, Second skill, Third skill, Fourth skill' }],
+    },
+  },
+  video: {
+    label: 'Video', icon: 'youtube', description: 'YouTube, Vimeo, or a short clip of your own.',
+    fields: [
+      heading,
+      link('url', 'YouTube or Vimeo link'),
+      f('file', 'video', 'Or upload a short video', { help: 'Keep uploads under 25 MB. Use YouTube or Vimeo for anything longer.' }),
+      image('poster', 'Cover picture'),
+      text('caption', 'Caption'),
+      text('title', 'Describe the video (for screen readers)'),
+    ],
+    sample: { heading: 'Watch' },
+  },
+  audio: {
+    label: 'Music and audio', icon: 'music', description: 'Spotify, SoundCloud, or your own recording.',
+    fields: [heading, link('url', 'Spotify or SoundCloud link'), f('file', 'audio', 'Or upload audio'), text('caption', 'Caption')],
+    sample: { heading: 'Listen' },
+  },
+  quotes: {
+    label: 'Kind words', icon: 'heart', description: 'Reviews and testimonials.',
+    fields: [heading, list('items', 'Quotes', 'quote', [area('quote', 'What they said'), text('name', 'Who said it'), text('detail', 'Their role or town'), image('image', 'Their photo')])],
+    sample: { heading: 'Kind words', items: [{ quote: 'Replace this with something a real customer told you.', name: 'Customer name' }] },
+  },
+  menu: {
+    label: 'Menu or price list', icon: 'gift', description: 'Dishes, services and prices.',
+    fields: [
+      heading, intro,
+      list('groups', 'Groups', 'group', [
+        text('title', 'Group name'),
+        list('items', 'Entries', 'entry', [text('name', 'Name'), text('price', 'Price'), area('description', 'Description')]),
+      ]),
+      text('note', 'Small print'),
+    ],
+    sample: { heading: 'Menu', groups: [{ title: 'Favourites', items: [{ name: 'House special', price: '12', description: 'What is in it.' }] }] },
+  },
+  stats: {
+    label: 'Highlights', icon: 'star', description: 'A few big numbers or facts.',
+    fields: [heading, select('style', 'Style', [['big', 'Big and centred'], ['quiet', 'Small, in a row on the left']]), list('items', 'Highlights', 'highlight', [text('value', 'Big text'), text('label', 'What it means')], { max: 6 })],
+    sample: { items: [{ value: '10+', label: 'years of practice' }, { value: '300', label: 'happy customers' }] },
+  },
+  logos: {
+    label: 'Logo row', icon: 'sparkle', description: 'Partners, press or brands you work with.',
+    fields: [heading, list('items', 'Logos', 'logo', [image('image', 'Logo'), text('name', 'Name'), link('href', 'Link (optional)')], { bulkImages: true })],
+    sample: { heading: 'As seen in' },
+  },
+  faq: {
+    label: 'Questions and answers', icon: 'message', description: 'Tap a question to reveal the answer.',
+    fields: [text('eyebrow', 'Small line above the heading'), heading, list('items', 'Questions', 'question', [text('question', 'Question'), rich('answer', 'Answer')]), buttons],
+    sample: { heading: 'Good to know', items: [{ question: 'What do people ask you most?', answer: 'Answer it here.' }] },
+  },
+  contact: {
+    label: 'Contact', icon: 'email', description: 'How to reach you, opening hours and a form.',
+    fields: [
+      heading, area('text', 'Short invitation'),
+      text('email', 'Email address'),
+      text('phone', 'Phone number'),
+      area('address', 'Street address'),
+      link('mapLink', 'Map link', { help: 'Paste a share link from your favourite map. Left empty, we make one from the address.' }),
+      list('hours', 'Opening hours', 'line', [text('days', 'Days'), text('times', 'Times')]),
+      link('formAction', 'Form service address (optional)', { help: 'Static sites cannot receive form messages on their own. See the guide “Contact forms”.' }),
+      text('formButton', 'Send button text', { placeholder: 'Send message' }),
+    ],
+    sample: { heading: 'Get in touch', text: 'We would love to hear from you.' },
+  },
+  cta: {
+    label: 'Call to action', icon: 'gift', description: 'A bold nudge to do one thing.',
+    fields: [image('icon', 'Icon above the heading'), heading, area('text', 'Supporting sentence'), buttons],
+    sample: { heading: 'Ready when you are', text: 'One sentence of encouragement.', buttons: [{ label: 'Contact us', href: '#contact', style: 'primary' }] },
+  },
+};
+
+const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'], ['rise', 'Rise up'], ['zoom', 'Zoom in'], ['left', 'Slide from the left'], ['right', 'Slide from the right']];
+
+/** Design controls every section has, whatever its type. */
+export const STYLE_FIELDS = [
+  image('bgImage', 'Background photo', { help: 'Words turn white over a soft dark layer, so they stay readable on any photo.' }),
+  select('bgEffect', 'Photo movement', [['none', 'Still'], ['parallax', 'Gentle parallax'], ['deep', 'Deep parallax'], ['zoom', 'Slow zoom on scroll']], { help: 'Also applies to a full-photo welcome banner. Visitors who prefer less motion see a still photo.' }),
+  select('entrance', 'How content appears', ENTRANCES),
+  select('space', 'Breathing room', [['', 'Theme default'], ['compact', 'Compact'], ['roomy', 'Roomy']]),
+  select('height', 'Height', [['', 'Fits the content'], ['tall', 'Tall'], ['screen', 'Fills the screen']]),
+  select('edge', 'Top edge', [['', 'Straight'], ['line', 'Thin dividing line'], ['slant', 'Slanted'], ['curve', 'Curved'], ['wave', 'Wavy'], ['arch', 'Arched']]),
+  select('align', 'Heading position', [['', 'Theme default'], ['left', 'Left'], ['center', 'Centred']]),
+];
+
+export function fieldDefault(field) {
+  if (field.type === 'toggle') return field.default ?? false;
+  if (field.type === 'list') return [];
+  if (field.type === 'select') return field.default;
+  return '';
+}
+
+/** Coerce untrusted data (hand edits, old versions) into the shape of `fields`. */
+export function cleanFields(fields, data) {
+  const source = data && typeof data === 'object' ? data : {};
+  const out = {};
+  for (const field of fields) {
+    const value = source[field.key];
+    if (field.type === 'list') {
+      const items = Array.isArray(value) ? value : [];
+      out[field.key] = items.slice(0, field.max ?? 500).map((item) => cleanFields(field.fields, item));
+    } else if (field.type === 'toggle') {
+      out[field.key] = typeof value === 'boolean' ? value : fieldDefault(field);
+    } else if (field.type === 'select') {
+      const hit = field.options.find(([v]) => v === String(value));
+      out[field.key] = hit ? hit[0] : fieldDefault(field);
+    } else {
+      out[field.key] = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+    }
+  }
+  return out;
+}
