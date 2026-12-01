@@ -19,7 +19,7 @@ export const GOALS = [
   {
     id: 'customers', icon: 'phone', label: 'Bring in more customers', note: 'Help local people find you, trust you and get in touch.',
     designs: [
-      option('business', 'workshop--marigold', 'Friendly local service', 'Services, reviews and a quote button.'),
+      option('business', 'workshop--denim', 'Friendly local service', 'Services, reviews and a quote button.'),
       option('restaurant', 'farmstand--terracotta', 'Café and restaurant', 'Menu, opening hours and directions.'),
       option('business', 'boardroom--navy', 'Professional practice', 'Calm and reassuring for advice and care.', 'desk'),
     ],
@@ -44,7 +44,7 @@ export const GOALS = [
     id: 'fans', icon: 'heart', label: 'Grow my fan base', note: 'Bring your audience together and keep them close.',
     designs: [
       option('links', 'bubble--grape', 'Link page', 'Everything you make, behind one link.'),
-      option('creator', 'liner--marigold', 'Creator home', 'Videos, listening, dates and a mailing list.'),
+      option('creator', 'liner--grape', 'Creator home', 'Videos, listening, dates and a mailing list.'),
       option('funnel', 'nightdrive--neon', 'Free gift for sign-ups', 'A focused page that grows your email list.', 'guide'),
     ],
   },

@@ -314,10 +314,10 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 /* Goals and designs */
 .goals { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
 .goal { --hue: 255; width: 100%; height: 100%; display: grid; justify-items: start; align-content: start; gap: 0.35rem; text-align: left; padding: 1.15rem 1.2rem 1.25rem; border-radius: var(--r-l); background: var(--card); box-shadow: var(--float); border-color: var(--line); transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s; }
-.goals li:nth-child(1) .goal { --hue: 28; } .goals li:nth-child(2) .goal { --hue: 152; } .goals li:nth-child(3) .goal { --hue: 265; } .goals li:nth-child(4) .goal { --hue: 215; }
-.goals li:nth-child(5) .goal { --hue: 345; } .goals li:nth-child(6) .goal { --hue: 295; } .goals li:nth-child(7) .goal { --hue: 190; } .goals li:nth-child(8) .goal { --hue: 48; }
+.goals li:nth-child(1) .goal { --hue: 2; } .goals li:nth-child(2) .goal { --hue: 152; } .goals li:nth-child(3) .goal { --hue: 265; } .goals li:nth-child(4) .goal { --hue: 215; }
+.goals li:nth-child(5) .goal { --hue: 345; } .goals li:nth-child(6) .goal { --hue: 295; } .goals li:nth-child(7) .goal { --hue: 190; } .goals li:nth-child(8) .goal { --hue: 232; }
 .goal:hover:not(:disabled) { transform: translateY(-4px); border-color: hsl(var(--hue) 70% 55%); }
-.goal .svg { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.45rem; border-radius: 15px; background: linear-gradient(140deg, hsl(var(--hue) 80% 90%), hsl(calc(var(--hue) + 35) 85% 82%)); color: hsl(var(--hue) 65% 26%); }
+.goal .svg { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.45rem; border-radius: 15px; background: linear-gradient(140deg, hsl(var(--hue) 80% 90%), hsl(calc(var(--hue) + 20) 85% 82%)); color: hsl(var(--hue) 65% 26%); }
 .goal .svg svg { width: 1.55rem; height: 1.55rem; }
 .goal strong { font-size: 1.06rem; font-weight: 700; }
 .goal small { color: var(--muted); font-weight: 450; line-height: 1.4; }
