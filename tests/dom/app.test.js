@@ -1208,3 +1208,95 @@ test('with brand colours, the library keeps them and shows each layout once', as
 function lastUndo(t) {
   return t.$$('.toast button').filter((b) => b.textContent.trim() === 'Undo').at(-1);
 }
+
+test('a page gets its own style and menu from page settings, and can give them back', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  const page = () => t.app.site.pages[1];
+  t.app.showPage(page().id);
+  await t.idle();
+  await t.openDetails(t.box('This page’s own style'));
+  await t.click('Give this page its own style');
+  assert.ok(t.dialog().querySelector('[data-style]'));
+  const first = t.dialog().querySelector('[data-style]');
+  const chosen = first.dataset.style;
+  await t.click(first);
+  assert.equal(page().look.theme, chosen);
+  assert.equal(t.app.site.pages[0].look, null, 'the home page is untouched');
+  assert.ok(t.preview().body.className.includes(`theme-${chosen.split('--')[0]}`));
+
+  await t.type('Light or dark', 'dark');
+  await t.type('Main colour', '#123ABC');
+  assert.equal(page().look.colors.primary, '#123abc');
+  await t.type('Main colour', '#12');
+  assert.equal(page().look.colors.primary, '#123abc', 'half-typed colours wait');
+  await t.type('Main colour', '');
+  assert.equal(page().look.colors.primary, '');
+  // Choosing again keeps the page's own colours.
+  await t.type('Accent colour', 'ff0000');
+  await t.click('Choose another style for this page');
+  await t.click(t.dialog().querySelectorAll('[data-style]')[1]);
+  assert.equal(page().look.colors.accent, '#ff0000');
+  await t.click('Use the site’s style again');
+  assert.equal(page().look, null);
+
+  await t.openDetails(t.box('This page’s own menu and footer'));
+  await t.type('Name shown at the top of this page', 'My App');
+  await t.click('+ Add link', t.box('This page’s own menu and footer'));
+  assert.equal(page().menu.name, 'My App');
+  assert.equal(page().menu.links.length, 1);
+  await t.type('Footer line on this page', 'Just this page');
+  assert.match(t.preview().querySelector('.site-header').textContent, /My App/);
+  assert.match(t.preview().querySelector('.site-footer').textContent, /Just this page/);
+});
+
+test('holiday cheer: switch it on, plan the year, preview it and let a page opt out', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  await t.tab('design');
+  const open = async () => t.openDetails(t.box('Holiday cheer'));
+  await open();
+  assert.equal(t.app.site.cheer.mode, 'off');
+  await t.type('Holiday cheer', 'on');
+  await open();
+  await t.type('Occasion', 'halloween');
+  await t.type('Greeting', 'Boo!');
+  await t.type('From', '10-0');
+  assert.equal(t.app.site.cheer.items[0].from, '', 'half a date is not kept');
+  await t.type('From', '10-01');
+  t.control('From').dispatchEvent(new t.window.Event('change', { bubbles: true }));
+  await t.idle();
+  await open();
+  await t.type('What drifts across the page', 'stars');
+  assert.deepEqual(t.app.site.cheer.items, [{ id: 'halloween', from: '10-01', to: '', greeting: 'Boo!', effect: 'stars' }]);
+  await t.toggle('Let shapes drift across the page');
+  assert.equal(t.app.site.cheer.falling, false);
+  await t.toggle('Hang decorations along the top');
+  await t.toggle('Show the greeting');
+  assert.deepEqual([t.app.site.cheer.lights, t.app.site.cheer.greet], [false, false]);
+
+  await t.type('Holiday cheer', 'schedule');
+  await open();
+  await t.toggle('Diwali');
+  assert.match(t.panel().textContent, /Add the dates below, or it will not appear/);
+  await t.toggle('Winter holidays');
+  assert.ok(t.app.site.cheer.items.some((x) => x.id === 'winter'));
+  assert.match(t.panel().textContent, /Next:/);
+  await t.toggle('Winter holidays');
+  assert.ok(!t.app.site.cheer.items.some((x) => x.id === 'winter'));
+
+  // A preview decorates the editor only.
+  await t.type('Preview an occasion', 'winter');
+  await open();
+  assert.ok(t.preview().querySelector('.cheer--winter .cheer__note'));
+  await t.click('Stop the preview');
+  assert.equal(t.preview().querySelector('.cheer'), null);
+
+  await t.type('Holiday cheer', 'on');
+  await t.tab('page');
+  await t.openDetails(t.box('Page settings'));
+  await t.toggle('No holiday decorations on this page');
+  assert.equal(t.app.page.noCheer, true);
+  await t.click('Try it');
+  assert.equal(t.preview().querySelector('.cheer'), null, 'this page opted out');
+});

@@ -109,6 +109,7 @@ ul.t-center,ol.t-center{list-style-position:inside;padding-left:0!important}
 .site-header .wrap{display:flex;align-items:center;gap:1rem;min-height:4.6rem;padding-top:.55rem;padding-bottom:.55rem}
 .brand{display:flex;align-items:center;gap:.7rem;margin-right:auto;color:var(--text);text-decoration:none;font-family:var(--font-heading);font-weight:var(--heading-weight);letter-spacing:calc(var(--tracking) * .5);text-transform:var(--transform);font-size:1.32rem;line-height:1.15;min-width:0;min-height:2.75rem}
 .brand__logo{max-height:3rem;width:auto;max-width:min(12rem,38vw);object-fit:contain;flex:0 1 auto;min-width:0}
+.brand__logo--page{width:2.1rem;height:2.1rem;border-radius:24%;object-fit:cover;flex:0 0 auto}
 .brand__name{flex:1 1 auto;min-width:6.5rem;overflow-wrap:break-word}
 .nav ul{display:flex;flex-wrap:wrap;gap:.2rem;list-style:none;margin:0;padding:0}
 .nav a,.menu-toggle a{display:block;padding:.65rem .85rem;color:var(--text);text-decoration:none;font-weight:600;font-size:.9em;border-radius:var(--radius-btn)}
@@ -397,9 +398,14 @@ a.card__row:hover .card__title{text-decoration:underline}
 .era>summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;cursor:pointer;padding:1rem 1.35rem;font-family:var(--font-heading);font-size:1.6em;list-style:none;min-height:3.5rem}
 .era>summary::-webkit-details-marker{display:none}
 .era>summary small{font-family:var(--font-body);font-size:.55em;color:var(--muted);border:1px solid var(--control);border-radius:99px;padding:.15rem .7rem}
-.era__list{list-style:none;margin:0;padding:0 1.35rem 1rem}
+.eras .era__list{list-style:none;margin:0;padding:0 1.35rem 1.1rem;display:grid;gap:0}
 .era__item{padding:.85rem 0;border-top:1px solid var(--line)}
-.era__item>:last-child{margin-bottom:0}
+.era__item>*,.era__words>:last-child{margin-bottom:0}
+.eras--pictured .era__list{grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.6rem}
+.eras--pictured .era__item{display:flex;gap:.75rem;align-items:flex-start;padding:.7rem .8rem;border:1px solid var(--line);border-radius:var(--radius)}
+.eras--pictured .era__pic{flex:0 0 auto;width:2.6rem;height:2.6rem;border-radius:24%;object-fit:cover}
+.eras--pictured .step__title{font-size:1.02rem;margin:0 0 .1rem;font-family:var(--font-body);letter-spacing:0;text-transform:none}
+.eras--pictured .step__text{font-size:.85rem;color:var(--muted);line-height:1.45}
 @media print{.tabs-bar,.gallery-tools{display:none}.tab[hidden]{display:grid}}
 
 /* ---------- slideshow ---------- */
@@ -763,6 +769,7 @@ export const DIRECTION = `
 .cards-raised .card::before{content:"";position:absolute;left:2rem;right:2rem;top:-1px;height:4px;border-radius:0 0 6px 6px;background:var(--accent)}
 .cards-raised .cards--plain .card::before,.cards-raised .cards--people .card::before{display:none}
 .cards-glass :is(.card,.product,.quote,.plan,.signup__panel,.linkrow:not(.linkrow--featured),.count__units li){border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 30px 60px -35px rgba(0,0,0,.8)}
+[class*="cards-"] :is(.cards--plain,.cards--people) .card{background:transparent;border:0;box-shadow:none}
 .cards-glass .card__icon{box-shadow:0 0 34px -4px var(--btn-bg)}
 .cards-glass .btn:not(.btn--ghost):not(.btn--small){box-shadow:0 10px 38px -12px var(--btn-bg)}
 .cards-line :is(.card,.quote){background:transparent;border:0;border-top:1px solid var(--control);border-radius:0;padding-left:0;padding-right:1rem}

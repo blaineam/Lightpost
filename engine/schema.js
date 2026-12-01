@@ -33,6 +33,17 @@ const buttons = list('buttons', 'Buttons', 'button', [
 const FRAMES = [['', 'Nothing'], ['phone', 'A phone'], ['tablet', 'A tablet'], ['window', 'A computer window'], ['watch', 'A watch']];
 const frame = select('frame', 'Show the picture inside', FRAMES, { help: 'Perfect for app and website screenshots.' });
 
+/** A page's own menu: for a product, project or event with its own front door. */
+export const PAGE_MENU_FIELDS = [
+  text('name', 'Name shown at the top of this page', { placeholder: 'For example: the product’s name' }),
+  image('logo', 'Small icon beside it'),
+  list('links', 'Menu links', 'link', [text('label', 'Words'), link('href', 'Goes to')], { max: 8 }),
+  text('ctaLabel', 'Button text'),
+  link('ctaHref', 'Button goes to'),
+  text('footerText', 'Footer line on this page'),
+  list('footerLinks', 'Footer links on this page', 'link', [text('label', 'Words'), link('href', 'Goes to')], { max: 40 }),
+];
+
 export const SECTIONS = {
   hero: {
     label: 'Welcome banner', icon: 'sparkle', description: 'The big first thing visitors see.',
@@ -197,7 +208,7 @@ export const SECTIONS = {
     fields: [
       heading, intro,
       select('style', 'Style', [['numbered', 'Numbered steps'], ['timeline', 'Timeline with times or dates'], ['grouped', 'Grouped by year, opens on tap']]),
-      list('items', 'Steps', 'step', [text('label', 'Time, date or year (timelines only)'), text('title', 'Title'), area('text', 'Details')]),
+      list('items', 'Steps', 'step', [text('label', 'Time, date or year (timelines only)'), text('title', 'Title'), area('text', 'Details'), image('image', 'Small picture (grouped by year only)')]),
     ],
     sample: {
       heading: 'How it *works*',

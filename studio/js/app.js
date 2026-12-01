@@ -95,6 +95,7 @@ export function createApp({ root, env }) {
     selected: '',
     device: 'desktop',
     visitor: false,
+    cheerPreview: '',
     view: 'edit',
     suggestions: [],
     deploy: null,
@@ -439,7 +440,7 @@ export function createApp({ root, env }) {
 
     draw() {
       if (!preview) return Promise.resolve();
-      const job = preview.render(store.site, app.page.id, { visitor: app.visitor, selected: app.selected });
+      const job = preview.render(store.site, app.page.id, { visitor: app.visitor, selected: app.selected, cheer: app.cheerPreview });
       pending = Promise.all([pending, job]).catch((error) => app.toast(`The preview hit a problem: ${error.message}`, { tone: 'bad' }));
       return pending;
     },

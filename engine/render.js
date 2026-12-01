@@ -8,7 +8,7 @@ import { parseAudio, parseVideo } from './embeds.js';
 import { describeLink, icon } from './icons.js';
 import { backgroundLayer } from './backdrops.js';
 import { layoutClasses } from './layouts.js';
-import { customDomains, productPages, usedMediaIds } from './model.js';
+import { blankPageMenu, customDomains, hasPageMenu, pageView, productPages, usedMediaIds } from './model.js';
 import { pageDescription, pageTitle, plainMarkdown } from './seo.js';
 import { inline, markdown } from './markdown.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
@@ -701,14 +701,18 @@ function groupedSteps(h, s) {
     const name = x.label.trim();
     (groups.get(name) ?? groups.set(name, []).get(name)).push([x, i]);
   });
+  const pictured = s.items.some((x) => h.site.media[x.image]);
   const html = [...groups].map(([name, entries], g) => {
     const rows = entries.map(([x, i]) => {
       const base = `${s.id}.items.${i}`;
-      return `<li class="era__item">${h.field('h3', 'step__title', `${base}.title`, x.title, 'Title')}${h.field('p', 'step__text', `${base}.text`, x.text, 'Details')}</li>`;
+      const words = `${h.field('h3', 'step__title', `${base}.title`, x.title, 'Title')}${h.field('p', 'step__text', `${base}.text`, x.text, 'Details')}`;
+      if (!pictured) return `<li class="era__item">${words}</li>`;
+      const picture = h.image(x.image, { cls: 'era__pic', sizes: '48px', alt: '' }) || '<span class="era__pic" aria-hidden="true"></span>';
+      return `<li class="era__item">${picture}<div class="era__words">${words}</div></li>`;
     }).join('');
     return `<details class="era"${g === 0 || h.ctx.editing ? ' open' : ''}><summary><span>${esc(name || '·')}</span><small>${entries.length}</small></summary><ol class="era__list">${rows}</ol></details>`;
   }).join('');
-  return { cls: 'process process--grouped', html: `<div class="wrap wrap--narrow">${sectionHead(h, s)}<div class="eras">${html}</div></div>` };
+  return { cls: 'process process--grouped', html: `<div class="wrap${pictured ? '' : ' wrap--narrow'}">${sectionHead(h, s)}<div class="eras${pictured ? ' eras--pictured' : ''}">${html}</div></div>` };
 }
 
 function brandMark(h) {
@@ -726,21 +730,36 @@ function navList(h) {
     : '';
 }
 
+/** The links a page's own menu points to, or the site's pages. */
+function ownList(h, links) {
+  const items = links.filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label), x.href === `page:${h.page.id}` ? ' aria-current="page"' : '')}</li>`).join('');
+  return items ? `<ul>${items}</ul>` : '';
+}
+
 function header(h) {
   const { site, page, ctx } = h;
+  const own = hasPageMenu(page.menu) ? page.menu : null;
   const style = site.header.style || h.design.header;
   // A link page stays clean unless a header was asked for.
   const linksOnly = site.pages.length === 1 && page.sections[0]?.type === 'links';
-  if (style === 'none' || (!site.header.style && linksOnly)) return '';
-  const links = page.focus ? '' : navList(h);
-  const cta = !page.focus && site.header.ctaLabel && h.href(site.header.ctaHref)
-    ? h.anchorTag(site.header.ctaHref, 'btn btn--small', esc(site.header.ctaLabel), h.counted(site.header.ctaLabel))
+  if (style === 'none' || (!site.header.style && linksOnly && !own)) return '';
+  const links = page.focus ? '' : (own ? ownList(h, own.links) : navList(h));
+  const { ctaLabel, ctaHref } = own ?? site.header;
+  const cta = !page.focus && ctaLabel && h.href(ctaHref)
+    ? h.anchorTag(ctaHref, 'btn btn--small', esc(ctaLabel), h.counted(ctaLabel))
     : '';
   const nav = links ? `<nav class="nav" aria-label="${esc(h.t('Main'))}">${links}</nav><details class="menu-toggle"><summary><span class="menu-toggle__bars" aria-hidden="true"></span>${esc(h.t('Menu'))}</summary><nav aria-label="${esc(h.t('Main menu'))}">${links}</nav></details>` : '';
   const back = site.header.backLabel && h.href(site.header.backHref)
     ? h.anchorTag(site.header.backHref, 'backlink', `<span aria-hidden="true">&larr;</span><span class="sr-only">${esc(site.header.backLabel)}</span>`, ` title="${esc(site.header.backLabel)}"`)
     : '';
-  return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}<a class="brand" href="${esc(ctx.page(site.pages[0]))}">${brandMark(h)}</a>${nav}${cta}</div></header>`;
+  // A page with its own front door still offers the way back to the main one.
+  const home = own && page !== site.pages[0] && !back
+    ? `<a class="backlink" href="${esc(ctx.page(site.pages[0]))}" title="${esc(site.meta.name)}"><span aria-hidden="true">&larr;</span><span class="sr-only">${esc(site.meta.name)}</span></a>`
+    : '';
+  const brand = own && (own.name || own.logo)
+    ? `<a class="brand" href="${esc(ctx.page(page))}">${own.logo ? h.image(own.logo, { cls: 'brand__logo brand__logo--page', sizes: '96px', eager: true, alt: own.name ? '' : page.title }) : ''}${own.name ? `<span class="brand__name">${esc(own.name)}</span>` : ''}</a>`
+    : `<a class="brand" href="${esc(ctx.page(site.pages[0]))}">${brandMark(h)}</a>`;
+  return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${cta}</div></header>`;
 }
 
 /** Credit for stock photos the site uses, as their library asks. */
@@ -758,13 +777,14 @@ function photoCredits(h) {
 
 function footer(h) {
   const { site, page } = h;
-  const line = site.footer.text || `© ${new Date().getFullYear()} ${site.meta.name}`;
+  const own = page.menu ?? blankPageMenu();
+  const line = own.footerText || site.footer.text || `© ${new Date().getFullYear()} ${site.meta.name}`;
   const credit = site.footer.showCredit ? `<p class="credit">${esc(h.t('Made with Porchlight'))}</p>` : '';
-  const links = page.focus ? '' : navList(h);
+  const links = page.focus || own.footerLinks.length ? '' : navList(h);
   // The site's name, writ large: a signature to end each page on.
   const wordmark = page.focus || page.sections[0]?.type === 'links' ? '' : `<p class="wordmark" aria-hidden="true">${esc(site.meta.name)}</p>`;
-  const extra = page.focus ? '' : site.footer.links.filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label))}</li>`).join('');
-  return `<footer class="site-footer tone-contrast"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
+  const extra = page.focus ? '' : (own.footerLinks.length ? own.footerLinks : site.footer.links).filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label))}</li>`).join('');
+  return `<footer class="site-footer tone-${h.design.layout.footer === 'blend' ? 'plain' : 'contrast'}"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${own.footerText ? `<p class="footer-line">${esc(line)}</p>` : h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
 }
 
 /** A button that follows the visitor down the page. */
@@ -916,7 +936,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     : '';
   const classes = [
     `theme-${design.id}`, `motion-${design.motion}`, `buttons-${design.buttons}`, `accent-${design.accent}`, `cards-${design.cards}`,
-    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused',
+    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', page.noCheer && 'no-cheer',
   ].filter(Boolean).join(' ');
   return `<!doctype html>
 <html lang="${esc(site.meta.language)}">
@@ -955,7 +975,8 @@ function passwordGate(page, t) {
   return `<section class="section tone-plain gate" data-gate="${esc(page.protected.html)}" data-salt="${esc(page.protected.salt)}" data-page="${esc(page.id)}"><div class="wrap wrap--tiny"><h1 class="section__title">${esc(t('This page is private'))}</h1><p>${esc(t('Enter the password to see it.'))}</p><form class="form gate__form" novalidate><label for="${id}">${esc(t('Password'))}</label><input id="${id}" type="password" name="password" autocomplete="current-password" required><button class="btn" type="submit">${esc(t('Open page'))}</button></form><p class="gate__status" role="status"></p><noscript><p>${esc(t('This page needs JavaScript to unlock.'))}</p></noscript></div></section>`;
 }
 
-export function renderPage(site, page, ctx) {
+export function renderPage(whole, page, ctx) {
+  const site = pageView(whole, page);
   const sealed = page.protected && !ctx.editing && !ctx.inlineCss;
   const gate = () => {
     const own = helpers(site, page, ctx);
@@ -971,9 +992,10 @@ export function renderPage(site, page, ctx) {
 }
 
 /** A product's own page: big photos, details, buy buttons and a way back. */
-export function renderProduct(site, entry, ctx) {
+export function renderProduct(whole, entry, ctx) {
   const { item, page: home, slug } = entry;
-  const page = { id: `product-${slug}`, title: item.name, slug: `product/${slug}`, sections: [], focus: false, unlisted: home.unlisted, protected: null };
+  const site = pageView(whole, home);
+  const page = { id: `product-${slug}`, title: item.name, slug: `product/${slug}`, sections: [], focus: false, unlisted: home.unlisted, protected: null, menu: home.menu };
   const h = helpers(site, page, ctx);
   const photos = [item.image, ...item.photos.map((p) => p.image)].filter((id) => site.media[id]);
   const gallery = photos.length

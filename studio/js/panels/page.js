@@ -2,7 +2,9 @@
 
 import { raw, tr } from '../i18n.js';
 import { createPage, createSection, newId, uniqueSlug } from '../../../engine/model.js';
-import { SECTIONS, STYLE_FIELDS } from '../../../engine/schema.js';
+import { PAGE_MENU_FIELDS, SECTIONS, STYLE_FIELDS } from '../../../engine/schema.js';
+import { findTheme } from '../../../engine/theme.js';
+import { openGallery, styleName } from './gallery.js';
 import { icon } from '../../../engine/icons.js';
 import { plainText, slugify } from '../../../engine/safe.js';
 import { button, check, field, h, input, select, svg, textarea } from '../dom.js';
@@ -93,6 +95,9 @@ function pageBar(app) {
     check('Show in the menu', page.inNav, (on) => app.update((d) => {
       findPage(d, page.id).inNav = on;
     })),
+    app.site.cheer.mode === 'off' ? null : check('No holiday decorations on this page', page.noCheer, (on) => app.update((d) => {
+      findPage(d, page.id).noCheer = on;
+    })),
     ...privacyControls(app, page),
     index > 0
       ? h(
@@ -104,7 +109,57 @@ function pageBar(app) {
       )
       : null,
   );
-  return [h('div', { class: 'pagebar' }, choose, add), settings];
+  return [h('div', { class: 'pagebar' }, choose, add), settings, ...(page.protected ? [] : ownFront(app, page))];
+}
+
+/** A style and a menu that belong to this page alone. */
+function ownFront(app, page) {
+  const change = (fn, key) => app.update((d) => fn(findPage(d, page.id)), { key, rerender: !key });
+  const look = page.look;
+  const colour = (key, label) => field(label, input(look.colors[key], (v) => {
+    const hex = /^#?([0-9a-f]{6})$/i.exec(v.trim());
+    if (hex || !v.trim()) change((p) => {
+      p.look.colors[key] = hex ? `#${hex[1].toLowerCase()}` : '';
+    }, `look:${page.id}:${key}`);
+  }, { placeholder: 'Theme colour', maxlength: 7 }));
+  const style = box(
+    app,
+    'page-look',
+    'This page’s own style',
+    look
+      ? h(
+        'div',
+        {},
+        h('p', {}, h('strong', {}, styleName(look.theme) ?? findTheme(look.theme).label)),
+        button('Choose another style for this page', () => openGallery(app, { pageId: page.id }), { class: 'wide' }),
+        field('Light or dark', select([['', 'The style’s own'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match the visitor’s device']], look.mode, (v) => change((p) => {
+          p.look.mode = v;
+        }))),
+        colour('primary', 'Main colour'),
+        colour('accent', 'Accent colour'),
+        colour('background', 'Page tint (optional)'),
+        button('Use the site’s style again', () => change((p) => {
+          p.look = null;
+        }), { class: 'quiet' }),
+      )
+      : h(
+        'div',
+        {},
+        h('p', { class: 'help' }, 'This page wears the same style as the rest of your site. Text stays readable whatever you choose.'),
+        button('Give this page its own style', () => openGallery(app, { pageId: page.id }), { class: 'wide' }),
+      ),
+  );
+  const menu = page.private ? null : box(
+    app,
+    'page-menu',
+    'This page’s own menu and footer',
+    h('p', { class: 'help' }, 'Fill these in to give a product, project or event its own front door. Leave them empty to use the site’s menu.'),
+    ...renderFields(PAGE_MENU_FIELDS, page.menu, {
+      app,
+      change: (path, value, structural) => change((p) => setPath(p.menu, path, value), structural ? undefined : `menu:${page.id}.${path}`),
+    }),
+  );
+  return [style, menu].filter(Boolean);
 }
 
 function sectionList(app) {

@@ -156,8 +156,8 @@ export const LAYOUTS = {
     label: 'Quotes',
     options: {
       plain,
-      statement: option('One big statement', '.x-quotes-statement .quote{background:none;border:0;box-shadow:none;text-align:center;font-size:1.25em}.x-quotes-statement .quote blockquote p{font-family:var(--font-heading);font-size:1.2em;line-height:1.35}'),
-      bubble: option('Speech bubbles', '.x-quotes-bubble .quote{background:var(--surface);border:2px solid var(--control);border-radius:2rem 2rem 2rem .35rem}'),
+      statement: option('One big statement', '.x-quotes-statement .quote.quote.quote{background:none;border:0;box-shadow:none;text-align:center;font-size:1.25em}.x-quotes-statement .quote figcaption{justify-content:center}.x-quotes-statement .quote blockquote p{font-family:var(--font-heading);font-size:1.2em;line-height:1.35}'),
+      bubble: option('Speech bubbles', '.x-quotes-bubble .quote.quote.quote{background:var(--surface);border:2px solid var(--control);border-radius:2rem 2rem 2rem .35rem}'),
       marked: option('Marked down the side', '.x-quotes-marked .quote{background:none;box-shadow:none;border:0;border-left:.5rem solid var(--btn-bg);border-radius:0}'),
     },
   },
@@ -167,6 +167,7 @@ export const LAYOUTS = {
       plain,
       aligned: option('Aligned left', '.x-footer-aligned .site-footer{text-align:left}.x-footer-aligned .site-footer :is(.footer-nav ul,.footer-more ul,.social){justify-content:flex-start}'),
       quiet: option('Small and quiet', '.x-footer-quiet .site-footer{padding-top:2.5rem}.x-footer-quiet .site-footer .wordmark{display:none}.x-footer-quiet .footer-nav a{font-size:1em;font-family:var(--font-body)}'),
+      blend: option('Same colour as the page', '.x-footer-blend .site-footer{border-top:1px solid var(--line);padding-top:2.5rem}.x-footer-blend .site-footer .wordmark{display:none}'),
       capped: option('Under a thick bar', '.x-footer-capped .site-footer{border-top:1rem solid var(--btn-bg)}'),
       panel: option('A rounded panel', '.x-footer-panel .site-footer{margin:.75rem;border-radius:calc(var(--radius-large) * 1.5)}'),
       columns: option('Menu in a column', `${wide}{.x-footer-columns .site-footer{text-align:left}.x-footer-columns .footer-nav ul{flex-direction:column;justify-content:flex-start;gap:0}.x-footer-columns .footer-nav{float:right;min-width:14rem;margin-left:3rem}.x-footer-columns .site-footer .social{justify-content:flex-start}.x-footer-columns .site-footer .wordmark{clear:both}}`),

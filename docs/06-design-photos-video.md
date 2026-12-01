@@ -19,6 +19,30 @@ site.
 Porchlight paints one from your colours and name. **Shuffle artwork** gives you a
 different set. You can switch it off.
 
+## A page with its own style or menu
+
+Open a page, then open **This page’s own style** to dress it differently from
+the rest of your site. **This page’s own menu and footer** gives it a name,
+icon, links, a button and a footer of its own. Visitors still get a way back to
+your home page. Password pages can have their own style but not their own menu,
+because a menu could not be kept secret.
+
+## Holiday cheer
+
+Open **Design**, then **Holiday cheer**.
+
+- **On a calendar:** tick what you celebrate. Each visitor’s browser checks its
+  own date, so decorations arrive and leave without you publishing anything.
+- **Switched on now:** one occasion, until you switch it off.
+- Each occasion has a greeting you can rewrite, optional dates (month-day for
+  every year, or a full date for one time) and a choice of what drifts by.
+- Easter and US Thanksgiving are calculated. Lunar New Year, Ramadan, Eid and
+  Hanukkah use the calendars built into browsers; they can differ by a day from
+  local observance, and Lunar New Year and Hanukkah may start on the eve.
+  **Diwali needs dates from you**, because browsers have no calendar for it.
+- Visitors can switch decorations off for the year. People who ask their device
+  for less motion see no drifting shapes. A page can opt out in its settings.
+
 ## Sections
 
 Welcome banner, text, picture and text, photo gallery, slideshow, before and

@@ -4,6 +4,7 @@ import { isHex, normalizeHex } from './color.js';
 import { SECTIONS, STYLE_FIELDS, cleanFields } from './schema.js';
 import { cleanUrl, slugify } from './safe.js';
 import { cleanLayout } from './layouts.js';
+import { cleanCheer } from './cheer.js';
 import { FONT_PAIRS, TONES, findTheme } from './theme.js';
 
 export const SCHEMA_VERSION = 1;
@@ -61,7 +62,7 @@ export function uniqueSlug(wanted, taken) {
 }
 
 export function createPage(title, sections = []) {
-  return { id: newId('p'), title, slug: slugify(title), seoTitle: '', description: '', inNav: true, focus: false, unlisted: false, private: false, protected: null, sections };
+  return { id: newId('p'), title, slug: slugify(title), seoTitle: '', description: '', inNav: true, focus: false, unlisted: false, private: false, protected: null, look: null, menu: blankPageMenu(), noCheer: false, sections };
 }
 
 const B64 = /^[\w-]+$/;
@@ -71,6 +72,50 @@ export function verificationCode(value) {
   const text = str(value).trim();
   const code = /content=["']([^"']+)["']/i.exec(text)?.[1] ?? text;
   return /^[\w=+/.-]{8,128}$/.test(code) ? code : '';
+}
+
+/** A page that dresses differently from the rest of the site, or null. */
+export function cleanLook(raw) {
+  const look = obj(raw);
+  if (!findTheme(look.theme)) return null;
+  const colors = obj(look.colors);
+  return {
+    theme: look.theme,
+    layout: cleanLayout(look.layout),
+    mode: oneOf(look.mode, ['', 'light', 'dark', 'auto'], ''),
+    fonts: Object.hasOwn(FONT_PAIRS, look.fonts) ? look.fonts : '',
+    corners: oneOf(look.corners, ['', 'sharp', 'soft', 'round'], ''),
+    buttons: oneOf(look.buttons, ['', 'solid', 'outline'], ''),
+    motion: oneOf(look.motion, ['', 'none', 'subtle', 'lively'], ''),
+    colors: { primary: hexOrEmpty(colors.primary), accent: hexOrEmpty(colors.accent), background: hexOrEmpty(colors.background) },
+  };
+}
+
+const cleanLinks = (list) => arr(list).slice(0, 60).map((x) => ({ label: str(obj(x).label), href: str(obj(x).href) }));
+
+/** A page's own menu and footer, for a product or project with its own front door. */
+export function cleanPageMenu(raw) {
+  const m = obj(raw);
+  return {
+    name: str(m.name).slice(0, 120),
+    logo: safeId(m.logo),
+    links: cleanLinks(m.links),
+    ctaLabel: str(m.ctaLabel).slice(0, 80),
+    ctaHref: str(m.ctaHref),
+    footerText: str(m.footerText).slice(0, 400),
+    footerLinks: cleanLinks(m.footerLinks),
+  };
+}
+
+export const blankPageMenu = () => cleanPageMenu({});
+export const hasPageMenu = (menu) => Boolean(menu && (menu.name || menu.logo || menu.links.length || menu.ctaLabel));
+
+/** The site as one page wears it: its own style where it has one. */
+export function pageView(site, page) {
+  const look = page?.look;
+  if (!look) return site;
+  const { colors, ...design } = look;
+  return { ...site, brand: { ...site.brand, colors }, design: { ...site.design, ...design } };
 }
 
 /**
@@ -180,6 +225,10 @@ export function normalizeSite(input) {
       // can refuse to publish rather than publish readable text.
       private: p.private === true || cleanProtected(p.protected) !== null,
       protected: cleanProtected(p.protected),
+      look: cleanLook(p.look),
+      noCheer: p.noCheer === true,
+      // A locked page keeps its words sealed, so it cannot carry a menu of its own.
+      menu: p.private === true || cleanProtected(p.protected) !== null ? blankPageMenu() : cleanPageMenu(p.menu),
       sections: arr(p.sections).map(cleanSection).filter(Boolean),
     };
   });
@@ -228,6 +277,7 @@ export function normalizeSite(input) {
       backHref: str(header.backHref),
     },
     banner: { text: str(banner.text), href: str(banner.href) },
+    cheer: cleanCheer(s.cheer),
     actionBar: { text: str(obj(s.actionBar).text), label: str(obj(s.actionBar).label), href: str(obj(s.actionBar).href) },
     analytics: {
       provider: oneOf(obj(s.analytics).provider, ['', 'cloudflare', 'goatcounter'], ''),

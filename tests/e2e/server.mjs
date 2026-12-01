@@ -87,6 +87,20 @@ for (const family of Object.keys(FAMILIES)) {
   await make('backgrounds', normalizeSite({ ...site, media, pages: [{ sections }] }));
 }
 
+{
+  // Holiday cheer switched on, and a second page with a style and menu of its own.
+  const site = createFromDesign('customers', 'restaurant', 'The Copper Spoon');
+  site.cheer = { mode: 'on', now: 'winter' };
+  Object.assign(site.pages[1], {
+    noCheer: true,
+    look: { theme: 'midnight', colors: { primary: '#8ef0ff', background: '#0b0b26' } },
+    menu: { name: 'Night Menu', links: [{ label: 'Home', href: `page:${site.pages[0].id}` }], ctaLabel: 'Book', ctaHref: 'https://book.example.net/' },
+  });
+  const history = createSection('steps', { style: 'grouped', items: [{ label: '2026', title: 'With a picture', text: 'Newest', image: Object.keys(site.media)[0] }] });
+  site.pages[0].sections.push(history);
+  await make('seasons', normalizeSite(site));
+}
+
 /** A password page, a paid download, an embed, a catalog and a résumé. */
 async function features() {
   const project = join(root, 'projects/features');

@@ -72,6 +72,10 @@ export function checkSite(site, { sizes = new Map() } = {}) {
 
   for (const page of site.pages) {
     const visible = page.sections.filter((s) => !s.hidden);
+    const menu = page.menu;
+    for (const href of [menu?.ctaHref, ...[...(menu?.links ?? []), ...(menu?.footerLinks ?? [])].map((x) => x.href)]) {
+      checkLink(href, { pageId: page.id }, `${page.title} → this page’s menu`);
+    }
     if (!visible.length && !page.protected) add('warning', `The page “${page.title}” is empty.`, { pageId: page.id });
     if (page.private && !page.protected && visible.some((s) => s.type === 'html' && s.code.trim())) {
       add('warning', `“${page.title}” is private, so its custom HTML embed is left out.`, { pageId: page.id });

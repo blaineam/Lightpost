@@ -2,6 +2,7 @@
 // scaled down, with the owner's own words, photos, logo and colours.
 
 import { buildCss } from '../../engine/css.js';
+import { pageView } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
 import { samplePath } from '../../engine/samples.js';
 import { h } from './dom.js';
@@ -18,8 +19,8 @@ export function sampleAsset(path) {
 
 export function thumbnailHtml(site, { asset = sampleAsset, page: chosen = null } = {}) {
   const base = globalThis.document.baseURI;
-  const css = `${buildCss(site, asset, (file) => new URL(`../engine/fonts/${file}`, base).href)}\n*,*::before,*::after{animation:none!important;transition:none!important}\n::-webkit-scrollbar{display:none}\n${chosen ? '' : '\nhtml{overflow:hidden;scrollbar-width:none}'}`;
   const home = chosen ?? site.pages[0];
+  const css = `${buildCss(pageView(site, home), asset, (file) => new URL(`../engine/fonts/${file}`, base).href)}\n*,*::before,*::after{animation:none!important;transition:none!important}\n::-webkit-scrollbar{display:none}\n${chosen ? '' : '\nhtml{overflow:hidden;scrollbar-width:none}'}`;
   const visible = home.sections.filter((s) => !s.hidden);
   const page = { ...home, sections: chosen ? visible : visible.slice(0, SECTIONS) };
   return renderPage(site, page, { asset, page: () => '#', product: () => '#', inlineCss: css });

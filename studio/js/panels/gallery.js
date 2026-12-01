@@ -9,20 +9,35 @@ import { thumbnail } from '../thumbnail.js';
 
 const PAGE = 12;
 const title = (word) => word[0].toUpperCase() + word.slice(1);
-const hasBrandColours = (site) => Object.values(site.brand.colors).some(Boolean);
+const hasColours = (colors) => Object.values(colors ?? {}).some(Boolean);
+const hasBrandColours = (site, pageId) => hasColours(site.brand.colors) || hasColours(site.pages.find((p) => p.id === pageId)?.look?.colors);
+
+const NO_COLOURS = { primary: '', accent: '', background: '' };
+const plainLook = (theme) => ({ theme, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '' });
+
+/** The style in use: one page's own, or the whole site's. */
+const wornTheme = (app, pageId) => app.site.pages.find((p) => p.id === pageId)?.look?.theme ?? app.site.design.theme;
 
 /** The site as it would look in another style. */
-function wearing(app, id, keepColours) {
+function wearing(app, id, keepColours, pageId) {
   const { art, artSeed } = app.site.design;
-  const brand = keepColours ? app.site.brand : { ...app.site.brand, colors: { primary: '', accent: '', background: '' } };
-  return { ...app.site, brand, design: { theme: id, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '', art, artSeed } };
+  const brand = keepColours ? app.site.brand : { ...app.site.brand, colors: NO_COLOURS };
+  const site = { ...app.site, brand, design: { ...plainLook(id), art, artSeed } };
+  // Showing one page's choice means showing that page, in front.
+  const page = app.site.pages.find((p) => p.id === pageId);
+  return page ? { ...site, pages: [{ ...page, look: null }, ...app.site.pages.filter((p) => p !== page)] } : site;
 }
 
 /** Change style, keeping words and pictures. */
-export function applyStyle(app, id, { keepColours = true } = {}) {
+export function applyStyle(app, id, { keepColours = true, pageId } = {}) {
   app.update((d) => {
-    d.design = { theme: id, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '', art: d.design.art, artSeed: d.design.artSeed };
-    if (!keepColours) d.brand.colors = { primary: '', accent: '', background: '' };
+    const page = d.pages.find((p) => p.id === pageId);
+    if (page) {
+      page.look = { ...plainLook(id), colors: { ...(keepColours ? page.look?.colors ?? d.brand.colors : NO_COLOURS) } };
+      return;
+    }
+    d.design = { ...plainLook(id), art: d.design.art, artSeed: d.design.artSeed };
+    if (!keepColours) d.brand.colors = { ...NO_COLOURS };
   }, { rerender: true });
 }
 
@@ -37,12 +52,12 @@ export function describe(family) {
   return note ? [note] : traits.flatMap((part, i) => (i ? [' · ', part] : [part]));
 }
 
-export function styleCard(app, style, { keepColours, chosen }) {
-  const current = app.site.design.theme === style.id;
+export function styleCard(app, style, { keepColours, chosen, pageId }) {
+  const current = wornTheme(app, pageId) === style.id;
   return h(
     'li',
     { class: current ? 'is-current' : '' },
-    thumbnail(wearing(app, style.id, keepColours), { asset: (file) => app.project.url(file) }),
+    thumbnail(wearing(app, style.id, keepColours, pageId), { asset: (file) => app.project.url(file) }),
     button(
       [h('strong', {}, FAMILIES[style.family].label, ' · ', PALETTES[style.palette].label), h('small', {}, describe(style.family))],
       () => chosen(style.id),
@@ -62,9 +77,9 @@ export function surprise(app, random = Math.random) {
   return pick.id;
 }
 
-export function openGallery(app) {
+export function openGallery(app, { pageId } = {}) {
   const filters = app.galleryFilters ?? (app.galleryFilters = { words: '', tag: '', mode: '' });
-  let keepColours = hasBrandColours(app.site);
+  let keepColours = hasBrandColours(app.site, pageId);
   let shown = PAGE;
   app.openDialog('Style library', (close) => {
     const grid = h('ul', { class: 'themes themes--gallery' });
@@ -81,9 +96,10 @@ export function openGallery(app) {
       if (!append) grid.replaceChildren();
       grid.append(...found.slice(from, shown).map((style) => styleCard(app, style, {
         keepColours,
+        pageId,
         chosen: (id) => {
           close();
-          applyStyle(app, id, { keepColours });
+          applyStyle(app, id, { keepColours, pageId });
           app.toast('New style applied. Your words and pictures are unchanged.', { action: 'Undo', onAction: () => app.undo() });
         },
       })));
@@ -114,7 +130,7 @@ export function openGallery(app) {
           again();
         })),
       ),
-      hasBrandColours(app.site) ? check('Keep my brand colours', keepColours, (on) => {
+      hasBrandColours(app.site, pageId) ? check('Keep my brand colours', keepColours, (on) => {
         keepColours = on;
         again();
       }) : null,

@@ -237,3 +237,36 @@ test('tabs and the year-by-year history work by keyboard', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Older' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+test('holiday cheer decorates without taking over, and visitors can switch it off', async ({ page }) => {
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/seasons/');
+  await expect(page.locator('.cheer__sky b').first()).toBeAttached();
+  await expect(page.getByRole('complementary', { name: 'Happy holidays!' })).toBeVisible();
+  // The decorations never take a click meant for the page.
+  expect(await page.locator('.cheer__art').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Turn off decorations' }).click();
+  await expect(page.locator('.cheer')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.cheer')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('with less motion, nothing drifts', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/seasons/');
+  await expect(page.locator('.cheer__garland')).toBeAttached();
+  await expect(page.locator('.cheer__sky')).toHaveCount(0);
+});
+
+test('a page can have its own style, menu and quiet', async ({ page }) => {
+  await page.goto('/seasons/');
+  const first = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.goto('/seasons/menu/');
+  await expect(page.locator('.site-header')).toContainText('Night Menu');
+  await expect(page.locator('.cheer')).toHaveCount(0);
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(first);
+  expect(await axe(page)).toEqual([]);
+});

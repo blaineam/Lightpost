@@ -1,5 +1,24 @@
 # Changes
 
+## A style and a front door for each page
+
+- Any page can have its own style, colours, menu, button and footer. Use it to
+  give a product, project or event its own front door, with a way back home.
+- The timeline grouped by year can show a small picture beside each entry, in a
+  compact grid.
+- A new footer layout keeps the page’s own colour.
+- Fixed: entries in the grouped timeline sat flush against the edges; “plain”
+  cards were boxed in some styles; the “One big statement” quote layout kept a
+  box; choosing a second style for one page dropped that page’s colours.
+
+## Holiday cheer
+
+- Lights, bunting or lanterns, drifting shapes and a short greeting for 19
+  occasions, or one of your own. Switch it on by hand, or tick what you
+  celebrate and it comes and goes by each visitor’s calendar.
+- Visitors can turn it off. Nothing moves for people who prefer less motion,
+  the greeting folds away after a few seconds, and any page can opt out.
+
 ## Real photos in every sample
 
 - The sample designs now open with real photographs: 39 CC0 pictures, resized

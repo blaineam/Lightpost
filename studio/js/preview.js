@@ -2,9 +2,11 @@
 // with click-to-select and type-on-the-page editing layered on from outside.
 
 import { buildCss } from '../../engine/css.js';
-import { mediaPaths, usedMediaIds } from '../../engine/model.js';
+import { mediaPaths, pageView, usedMediaIds } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
 import { initSite } from '../../engine/runtime.js';
+import { cheerConfig, cheerMatches, initCheer } from '../../engine/cheer.js';
+import { siteText } from '../../engine/site-text.js';
 import { accentText, createFormatter, formatToolbar, toMarkdown, typedLinks } from './richtext.js';
 
 const EDIT_CSS = `
@@ -157,7 +159,7 @@ export function createPreview({ frame, project, frameReady, onSelect, onEdit, on
   }
 
   return {
-    async render(site, pageId, { visitor = false, selected = '' } = {}) {
+    async render(site, pageId, { visitor = false, selected = '', cheer = '' } = {}) {
       const turn = ++sequence;
       await project.prepare(mediaPaths(site, usedMediaIds(site)));
       // Leaving visitor mode needs a clean document, without its listeners.
@@ -169,7 +171,10 @@ export function createPreview({ frame, project, frameReady, onSelect, onEdit, on
       const doc = frame.contentDocument;
       const page = site.pages.find((p) => p.id === pageId) ?? site.pages[0];
       const asset = (path) => project.url(path);
-      let css = buildCss(site, asset, (file) => `../engine/fonts/${file}`);
+      // A previewed occasion is shown as if switched on; “Try it” follows the real settings.
+      const settings = cheer ? { ...site.cheer, mode: 'on', now: cheer } : site.cheer;
+      const festive = cheer || visitor ? cheerConfig(settings, siteText(site.meta.language)) : null;
+      let css = buildCss({ ...pageView(site, page), cheer: festive ? settings : undefined }, asset, (file) => `../engine/fonts/${file}`);
       // Custom CSS previews here; custom JavaScript never runs in the editor.
       css += `\n${site.custom.css.replace(/<\//g, '<\\/')}`;
       if (!visitor) css += EDIT_CSS;
@@ -190,6 +195,7 @@ export function createPreview({ frame, project, frameReady, onSelect, onEdit, on
         }
         this.select(selected);
       }
+      if (festive) initCheer(doc.defaultView, { ...festive, remember: false }, cheerMatches);
       if (scroll) doc.defaultView.scrollTo(0, scroll);
     },
     select(sectionId, { scroll = false } = {}) {

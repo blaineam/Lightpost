@@ -17,6 +17,8 @@ Amazon S3, a USB stick or your own folder.
 |---|---|
 | **Start from a goal** | Sell, get customers, promote a brand or album, get hired, grow fans, show work, share an event. Full sample sites and a "Make it yours" checklist. |
 | **Edit on the page** | Click and type. Formatting toolbar. Unlimited undo that survives restarts. Named drafts. |
+| **Holiday cheer** | Seasonal lights, drifting shapes and greetings, on a calendar or by hand. Visitors can switch it off. |
+| **A front door for each page** | Give a product or event page its own style, menu and footer. |
 | **Design that holds up** | 960 styles from 120 layouts with bundled fonts and artwork generated from your colours. Every text/background pair is derived and checked against WCAG AA, so colour choices cannot make text unreadable. Logos that would disappear get a backing. |
 | **Sections** | Heroes, galleries, slideshows, before/after, parallax photos, cards, pricing, comparison tables, timelines, countdowns, sign-ups, catalogs with product pages, menus, FAQs, contact, résumé, media, HTML embeds and more. |
 | **Selling** | Stripe, PayPal and other payment links. CSV product import/export. Encrypted digital downloads. |

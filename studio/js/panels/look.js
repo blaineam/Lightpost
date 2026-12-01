@@ -6,6 +6,7 @@
 import { STYLES } from '../../../engine/catalog.js';
 import { CORNERS, FONT_PAIRS, THEMES, buildPalette, findTheme, paletteReport, resolveDesign } from '../../../engine/theme.js';
 import { applyStyle, describe, mixControls, openGallery, styleCard, styleName, surprise } from './gallery.js';
+import { cheerControls } from './cheer.js';
 import { button, check, field, h, input, select } from '../dom.js';
 import { mediaControl } from '../forms.js';
 import { thumbnail } from '../thumbnail.js';
@@ -90,6 +91,7 @@ export function designPanel(app) {
     siblings(app),
     lazyBox(app, 'classics', 'Classic themes', () => h('ul', { class: 'themes' }, Object.entries(THEMES).map(([id, t]) => themeCard(app, id, t)))),
     lazyBox(app, 'mix', 'Mix your own: change one part at a time', () => h('div', {}, mixControls(app))),
+    lazyBox(app, 'cheer', 'Holiday cheer', () => cheerControls(app)),
     h('h3', {}, 'Fine-tune'),
     choose('mode', 'Light or dark', { light: 'Light', dark: 'Dark', auto: 'Match the visitor’s device' }),
     choose('fonts', 'Lettering', Object.fromEntries(Object.entries(FONT_PAIRS).map(([k, v]) => [k, v.label]))),

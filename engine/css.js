@@ -2,6 +2,7 @@
 // rules. Layout rules only ever reference tokens, never literal colours (the
 // photo scrim and lightbox, which sit on photographs, are the exceptions).
 
+import { CHEER_CSS } from './cheer.js';
 import { contrast } from './color.js';
 import { backgroundCss } from './backdrops.js';
 import { FONTS, fontFiles, fontStack } from './fonts.js';
@@ -111,7 +112,7 @@ export function buildCss(site, asset = (p) => `../${p}`, fontUrl = (file) => `fo
   const onPhoto = `.section.has-bg,.slider--full .slide--words .slide__body{${declarations(ON_PHOTO)};color:var(--text)}\n.section.has-bg .hl{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;text-decoration-color:#fff;padding:0}\n.section.has-bg .eyebrow-fix,.slider--full .slide__body .hl{background:none;color:#fff}`;
   const resume = site.pages?.flatMap((p) => p.sections).find((x) => x.type === 'resume' && !x.hidden);
   const print = resume ? RESUME_PRINT(resume.paper === 'a4' ? 'A4' : 'letter') : '';
-  return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto, print].filter(Boolean).join('\n');
+  return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto, site.cheer && site.cheer.mode !== 'off' ? CHEER_CSS : '', print].filter(Boolean).join('\n');
 }
 
 export { FONTS };
