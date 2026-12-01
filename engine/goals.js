@@ -11,65 +11,65 @@ export const GOALS = [
   {
     id: 'sell', icon: 'cart', label: 'Sell products', note: 'Show what you make and take payments.',
     designs: [
-      option('shop', 'coastal', 'Fresh storefront', 'A catalog with search, product pages and a restock list.'),
-      option('shop', 'bloom', 'Playful shop', 'Soft shapes and colour for handmade and gift goods.'),
-      option('launch', 'marquee', 'Big launch', 'One offer, a countdown and clear pricing.'),
+      option('shop', 'storefront--lagoon', 'Fresh storefront', 'A catalog with search, product pages and a restock list.'),
+      option('shop', 'scrapbook--peach', 'Playful shop', 'Soft shapes and colour for handmade and gift goods.'),
+      option('launch', 'headliner--signal', 'Big launch', 'One offer, a countdown and clear pricing.'),
     ],
   },
   {
     id: 'customers', icon: 'phone', label: 'Bring in more customers', note: 'Help local people find you, trust you and get in touch.',
     designs: [
-      option('business', 'daylight', 'Friendly local service', 'Services, reviews and a quote button.'),
-      option('restaurant', 'hearth', 'Café and restaurant', 'Menu, opening hours and directions.'),
-      option('business', 'ledger', 'Professional practice', 'Calm and reassuring for advice and care.'),
+      option('business', 'workshop--marigold', 'Friendly local service', 'Services, reviews and a quote button.'),
+      option('restaurant', 'farmstand--terracotta', 'Café and restaurant', 'Menu, opening hours and directions.'),
+      option('business', 'boardroom--navy', 'Professional practice', 'Calm and reassuring for advice and care.'),
     ],
   },
   {
     id: 'brand', icon: 'sparkle', label: 'Promote my brand', note: 'Tell your story and look unmistakably like you.',
     designs: [
-      option('brand', 'atelier', 'Quiet luxury', 'Cream, clay and room to breathe.'),
-      option('brand', 'daylight', 'Bright and confident', 'Bold colour with an energetic feel.'),
-      option('brand', 'gallery', 'Magazine', 'Editorial type that lets your images lead.'),
+      option('brand', 'concierge--clay', 'Quiet luxury', 'Cream, clay and room to breathe.'),
+      option('brand', 'momentum--iris', 'Bright and confident', 'Bold colour with an energetic feel.'),
+      option('brand', 'magazine--ink', 'Magazine', 'Editorial type that lets your images lead.'),
     ],
   },
   {
     id: 'hired', icon: 'star', label: 'Get hired', note: 'Show your experience and make it easy to reach you.',
     designs: [
-      option('professional', 'journal', 'Personal story and résumé', 'Who you are, selected work and a printable résumé.'),
-      option('resume', 'ledger', 'One-page résumé', 'Clean, skimmable and saves as a PDF.'),
-      option('professional', 'workbench', 'Maker portfolio', 'For developers, designers and engineers.'),
+      option('professional', 'swiss--cobalt', 'Personal story and résumé', 'Who you are, selected work and a printable résumé.'),
+      option('resume', 'boardroom--denim', 'One-page résumé', 'Clean, skimmable and saves as a PDF.'),
+      option('professional', 'almanac--pine', 'Maker portfolio', 'For developers, designers and engineers.'),
     ],
   },
   {
     id: 'fans', icon: 'heart', label: 'Grow my fan base', note: 'Bring your audience together and keep them close.',
     designs: [
-      option('links', 'bloom', 'Link page', 'Everything you make, behind one link.'),
-      option('creator', 'midnight', 'Creator home', 'Videos, listening, dates and a mailing list.'),
-      option('funnel', 'daylight', 'Free gift for sign-ups', 'A focused page that grows your email list.'),
+      option('links', 'bubble--grape', 'Link page', 'Everything you make, behind one link.'),
+      option('creator', 'liner--marigold', 'Creator home', 'Videos, listening, dates and a mailing list.'),
+      option('funnel', 'nightdrive--neon', 'Free gift for sign-ups', 'A focused page that grows your email list.'),
     ],
   },
   {
     id: 'music', icon: 'music', label: 'Promote my album', note: 'Put your release, your shows and your story in one place.',
     designs: [
-      option('album', 'midnight', 'After dark', 'Glowing and cinematic.'),
-      option('album', 'marquee', 'Gig poster', 'Loud type for loud music.'),
-      option('album', 'hearth', 'Warm and acoustic', 'Paper and handwriting for songwriters.'),
+      option('album', 'nightdrive--plum', 'After dark', 'Glowing and cinematic.'),
+      option('album', 'posterclub--acid', 'Gig poster', 'Loud type for loud music.'),
+      option('album', 'scrapbook--cocoa', 'Warm and acoustic', 'Paper and handwriting for songwriters.'),
     ],
   },
   {
     id: 'showcase', icon: 'camera', label: 'Show my work', note: 'A beautiful home for photographs, art and projects.',
     designs: [
-      option('portfolio', 'gallery', 'Gallery walls', 'Quiet and image first.'),
-      option('portfolio', 'midnight', 'Dark room', 'Photographs that glow on black.'),
-      option('portfolio', 'atelier', 'Studio', 'Soft and refined.'),
+      option('portfolio', 'gallerywall--ink', 'Gallery walls', 'Quiet and image first.'),
+      option('portfolio', 'darkroom--graphite', 'Dark room', 'Photographs that glow on black.'),
+      option('portfolio', 'veranda--sand', 'Studio', 'Soft and refined.'),
     ],
   },
   {
     id: 'event', icon: 'calendar', label: 'Share an event', note: 'Weddings, reunions, fundraisers and parties.',
     designs: [
-      option('event', 'atelier', 'Classic invitation', 'Elegant, with a countdown and schedule.'),
-      option('event', 'bloom', 'Party', 'Cheerful and bright.'),
-      option('event', 'hearth', 'Garden gathering', 'Warm paper and handwriting.'),
+      option('event', 'letterpress--clay', 'Classic invitation', 'Elegant, with a countdown and schedule.'),
+      option('event', 'bubble--bubblegum', 'Party', 'Cheerful and bright.'),
+      option('event', 'farmstand--olive', 'Garden gathering', 'Warm paper and handwriting.'),
     ],
   },
 ];

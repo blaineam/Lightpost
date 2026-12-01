@@ -6,7 +6,9 @@
 // editor) can prove it.
 
 import { bestInk, contrast, ensureContrast, hexToOklch, mix, normalizeHex, oklchToHex, worstContrast } from './color.js';
+import { composeStyle } from './catalog.js';
 import { FONT_PAIRS } from './fonts.js';
+import { cleanLayout } from './layouts.js';
 
 export { FONT_PAIRS };
 
@@ -96,14 +98,20 @@ export const THEMES = {
   },
 };
 
+/** A hand-made theme or a style from the library, or null. */
+export const findTheme = (id) => (Object.hasOwn(THEMES, id) ? THEMES[id] : composeStyle(id));
+
 /** The design a site actually uses: theme defaults overlaid with user choices. */
 export function resolveDesign(site) {
   const design = site.design ?? {};
-  const theme = THEMES[design.theme] ?? THEMES.daylight;
+  const found = findTheme(design.theme);
+  const theme = found ?? THEMES.daylight;
   const pick = (key, table) => (design[key] && (!table || table[design[key]]) ? design[key] : theme[key]);
   return {
     ...theme,
-    id: THEMES[design.theme] ? design.theme : 'daylight',
+    // Library styles share their family's class; hand-made themes use their own.
+    id: found ? (found.family ?? design.theme) : 'daylight',
+    layout: { ...theme.layout, ...cleanLayout(design.layout) },
     mode: pick('mode', { light: 1, dark: 1, auto: 1 }),
     fonts: pick('fonts', FONT_PAIRS),
     corners: pick('corners', CORNERS),
@@ -120,6 +128,7 @@ export function resolveDesign(site) {
 }
 
 export const TONES = ['plain', 'soft', 'brand', 'contrast', 'deep'];
+const AA = 4.56;
 
 /** Tint `bg` towards `color` as far as `ink` stays comfortably readable. */
 function glowOf(bg, color, ink, strength) {
@@ -138,9 +147,10 @@ function makeTone(bg, surface, { primary, accent, ink, tintA, tintB, markSolid }
   const glow2 = glowOf(bg, tintB, base, 0.18);
   const grounds = [bg, surface, glow1, glow2];
   const text = ensureContrast(ink, grounds, 7);
-  const muted = ensureContrast(oklchToHex(blendOk(text, bg, 0.26)), grounds, 4.5);
-  const link = ensureContrast(primary, grounds, 4.5);
-  const accentText = ensureContrast(accent, grounds, 4.5);
+  // A little above 4.5, so text also holds up where a gradient blends two grounds.
+  const muted = ensureContrast(oklchToHex(blendOk(text, bg, 0.26)), grounds, AA);
+  const link = ensureContrast(primary, grounds, AA);
+  const accentText = ensureContrast(accent, grounds, AA);
   const buttonBg = ensureContrast(primary, grounds, 3);
   const buttonText = ensureContrast(bestInk([buttonBg]), buttonBg, 4.5);
   // Highlighter band behind starred words.

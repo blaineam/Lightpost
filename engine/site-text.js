@@ -12,7 +12,7 @@ export const SITE_STRINGS = [
   'Open photo {0}', 'Scrollable photos', 'Photo viewer', 'Close', 'Previous photo', 'Next photo',
   'Your name', 'Your email', 'Message', 'Leave empty', 'Send message', 'Get directions',
   'First name', 'Email address', 'Sign me up',
-  'Made with Porchlight', 'Photos from Pexels', 'We can’t find that page', 'It may have moved. The home page is a good place to start.', 'Go to the home page', 'Page not found',
+  'Made with Porchlight', 'Photos from Pexels', 'Pause background video', 'Play background video', 'We can’t find that page', 'It may have moved. The home page is a good place to start.', 'Go to the home page', 'Page not found',
   'This page is private', 'Enter the password to see it.', 'Password', 'Open page', 'This page needs JavaScript to unlock.', 'Opening…',
   'Already bought it? Unlock here', 'Open the unlock link you were sent, or enter your personal code.', 'Email you bought it with', 'Your code', 'Unlock', 'Unlocking…', 'Save your file', 'Save {0}', 'Unlocking needs JavaScript.',
   'The file could not be downloaded. Try again.', 'Unlocked. Save your file somewhere safe.', 'Now enter the email address you bought it with.', 'This only works over a secure (https) address.',

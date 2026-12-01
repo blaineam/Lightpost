@@ -41,7 +41,8 @@ export function enhance(window, scope) {
   // Parallax photos and the gliding word bands share one scroll painter.
   const layers = all('[data-parallax]');
   const bands = all('[data-drift]');
-  if ((layers.length || bands.length) && !calm) {
+  const floating = all('.floats').flatMap((section) => [...section.querySelectorAll('.hero__media,.split__media,.grid>li,.shots>li')]);
+  if ((layers.length || bands.length || floating.length) && !calm) {
     root.classList.add('parallax-ready');
     let queued = false;
     const paint = () => {
@@ -56,10 +57,20 @@ export function enhance(window, scope) {
         const picture = layer.firstElementChild;
         const p = position(layer.parentElement);
         const kind = layer.dataset.parallax;
-        picture.style.transform = kind === 'zoom'
-          ? `scale(${(1 + ((1 - p) / 2) * 0.18).toFixed(4)})`
-          : `translate3d(0, ${(-p * (kind === 'deep' ? 16 : 8)).toFixed(3)}%, 0)`;
+        const shift = (amount) => `${(-p * amount).toFixed(3)}%`;
+        const moves = {
+          zoom: () => `scale(${(1 + ((1 - p) / 2) * 0.18).toFixed(4)})`,
+          deep: () => `translate3d(0, ${shift(16)}, 0)`,
+          reverse: () => `translate3d(0, ${shift(-11)}, 0)`,
+          drift: () => `translate3d(${shift(9)}, 0, 0)`,
+          turn: () => `rotate(${(p * 5).toFixed(3)}deg) scale(${(1.04 + Math.abs(p) * 0.05).toFixed(4)})`,
+        };
+        picture.style.transform = (moves[kind] ?? (() => `translate3d(0, ${shift(8)}, 0)`))();
       }
+      // Neighbours travel at different speeds, which reads as depth.
+      floating.forEach((el, i) => {
+        el.style.transform = `translate3d(0, ${(position(el) * [26, 54, 38][i % 3]).toFixed(1)}px, 0)`;
+      });
       bands.forEach((band, i) => {
         const shift = ((1 - position(band)) / 2) * 18;
         band.firstElementChild.style.transform = `translate3d(${(i % 2 ? shift - 18 : -shift).toFixed(3)}%, 0, 0)`;
@@ -73,6 +84,35 @@ export function enhance(window, scope) {
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', request);
     paint();
+  }
+
+  // Background videos are silent loops: they play only while on screen, wait
+  // for people who prefer less motion or less data, and can always be paused.
+  for (const clip of all('video[data-bgvideo]')) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'bgpause';
+    let wanted = !calm && !window.navigator.connection?.saveData;
+    let onScreen = !canObserve;
+    const update = () => {
+      toggle.toggleAttribute('data-paused', !wanted);
+      toggle.setAttribute('aria-label', say(wanted ? 'Pause background video' : 'Play background video'));
+      clip.muted = true;
+      if (wanted && onScreen) clip.play()?.catch?.(() => {});
+      else clip.pause();
+    };
+    toggle.addEventListener('click', () => {
+      wanted = !wanted;
+      update();
+    });
+    clip.closest('section').append(toggle);
+    if (canObserve) {
+      new window.IntersectionObserver((entries) => {
+        onScreen = entries.at(-1).isIntersecting;
+        update();
+      }).observe(clip.closest('section'));
+    }
+    update();
   }
 
   for (const slider of all('[data-slider]')) {

@@ -4,6 +4,9 @@ import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { BACKGROUNDS } from '../../engine/backdrops.js';
+import { FAMILIES, STYLES } from '../../engine/catalog.js';
+import { createFromDesign } from '../../engine/goals.js';
 import { unlocker } from '../../engine/lock.js';
 import { createSection, normalizeSite } from '../../engine/model.js';
 import { sealSite } from '../../engine/private.js';
@@ -61,6 +64,23 @@ for (const [i, theme] of Object.keys(THEMES).entries()) {
   }
 }
 for (const id of Object.keys(STARTERS)) await make(`starter-${id}`, stressed(id, createStarter(id).design.theme, 'light'));
+
+// One page in every layout family, light or dark as its first palette is.
+for (const family of Object.keys(FAMILIES)) {
+  const site = createFromDesign('customers', 'restaurant', 'The Copper Spoon');
+  site.design = { ...site.design, theme: STYLES.find((s) => s.family === family).id, layout: {} };
+  await make(`family-${family}`, site);
+}
+{
+  const site = createStarter('blank', 'Backgrounds');
+  const media = { clip: { kind: 'video', name: 'clip', files: [{ path: 'media/clip.mp4', width: 0, type: 'video/mp4' }] } };
+  const sections = [
+    createSection('hero', { heading: 'Moving *backgrounds*', bgVideo: 'clip' }),
+    ...Object.keys(BACKGROUNDS).map((bgDesign, i) => createSection('text', { heading: `Pattern ${i + 1}`, body: 'Words stay readable.', bgDesign, bgEffect: 'drift', tone: ['plain', 'soft', 'brand', 'contrast', 'deep'][i % 5] })),
+    createSection('text', { heading: 'Icons', body: 'Repeating.', bgDesign: 'icons', bgIcon: 'leaf', float: 'float' }),
+  ];
+  await make('backgrounds', normalizeSite({ ...site, media, pages: [{ sections }] }));
+}
 
 /** A password page, a paid download, an embed, a catalog and a résumé. */
 async function features() {

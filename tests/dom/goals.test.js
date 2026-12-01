@@ -6,7 +6,7 @@ import { buildSite } from '../../engine/build.js';
 import { GOALS, createFromDesign, guideSteps, sampleLeft } from '../../engine/goals.js';
 import { checkSite } from '../../engine/health.js';
 import { normalizeSite } from '../../engine/model.js';
-import { THEMES } from '../../engine/theme.js';
+import { findTheme } from '../../engine/theme.js';
 import { createApp } from '../../studio/js/app.js';
 import { setLanguage } from '../../studio/js/i18n.js';
 import { memoryDb } from '../../studio/js/storage.js';
@@ -21,7 +21,7 @@ test('every goal offers several complete, publishable designs', async () => {
     assert.ok(goal.designs.length >= 3, goal.id);
     assert.equal(new Set(goal.designs.map((d) => d.id)).size, goal.designs.length);
     for (const design of goal.designs) {
-      assert.ok(THEMES[design.theme], design.theme);
+      assert.ok(findTheme(design.theme), design.theme);
       const site = createFromDesign(goal.id, design.id, 'Test Studio');
       assert.equal(site.design.theme, design.theme);
       assert.equal(site.guide.goal, goal.id);
@@ -137,7 +137,7 @@ test('welcome: choose a goal, look around, then use a design', async () => {
   await t.click('Look around: Personal story and résumé');
   await t.click('Use this design', t.$('.dialog'));
   assert.equal(t.app.site.guide.goal, 'hired');
-  assert.equal(t.app.site.design.theme, 'journal');
+  assert.equal(t.app.site.design.theme, 'swiss--cobalt');
   assert.match(t.$('.guide summary').textContent, /Make it yours: \d of 7 done/);
 });
 

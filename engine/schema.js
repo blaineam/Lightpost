@@ -1,3 +1,4 @@
+import { BACKGROUND_CHOICES, BACKGROUND_ICONS } from './backdrops.js';
 // One description per section type. It drives defaults, clean-up of loaded
 // files, and the forms in the editor, so the three cannot drift apart.
 
@@ -5,6 +6,7 @@ import { ICON_NAMES } from './icons.js';
 
 const f = (key, type, label, extra = {}) => ({ key, type, label, ...extra });
 const text = (key, label, extra) => f(key, 'text', label, extra);
+const video = (key, label, extra) => f(key, 'video', label, extra);
 const area = (key, label, extra) => f(key, 'textarea', label, extra);
 const rich = (key, label, extra) =>
   f(key, 'markdown', label, { help: '**bold**, *italic*, [link text](https://…), lines starting with "- " make a list.', ...extra });
@@ -364,7 +366,11 @@ const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'],
 /** Design controls every section has, whatever its type. */
 export const STYLE_FIELDS = [
   image('bgImage', 'Background photo', { help: 'Words turn white over a soft dark layer, so they stay readable on any photo.' }),
-  select('bgEffect', 'Photo movement', [['none', 'Still'], ['parallax', 'Gentle parallax'], ['deep', 'Deep parallax'], ['zoom', 'Slow zoom on scroll']], { help: 'Also applies to a full-photo welcome banner. Visitors who prefer less motion see a still photo.' }),
+  video('bgVideo', 'Background video', { help: 'A short silent loop (MP4 or WebM). The background photo shows while it loads. Visitors can pause it, and it waits for those who prefer less motion.' }),
+  select('bgDesign', 'Background design', BACKGROUND_CHOICES, { help: 'Drawn in your own colours. A photo or video takes its place.' }),
+  select('bgIcon', 'Which icon repeats', BACKGROUND_ICONS.map((name) => [name, name[0].toUpperCase() + name.slice(1)]), { help: 'Used when the design is “Repeating icons”.' }),
+  select('bgEffect', 'Scrolling movement', [['none', 'Still'], ['parallax', 'Gentle parallax'], ['deep', 'Deep parallax'], ['zoom', 'Slow zoom on scroll'], ['reverse', 'Against the scroll'], ['drift', 'Drift sideways'], ['turn', 'Gentle turn']], { help: 'Moves the photo, video or design behind this section. Also applies to a full-photo welcome banner. Visitors who prefer less motion see it still.' }),
+  select('float', 'Pictures and cards', [['', 'Stay put'], ['float', 'Float at their own pace']], { help: 'A layered parallax effect as visitors scroll.' }),
   select('entrance', 'How content appears', ENTRANCES),
   select('space', 'Breathing room', [['', 'Theme default'], ['compact', 'Compact'], ['roomy', 'Roomy']]),
   select('height', 'Height', [['', 'Fits the content'], ['tall', 'Tall'], ['screen', 'Fills the screen']]),

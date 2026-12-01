@@ -2,6 +2,10 @@
 
 ## A friendlier editor
 
+- A style library of 240 styles built from 30 layouts, with search, filters,
+  “Surprise me” and mix-your-own parts.
+- Video, gradient, pattern and repeating-icon section backgrounds, more parallax
+  movements, and floating pictures and cards.
 - Format text right on the page, with a floating toolbar. Headlines show
   highlighted words as they will look.
 - Search free Pexels photos from inside the editor, with your own free key.

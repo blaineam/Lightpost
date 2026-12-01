@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { STYLES } from '../../engine/catalog.js';
 import { SECTIONS } from '../../engine/schema.js';
 import { STARTERS, createStarter } from '../../engine/starters.js';
 import { createZip, readZip } from '../../engine/zip.js';
@@ -9,6 +10,7 @@ import { TABS, createApp, pagesAddress } from '../../studio/js/app.js';
 import { button, check, field, h, input, select, svg, textarea } from '../../studio/js/dom.js';
 import { linkChoices, linkProblem } from '../../studio/js/forms.js';
 import { frameLoader } from '../../studio/js/preview.js';
+import { surprise } from '../../studio/js/panels/gallery.js';
 import { qrDefaults, qrTargets } from '../../studio/js/panels/qr.js';
 import { memoryDb } from '../../studio/js/storage.js';
 import { MEDIA, kitchenSink } from '../fixtures.js';
@@ -426,6 +428,7 @@ test('design and brand: themes, fine-tuning, colours and the contrast badge', as
   await create(t);
   await t.tab('design');
   assert.match(t.panel().textContent, /All \d+ colour pairs pass/);
+  openBox(t, 'Classic themes');
   await t.click(t.$$('.theme').find((b) => b.querySelector('strong').textContent === 'Midnight'));
   assert.equal(t.app.site.design.theme, 'midnight');
   await t.type('Light or dark', 'light');
@@ -433,7 +436,7 @@ test('design and brand: themes, fine-tuning, colours and the contrast badge', as
   await t.type('Corners', 'round');
   await t.type('Buttons', 'outline');
   await t.type('Animation', 'none');
-  assert.deepEqual(t.app.site.design, { theme: 'midnight', mode: 'light', fonts: 'poster', corners: 'round', buttons: 'outline', motion: 'none', art: '', artSeed: 0 });
+  assert.deepEqual(t.app.site.design, { theme: 'midnight', layout: {}, mode: 'light', fonts: 'poster', corners: 'round', buttons: 'outline', motion: 'none', art: '', artSeed: 0 });
   await t.toggle('Paint brand artwork where there is no photo');
   assert.equal(t.app.site.design.art, 'off');
   assert.ok(t.findButton('Shuffle artwork').disabled);
@@ -1071,3 +1074,103 @@ test('tapping something that cannot be typed on opens its field in the panel', a
   assert.equal(t.app.view, 'edit');
   assert.equal(t.document.activeElement.closest('[data-field]').dataset.field, price.dataset.focus.split('.').slice(1).join('.'));
 });
+
+function openBox(t, label) {
+  const box = t.$$('details', t.panel()).find((d) => d.querySelector('summary').textContent === label);
+  box.open = true;
+  box.dispatchEvent(new t.window.Event('toggle'));
+  return box;
+}
+
+test('the style library: search, apply, surprise, siblings and mixing parts', async () => {
+  const t = await boot();
+  await create(t);
+  await t.tab('design');
+  const total = STYLES.length;
+  await t.click(`Browse all ${total} styles`);
+  const dialog = () => t.dialog();
+  const cards = () => t.$$('.themes--gallery li', dialog());
+  const names = () => cards().map((li) => li.querySelector('strong').textContent);
+  assert.equal(cards().length, 12);
+  // The first page shows twelve different layouts, not twelve colours.
+  assert.equal(new Set(names().map((n) => n.split(' · ')[0])).size, 12);
+  assert.match(dialog().textContent, new RegExp(`${total} styles`));
+  await t.click('Show more styles', dialog());
+  assert.equal(cards().length, 24);
+  await t.type('Search styles', 'zzzz', dialog());
+  assert.match(dialog().textContent, /No styles match/);
+  await t.type('Search styles', 'ruled', dialog());
+  await t.type('Mood or business', 'writing', dialog());
+  await t.type('Light or dark', 'dark', dialog());
+  assert.ok(cards().length > 0);
+  const before = t.app.site.pages[0].sections[0].heading;
+  const chosen = cards()[0].querySelector('button');
+  const id = chosen.dataset.style;
+  await t.click(chosen);
+  assert.equal(t.app.site.design.theme, id);
+  assert.equal(t.app.site.pages[0].sections[0].heading, before, 'words are untouched');
+  assert.ok(!t.dialog());
+  assert.match(t.toasts(), /New style applied/);
+  // One press puts the old look back, and Redo brings the new one.
+  await t.click(lastUndo(t));
+  assert.notEqual(t.app.site.design.theme, id);
+  t.app.redo();
+  await t.idle();
+
+  // Filters are remembered, and the same layout can be had in other colours.
+  await t.tab('design');
+  await t.click(`Browse all ${total} styles`);
+  assert.equal(t.control('Search styles', dialog()).value, 'ruled');
+  await t.click('Close', dialog());
+  const pair = openBox(t, 'This layout in other colours');
+  assert.equal(t.$$('li', pair).length, 7);
+  const other = pair.querySelector('button.theme');
+  await t.click(other);
+  assert.equal(t.app.site.design.theme, other.dataset.style);
+  assert.equal(t.app.site.design.theme.split('--')[0], id.split('--')[0]);
+
+  await t.tab('design');
+  await t.click('Surprise me');
+  assert.notEqual(t.app.site.design.theme.split('--')[0], id.split('--')[0]);
+  assert.match(t.toasts(), /Now trying/);
+  const tried = t.app.site.design.theme;
+  await t.click(lastUndo(t));
+  assert.notEqual(t.app.site.design.theme, tried);
+
+  // One part at a time.
+  openBox(t, 'Mix your own: change one part at a time');
+  await t.type('Picture frames', 'print');
+  assert.deepEqual(t.app.site.design.layout, { frames: 'print' });
+  assert.ok(t.preview().body.classList.contains('x-frames-print'));
+  openBox(t, 'Mix your own: change one part at a time');
+  await t.type('Picture frames', '');
+  assert.deepEqual(t.app.site.design.layout, {});
+});
+
+test('with brand colours, the library keeps them and shows each layout once', async () => {
+  const t = await boot();
+  await create(t);
+  t.app.update((d) => {
+    d.brand.colors.primary = '#123456';
+  });
+  await t.tab('design');
+  await t.click(`Browse all ${STYLES.length} styles`);
+  assert.match(t.dialog().textContent, /30 layouts in your colours/);
+  await t.toggle('Keep my brand colours', t.dialog());
+  assert.match(t.dialog().textContent, new RegExp(`${STYLES.length} styles`));
+  await t.toggle('Keep my brand colours', t.dialog());
+  await t.click(t.dialog().querySelector('.themes--gallery button'));
+  assert.equal(t.app.site.brand.colors.primary, '#123456');
+  await t.tab('design');
+  await t.click(`Browse all ${STYLES.length} styles`);
+  await t.toggle('Keep my brand colours', t.dialog());
+  await t.click(t.dialog().querySelector('.themes--gallery button'));
+  assert.equal(t.app.site.brand.colors.primary, '');
+  // Choosing again from the Design tab keeps nothing stale behind.
+  surprise(t.app, () => 0);
+  assert.ok(t.app.site.design.theme.includes('--'));
+});
+
+function lastUndo(t) {
+  return t.$$('.toast button').filter((b) => b.textContent.trim() === 'Undo').at(-1);
+}

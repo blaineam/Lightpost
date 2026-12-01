@@ -3,7 +3,9 @@
 // Themes and brand. Colour inputs can never produce unreadable pages because
 // the palette generator adjusts whatever they pick.
 
-import { CORNERS, FONT_PAIRS, THEMES, buildPalette, paletteReport, resolveDesign } from '../../../engine/theme.js';
+import { STYLES } from '../../../engine/catalog.js';
+import { CORNERS, FONT_PAIRS, THEMES, buildPalette, findTheme, paletteReport, resolveDesign } from '../../../engine/theme.js';
+import { mixControls, openGallery, styleCard, styleName, applyStyle, surprise } from './gallery.js';
 import { button, check, field, h, input, select } from '../dom.js';
 import { mediaControl } from '../forms.js';
 import { thumbnail } from '../thumbnail.js';
@@ -14,7 +16,7 @@ const setDesign = (app, key, value) => app.update((d) => {
 
 /** The owner's own home page wearing this theme. */
 function themePreview(app, id) {
-  const design = { theme: id, mode: '', fonts: '', corners: '', buttons: '', motion: '', art: app.site.design.art, artSeed: app.site.design.artSeed };
+  const design = { theme: id, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '', art: app.site.design.art, artSeed: app.site.design.artSeed };
   // A header chosen by hand stays; otherwise each theme shows its own.
   const site = { ...app.site, design };
   return thumbnail(site, { asset: (file) => app.project.url(file) });
@@ -28,7 +30,7 @@ function themeCard(app, id, theme) {
     button([h('strong', {}, theme.label), h('small', {}, theme.note)], () => {
       // Picking a theme starts from its own style; brand colours are kept.
       app.update((d) => {
-        d.design = { theme: id, mode: '', fonts: '', corners: '', buttons: '', motion: '', art: d.design.art, artSeed: d.design.artSeed };
+        d.design = { theme: id, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '', art: d.design.art, artSeed: d.design.artSeed };
       }, { rerender: true });
     }, { class: 'theme', 'aria-pressed': String(app.site.design.theme === id) }),
   );
@@ -40,16 +42,54 @@ export function contrastBadge(site) {
   return h('p', { class: `badge ${failing ? 'bad' : 'good'}`, role: 'status' }, failing ? `${failing} colour pairs need attention` : `✓ All ${rows.length} colour pairs pass accessibility contrast checks`);
 }
 
+/** The same layout in its other colours. */
+function siblings(app) {
+  const family = String(app.site.design.theme).split('--')[0];
+  const others = STYLES.filter((s) => s.family === family && s.id !== app.site.design.theme);
+  if (!others.length) return null;
+  const keepColours = false;
+  return lazyBox(app, 'siblings', 'This layout in other colours', () => h('ul', { class: 'themes themes--pair' }, others.map((style) => styleCard(app, style, { keepColours, chosen: (id) => applyStyle(app, id, { keepColours }) }))));
+}
+
+/** Pictures of whole pages are only drawn when somebody asks to see them. */
+function lazyBox(app, key, label, build) {
+  const holder = h('div');
+  const fill = () => {
+    if (!holder.childElementCount) holder.append(build());
+  };
+  const box = h('details', {
+    class: 'box',
+    open: app.open.has(key),
+    ontoggle: (event) => {
+      if (event.target !== box) return;
+      app.open[box.open ? 'add' : 'delete'](key);
+      if (box.open) fill();
+    },
+  }, h('summary', {}, label), holder);
+  if (app.open.has(key)) fill();
+  return box;
+}
+
 export function designPanel(app) {
   const { design } = app.site;
-  const theme = THEMES[design.theme];
+  const theme = findTheme(design.theme);
   const withDefault = (table, fallback) => [['', `Theme default (${table[fallback] ?? fallback})`], ...Object.entries(table)];
   const choose = (key, label, table, help) => field(label, select(withDefault(table, theme[key]), design[key], (v) => setDesign(app, key, v)), help);
   return [
     h('h2', {}, 'Design'),
     contrastBadge(app.site),
-    h('p', { class: 'help' }, 'Each picture is your own home page in that theme.'),
-    h('ul', { class: 'themes' }, Object.entries(THEMES).map(([id, t]) => themeCard(app, id, t))),
+    h(
+      'div',
+      { class: 'current-style' },
+      themePreview(app, design.theme),
+      h('p', {}, h('strong', {}, styleName(design.theme) ?? theme.label), h('small', {}, theme.note)),
+    ),
+    button(`Browse all ${STYLES.length} styles`, () => openGallery(app), { class: 'primary wide' }),
+    button('Surprise me', () => surprise(app), { class: 'wide' }),
+    h('p', { class: 'help' }, 'Every picture is your own home page. Changing style never changes your words or pictures.'),
+    siblings(app),
+    lazyBox(app, 'classics', 'Classic themes', () => h('ul', { class: 'themes' }, Object.entries(THEMES).map(([id, t]) => themeCard(app, id, t)))),
+    lazyBox(app, 'mix', 'Mix your own: change one part at a time', () => h('div', {}, mixControls(app))),
     h('h3', {}, 'Fine-tune'),
     choose('mode', 'Light or dark', { light: 'Light', dark: 'Dark', auto: 'Match the visitor’s device' }),
     choose('fonts', 'Lettering', Object.fromEntries(Object.entries(FONT_PAIRS).map(([k, v]) => [k, v.label]))),

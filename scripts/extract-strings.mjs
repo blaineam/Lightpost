@@ -12,6 +12,9 @@ import { GOALS } from '../engine/goals.js';
 import { PROOF_ADVICE } from '../engine/proofread.js';
 import { SECTIONS, STYLE_FIELDS } from '../engine/schema.js';
 import { STARTERS } from '../engine/starters.js';
+import { BACKGROUND_CHOICES, BACKGROUND_ICONS } from '../engine/backdrops.js';
+import { FAMILIES, PALETTES, TAGS } from '../engine/catalog.js';
+import { LAYOUTS } from '../engine/layouts.js';
 import { THEMES } from '../engine/theme.js';
 import { TOOLBOX } from '../engine/toolbox.js';
 import { ENGINE_ROOT, isMain } from './build.mjs';
@@ -20,7 +23,7 @@ import { ENGINE_ROOT, isMain } from './build.mjs';
 export const SOURCES = [
   'engine/audit.js', 'engine/commerce.js', 'engine/health.js', 'engine/lock.js', 'engine/model.js', 'engine/private.js',
   'engine/goals.js', 'engine/proofread.js', 'engine/qr.js', 'engine/resume-coach.js', 'engine/seo.js', 'engine/zip.js', 'engine/csv.js',
-  'studio/js/app.js', 'studio/js/forms.js', 'studio/js/github.js', 'studio/js/media.js', 'studio/js/project.js', 'studio/js/preview.js', 'studio/js/richtext.js', 'studio/js/stock.js', 'studio/js/panels/stock.js',
+  'studio/js/app.js', 'studio/js/forms.js', 'studio/js/github.js', 'studio/js/media.js', 'studio/js/project.js', 'studio/js/preview.js', 'studio/js/richtext.js', 'studio/js/stock.js', 'studio/js/panels/stock.js', 'studio/js/panels/gallery.js',
   'studio/js/panels/cards.js', 'studio/js/panels/look.js', 'studio/js/panels/extras.js', 'studio/js/panels/guide.js', 'studio/js/panels/insights.js', 'studio/js/panels/library.js', 'studio/js/panels/page.js',
   'studio/js/panels/publish.js', 'studio/js/panels/qr.js', 'studio/js/panels/settings.js', 'studio/js/panels/welcome.js',
 ];
@@ -146,7 +149,11 @@ export function dataStrings() {
     def.fields.forEach(field);
   }
   STYLE_FIELDS.forEach(field);
-  for (const item of [...Object.values(THEMES), ...Object.values(STARTERS)]) add(item.label, item.note);
+  for (const item of [...Object.values(THEMES), ...Object.values(STARTERS), ...Object.values(FAMILIES)]) add(item.label, item.note);
+  // Names that are single short words, which the scanner alone would skip.
+  const title = (word) => word[0].toUpperCase() + word.slice(1);
+  add(...Object.values(PALETTES).map((p) => p.label), ...TAGS.map(title), ...BACKGROUND_ICONS.map(title), ...BACKGROUND_CHOICES.map(([, label]) => label));
+  for (const part of Object.values(LAYOUTS)) add(part.label, ...Object.values(part.options).map((o) => o.label));
   for (const pair of Object.values(FONT_PAIRS)) add(pair.label);
   for (const [, label] of CATEGORIES) add(label);
   for (const goal of GOALS) {

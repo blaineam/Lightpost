@@ -6,6 +6,8 @@ import { checkoutInfo, formatPrice, numericPrice } from './commerce.js';
 import { bulletsOf } from './resume-coach.js';
 import { parseAudio, parseVideo } from './embeds.js';
 import { describeLink, icon } from './icons.js';
+import { backgroundLayer } from './backdrops.js';
+import { layoutClasses } from './layouts.js';
 import { customDomains, productPages, usedMediaIds } from './model.js';
 import { pageDescription, pageTitle, plainMarkdown } from './seo.js';
 import { inline, markdown } from './markdown.js';
@@ -638,21 +640,32 @@ export function socialLinks(site) {
   return items ? `<ul class="social">${items}</ul>` : '';
 }
 
+/** A silent loop behind a section. The visitor script starts it. */
+function backgroundVideo(h, s) {
+  const clip = h.site.media[s.bgVideo];
+  if (clip?.kind !== 'video') return '';
+  const photo = h.site.media[s.bgImage];
+  const poster = photo?.kind === 'image' ? ` poster="${esc(h.ctx.asset(photo.files.at(-1).path))}"` : '';
+  return `<video class="bg__img bg__video" data-bgvideo src="${esc(h.mediaUrl(s.bgVideo))}"${poster} muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>`;
+}
+
 export function renderSection(h, s, index) {
   const first = index === 0;
   const { cls, html, backdrop: own = '' } = RENDER[s.type](h, s, { first });
   const hooks = h.ctx.editing ? ` data-section="${s.id}" data-type="${s.type}"` : '';
   const id = s.anchor || s.id;
   // A welcome banner's own photo wins over a separate background photo.
-  const photo = own || h.image(s.bgImage, { cls: 'bg__img', eager: first, alt: '' });
+  const still = own || h.image(s.bgImage, { cls: 'bg__img', eager: first, alt: '' });
+  const photo = backgroundVideo(h, s) || still;
   const moving = photo && s.bgEffect !== 'none' ? ` data-parallax="${s.bgEffect}"` : '';
-  const layers = photo ? `<div class="bg"${moving}>${photo}</div><div class="bg__scrim"></div>` : '';
+  const layers = photo ? `<div class="bg"${moving}>${photo}</div><div class="bg__scrim"></div>` : backgroundLayer(s);
   const classes = [
     'section', `tone-${s.tone}`, cls,
     photo && 'has-bg',
     s.entrance && `enter-${s.entrance}`,
     s.space && `space-${s.space}`,
     s.height && `tall-${s.height}`,
+    s.float && 'floats',
     s.edge && !first && `edge edge-${s.edge}`,
     s.align && `align-${s.align}`,
     s.hidden && 'is-hidden',
@@ -864,7 +877,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     : '';
   const classes = [
     `theme-${design.id}`, `motion-${design.motion}`, `buttons-${design.buttons}`, `accent-${design.accent}`, `cards-${design.cards}`,
-    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, bar && 'has-actionbar', page.focus && 'is-focused',
+    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused',
   ].filter(Boolean).join(' ');
   return `<!doctype html>
 <html lang="${esc(site.meta.language)}">

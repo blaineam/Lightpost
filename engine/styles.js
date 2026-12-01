@@ -42,6 +42,15 @@ a:hover{text-decoration-thickness:.15em}
 .bg,.bg__scrim{position:absolute;inset:0;overflow:hidden;z-index:-2}
 .bg__scrim{z-index:-1;background:var(--scrim)}
 .bg__img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover}
+.bgfx{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.bgfx>i{position:absolute;inset:0;display:block}
+.bgpause{position:absolute;right:1rem;bottom:1rem;z-index:3;display:grid;place-items:center;width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(10,10,14,.72);color:#fff;cursor:pointer;font:inherit}
+.bgpause::before{content:"";width:.8rem;height:.95rem;border-inline:.27rem solid currentColor;box-sizing:border-box}
+.bgpause[data-paused]::before{width:0;height:0;border-block:.55rem solid transparent;border-left:.9rem solid currentColor;border-right:0;margin-left:.2rem}
+.parallax-ready .bgfx[data-parallax]>i{inset:-18%;will-change:transform}
+.parallax-ready [data-parallax="reverse"] .bg__img{top:-15%;height:130%;will-change:transform}
+.parallax-ready [data-parallax="drift"] .bg__img,.parallax-ready [data-parallax="turn"] .bg__img{left:-12%;top:-12%;width:124%;height:124%;will-change:transform}
+@media print{.bgfx,.bgpause{display:none}}
 .has-bg{color:#fff;background:#000}
 .parallax-ready [data-parallax="parallax"] .bg__img{top:-10%;height:120%;will-change:transform}
 .parallax-ready [data-parallax="deep"] .bg__img{top:-25%;height:150%;will-change:transform}

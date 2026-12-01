@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 
+import { FAMILIES } from '../../engine/catalog.js';
 import { STARTERS } from '../../engine/starters.js';
 import { THEMES } from '../../engine/theme.js';
 import { qrSvg } from '../../engine/qr.js';
@@ -38,7 +39,7 @@ const overflow = (page) =>
   page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const wide = [...document.querySelectorAll('body *')]
-      .filter((el) => !el.closest('.shots--strip, .ribbon, .slider__track, .hero, .table-scroll, .sr-only, .hp, .skip, details:not([open]) > nav'))
+      .filter((el) => !el.closest('.shots--strip, .ribbon, .slider__track, .hero, .table-scroll, .sr-only, .hp, .skip, .bgfx, details:not([open]) > nav'))
       // Shapes inside a drawing are clipped by it; the <svg> itself is checked.
       .filter((el) => !el.ownerSVGElement)
       .filter((el) => el.getBoundingClientRect().right > width + 1)
@@ -189,4 +190,35 @@ test('every styled QR code scans once drawn by a real browser', async ({ page })
       expect(decoded, `${style} ${Object.keys(options).join('+') || 'plain'}`).toBe(text);
     }
   }
+});
+
+for (const family of Object.keys(FAMILIES)) {
+  test(`layout family “${family}” is accessible and fits phones and desktops`, async ({ page }) => {
+    const seen = watch(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/family-${family}/`);
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await overflow(page), `${family} at ${width}px`).toEqual({ scroll: 0, wide: [] });
+      expect(await axe(page), `${family} at ${width}px`).toEqual([]);
+    }
+    expect(seen.problems).toEqual([]);
+    expect(seen.outside).toEqual([]);
+  });
+}
+
+test('every background design is readable, and the video can be paused', async ({ page }) => {
+  const seen = watch(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/backgrounds/');
+  expect(await axe(page)).toEqual([]);
+  // Asked for less motion: the video waits to be started.
+  const play = page.getByRole('button', { name: 'Play background video' });
+  await expect(play).toBeVisible();
+  await play.click();
+  await expect(page.getByRole('button', { name: 'Pause background video' })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await overflow(page)).toEqual({ scroll: 0, wide: [] });
+  expect(seen.problems).toEqual([]);
+  expect(seen.outside).toEqual([]);
 });

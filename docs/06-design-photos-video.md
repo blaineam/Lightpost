@@ -76,3 +76,27 @@ Only upload photos, music and fonts you have the right to use.
 Parallax, reveals, slideshows and the word band switch off for visitors who have
 asked their device for less motion. Auto-playing slideshows always have a pause
 button.
+
+## The style library
+
+**Design → Browse all styles** holds 240 ready-made styles: 30 layouts, each in
+eight colour and lettering combinations, plus the classic themes. Search by
+word, filter by mood or by light and dark, or press **Surprise me**. Your words
+and pictures never change. **This layout in other colours** shows the rest of a
+family, and **Mix your own** swaps one part at a time: the opening section,
+headline voice, section headings, header, picture frames, card layout, dividers,
+buttons or background texture. If you have set brand colours you can keep them.
+Every style passes the same contrast checks.
+
+## Backgrounds and movement
+
+Open any section, then **Design this section**:
+
+- **Background photo** or **Background video** (a short silent MP4 or WebM,
+  under 25 MB). A dark layer keeps words readable. A video has a pause button,
+  waits for visitors who ask for less motion or less data, and stops when it is
+  off screen. Add a background photo to show while it loads.
+- **Background design:** gradients, patterns or a repeating icon, drawn in your
+  colours.
+- **Scrolling movement:** parallax, zoom, drift, a gentle turn and more.
+- **Pictures and cards:** let them float at their own pace as visitors scroll.

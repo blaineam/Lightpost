@@ -3,7 +3,7 @@
 import { GOALS, createFromDesign } from '../../../engine/goals.js';
 import { icon } from '../../../engine/icons.js';
 import { STARTERS } from '../../../engine/starters.js';
-import { THEMES } from '../../../engine/theme.js';
+import { findTheme } from '../../../engine/theme.js';
 import { button, field, h, input, svg } from '../dom.js';
 import { raw } from '../i18n.js';
 import { thumbnail, thumbnailHtml } from '../thumbnail.js';
@@ -16,7 +16,7 @@ function starterCard(app, id, starter, name) {
     'li',
     {},
     thumbnail(site),
-    button([h('strong', {}, starter.label), h('small', {}, starter.note), h('small', { class: 'starter__theme' }, `${THEMES[site.design.theme].label} theme`)], () => app.createFrom(id, name.value), { class: 'starter', dataset: { starter: id } }),
+    button([h('strong', {}, starter.label), h('small', {}, starter.note), h('small', { class: 'starter__theme' }, `${findTheme(site.design.theme).label} theme`)], () => app.createFrom(id, name.value), { class: 'starter', dataset: { starter: id } }),
   );
 }
 
