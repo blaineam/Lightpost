@@ -14,6 +14,8 @@ import { samplePath } from '../engine/samples.js';
 import { findSecrets } from '../engine/secrets.js';
 import { STARTERS, createStarter } from '../engine/starters.js';
 import { cleanPhoto } from './photo.mjs';
+import { isSiteLanguage, languageName } from '../engine/languages.js';
+import { addDrafts, translatableStrings } from '../engine/translate.js';
 import { reference } from './reference.mjs';
 import { ENGINE_ROOT, isMain } from './build.mjs';
 
@@ -25,6 +27,8 @@ const HELP = `Build a website with Pathlight (read AGENTS.md first).
   node scripts/ai.mjs photo PATH --id ID --alt "What it shows"
   node scripts/ai.mjs styles [words]             search the style library
   node scripts/ai.mjs reference                  every section and setting
+  node scripts/ai.mjs translate CODE             the texts still to translate into a language (JSON)
+  node scripts/ai.mjs translate CODE --apply FILE   add translations from a JSON file, marked as drafts
   node scripts/ai.mjs check                      find mistakes before building
   node scripts/ai.mjs tidy                       remove pictures nothing uses
   npm run build                                  make the website in dist/
@@ -158,6 +162,41 @@ export async function tidy(root) {
   return unused;
 }
 
+/**
+ * For an AI assistant: the texts a language still needs, and a way to add them.
+ * Added texts are marked as drafts for the owner to read over.
+ */
+export async function translateProject(root, code, flags = {}) {
+  const raw = await readSite(root);
+  const site = normalizeSite(structuredClone(raw));
+  if (!isSiteLanguage(code)) throw new Error(`“${code}” is not a language Pathlight can publish in. See docs/ai/reference.md for the list.`);
+  if (code === site.meta.language) throw new Error(`The site is already written in ${languageName(code)}. Set meta.language for the language the owner wrote it in.`);
+  if (!flags.apply) {
+    const done = site.translations[code] ?? {};
+    const texts = translatableStrings(site).filter((x) => flags.all || !(done[x.key] ?? '').trim());
+    return { language: code, name: languageName(code), from: site.meta.language, texts: texts.map((x) => ({ key: x.key, page: x.group, what: x.label, text: x.value, ...(done[x.key] && { translation: done[x.key] }) })) };
+  }
+  let given;
+  try {
+    given = JSON.parse(await readFile(flags.apply, 'utf8'));
+  } catch (error) {
+    throw new Error(`Could not read ${flags.apply}: ${error.message}`);
+  }
+  // Either { key: text }, or the list this command printed with a translation added to each.
+  const pairs = Array.isArray(given?.texts ?? given)
+    ? (given.texts ?? given).map((x) => [x?.key, x?.translation])
+    : Object.entries(given ?? {});
+  const drafted = Object.fromEntries(pairs.filter(([k, v]) => typeof k === 'string' && typeof v === 'string'));
+  raw.languages = [...new Set([...(Array.isArray(raw.languages) ? raw.languages : []), code])];
+  const withLanguage = normalizeSite({ ...structuredClone(raw), languages: raw.languages });
+  const added = addDrafts(withLanguage, code, drafted);
+  if (flags.reviewed) withLanguage.drafts[code] = [];
+  raw.translations = withLanguage.translations;
+  raw.drafts = withLanguage.drafts;
+  await writeSite(root, raw);
+  return { language: code, added, skipped: pairs.length - added };
+}
+
 export async function checkProject(root) {
   const raw = await readSite(root);
   const clean = normalizeSite(structuredClone(raw));
@@ -207,6 +246,13 @@ export async function run(argv, { root = ENGINE_ROOT, log = console.log } = {}) 
   } else if (command === 'tidy') {
     const gone = await tidy(root);
     log(`Removed ${gone.files.length} unused file(s) from content/media.`);
+  } else if (command === 'translate') {
+    const result = await translateProject(root, rest[0], flags);
+    if (result.texts) {
+      log(JSON.stringify(result, null, 2));
+    } else {
+      log(`Added ${result.added} text(s) to ${languageName(result.language)}${result.skipped ? `; skipped ${result.skipped} (unknown, empty or already translated)` : ''}.${flags.reviewed ? '' : ' They are marked as drafts: ask the owner to read them over in the editor (Settings, Languages) before publishing.'}`);
+    }
   } else if (command === 'check') {
     const { errors, warnings } = await checkProject(root);
     errors.forEach((e) => log(`Error: ${e}`));

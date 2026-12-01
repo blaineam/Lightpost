@@ -7,6 +7,9 @@
   sitemap entries and its own search.
 - A **Translate** view lists every text beside your original. Missing texts show
   in your own words. `check` reports languages that are empty or partly done.
+- **Draft the empty ones** uses the browser's own on-device translator and marks
+  every draft until it is read. `ai.mjs translate` does the same for an AI
+  assistant.
 - **Download spreadsheet** and **Import spreadsheet** in the Translate view: send
   a sheet to a translator and read it back, without erasing earlier work.
 - Locked pages and product pages stay in one language, and every language links

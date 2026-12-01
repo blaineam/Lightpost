@@ -99,3 +99,43 @@ export function translationStatus(site, code) {
   const done = strings.filter((x) => (site.translations?.[code]?.[x.key] ?? '').trim()).length;
   return { done, total: strings.length };
 }
+
+const LINE = /^(\s*(?:[-*+]|\d+[.)]|#{1,6}|>)\s+)?([\s\S]*)$/;
+
+/**
+ * A text split into lines for a machine translator, keeping list and heading
+ * marks out of its way. Returns null for text with links in it: their
+ * addresses would not survive, so those are left to a person.
+ */
+export function draftLines(text) {
+  if (/\]\(|<[a-z/]/i.test(text)) return null;
+  return String(text).split('\n').map((line) => {
+    const [, prefix = '', rest] = LINE.exec(line);
+    // Emphasis marks would be translated as if they were words.
+    return { prefix, text: rest.replace(/\*+/g, '').trim() };
+  });
+}
+
+/** Put a translated draft back together, with the marks each line began with. */
+export const joinDraft = (lines, translated) => lines.map((line, i) => (line.text ? `${line.prefix}${translated[i]}` : line.prefix.trimEnd())).join('\n');
+
+/**
+ * Add machine drafts to a site's translations, marked as drafts.
+ * @param {object} site normalised site
+ * @param {string} code language
+ * @param {Record<string, string>} drafted key to translated text
+ */
+export function addDrafts(site, code, drafted) {
+  const known = new Set(translatableStrings(site).map((x) => x.key));
+  const ours = (site.translations[code] ??= {});
+  const marked = new Set(site.drafts?.[code] ?? []);
+  let added = 0;
+  for (const [key, value] of Object.entries(drafted)) {
+    if (!known.has(key) || typeof value !== 'string' || !value.trim() || (ours[key] ?? '').trim()) continue;
+    ours[key] = value;
+    marked.add(key);
+    added += 1;
+  }
+  site.drafts = { ...site.drafts, [code]: [...marked] };
+  return added;
+}

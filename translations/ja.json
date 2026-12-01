@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "翻訳者に頼むなら、スプレッドシートをダウンロードして送り、戻ってきたらインポートしてください。",
  "Imported {0} translations.": "{0} 件の翻訳をインポートしました。",
  "No translations were found in that file.": "そのファイルに翻訳は見つかりませんでした。",
- "The first row must contain the columns “key” and “translation”.": "1行目には「key」と「translation」の列が必要です。"
+ "The first row must contain the columns “key” and “translation”.": "1行目には「key」と「translation」の列が必要です。",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{1}の{0}件の文章は、誰も確認済みにしていない機械翻訳の下書きです。読み返してください（設定、言語）。",
+ "{0} texts were left for you because they contain links.": "{0}件の文章はリンクを含むため、あなたに任せました。",
+ "Draft": "下書き",
+ "Draft the empty ones": "空欄を下書きする",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "{0}件を下書きしました。「下書き」と表示されています。公開前に読み返してください。",
+ "Drafting {0} of {1}…": "{1}件中{0}件を下書き中…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "下書きにはブラウザ内蔵の翻訳機能を、この端末上で使います。何も送信されず、初回は言語のダウンロードが必要なことがあります。",
+ "Mark all as reviewed": "すべて確認済みにする",
+ "Nothing left to draft.": "下書きするものはもうありません。",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "このブラウザでは、この端末で翻訳の下書きを作れません。パソコンのChromeなら可能です。代わりにスプレッドシートやAIアシスタントを使えます。"
 }

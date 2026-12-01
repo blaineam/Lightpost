@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "Più facile con un traduttore? Scarica un foglio di calcolo, mandaglielo e importalo quando torna.",
  "Imported {0} translations.": "{0} traduzioni importate.",
  "No translations were found in that file.": "Nessuna traduzione trovata in quel file.",
- "The first row must contain the columns “key” and “translation”.": "La prima riga deve contenere le colonne “key” e “translation”."
+ "The first row must contain the columns “key” and “translation”.": "La prima riga deve contenere le colonne “key” e “translation”.",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{0} testi in {1} sono bozze automatiche che nessuno ha segnato come riviste. Leggili (Impostazioni, Lingue).",
+ "{0} texts were left for you because they contain links.": "{0} testi sono rimasti a te perché contengono link.",
+ "Draft": "Bozza",
+ "Draft the empty ones": "Prepara bozze per i vuoti",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "Preparate {0} bozze. Sono segnate come “Bozza”: leggile prima di pubblicare.",
+ "Drafting {0} of {1}…": "Bozza {0} di {1}…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "Le bozze usano il traduttore del tuo browser, su questo dispositivo. Non viene inviato nulla, e la prima volta una lingua può richiedere un download.",
+ "Mark all as reviewed": "Segna tutte come riviste",
+ "Nothing left to draft.": "Niente altro da preparare.",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Questo browser non può preparare traduzioni su questo dispositivo. Chrome su computer può. Puoi usare un foglio di calcolo o un assistente IA."
 }

@@ -409,3 +409,4 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .translator__row { padding: 0.7rem 0; border-top: 1px solid var(--line); }
 .translator__label { margin: 0; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 .translator__original { margin: 0.25rem 0 0.4rem; padding: 0.5rem 0.65rem; border-radius: var(--r-s, 8px); background: var(--soft); white-space: pre-wrap; }
+.translator__draft { margin-left: 0.3rem; padding: 0.05rem 0.45rem; border-radius: 99px; background: var(--soft); color: var(--accent); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }

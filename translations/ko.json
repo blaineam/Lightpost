@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "번역가가 있다면 스프레드시트를 내려받아 보내고, 돌려받으면 가져오세요.",
  "Imported {0} translations.": "번역 {0}개를 가져왔습니다.",
  "No translations were found in that file.": "그 파일에서 번역을 찾을 수 없습니다.",
- "The first row must contain the columns “key” and “translation”.": "첫 번째 행에 ‘key’와 ‘translation’ 열이 있어야 합니다."
+ "The first row must contain the columns “key” and “translation”.": "첫 번째 행에 ‘key’와 ‘translation’ 열이 있어야 합니다.",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{1}의 텍스트 {0}개는 아무도 검토 완료로 표시하지 않은 기계 초안입니다. 읽어 보세요(설정, 언어).",
+ "{0} texts were left for you because they contain links.": "링크가 들어 있어 {0}개의 텍스트는 직접 번역하도록 남겨 두었습니다.",
+ "Draft": "초안",
+ "Draft the empty ones": "빈 칸 초안 작성",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "{0}개의 텍스트를 초안으로 작성했습니다. ‘초안’으로 표시되어 있으니 게시 전에 읽어 보세요.",
+ "Drafting {0} of {1}…": "{1}개 중 {0}개 초안 작성 중…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "초안은 이 기기에서 브라우저 자체 번역기를 사용합니다. 아무것도 전송되지 않으며, 처음에는 언어 다운로드가 필요할 수 있습니다.",
+ "Mark all as reviewed": "모두 검토 완료로 표시",
+ "Nothing left to draft.": "더 작성할 초안이 없습니다.",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "이 브라우저는 이 기기에서 번역 초안을 만들 수 없습니다. 컴퓨터의 Chrome은 가능합니다. 대신 스프레드시트나 AI 어시스턴트를 사용할 수 있습니다."
 }

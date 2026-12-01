@@ -1389,3 +1389,109 @@ test('a family without a sentence of its own is described by the parts it is bui
   assert.deepEqual(describe('alcove'), ['A small picture and a letter', ' · ', 'Circles', ' · ', 'Between two lines']);
   assert.deepEqual(describe('broadsheet'), [FAMILIES.broadsheet.note]);
 });
+
+test('languages: drafts from the browser’s translator are marked until they are read', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  const calls = [];
+  t.app.env.machineTranslate = async ({ from, to, texts, progress }) => {
+    calls.push({ from, to, count: texts.length });
+    texts.forEach((_, i) => progress(i + 1));
+    return texts.map((x) => `«${x}»`);
+  };
+  t.app.update((d) => {
+    d.pages[0].sections[0].text = 'Plain words\n- a list\nSee [this](https://example.net)';
+    d.languages = ['pt-BR'];
+    d.translations = { 'pt-BR': { [`page.${d.pages[0].id}.title`]: 'Início' } };
+    d.drafts = { 'pt-BR': [] };
+  }, { rerender: true });
+  const heroId = t.app.site.pages[0].sections[0].id;
+  t.app.translating = 'pt-BR';
+  await t.tab('settings');
+  await t.click('Draft the empty ones');
+  await t.idle();
+  assert.deepEqual([calls[0].from, calls[0].to], ['en', 'pt'], 'the browser knows Brazilian Portuguese as pt');
+  const mine = t.app.site.translations['pt-BR'];
+  assert.equal(mine[`page.${t.app.site.pages[0].id}.title`], 'Início', 'what is written is left alone');
+  assert.match(mine[`${heroId}.heading`], /^«.*»$/);
+  assert.ok(!(`${heroId}.text` in mine), 'text with a link is left for a person');
+  assert.ok(t.app.site.drafts['pt-BR'].includes(`${heroId}.heading`));
+  assert.ok(!t.app.site.drafts['pt-BR'].includes(`page.${t.app.site.pages[0].id}.title`));
+  assert.match(t.toasts(), /Drafted \d+ texts\./);
+  assert.match(t.toasts(), /1 texts were left for you because they contain links\./);
+  assert.ok(t.$$('.translator__draft').length >= 3);
+  // Writing over a draft marks it read; the badge goes at once.
+  const row = t.$$('.translator__row').find((r) => r.textContent.includes('Welcome banner: Heading'));
+  const box = row.querySelector('textarea');
+  box.value = 'Mi propio texto';
+  box.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  await t.idle();
+  assert.equal(row.querySelector('.translator__draft'), null);
+  assert.ok(!t.app.site.drafts['pt-BR'].includes(`${heroId}.heading`));
+  // Everything else at once.
+  await t.click('Mark all as reviewed');
+  assert.deepEqual(t.app.site.drafts['pt-BR'], []);
+  assert.equal(t.$$('.translator__draft').length, 0);
+  // Undo takes a whole batch of drafts away.
+  t.app.update((d) => {
+    d.translations['pt-BR'] = {};
+  }, { rerender: true });
+  await t.click('Draft the empty ones');
+  await t.idle();
+  const batch = t.$$('.toast').filter((x) => /Drafted/.test(x.textContent)).at(-1);
+  await t.click('Undo', batch);
+  assert.deepEqual(t.app.site.translations['pt-BR'], {});
+  assert.equal(t.$$('.translator__draft').length, 0);
+});
+
+test('languages: drafting says so when the browser cannot, when it fails, and when nothing is left', async () => {
+  const t = await boot();
+  await create(t, 'links');
+  t.app.update((d) => {
+    d.languages = ['es'];
+    d.translations = { es: {} };
+    d.drafts = { es: [] };
+  }, { rerender: true });
+  t.app.translating = 'es';
+  await t.tab('settings');
+  t.app.env.machineTranslate = async () => { throw new Error('unsupported'); };
+  await t.click('Draft the empty ones');
+  await t.idle();
+  assert.match(t.toasts(), /This browser cannot draft translations on this device/);
+  t.app.env.machineTranslate = async () => { throw new Error('The language pack could not be downloaded.'); };
+  await t.click('Draft the empty ones');
+  await t.idle();
+  assert.match(t.toasts(), /language pack could not be downloaded/);
+  // Every text written already: nothing to do, and nothing is asked of the translator.
+  const { translatableStrings } = await import('../../engine/translate.js');
+  t.app.update((d) => {
+    d.translations.es = Object.fromEntries(translatableStrings(d).map((x) => [x.key, 'x']));
+  }, { rerender: true });
+  let asked = false;
+  t.app.env.machineTranslate = async () => { asked = true; return []; };
+  await t.click('Draft the empty ones');
+  await t.idle();
+  assert.match(t.toasts(), /Nothing left to draft\./);
+  assert.equal(asked, false);
+});
+
+test('the browser’s own translator is used when it has one, and never otherwise', async () => {
+  const { machineTranslator } = await import('../../studio/js/env.js');
+  const made = [];
+  const window = { Translator: {
+    availability: async (o) => (o.targetLanguage === 'xx' ? 'unavailable' : 'available'),
+    create: async (o) => {
+      made.push(o);
+      return { translate: async (x) => `${o.targetLanguage}:${x}`, destroy() { made.push('destroyed'); } };
+    },
+  } };
+  const seen = [];
+  assert.deepEqual(await machineTranslator(window)({ from: 'en', to: 'es', texts: ['a', 'b'], progress: (n) => seen.push(n) }), ['es:a', 'es:b']);
+  assert.deepEqual([seen, made.at(-1)], [[1, 2], 'destroyed']);
+  assert.deepEqual(await machineTranslator(window)({ from: 'en', to: 'es', texts: [] }), []);
+  await assert.rejects(machineTranslator(window)({ from: 'en', to: 'xx', texts: ['a'] }), /unsupported/);
+  await assert.rejects(machineTranslator({})({ from: 'en', to: 'es', texts: ['a'] }), /unsupported/);
+  // A translator without a way to be closed still works.
+  const plain = { Translator: { availability: async () => 'downloadable', create: async () => ({ translate: async (x) => x }) } };
+  assert.deepEqual(await machineTranslator(plain)({ from: 'en', to: 'fr', texts: ['z'] }), ['z']);
+});

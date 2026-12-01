@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "Mais fácil com um tradutor? Baixe uma planilha, envie para ele e importe quando voltar.",
  "Imported {0} translations.": "{0} traduções importadas.",
  "No translations were found in that file.": "Nenhuma tradução foi encontrada nesse arquivo.",
- "The first row must contain the columns “key” and “translation”.": "A primeira linha deve conter as colunas “key” e “translation”."
+ "The first row must contain the columns “key” and “translation”.": "A primeira linha deve conter as colunas “key” e “translation”.",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{0} textos em {1} são rascunhos automáticos que ninguém marcou como revisados. Leia-os (Configurações, Idiomas).",
+ "{0} texts were left for you because they contain links.": "{0} textos ficaram para você porque contêm links.",
+ "Draft": "Rascunho",
+ "Draft the empty ones": "Rascunhar os vazios",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "{0} textos rascunhados. Estão marcados como “Rascunho”: leia-os antes de publicar.",
+ "Drafting {0} of {1}…": "Rascunhando {0} de {1}…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "Os rascunhos usam o tradutor do seu próprio navegador, neste dispositivo. Nada é enviado a lugar nenhum, e na primeira vez o idioma pode precisar ser baixado.",
+ "Mark all as reviewed": "Marcar todos como revisados",
+ "Nothing left to draft.": "Nada mais para rascunhar.",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Este navegador não consegue rascunhar traduções neste dispositivo. O Chrome no computador consegue. Você pode usar uma planilha ou um assistente de IA."
 }

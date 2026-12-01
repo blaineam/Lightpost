@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "¿Más fácil con un traductor? Descarga una hoja de cálculo, envíasela e impórtala cuando vuelva.",
  "Imported {0} translations.": "Se importaron {0} traducciones.",
  "No translations were found in that file.": "No se encontraron traducciones en ese archivo.",
- "The first row must contain the columns “key” and “translation”.": "La primera fila debe contener las columnas «key» y «translation»."
+ "The first row must contain the columns “key” and “translation”.": "La primera fila debe contener las columnas «key» y «translation».",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{0} textos en {1} son borradores automáticos que nadie ha marcado como revisados. Léelos (Ajustes, Idiomas).",
+ "{0} texts were left for you because they contain links.": "{0} textos se dejaron para ti porque contienen enlaces.",
+ "Draft": "Borrador",
+ "Draft the empty ones": "Redactar los vacíos",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "Se redactaron {0} textos. Están marcados como «Borrador»: léelos antes de publicar.",
+ "Drafting {0} of {1}…": "Redactando {0} de {1}…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "Los borradores usan el traductor de tu propio navegador, en este dispositivo. No se envía nada a ninguna parte, y la primera vez puede hacer falta descargar el idioma.",
+ "Mark all as reviewed": "Marcar todos como revisados",
+ "Nothing left to draft.": "No queda nada por redactar.",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Este navegador no puede redactar traducciones en este dispositivo. Chrome en un ordenador sí puede. Puedes usar una hoja de cálculo o un asistente de IA."
 }

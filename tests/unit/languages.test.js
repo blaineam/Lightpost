@@ -232,3 +232,41 @@ test('translations travel as a spreadsheet, and come back without erasing or inj
   assert.throws(() => translationsFromCsv(''), /empty/);
   assert.throws(() => translationsFromCsv('key,text\na,b'), /“key” and “translation”/);
 });
+
+test('machine drafts: lines are split safely, rebuilt with their marks, and added only where empty', async () => {
+  const { addDrafts, draftLines, joinDraft } = await import('../../engine/translate.js');
+  const { machineCode } = await import('../../engine/languages.js');
+  const lines = draftLines('# Big *news*\n- one **bold**\n\n2. two\nplain');
+  assert.deepEqual(lines.map((l) => [l.prefix, l.text]), [['# ', 'Big news'], ['- ', 'one bold'], ['', ''], ['2. ', 'two'], ['', 'plain']]);
+  assert.equal(joinDraft(lines, ['Gran noticia', 'uno', '', 'dos', 'llano']), '# Gran noticia\n- uno\n\n2. dos\nllano');
+  assert.equal(joinDraft(draftLines('  - '), ['x']), '  -', 'a mark with no words stays a mark');
+  assert.equal(draftLines('see [this](https://example.net)'), null, 'links are left to a person');
+  assert.equal(draftLines('a <b>bold</b> move'), null);
+  assert.deepEqual([machineCode('pt-BR'), machineCode('zh-Hans'), machineCode('nb'), machineCode('es')], ['pt', 'zh', 'no', 'es']);
+
+  const site = normalizeSite(base());
+  const before = site.translations.es['s1.heading'];
+  const added = addDrafts(site, 'es', { 's1.text': 'Bienvenido', 's1.heading': 'Otro', 'nope.x': 'no', 's2.body': '  ', 's2.heading': 7 });
+  assert.equal(added, 1);
+  assert.equal(site.translations.es['s1.heading'], before, 'what is already written is never replaced');
+  assert.deepEqual(site.drafts.es, ['s1.text']);
+  // A language added a moment ago has nothing yet.
+  const fresh = normalizeSite(base({ languages: ['es', 'fr'] }));
+  delete fresh.translations.fr;
+  assert.equal(addDrafts(fresh, 'fr', { 's1.heading': 'Bonjour' }), 1);
+  assert.deepEqual(fresh.drafts.fr, ['s1.heading']);
+});
+
+test('a site remembers which texts are drafts, but only real ones', () => {
+  const site = normalizeSite(base({ drafts: { es: ['s1.heading', 's1.heading', 'gone', 7, 's1.text'], fr: ['x'], de: ['a'] } }));
+  assert.deepEqual(site.drafts.es, ['s1.heading'], 'unique, written, and only for texts that have a translation');
+  assert.deepEqual(site.drafts.fr, []);
+  assert.ok(!('de' in site.drafts));
+  assert.deepEqual(normalizeSite({}).drafts, {});
+});
+
+test('the check mentions drafts nobody has read', () => {
+  const site = normalizeSite(base({ drafts: { es: ['s1.heading', 'page.home.title'] } }));
+  assert.ok(checkSite(site).some((i) => i.level === 'tip' && /^2 texts in Español are machine drafts/.test(i.message)));
+  assert.ok(!checkSite(normalizeSite(base())).some((i) => /machine drafts/.test(i.message)));
+});

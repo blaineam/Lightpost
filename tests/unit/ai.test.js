@@ -43,7 +43,7 @@ test('the example in AGENTS.md is accepted word for word and builds', async () =
   assert.deepEqual((await checkProject(root)).errors, []);
   await build({ root, out: join(root, 'dist'), env: {}, log: () => {} });
   assert.match(await readFile(join(root, 'dist/index.html'), 'utf8'), /Pots made/);
-  for (const command of agents.match(/node scripts\/ai\.mjs \w+/g)) assert.match(command, /(goals|start|photo|check|tidy|styles)$/);
+  for (const command of agents.match(/node scripts\/ai\.mjs \w+/g)) assert.match(command, /(goals|start|photo|check|tidy|styles|translate)$/);
 });
 
 test('starting a site brings its photos and will not overwrite real work', async () => {
@@ -224,4 +224,49 @@ test('the scripts run on their own', () => {
   assert.match(bad.stderr, /--name/);
   assert.match(node('scripts/reference.mjs').stdout, /# Pathlight reference/);
   assert.equal(node('scripts/reference.mjs', '--write').status, 0);
+});
+
+test('an assistant can list the texts a language needs and add its drafts', async () => {
+  const { translateProject } = await import('../../scripts/ai.mjs');
+  const root = await project();
+  await writeFile(join(root, 'content/site.json'), JSON.stringify({ meta: { name: 'Juniper', language: 'en' }, pages: [{ id: 'home', title: 'Home', sections: [{ type: 'hero', id: 's1', heading: 'Hello', text: 'Welcome', buttons: [] }] }] }));
+  await assert.rejects(translateProject(root, 'klingon'), /not a language/);
+  await assert.rejects(translateProject(root, 'en'), /already written in English/);
+  const todo = await translateProject(root, 'es');
+  assert.equal(todo.name, 'Español');
+  assert.deepEqual(todo.texts.slice(0, 2), [{ key: 'page.home.title', page: 'Home', what: 'Page title', text: 'Home' }, { key: 's1.heading', page: 'Home', what: 'Welcome banner: Heading', text: 'Hello' }]);
+  // Their answers, as the list the command printed with a translation on each, or as a plain object.
+  const answers = join(root, 'es.json');
+  await writeFile(answers, JSON.stringify({ texts: [{ key: 'page.home.title', translation: 'Inicio' }, { key: 's1.heading', translation: 'Hola' }, { key: 'nope', translation: 'x' }, { key: 's1.text' }, 7] }));
+  const done = await translateProject(root, 'es', { apply: answers });
+  assert.deepEqual([done.added, done.skipped], [2, 3]);
+  const site = await read(root);
+  assert.deepEqual(site.languages, ['es']);
+  assert.deepEqual(site.translations.es, { 'page.home.title': 'Inicio', 's1.heading': 'Hola' });
+  assert.deepEqual(site.drafts.es, ['page.home.title', 's1.heading']);
+  // What is left, and everything with --all.
+  assert.deepEqual((await translateProject(root, 'es')).texts.map((x) => x.key), ['s1.text']);
+  assert.equal((await translateProject(root, 'es', { all: true })).texts.find((x) => x.key === 's1.heading').translation, 'Hola');
+  // Existing work is not replaced; --reviewed says the owner has read the drafts.
+  await writeFile(answers, JSON.stringify({ 's1.heading': 'Otra', 's1.text': 'Bienvenido' }));
+  assert.equal((await translateProject(root, 'es', { apply: answers, reviewed: true })).added, 1);
+  const after = await read(root);
+  assert.equal(after.translations.es['s1.heading'], 'Hola');
+  assert.deepEqual(after.drafts.es, []);
+  await writeFile(answers, 'not json');
+  await assert.rejects(translateProject(root, 'es', { apply: answers }), /Could not read/);
+  await writeFile(answers, 'null');
+  assert.equal((await translateProject(root, 'es', { apply: answers })).added, 0);
+  // As a command.
+  const lines = [];
+  assert.equal(await run(['translate', 'fr'], { root, log: (x) => lines.push(x) }), 0);
+  assert.equal(JSON.parse(lines[0]).language, 'fr');
+  await writeFile(answers, JSON.stringify({ 's1.heading': 'Bonjour' }));
+  lines.length = 0;
+  await run(['translate', 'fr', '--apply', answers], { root, log: (x) => lines.push(x) });
+  assert.match(lines[0], /^Added 1 text\(s\) to Français\. They are marked as drafts/);
+  await writeFile(answers, JSON.stringify({ 's1.text': 'Bienvenue', 'zz': 'x' }));
+  lines.length = 0;
+  await run(['translate', 'fr', '--apply', answers, '--reviewed'], { root, log: (x) => lines.push(x) });
+  assert.match(lines[0], /^Added 1 text\(s\) to Français; skipped 1 \(unknown, empty or already translated\)\.$/);
 });

@@ -91,13 +91,18 @@ function cleanLanguages(s, meta) {
   const languages = [...new Set(arr(s.languages).filter((c) => isSiteLanguage(c) && c !== own))].slice(0, 12);
   const given = obj(s.translations);
   const translations = {};
+  const drafts = {};
   for (const code of languages) {
     translations[code] = {};
     for (const [key, value] of Object.entries(obj(given[code]))) {
       if (/^[\w:.-]{1,200}$/.test(key) && typeof value === 'string' && value.length <= 20000) translations[code][key] = value;
     }
   }
-  return { languages, translations };
+  // Machine drafts nobody has read yet: only texts that exist.
+  for (const code of languages) {
+    drafts[code] = [...new Set(arr(obj(s.drafts)[code]))].filter((key) => typeof key === 'string' && (translations[code][key] ?? '').trim());
+  }
+  return { languages, translations, drafts };
 }
 
 /** A page that dresses differently from the rest of the site, or null. */

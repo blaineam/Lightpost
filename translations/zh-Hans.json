@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "有翻译人员？下载电子表格发给他们，收到后再导入。",
  "Imported {0} translations.": "已导入 {0} 条翻译。",
  "No translations were found in that file.": "在该文件中没有找到翻译。",
- "The first row must contain the columns “key” and “translation”.": "第一行必须包含“key”和“translation”两列。"
+ "The first row must contain the columns “key” and “translation”.": "第一行必须包含“key”和“translation”两列。",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{1}中有{0}条文字是机器草稿，尚无人标记为已审阅。请读一遍（设置，语言）。",
+ "{0} texts were left for you because they contain links.": "有{0}条文字包含链接，留给你自己处理。",
+ "Draft": "草稿",
+ "Draft the empty ones": "为空白处生成草稿",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "已生成{0}条草稿，标记为“草稿”：发布前请读一遍。",
+ "Drafting {0} of {1}…": "正在生成草稿：第{0}条，共{1}条…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "草稿使用你浏览器自带的翻译功能，在本设备上运行。不会发送任何内容，首次使用某种语言时可能需要下载。",
+ "Mark all as reviewed": "全部标记为已审阅",
+ "Nothing left to draft.": "没有需要生成草稿的内容了。",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "此浏览器无法在本设备上生成翻译草稿。电脑上的 Chrome 可以。你也可以改用电子表格或 AI 助手。"
 }

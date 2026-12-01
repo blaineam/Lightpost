@@ -31,6 +31,17 @@ In the **Translate** view, **Download spreadsheet** saves a `.csv` file with one
 
 Or write or paste each text in the **Translate** view. It lists the texts in the order they appear on the site, with your original beside each box. Keep words in `*stars*`: they are highlighted. If you use a translator or a machine translation, read it over before you publish; the check marks languages that are still partly empty.
 
+## Machine drafts
+
+**Draft the empty ones** (in the Translate view) fills every empty text using your browser's own translator. It runs on your device, so your words are not sent to anyone; the first time you use a language the browser may need to download it. Chrome on a computer has this today, and other browsers are adding it. If yours cannot, use the spreadsheet or an AI assistant.
+
+- Drafts are marked **Draft** and noted by the check until you read them. Typing in a draft marks it read; **Mark all as reviewed** marks the lot.
+- Drafting never replaces a text you wrote, and one **Undo** takes a whole batch away.
+- Texts with links are left for you, since a translator would change the addresses. Words in `*stars*` lose their stars in drafts, so add them back where you want a highlight.
+- Machine drafts are a start. Names, jokes, prices and anything legal deserve a person who speaks the language.
+
+An AI assistant working on your repository can do the same with `node scripts/ai.mjs translate es` (the texts still to translate, as JSON) and `node scripts/ai.mjs translate es --apply es.json` (adds its answers as drafts). It will ask you to read them over.
+
 ## For search engines
 
 When your site has a public address, every page gets a `hreflang` link to its twins, with your own language as the default, and the sitemap lists every version. Search is built separately for each language. A translated page is only indexed if it has real translated text, so translate the title and description of each page you want people to find.
@@ -58,4 +69,5 @@ A key is where the text lives: a section id and its setting (`<section id>.items
 
 - Languages written right to left (Arabic, Hebrew) are not offered: they need their own layout.
 - Translating alt text, product names and table answers.
+- Machine drafts in browsers that have no built-in translator.
 - Picking a language automatically from the visitor's device. Visitors choose from the menu.

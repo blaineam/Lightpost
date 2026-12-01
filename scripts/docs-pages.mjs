@@ -448,6 +448,7 @@ Needs only Node.js 20 or newer. Nothing to install.
 | \`node scripts/ai.mjs photo PATH --id ID --alt "What it shows"\` | Adds a picture and removes its hidden location and camera details. |
 | \`node scripts/ai.mjs styles [words]\` | Searches the [style library](reference/styles.md). |
 | \`node scripts/ai.mjs reference\` | Prints every section and setting. |
+| \`node scripts/ai.mjs translate CODE\` | Lists the texts a language still needs, as JSON. With \`--apply FILE\`, adds translations from a file, marked as drafts. See [more than one language](build/more-than-one-language.md). |
 | \`node scripts/ai.mjs check\` | Finds mistakes before you build. |
 | \`node scripts/ai.mjs tidy\` | Deletes pictures nothing uses. |
 | \`npm run build\` | Writes the website to \`dist/\`. |

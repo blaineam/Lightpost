@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "Plus simple avec un traducteur ? Téléchargez un tableur, envoyez-le-lui et importez-le à son retour.",
  "Imported {0} translations.": "{0} traductions importées.",
  "No translations were found in that file.": "Aucune traduction n’a été trouvée dans ce fichier.",
- "The first row must contain the columns “key” and “translation”.": "La première ligne doit contenir les colonnes « key » et « translation »."
+ "The first row must contain the columns “key” and “translation”.": "La première ligne doit contenir les colonnes « key » et « translation ».",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{0} textes en {1} sont des brouillons automatiques que personne n’a marqués comme relus. Relisez-les (Réglages, Langues).",
+ "{0} texts were left for you because they contain links.": "{0} textes vous sont laissés car ils contiennent des liens.",
+ "Draft": "Brouillon",
+ "Draft the empty ones": "Rédiger les champs vides",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "{0} textes rédigés. Ils sont marqués « Brouillon » : relisez-les avant de publier.",
+ "Drafting {0} of {1}…": "Rédaction de {0} sur {1}…",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "Les brouillons utilisent le traducteur de votre navigateur, sur cet appareil. Rien n’est envoyé nulle part, et la première fois, une langue peut nécessiter un téléchargement.",
+ "Mark all as reviewed": "Tout marquer comme relu",
+ "Nothing left to draft.": "Plus rien à rédiger.",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Ce navigateur ne peut pas rédiger de traductions sur cet appareil. Chrome sur ordinateur le peut. Vous pouvez utiliser un tableur ou un assistant IA."
 }

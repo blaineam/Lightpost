@@ -73,6 +73,23 @@ npm start
 Every section, field, style and option is listed in
 [docs/ai/reference.md](docs/ai/reference.md). Read it before editing.
 
+## Translating the site
+
+If the owner wants more than one language, ask which, then:
+
+```bash
+node scripts/ai.mjs translate es              # JSON: the texts still to translate
+node scripts/ai.mjs translate es --apply es.json
+```
+
+Write `es.json` as the list the first command printed, with a `translation` added
+to each item (or as `{ "key": "text" }`). Translate every text you are given,
+keeping the meaning, tone and any `*starred*` words. Do not translate links,
+prices or names of products. Texts with a link in them are not listed: leave
+them. Everything you add is marked as a **draft**; tell the owner to read the
+drafts over in the editor (Settings, Languages) before publishing, or use
+`--reviewed` only when they have. See [docs/18-more-than-one-language.md](docs/18-more-than-one-language.md).
+
 ## Selling things
 
 A product's buy button needs an `https://` payment link from the owner's own

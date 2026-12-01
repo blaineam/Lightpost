@@ -1952,5 +1952,15 @@
  "Easier with a translator? Download a spreadsheet, send it to them, and import it when it comes back.": "Lieber mit Übersetzer? Lade eine Tabelle herunter, schick sie ihm und importiere sie, wenn sie zurückkommt.",
  "Imported {0} translations.": "{0} Übersetzungen importiert.",
  "No translations were found in that file.": "In dieser Datei wurden keine Übersetzungen gefunden.",
- "The first row must contain the columns “key” and “translation”.": "Die erste Zeile muss die Spalten „key“ und „translation“ enthalten."
+ "The first row must contain the columns “key” and “translation”.": "Die erste Zeile muss die Spalten „key“ und „translation“ enthalten.",
+ "{0} texts in {1} are machine drafts that nobody has marked as reviewed. Read them over (Settings, Languages).": "{0} Texte in {1} sind maschinelle Entwürfe, die niemand als geprüft markiert hat. Lies sie durch (Einstellungen, Sprachen).",
+ "{0} texts were left for you because they contain links.": "{0} Texte hast du selbst zu übersetzen, weil sie Links enthalten.",
+ "Draft": "Entwurf",
+ "Draft the empty ones": "Leere Felder entwerfen",
+ "Drafted {0} texts. They are marked “Draft”: read them over before you publish.": "{0} Texte entworfen. Sie sind als „Entwurf“ markiert: lies sie vor dem Veröffentlichen durch.",
+ "Drafting {0} of {1}…": "Entwerfe {0} von {1} …",
+ "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "Entwürfe nutzen den eigenen Übersetzer deines Browsers, auf diesem Gerät. Es wird nichts versendet, und beim ersten Mal kann ein Download der Sprache nötig sein.",
+ "Mark all as reviewed": "Alle als geprüft markieren",
+ "Nothing left to draft.": "Nichts mehr zu entwerfen.",
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Dieser Browser kann auf diesem Gerät keine Übersetzungen entwerfen. Chrome auf einem Computer kann es. Du kannst stattdessen eine Tabelle oder einen KI-Assistenten nutzen."
 }

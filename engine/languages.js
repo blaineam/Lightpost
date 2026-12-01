@@ -17,3 +17,6 @@ export const isSiteLanguage = (code) => NAMES.has(code);
 /** A language's own name, or the code when it is not one we know. */
 export const languageName = (code) => NAMES.get(code) ?? code;
 
+
+/** The tag a browser's built-in translator knows a language by. */
+export const machineCode = (code) => ({ 'pt-BR': 'pt', 'zh-Hans': 'zh', nb: 'no' })[code] ?? code;
