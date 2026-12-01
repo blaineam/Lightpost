@@ -26,8 +26,11 @@ edge and heading position.
 
 ## Words
 
-Text boxes have a formatting bar: bold, italic, underline, strike-through,
-highlight, links, headings, lists, quotes, alignment, size and accent colour.
+**Click any words on your page and type.** A formatting bar floats beside the
+text: bold, italic, underline, strike-through, highlight, links, headings,
+lists, quotes, alignment, size and accent colour. In a headline it offers
+**Highlight words**. The same tools are in the side panel. Press Escape to
+finish. The usual shortcuts for bold, italic, underline and links work too.
 Your browser underlines spelling mistakes using your website's language
 (**Settings** → **Language code**). The **Scores** tab also points out doubled
 words and punctuation slips.
@@ -43,6 +46,22 @@ words and punctuation slips.
 - **Describe your photos.** It helps blind visitors and search engines.
 - A see-through logo that would be hard to see on a background gets a backing
   plate automatically.
+
+### Free photos
+
+**Find a free photo** (in the picture chooser and on the Photos tab) searches
+[Pexels](https://www.pexels.com). You need your own free key: sign up at
+<https://www.pexels.com/api/>, press **Your API Key**, and paste it in once.
+The key stays in your browser and is never part of your website.
+
+A photo you choose is copied into your website and resized like your own, so
+your visitors never contact Pexels. The photographer is credited at the bottom
+of your site. [Pexels' licence](https://www.pexels.com/license/) has a few
+limits; for example, don't suggest that anyone pictured endorses you.
+
+**Unsplash:** its rules do not allow this kind of built-in search without a
+server in the middle, and Porchlight has none. Download a photo from
+[unsplash.com](https://unsplash.com), then use **Upload from this device**.
 
 ## Video and audio
 

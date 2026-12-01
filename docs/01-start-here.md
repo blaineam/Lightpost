@@ -33,7 +33,8 @@ Your work saves automatically **in that browser, on that device**.
 ## Step 2: Make it yours
 
 - **Click any words** in the picture of your page and type.
-- Wrap words in `*stars*` in a headline to highlight them.
+- Select a few words in a headline and press **Highlight words** to make them
+  stand out.
 - **Design** tab: each card shows *your* home page in that look. Click one.
 - **Brand** tab: add your logo and colours. You cannot make unreadable text:
   Porchlight adjusts shades until they pass accessibility contrast rules.

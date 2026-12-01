@@ -1,5 +1,15 @@
 # Changes
 
+## A friendlier editor
+
+- Format text right on the page, with a floating toolbar. Headlines show
+  highlighted words as they will look.
+- Search free Pexels photos from inside the editor, with your own free key.
+  Photos are copied into your site and photographers are credited.
+- A redesigned editor: grouped navigation with icons, calmer panels, a framed
+  preview and a checklist that shows your next step.
+- Optional lines stay hidden in the preview until you choose their section.
+
 ## Security and reliability fixes
 
 - The published website no longer includes `studio/project.json`, a copy of the

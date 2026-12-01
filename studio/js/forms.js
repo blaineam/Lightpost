@@ -7,7 +7,7 @@ import { cleanUrl } from '../../engine/safe.js';
 import { findSecrets } from '../../engine/secrets.js';
 import { button, check, field, h, input, select, textarea, uid } from './dom.js';
 import { goodControl } from './panels/extras.js';
-import { richEditor } from './richtext.js';
+import { headlineEditor, richEditor } from './richtext.js';
 
 /** Pages and page anchors, offered wherever a link can be typed. */
 export function linkChoices(site) {
@@ -158,10 +158,13 @@ export function renderFields(fields, data, { path = '', change, app }) {
       node = h('div', { class: 'field' }, h('span', { class: 'label' }, spec.label), richEditor({ value, label: spec.label, onChange: set, ask: (message) => app.ask(message) }));
     } else if (spec.type === 'good') node = goodControl(spec, value, (v) => set(v, true), app);
     else if (spec.type === 'code') node = field(spec.label, textarea(value, set, { rows: 10, class: 'code', spellcheck: 'false' }), spec.help);
-    else node = field(spec.label, input(value, set, { placeholder: spec.placeholder }), spec.help);
+    else if (spec.accent) {
+      const editor = headlineEditor({ value, label: spec.label, onChange: set, placeholder: spec.placeholder });
+      node = h('div', { class: 'field' }, h('label', { for: editor.area.id }, spec.label), editor.element, h('p', { class: 'help' }, spec.help));
+    } else node = field(spec.label, input(value, set, { placeholder: spec.placeholder }), spec.help);
     node.dataset.field = here;
     if (['text', 'textarea', 'markdown'].includes(spec.type)) {
-      for (const el of node.querySelectorAll('input[type="text"], textarea, .rich__area')) {
+      for (const el of node.querySelectorAll('input[type="text"], textarea, .rich__area, .headline')) {
         el.setAttribute('lang', app.site.meta.language);
         if (el.getAttribute('spellcheck') !== 'false') el.setAttribute('spellcheck', 'true');
       }

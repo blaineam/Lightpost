@@ -5,6 +5,7 @@ import { buildCss } from '../../engine/css.js';
 import { mediaPaths, usedMediaIds } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
 import { initSite } from '../../engine/runtime.js';
+import { accentText, createFormatter, formatToolbar, toMarkdown, typedLinks } from './richtext.js';
 
 const EDIT_CSS = `
 *,*::before,*::after{animation:none!important;transition:none!important}
@@ -13,23 +14,54 @@ html{scroll-behavior:auto!important}
 [data-section]:hover{box-shadow:inset 0 0 0 2px var(--control)}
 [data-section].is-selected{box-shadow:inset 0 0 0 3px var(--focus)}
 [data-section].is-hidden{opacity:.35}
-[data-edit]{cursor:text;min-width:1ch}
-[data-edit]:hover,[data-rich]:hover{outline:1px dashed currentColor;outline-offset:3px}
-[data-edit]:focus{outline:2px solid var(--focus);outline-offset:3px}
+[data-edit]{min-width:1ch}
+[data-edit],[data-rich]{cursor:text;border-radius:4px}
+[data-edit]:hover,[data-rich]:hover{outline:1.5px dashed color-mix(in srgb,var(--focus) 55%,transparent);outline-offset:5px}
+[data-edit]:focus,[data-rich]:focus{outline:2px solid var(--focus);outline-offset:5px}
 [data-edit]:empty{display:block;min-height:1em}
 [data-edit]:empty::before{content:attr(data-placeholder);opacity:.55}
 [data-rich]:empty::before{content:attr(data-placeholder);opacity:.55}
+/* Optional lines stay out of sight until their section is chosen, so the page
+   looks the way visitors will see it. */
+[data-section]:not(.is-selected) :is([data-edit],[data-rich]):empty{display:none!important}
+[data-section]:not(.is-selected) .empty--note{display:none}
 `;
 
 const SINGLE_LINE = new Set(['H1', 'H2', 'H3', 'H4', 'SPAN', 'STRONG', 'FIGCAPTION']);
 
-export function createPreview({ frame, project, frameReady, onSelect, onEdit, onNavigate, onBlur = () => {} }) {
+const EDITABLE = '[data-edit], [data-rich]';
+
+export function createPreview({ frame, project, frameReady, onSelect, onEdit, onNavigate, onBlur = () => {}, ask, bar = null }) {
   let wired = null;
   let mode = { visitor: false };
   let sequence = 0;
 
   function wire(doc) {
     const closest = (event, selector) => event.target.closest?.(selector);
+    // The formatter for whatever is being typed in, if it can be formatted.
+    let active = null;
+    const release = () => {
+      active = null;
+      bar?.hide();
+    };
+    const begin = (target) => {
+      if (active?.target === target) return;
+      release();
+      const rich = target.hasAttribute('data-rich');
+      if (!rich && !target.hasAttribute('data-raw')) return;
+      const path = target.dataset.rich ?? target.dataset.edit;
+      const links = rich ? typedLinks(target, target.dataset.md ?? '') : new Map();
+      if (rich && !target.firstChild) {
+        const p = doc.createElement('p');
+        p.append(doc.createElement('br'));
+        target.append(p);
+      }
+      const read = () => (rich ? toMarkdown(target, links) : accentText(target));
+      const formatter = createFormatter(target, { links, ask, changed: () => onEdit(path, read()) });
+      active = { target, formatter, read, path, rich };
+      bar?.show(target, formatToolbar(formatter, rich ? 'this text' : 'this headline', { headline: !rich }));
+      bar?.sync();
+    };
     const handlers = {
       click(event) {
         const link = closest(event, 'a, button, summary');
@@ -47,40 +79,69 @@ export function createPreview({ frame, project, frameReady, onSelect, onEdit, on
         const section = closest(event, '[data-section]');
         if (!section) return;
         const target = closest(event, '[data-edit], [data-rich], [data-focus]');
-        onSelect(section.dataset.section, target?.dataset.edit ?? target?.dataset.rich ?? target?.dataset.focus ?? '', Boolean(target?.dataset.edit));
+        const typing = Boolean(target?.matches(EDITABLE));
+        onSelect(section.dataset.section, target?.dataset.edit ?? target?.dataset.rich ?? target?.dataset.focus ?? '', typing);
+        bar?.place();
+        bar?.sync();
       },
       input(event) {
-        const target = !mode.visitor && closest(event, '[data-edit]');
+        const target = !mode.visitor && closest(event, EDITABLE);
         if (!target) return;
+        if (active?.target === target) {
+          const value = active.read();
+          // Clearing a field can leave a stray <br>; remove it so the hint shows.
+          if (!value && !active.rich) target.textContent = '';
+          onEdit(active.path, value);
+          bar?.place();
+          return;
+        }
+        if (!target.hasAttribute('data-edit')) return;
         const text = (target.innerText ?? target.textContent).replace(/\u00a0/g, ' ').replace(/\n+$/, '');
-        // Clearing a field can leave a stray <br>; remove it so the hint shows.
         if (!text) target.textContent = '';
-        if ('raw' in target.dataset) target.dataset.raw = text;
         onEdit(target.dataset.edit, text);
       },
       keydown(event) {
-        const target = !mode.visitor && closest(event, '[data-edit]');
-        if (target && event.key === 'Enter' && SINGLE_LINE.has(target.tagName)) {
+        const target = !mode.visitor && closest(event, EDITABLE);
+        if (!target) return;
+        if (event.key === 'Escape' || (event.key === 'Enter' && !target.hasAttribute('data-rich') && SINGLE_LINE.has(target.tagName))) {
           event.preventDefault();
           target.blur();
+          return;
+        }
+        if (active?.target !== target) return;
+        if (active.rich) active.formatter.shortcut(event);
+        else if ((event.metaKey || event.ctrlKey) && ['b', 'i', 'u'].includes(event.key.toLowerCase())) {
+          event.preventDefault();
+          active.formatter.run('accentWords');
         }
       },
+      keyup() {
+        bar?.sync();
+      },
+      mouseup() {
+        bar?.sync();
+      },
+      paste(event) {
+        if (!mode.visitor && active?.target === closest(event, EDITABLE)) active?.formatter.paste(event, { oneLine: !active.rich });
+      },
       focusin(event) {
-        // While a headline is being typed in, show its *stars*.
-        const target = !mode.visitor && closest(event, '[data-raw]');
+        const target = !mode.visitor && closest(event, EDITABLE);
         if (!target) return;
         const section = target.closest('[data-section]');
-        if (section) onSelect(section.dataset.section, target.dataset.edit, true);
-        // Nothing to swap: leave the caret where the person put it.
-        if (target.textContent === target.dataset.raw && !target.children.length) return;
-        target.textContent = target.dataset.raw;
-        // Swapping the text drops the caret in Safari, so typing would go nowhere.
-        const selection = doc.getSelection?.();
-        selection?.selectAllChildren(target);
-        selection?.collapseToEnd();
+        if (section) onSelect(section.dataset.section, target.dataset.edit ?? target.dataset.rich, true);
+        begin(target);
       },
       focusout(event) {
-        if (!mode.visitor && closest(event, '[data-raw]')) onBlur();
+        const target = !mode.visitor && closest(event, EDITABLE);
+        // A question about a link takes focus for a moment; stay where we are.
+        if (!target || active?.formatter.busy) return;
+        const formatted = active?.target === target;
+        release();
+        // Moving straight to other words must not redraw the page under them.
+        if (formatted && !event.relatedTarget?.closest?.(EDITABLE)) onBlur();
+      },
+      scroll() {
+        bar?.place();
       },
       submit(event) {
         event.preventDefault();
@@ -113,13 +174,16 @@ export function createPreview({ frame, project, frameReady, onSelect, onEdit, on
       css += `\n${site.custom.css.replace(/<\//g, '<\\/')}`;
       if (!visitor) css += EDIT_CSS;
       const scroll = reload ? 0 : doc.defaultView.scrollY;
+      bar?.hide();
       paint(doc, renderPage(site, page, { asset, page: (p) => `#page:${p.id}`, product: () => '#', inlineCss: css, editing: !visitor }));
       if (wired !== doc) wire(doc);
       if (visitor) {
         initSite(doc.defaultView);
       } else {
-        for (const el of doc.querySelectorAll('[data-edit]')) {
-          el.setAttribute('contenteditable', 'plaintext-only');
+        for (const el of doc.querySelectorAll(EDITABLE)) {
+          // Formatted text needs elements; plain lines take words only.
+          const formatted = el.hasAttribute('data-rich') || el.hasAttribute('data-raw');
+          el.setAttribute('contenteditable', formatted ? 'true' : 'plaintext-only');
           // Browsers without plaintext-only fall back to ordinary editing.
           if (el.contentEditable === 'inherit') el.setAttribute('contenteditable', 'true');
           el.setAttribute('spellcheck', 'true');

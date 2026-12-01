@@ -168,6 +168,7 @@ test('start from a goal, look around a sample, then make it yours', async ({ pag
   await page.getByRole('dialog').getByRole('button', { name: 'Use this design' }).click();
   const guide = page.locator('.guide');
   await expect(guide).toContainText('Make it yours: 1 of 7 done');
+  await guide.getByText('All steps').click();
   await page.getByRole('button', { name: 'Take me there: Replace the sample words' }).click();
   await expect(page.getByLabel('Heading', { exact: true })).toBeVisible();
   expect(problems).toEqual([]);

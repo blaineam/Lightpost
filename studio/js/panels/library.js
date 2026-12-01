@@ -36,6 +36,7 @@ export function libraryPanel(app) {
     h('h2', {}, 'Photos & files'),
     h('p', { class: 'help' }, 'Photos are resized for fast loading, and hidden camera details such as location are removed.'),
     button('+ Add photos', () => app.uploadMany('image', () => app.refresh()), { class: 'primary wide' }),
+    button('Find a free photo', () => app.findPhoto(), { class: 'wide' }),
     unused.length ? button(`Delete ${unused.length} unused`, () => app.update((d) => {
       for (const [id] of unused) delete d.media[id];
     }, { rerender: true }), { class: 'quiet' }) : null,

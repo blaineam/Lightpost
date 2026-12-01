@@ -62,26 +62,8 @@ test('miniatures and the visitor preview can show product links', async () => {
   assert.ok(frame.contentDocument.querySelector('a.product__link[href="#"]'));
   await preview.render(site, site.pages[0].id);
   const heading = frame.contentDocument.querySelector('[data-raw]');
+  heading.dispatchEvent(new dom.window.Event('focusin', { bubbles: true }));
   heading.dispatchEvent(new dom.window.Event('focusout', { bubbles: true }));
-});
-
-test('showing a headline’s stars keeps a caret to type at', async () => {
-  const dom = setupDom('<!doctype html><body><iframe></iframe></body>');
-  const site = createStarter('business', 'S');
-  const frame = dom.window.document.querySelector('iframe');
-  const preview = createPreview({ frame, project: { prepare: async () => {}, url: () => '' }, frameReady: async () => {}, onSelect() {}, onEdit() {}, onNavigate() {} });
-  await preview.render(site, site.pages[0].id);
-  const doc = frame.contentDocument;
-  const heading = doc.querySelector('h1[data-raw]');
-  const calls = [];
-  doc.getSelection = () => ({ selectAllChildren: (el) => calls.push(el), collapseToEnd: () => calls.push('end') });
-  const focus = () => heading.dispatchEvent(new dom.window.Event('focusin', { bubbles: true }));
-  focus();
-  assert.equal(heading.textContent, heading.dataset.raw);
-  assert.deepEqual(calls, [heading, 'end']);
-  // Already showing the stars: the caret stays where the person clicked.
-  focus();
-  assert.equal(calls.length, 2);
 });
 
 test('read-only copy boxes ignore typing', () => {

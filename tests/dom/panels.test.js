@@ -185,20 +185,23 @@ test('the formatting box and writing fields use the site’s language', async ()
   assert.match(t.panel().textContent, /sealed box/);
 });
 
-test('typing into a starred headline shows the stars, then redraws', async () => {
+test('headlines are typed as they look, and saved with their highlights', async () => {
   const t = await boot();
   await t.create('business');
   const heading = t.preview().querySelector('h1[data-raw]');
   assert.ok(heading.querySelector('em.hl'));
-  heading.dispatchEvent(new t.window.Event('focusin', { bubbles: true }));
-  assert.equal(heading.textContent, 'Honest work, *done right*');
-  heading.textContent = 'New *words*';
-  heading.dispatchEvent(new t.window.Event('input', { bubbles: true }));
-  heading.dispatchEvent(new t.window.Event('focusout', { bubbles: true }));
+  const fire = (type, el = heading, init = {}) => el.dispatchEvent(new t.window.FocusEvent(type, { bubbles: true, ...init }));
+  fire('focusin');
+  assert.ok(heading.querySelector('em.hl'), 'no stars appear');
+  assert.equal(t.app.formatBar.el.hidden, false);
+  heading.innerHTML = 'New <em class="hl">words </em>here';
+  fire('input');
   await t.idle();
+  assert.equal(t.app.page.sections[0].heading, 'New *words* here');
+  fire('focusout');
+  assert.equal(t.app.formatBar.el.hidden, true);
   await until(() => t.preview().querySelector('h1 em.hl')?.textContent === 'words', 'redraw');
-  assert.equal(t.app.page.sections[0].heading, 'New *words*');
-  for (const type of ['focusin', 'focusout']) t.preview().querySelector('main').dispatchEvent(new t.window.Event(type, { bubbles: true }));
+  for (const type of ['focusin', 'focusout']) fire(type, t.preview().querySelector('main'));
 });
 
 test('locked downloads: make a seller key, lock a file, deliver it', async () => {
@@ -777,3 +780,78 @@ test('nothing readable can be added to a page that is still locked', async () =>
   assert.equal(t.app.page.sections.length, 0);
   assert.match(t.window.document.body.textContent, /Unlock that page first/);
 });
+
+test('formatting on the page: toolbar, links, shortcuts and paste', async () => {
+  const t = await boot();
+  await t.create('business');
+  const doc = t.preview();
+  const rich = doc.querySelector('[data-rich]');
+  const bar = t.app.formatBar.el;
+  const fire = (el, type, init = {}) => {
+    const Type = type === 'keydown' ? t.window.KeyboardEvent : type.startsWith('focus') ? t.window.FocusEvent : t.window.Event;
+    const event = new Type(type, { bubbles: true, cancelable: true, ...init });
+    el.dispatchEvent(event);
+    return event;
+  };
+  const value = () => {
+    const [id, ...rest] = rich.dataset.rich.split('.');
+    return rest.reduce((o, k) => o[k], t.app.site.pages.flatMap((p) => p.sections).find((s) => s.id === id));
+  };
+  fire(rich, 'focusin');
+  fire(rich, 'focusin');
+  assert.equal(bar.hidden, false);
+  rich.innerHTML = '<p>Hello world</p>';
+  fire(rich, 'input');
+  await t.idle();
+  assert.equal(value(), 'Hello world');
+  // jsdom has no layout, so give the preview a selection to work on.
+  const range = doc.createRange();
+  range.setStart(rich.querySelector('p').firstChild, 0);
+  range.setEnd(rich.querySelector('p').firstChild, 5);
+  doc.getSelection = () => ({ rangeCount: 1, getRangeAt: () => range, selectAllChildren() {}, collapseToEnd() {} });
+  assert.ok(fire(rich, 'keydown', { key: 'b', metaKey: true }).defaultPrevented);
+  await t.idle();
+  assert.equal(value(), '**Hello** world');
+  const pasted = fire(rich, 'paste');
+  assert.ok(pasted.defaultPrevented);
+  for (const type of ['keyup', 'mouseup', 'scroll']) fire(rich, type);
+  // Asking for a link takes focus away; the words stay put meanwhile.
+  range.setStart(rich.querySelector('p').lastChild, 1);
+  range.setEnd(rich.querySelector('p').lastChild, rich.querySelector('p').lastChild.length);
+  range.cloneRange = () => range;
+  const asking = t.click(bar.querySelector('[aria-label="Link"]'));
+  await until(() => t.dialog(), 'link question');
+  fire(rich, 'focusout');
+  assert.equal(bar.hidden, false);
+  t.dialog().querySelector('input').value = 'https://a.example.net';
+  fire(t.dialog().querySelector('input'), 'input');
+  t.dialog().querySelector('form').dispatchEvent(new t.window.Event('submit', { cancelable: true }));
+  await asking;
+  await t.idle();
+  assert.match(value(), /\]\(https:\/\/a\.example\.net\)/);
+  // Moving to other words keeps the page as it is; leaving tidies it up.
+  const heading = doc.querySelector('h1[data-raw]');
+  fire(rich, 'focusout', { relatedTarget: heading });
+  assert.equal(bar.hidden, true);
+  await t.idle();
+  assert.equal(t.preview().querySelector('[data-rich]'), rich);
+  fire(heading, 'focusin');
+  assert.ok(fire(heading, 'keydown', { key: 'b', ctrlKey: true }).defaultPrevented);
+  assert.equal(fire(heading, 'keydown', { key: 'z' }).defaultPrevented, false);
+  assert.ok(fire(heading, 'keydown', { key: 'Escape' }).defaultPrevented);
+  // Empty text gets a paragraph to type in.
+  rich.replaceChildren();
+  fire(heading, 'focusout');
+  fire(rich, 'focusin');
+  assert.equal(rich.innerHTML, '<p><br></p>');
+  heading.textContent = '';
+  fire(heading, 'focusin');
+  fire(heading, 'input');
+  assert.equal(heading.innerHTML, '');
+  const plain = doc.querySelector('p[data-edit]');
+  fire(plain, 'focusin');
+  assert.equal(bar.hidden, true, 'plain lines have nothing to format');
+  fire(plain, 'paste');
+  assert.equal(fire(plain, 'keydown', { key: 'b', ctrlKey: true }).defaultPrevented, false);
+});
+

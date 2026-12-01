@@ -58,7 +58,7 @@ test('build a site: type on the page, add photos, and keep it after reload', asy
   await page.keyboard.type('We fix it right');
   await expect(headline).toHaveText('We fix it right');
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Heading', { exact: true })).toHaveValue('We fix it right');
+  await expect(page.getByRole('textbox', { name: 'Heading', exact: true })).toHaveText('We fix it right');
 
   await tab(page, 'Photos');
   const chooser = page.waitForEvent('filechooser');
@@ -207,3 +207,36 @@ test('hostile text stays text, in the editor and on the page', async ({ page }) 
   expect(dialogs).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('format text right on the page', async ({ page }) => {
+  const problems = watch(page);
+  await start(page);
+  const preview = page.frameLocator('.stage iframe');
+  const text = preview.locator('[data-rich]').first();
+  await text.click();
+  const bar = page.locator('.floatbar');
+  await expect(bar).toBeVisible();
+  // Select the first word of the paragraph, the way a double-click would.
+  const word = await text.evaluate((el) => {
+    const node = el.ownerDocument.createTreeWalker(el, 4).nextNode();
+    const first = node.nodeValue.split(' ')[0];
+    const range = el.ownerDocument.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, first.length);
+    const selection = el.ownerDocument.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return first;
+  });
+  const bold = bar.getByRole('button', { name: 'Bold' });
+  await bold.click();
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await expect(text.locator('strong')).toHaveText(word);
+  await bar.getByRole('button', { name: 'Centre' }).click();
+  await expect(text.locator('.t-center')).toHaveCount(1);
+  await tab(page, 'Design');
+  await expect(bar).toBeHidden();
+  await expect(preview.locator('[data-rich] strong').first()).toHaveText(word);
+  expect(problems).toEqual([]);
+});
+

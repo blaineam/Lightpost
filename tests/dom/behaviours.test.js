@@ -11,7 +11,8 @@ import { enhance, initLocks } from '../../engine/runtime.js';
 import { createStarter } from '../../engine/starters.js';
 import { setLanguage, raw, tr, uiLanguage } from '../../studio/js/i18n.js';
 import { lockDownload } from '../../studio/js/media.js';
-import { richEditor, toMarkdown } from '../../studio/js/richtext.js';
+import { accentText, createFormatter, headlineEditor, richEditor, toMarkdown } from '../../studio/js/richtext.js';
+import { createFormatBar } from '../../studio/js/formatbar.js';
 import { createStore, diff, patch } from '../../studio/js/store.js';
 import { fitThumbnail, thumbnail, thumbnailHtml } from '../../studio/js/thumbnail.js';
 import { MEDIA } from '../fixtures.js';
@@ -618,4 +619,96 @@ test('the PDF writer records exact sizes, trim and a valid index', () => {
   assert.equal(text.slice(start, start + 4), 'xref');
   const offsets = [...text.slice(start).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
   offsets.forEach((at, i) => assert.equal(text.slice(at, at + `${i + 1} 0 obj`.length), `${i + 1} 0 obj`));
+});
+
+test('a headline box shows highlights and answers like a text box', () => {
+  const dom = setupDom();
+  const out = [];
+  const { area, element } = headlineEditor({ value: 'Honest *work*', label: 'Heading', onChange: (v) => out.push(v) });
+  dom.window.document.body.append(element);
+  assert.equal(area.querySelector('em.hl').textContent, 'work');
+  assert.equal(area.value, 'Honest *work*');
+  area.innerHTML = 'a<br><div><em class="hl"> b </em></div><!--x--><em> </em>*';
+  assert.equal(accentText(area), 'a\n *b*  ');
+  area.value = 'Plain words';
+  const select = () => {
+    const range = dom.window.document.createRange();
+    range.setStart(area.firstChild, 0);
+    range.setEnd(area.firstChild, 5);
+    const selection = dom.window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+  select();
+  element.querySelector('[aria-label="Highlight"]').click();
+  const fire = (type, init = {}) => {
+    const event = new (type === 'keydown' ? dom.window.KeyboardEvent : dom.window.Event)(type, { bubbles: true, cancelable: true, ...init });
+    area.dispatchEvent(event);
+    return event;
+  };
+  assert.equal(area.value, '*Plain* words');
+  // The shortcut for italics toggles the highlight off again.
+  assert.ok(fire('keydown', { key: 'i', metaKey: true }).defaultPrevented);
+  assert.equal(area.value, 'Plain words');
+  assert.ok(fire('keydown', { key: 'Enter' }).defaultPrevented);
+  assert.equal(fire('keydown', { key: 'x' }).defaultPrevented, false);
+  area.textContent = 'x\n';
+  fire('input');
+  fire('keyup');
+  fire('mouseup');
+  area.textContent = '';
+  fire('paste', { });
+  fire('input');
+  assert.equal(out.at(-1), '');
+});
+
+test('the panel’s formatting box keeps its buttons up to date', () => {
+  const dom = setupDom();
+  const el = richEditor({ value: 'Words', label: 'Text', onChange() {}, ask: async () => '' });
+  dom.window.document.body.append(el);
+  for (const type of ['keyup', 'mouseup']) el.querySelector('.rich__area').dispatchEvent(new dom.window.Event(type));
+  assert.equal(el.querySelector('[aria-label="Bold"]').getAttribute('aria-pressed'), 'false');
+});
+
+test('the toolbar shows what is in use where the caret is', () => {
+  const dom = setupDom('<!doctype html><body><div id="a"><ul class="t-center"><li><strong>bold</strong></li></ul></div></body>');
+  const area = dom.window.document.getElementById('a');
+  const formatter = createFormatter(area, { changed() {}, ask: async () => '' });
+  assert.equal(formatter.active().size, 0, 'nothing selected');
+  const range = dom.window.document.createRange();
+  range.selectNodeContents(area.querySelector('strong'));
+  dom.window.getSelection().addRange(range);
+  assert.deepEqual([...formatter.active()].sort(), ['bold', 'bullets', 'center']);
+  assert.equal(formatter.busy, false);
+  assert.equal(formatter.shortcut({ metaKey: true, key: 'q', preventDefault() {} }), false);
+});
+
+test('the floating bar sits beside the words and hides when they scroll away', () => {
+  const dom = setupDom('<!doctype html><body><iframe></iframe></body>');
+  const frame = dom.window.document.querySelector('iframe');
+  const bar = createFormatBar({ frame });
+  dom.window.document.body.append(bar.el);
+  const box = (top, bottom, left = 100, right = 900) => ({ top, bottom, left, right, width: right - left, height: bottom - top });
+  frame.getBoundingClientRect = () => box(100, 700);
+  Object.defineProperty(frame, 'offsetWidth', { value: 400 });
+  Object.defineProperty(bar.el, 'offsetHeight', { value: 40 });
+  Object.defineProperty(bar.el, 'offsetWidth', { value: 300 });
+  const at = (rect) => ({ getBoundingClientRect: () => rect });
+  bar.place();
+  bar.sync();
+  const toolbar = dom.window.document.createElement('div');
+  let synced = 0;
+  toolbar.sync = () => synced++;
+  // Scaled to twice its size: 100px inside the frame is 200px on screen.
+  bar.show(at(box(100, 130, 10, 50)), toolbar);
+  assert.deepEqual([bar.el.hidden, bar.el.style.top, bar.el.style.left], [false, '250px', '120px']);
+  bar.sync();
+  assert.equal(synced, 1);
+  bar.show(at(box(2, 20, 400, 450)), toolbar);
+  assert.equal(bar.el.style.top, '150px', 'no room above, so below');
+  assert.equal(bar.el.style.left, '590px', 'kept inside the preview');
+  bar.show(at(box(900, 950)), toolbar);
+  assert.equal(bar.el.style.visibility, 'hidden');
+  bar.hide();
+  assert.ok(bar.el.hidden && !bar.el.children.length);
 });

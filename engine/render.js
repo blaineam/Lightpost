@@ -6,7 +6,7 @@ import { checkoutInfo, formatPrice, numericPrice } from './commerce.js';
 import { bulletsOf } from './resume-coach.js';
 import { parseAudio, parseVideo } from './embeds.js';
 import { describeLink, icon } from './icons.js';
-import { customDomains, productPages } from './model.js';
+import { customDomains, productPages, usedMediaIds } from './model.js';
 import { pageDescription, pageTitle, plainMarkdown } from './seo.js';
 import { inline, markdown } from './markdown.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
@@ -107,7 +107,7 @@ function helpers(site, page, ctx) {
 
   const rich = (cls, path, value) => {
     if (!value && !ctx.editing) return '';
-    const hooks = ctx.editing ? ` data-rich="${esc(path)}" data-placeholder="Text"` : '';
+    const hooks = ctx.editing ? ` data-rich="${esc(path)}" data-md="${esc(value)}" data-placeholder="Text"` : '';
     return `<div class="${cls}"${hooks}>${markdown(value, (u) => href(u) || '#')}</div>`;
   };
 
@@ -256,7 +256,7 @@ const RENDER = {
     const ghosts = !items && h.ctx.editing
       ? [0, 1, 2, 3, 4, 5].map((i) => `<li class="shot shot--ghost"><figure>${h.art(`${s.id}-${i}`)}</figure></li>`).join('')
       : '';
-    const empty = !items && h.ctx.editing ? '<p class="empty">Add photos in the panel. These placeholders are not published.</p>' : '';
+    const empty = !items && h.ctx.editing ? '<p class="empty empty--note">Add photos in the panel. These placeholders are not published.</p>' : '';
     const strip = s.layout === 'strip' ? ` tabindex="0" aria-label="${esc(h.t('Scrollable photos'))}"` : '';
     const sorts = s.filters ? filterTools(h.t, s.id, [...new Set(s.items.map((x) => x.category.trim()).filter(Boolean))], '') : '';
     return { cls: 'gallery', html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${sorts}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}"${strip}>${items || ghosts}</ul></div>` };
@@ -692,6 +692,19 @@ function header(h) {
   return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}<a class="brand" href="${esc(ctx.page(site.pages[0]))}">${brandMark(h)}</a>${nav}${cta}</div></header>`;
 }
 
+/** Credit for stock photos the site uses, as their library asks. */
+function photoCredits(h) {
+  const people = new Map();
+  for (const id of usedMediaIds(h.site)) {
+    const credit = h.site.media[id].credit;
+    if (credit) people.set(credit.url, credit);
+  }
+  if (!people.size) return '';
+  const out = (url, text) => `<a href="${esc(url)}" rel="noopener">${esc(text)}</a>`;
+  const names = new Map([...people.values()].map((c) => [c.name, c.url]));
+  return `<p class="credit">${out('https://www.pexels.com', h.t('Photos from Pexels'))}: ${[...names].map(([name, url]) => out(url, name)).join(', ')}</p>`;
+}
+
 function footer(h) {
   const { site, page } = h;
   const line = site.footer.text || `© ${new Date().getFullYear()} ${site.meta.name}`;
@@ -700,7 +713,7 @@ function footer(h) {
   // The site's name, writ large: a signature to end each page on.
   const wordmark = page.focus || page.sections[0]?.type === 'links' ? '' : `<p class="wordmark" aria-hidden="true">${esc(site.meta.name)}</p>`;
   const extra = page.focus ? '' : site.footer.links.filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label))}</li>`).join('');
-  return `<footer class="site-footer tone-contrast"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${credit}${wordmark}</div></footer>`;
+  return `<footer class="site-footer tone-contrast"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
 }
 
 /** A button that follows the visitor down the page. */

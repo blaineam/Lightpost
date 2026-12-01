@@ -20,7 +20,7 @@ import { ENGINE_ROOT, isMain } from './build.mjs';
 export const SOURCES = [
   'engine/audit.js', 'engine/commerce.js', 'engine/health.js', 'engine/lock.js', 'engine/model.js', 'engine/private.js',
   'engine/goals.js', 'engine/proofread.js', 'engine/qr.js', 'engine/resume-coach.js', 'engine/seo.js', 'engine/zip.js', 'engine/csv.js',
-  'studio/js/app.js', 'studio/js/forms.js', 'studio/js/github.js', 'studio/js/media.js', 'studio/js/project.js', 'studio/js/preview.js', 'studio/js/richtext.js',
+  'studio/js/app.js', 'studio/js/forms.js', 'studio/js/github.js', 'studio/js/media.js', 'studio/js/project.js', 'studio/js/preview.js', 'studio/js/richtext.js', 'studio/js/stock.js', 'studio/js/panels/stock.js',
   'studio/js/panels/cards.js', 'studio/js/panels/look.js', 'studio/js/panels/extras.js', 'studio/js/panels/guide.js', 'studio/js/panels/insights.js', 'studio/js/panels/library.js', 'studio/js/panels/page.js',
   'studio/js/panels/publish.js', 'studio/js/panels/qr.js', 'studio/js/panels/settings.js', 'studio/js/panels/welcome.js',
 ];
@@ -120,6 +120,8 @@ export function isInterfaceText(value) {
   if (/[<>]|=>|\{[^\d}]|\$\{|^[#.[:@/\\(&|?*%-]|^https?:|^[a-z]+:\S*$|\w\/\w+\/|\.(js|json|css|svg|png|html|csv|zip|webp)\b$|^\d|;$|^[\w-]+\.[\w-]+$/.test(text)) return false;
   if (/^(application|text|image|video|audio|font)\//.test(text)) return false;
   if (/\[type=/.test(text)) return false;
+  // Key names, link attributes and selector lists are code.
+  if (/^(Escape|noopener noreferrer)$/.test(text) || /^(input|button|select), /.test(text)) return false;
   if (/\b(var\(|rgba?\(|px\b|rem\b|translate|scale\(|inset\b|solid\b)/.test(text)) return false;
   // One lowercase or camelCase token is an identifier, not a sentence.
   if (!/\s/.test(text) && !/^\p{Lu}\p{Ll}+[.:…!?]?$/u.test(text)) return false;

@@ -285,7 +285,8 @@ test('typing on the page updates the document without rebuilding the preview', a
   const t = await boot();
   await create(t);
   const heading = t.preview().querySelector('h1[data-edit]');
-  assert.equal(heading.getAttribute('contenteditable'), 'plaintext-only');
+  assert.equal(heading.getAttribute('contenteditable'), 'true', 'headlines hold highlighted words');
+  assert.equal(t.preview().querySelector('p[data-edit]').getAttribute('contenteditable'), 'plaintext-only');
   const fire = (el, type, init = {}) => {
     const event = new (type === 'keydown' ? t.window.KeyboardEvent : t.window.Event)(type, { bubbles: true, cancelable: true, ...init });
     el.dispatchEvent(event);
@@ -330,10 +331,10 @@ test('tapping the preview opens the matching control', async () => {
   await t.idle();
   assert.equal(t.app.tab, 'page');
   assert.ok(t.$('details.item[data-item="items.1"]').open);
-  // Rich text jumps to its box in the panel.
+  // Rich text is typed on the page, so the panel does not take the cursor.
   t.preview().querySelector('[data-rich$="items.0.answer"]').click();
   await t.idle();
-  assert.equal(t.document.activeElement.tagName, 'TEXTAREA');
+  assert.equal(t.document.activeElement.tagName, 'BODY');
   // Clicking a question never collapses it while editing; blank space just selects.
   const click = (el) => {
     const event = new t.window.MouseEvent('click', { bubbles: true, cancelable: true });
@@ -1058,4 +1059,15 @@ test('code in a restored backup is left out unless knowingly kept', async () => 
   await t.click('Restore a backup');
   await t.idle();
   assert.ok(!t.dialog());
+});
+
+test('tapping something that cannot be typed on opens its field in the panel', async () => {
+  const t = await boot();
+  await create(t, 'shop');
+  await t.type('Page', t.app.site.pages[1].id);
+  const price = t.preview().querySelector('[data-focus]');
+  price.click();
+  await t.idle();
+  assert.equal(t.app.view, 'edit');
+  assert.equal(t.document.activeElement.closest('[data-field]').dataset.field, price.dataset.focus.split('.').slice(1).join('.'));
 });

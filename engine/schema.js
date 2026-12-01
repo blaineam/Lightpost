@@ -18,7 +18,7 @@ const list = (key, label, itemName, fields, extra) => f(key, 'list', label, { it
 const iconField = (key = 'icon') =>
   select(key, 'Icon', [['', 'None'], ...ICON_NAMES.map((n) => [n, n[0].toUpperCase() + n.slice(1)])]);
 
-const heading = text('heading', 'Heading', { help: 'Wrap words in *stars* to highlight them.' });
+const heading = text('heading', 'Heading', { accent: true, help: 'Select a few words and press Highlight to make them stand out.' });
 const intro = area('intro', 'Short introduction');
 const columns = select('columns', 'Columns on wide screens', [['3', 'Three'], ['2', 'Two'], ['4', 'Four']]);
 

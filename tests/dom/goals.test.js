@@ -218,3 +218,19 @@ test('a single-page design needs no page buttons, and the checklist leads onward
   };
   again.app.hideGuide(true);
 });
+
+test('the checklist remembers whether all steps are showing', async () => {
+  const { guideBox } = await import('../../studio/js/panels/guide.js');
+  const { createFromDesign: design } = await import('../../engine/goals.js');
+  const { setupDom: page } = await import('../helpers.js');
+  const dom = page();
+  const app = { site: design('sell', undefined, 'Shop'), project: { status: {} }, open: new Set(), goTo() {}, hideGuide() {} };
+  const box = guideBox(app);
+  dom.window.document.body.append(box);
+  const all = box.querySelector('.guide__all');
+  for (const [open, kept] of [[true, true], [false, false]]) {
+    all.open = open;
+    all.dispatchEvent(new dom.window.Event('toggle'));
+    assert.equal(app.open.has('guide-all'), kept);
+  }
+});

@@ -2,7 +2,7 @@
 
 import { isHex, normalizeHex } from './color.js';
 import { SECTIONS, STYLE_FIELDS, cleanFields } from './schema.js';
-import { slugify } from './safe.js';
+import { cleanUrl, slugify } from './safe.js';
 import { FONT_PAIRS, THEMES, TONES } from './theme.js';
 
 export const SCHEMA_VERSION = 1;
@@ -99,6 +99,14 @@ export function customDomains(text) {
 /** Media entries only ever point at files we created under media/. */
 export const MEDIA_PATH = /^media\/[a-z0-9][a-z0-9._-]{0,120}\.(avif|webp|jpg|jpeg|png|gif|ico|mp4|webm|mp3|m4a|ogg|wav|woff2|woff|ttf|otf|pdf|lock)$/;
 
+/** Who took a stock photo, so the website can say so. */
+function cleanCredit(raw) {
+  const credit = obj(raw);
+  const name = str(credit.name).slice(0, 120);
+  const url = str(credit.url).startsWith('https://') ? cleanUrl(str(credit.url)) : '';
+  return name && url ? { name, url, source: 'Pexels' } : null;
+}
+
 function cleanMedia(raw) {
   const out = {};
   for (const [id, entry] of Object.entries(obj(raw))) {
@@ -123,6 +131,7 @@ function cleanMedia(raw) {
       height: Math.max(0, Math.round(Number(e.height) || 0)),
       // Main colours of see-through artwork, used to keep logos visible.
       inks: arr(e.inks).map(hexOrEmpty).filter(Boolean).slice(0, 6),
+      ...(cleanCredit(e.credit) && { credit: cleanCredit(e.credit) }),
       files,
     };
   }
