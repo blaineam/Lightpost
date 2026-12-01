@@ -147,6 +147,26 @@ function listControl(spec, items, { path, change, app }) {
  * @param {{path?: string, change: (path: string, value: any, structural?: boolean) => void, app: object}} options
  * @returns {Node[]}
  */
+/** A colour picker and a box for its code. */
+function colorControl(spec, value, onChange) {
+  const take = (code) => {
+    const hex = /^#?([0-9a-f]{6})$/i.exec(code.trim());
+    if (hex) {
+      picker.value = `#${hex[1].toLowerCase()}`;
+      onChange(picker.value);
+    } else if (!code.trim()) onChange('');
+  };
+  const picker = h('input', {
+    type: 'color', value: value || '#1b1b78', 'aria-label': `${spec.label}: picker`,
+    oninput: (e) => {
+      box.value = e.target.value;
+      onChange(e.target.value);
+    },
+  });
+  const box = input(value, take, { placeholder: 'Same as the page', 'aria-label': `${spec.label}: code`, maxlength: 7 });
+  return h('fieldset', { class: 'field color' }, h('legend', {}, spec.label), h('div', { class: 'row' }, picker, box), spec.help ? h('p', { class: 'help' }, spec.help) : null);
+}
+
 export function renderFields(fields, data, { path = '', change, app }) {
   return fields.map((spec) => {
     const here = path ? `${path}.${spec.key}` : spec.key;
@@ -155,6 +175,7 @@ export function renderFields(fields, data, { path = '', change, app }) {
     let node;
     if (spec.type === 'list') node = listControl(spec, value, { path: here, change, app });
     else if (spec.type === 'toggle') node = check(spec.label, value, (v) => set(v, true));
+    else if (spec.type === 'color') node = colorControl(spec, value, (v) => set(v, true));
     else if (spec.type === 'select') node = field(spec.label, select(spec.options, value, (v) => set(v, true)), spec.help);
     else if (spec.type === 'link') node = linkControl(spec, value, set, app);
     else if (['image', 'video', 'audio'].includes(spec.type)) node = mediaControl(spec, value, (v) => set(v, true), app, spec.type);

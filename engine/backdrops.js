@@ -66,7 +66,7 @@ export function backgroundCss(sections) {
   }
   const rules = [...used].map((id) => `.bgfx--${id}>i{${BACKGROUNDS[id].paint}}`);
   // The hills are cut from the page colour, so the words above stay clear.
-  if (used.has('dusk')) rules.push(`.bgfx--dusk::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:clamp(3.5rem,11vw,9rem);background:var(--bg);-webkit-mask:${HILLS} bottom/100% 100% no-repeat;mask:${HILLS} bottom/100% 100% no-repeat}`);
+  if (used.has('dusk')) rules.push(`.bgfx--dusk::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:clamp(3.5rem,11vw,9rem);background:var(--page-bg,var(--bg));-webkit-mask:${HILLS} bottom/100% 100% no-repeat;mask:${HILLS} bottom/100% 100% no-repeat}`);
   // Two sets of tiny stars that take turns to glow. Held still when asked for less motion.
   if (used.has('night')) {
     const stars = (...at) => at.map(([x, y, r]) => `radial-gradient(${r}px ${r}px at ${x}% ${y}%,var(--muted) 50%,transparent 55%)`).join(',');

@@ -80,6 +80,7 @@ const typeChoices = (from) => ({
   type: oneOf(from.type, ['', ...Object.keys(HEADLINE_SIZES)], ''),
   titles: oneOf(from.titles, ['', 'accent'], ''),
   light: oneOf(from.light, ['', 'none'], ''),
+  buttonSize: oneOf(from.buttonSize, ['', 'compact'], ''),
 });
 
 /** A page that dresses differently from the rest of the site, or null. */
@@ -93,7 +94,7 @@ export function cleanLook(raw) {
     mode: oneOf(look.mode, ['', 'light', 'dark', 'auto'], ''),
     fonts: Object.hasOwn(FONT_PAIRS, look.fonts) ? look.fonts : '',
     corners: oneOf(look.corners, ['', 'sharp', 'soft', 'round'], ''),
-    buttons: oneOf(look.buttons, ['', 'solid', 'outline'], ''),
+    buttons: oneOf(look.buttons, ['', 'solid', 'outline', 'soft'], ''),
     motion: oneOf(look.motion, ['', 'none', 'subtle', 'lively'], ''),
     ...typeChoices(look),
     colors: { primary: hexOrEmpty(colors.primary), accent: hexOrEmpty(colors.accent), background: hexOrEmpty(colors.background) },
@@ -114,6 +115,7 @@ export function cleanPageMenu(raw) {
     tools: m.tools === true,
     floatLabel: str(m.floatLabel).slice(0, 80),
     floatHref: str(m.floatHref),
+    floatStyle: oneOf(m.floatStyle, ['primary', 'soft'], 'primary'),
     footerText: str(m.footerText).slice(0, 400),
     footerLinks: cleanLinks(m.footerLinks),
   };
@@ -274,7 +276,7 @@ export function normalizeSite(input) {
       mode: oneOf(design.mode, ['', 'light', 'dark', 'auto'], ''),
       fonts: Object.hasOwn(FONT_PAIRS, design.fonts) ? design.fonts : '',
       corners: oneOf(design.corners, ['', 'sharp', 'soft', 'round'], ''),
-      buttons: oneOf(design.buttons, ['', 'solid', 'outline'], ''),
+      buttons: oneOf(design.buttons, ['', 'solid', 'outline', 'soft'], ''),
       art: oneOf(design.art, ['', 'off'], ''),
       artSeed: Math.max(0, Math.min(9999, Math.round(Number(design.artSeed) || 0))),
       motion: oneOf(design.motion, ['', 'none', 'subtle', 'lively'], ''),
@@ -287,6 +289,7 @@ export function normalizeSite(input) {
       // Visitor tools: a light and dark switch, and a search box.
       themeSwitch: header.themeSwitch === true,
       search: header.search === true,
+      searchPill: header.searchPill === true,
       ctaLabel: str(header.ctaLabel),
       ctaHref: str(header.ctaHref),
       backLabel: str(header.backLabel),
@@ -303,6 +306,7 @@ export function normalizeSite(input) {
     footer: {
       text: str(footer.text),
       showCredit: footer.showCredit === true,
+      showSocial: footer.showSocial !== false,
       links: arr(footer.links).slice(0, 60).map((x) => ({ label: str(obj(x).label), href: str(obj(x).href) })),
     },
     social: arr(s.social).map((x) => ({ url: str(obj(x).url) })),

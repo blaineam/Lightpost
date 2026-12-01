@@ -35,6 +35,16 @@ because a menu could not be kept secret.
 - **Settings → Header → See-through over a full photo:** the menu floats on your
   opening photo and turns solid as visitors scroll. It needs a Welcome banner
   with the “Words over a full photo” layout first on the page.
+- **Design this section → Background colour:** colour one section any way you
+  like. Text and buttons adjust themselves, and a mid-tone is nudged lighter or
+  darker, so it always reads. Sections with the same colour match.
+- **Design → Fine-tune → Buttons:** *Filled, with soft second buttons*, and
+  **Button size → Compact**.
+- **Settings → Top of the page:** show the word “Search” with a “/” shortcut.
+  **Bottom of the page:** hide the social icons if you show them elsewhere.
+- **Gallery:** category buttons as one rounded group. **Questions:** a compact
+  list. **Call to action:** a line under the copy box's title. **This page's own
+  menu:** a soft, dark floating button.
 - **Welcome banner:** a handwritten line, links in the sentence (`[words](address)`),
   quick links, key numbers, and “Set the words low and to the left”.
 - **Cards:** *Showcase* for projects, *Quiet link tiles* for a set of places to

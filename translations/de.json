@@ -1878,5 +1878,22 @@
  "Search this site": "Diese Website durchsuchen",
  "Switch to dark theme": "Zum dunklen Design wechseln",
  "Switch to light theme": "Zum hellen Design wechseln",
- "Show the site’s search and light/dark switch": "Suche und Hell/Dunkel-Schalter der Website zeigen"
+ "Show the site’s search and light/dark switch": "Suche und Hell/Dunkel-Schalter der Website zeigen",
+ "{0}: code": "{0}: Code",
+ "{0}: picker": "{0}: Farbwähler",
+ "Bright": "Kräftig",
+ "Button size": "Größe der Schaltflächen",
+ "Category buttons look like": "Kategorie-Schaltflächen sehen aus wie",
+ "Compact, in the body lettering": "Kompakt, in der Fließtextschrift",
+ "Copy box: a line under the title (optional)": "Kopierfeld: eine Zeile unter dem Titel (optional)",
+ "Filled, with soft second buttons": "Gefüllt, mit sanften zweiten Schaltflächen",
+ "Floating button look": "Aussehen der schwebenden Schaltfläche",
+ "One rounded group": "Eine runde Gruppe",
+ "Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.": "Wähle irgendeine Farbe. Text und Schaltflächen passen sich an, und ein Mittelton wird heller oder dunkler gezogen, damit alles lesbar bleibt.",
+ "Questions look": "Fragen sehen aus wie",
+ "Same as the page": "Wie die Seite",
+ "Separate buttons": "Einzelne Schaltflächen",
+ "Show my social links in the footer": "Meine Social-Media-Links in der Fußzeile zeigen",
+ "Show the word “Search” and a “/” shortcut": "Das Wort „Suche“ und ein „/“-Kürzel zeigen",
+ "Soft and dark": "Sanft und dunkel"
 }

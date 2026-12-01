@@ -17,6 +17,8 @@ const select = (key, label, options, extra) =>
   f(key, 'select', label, { options, default: options[0][0], ...extra });
 const list = (key, label, itemName, fields, extra) => f(key, 'list', label, { itemName, fields, ...extra });
 
+const color = (key, label, extra) => f(key, 'color', label, extra);
+
 const iconField = (key = 'icon') =>
   select(key, 'Icon', [['', 'None'], ...ICON_NAMES.map((n) => [n, n[0].toUpperCase() + n.slice(1)])]);
 
@@ -43,6 +45,7 @@ export const PAGE_MENU_FIELDS = [
   toggle('tools', 'Show the site’s search and light/dark switch', false),
   text('floatLabel', 'Floating button text (optional)'),
   link('floatHref', 'Floating button goes to'),
+  select('floatStyle', 'Floating button look', [['primary', 'Bright'], ['soft', 'Soft and dark']]),
   text('footerText', 'Footer line on this page'),
   list('footerLinks', 'Footer links on this page', 'link', [text('label', 'Words'), link('href', 'Goes to')], { max: 40 }),
 ];
@@ -97,6 +100,7 @@ export const SECTIONS = {
       toggle('sorting', 'Let visitors sort the photos', false),
       toggle('slideshow', 'Add a “Play slideshow” button', false),
       toggle('captions', 'Show captions under the photos', true),
+      select('filterStyle', 'Category buttons look like', [['chips', 'Separate buttons'], ['segmented', 'One rounded group']]),
       select('first', 'Photos shown at first', [['', 'All of them'], ['8', '8'], ['12', '12'], ['16', '16'], ['24', '24']]),
       buttons,
       list('items', 'Photos', 'photo', [image('image', 'Photo'), text('caption', 'Caption (optional)'), text('category', 'Category (optional)')], { bulkImages: true }),
@@ -377,7 +381,8 @@ export const SECTIONS = {
   },
   faq: {
     label: 'Questions and answers', icon: 'message', description: 'Tap a question to reveal the answer.',
-    fields: [text('eyebrow', 'Small line above the heading'), heading, list('items', 'Questions', 'question', [text('question', 'Question'), rich('answer', 'Answer')]), buttons],
+    fields: [
+      select('style', 'Questions look', [['list', 'Large'], ['compact', 'Compact, in the body lettering']]),text('eyebrow', 'Small line above the heading'), heading, list('items', 'Questions', 'question', [text('question', 'Question'), rich('answer', 'Answer')]), buttons],
     sample: { heading: 'Good to know', items: [{ question: 'What do people ask you most?', answer: 'Answer it here.' }] },
   },
   contact: {
@@ -400,6 +405,7 @@ export const SECTIONS = {
       image('icon', 'Icon above the heading'), heading, area('text', 'Supporting sentence'), buttons,
       toggle('social', 'Show your social links here', false),
       text('copyLabel', 'Copy box: title (optional)', { placeholder: 'Your discount code' }),
+      text('copyNote', 'Copy box: a line under the title (optional)'),
       text('copyText', 'Copy box: what gets copied', { placeholder: 'WELCOME10' }),
     ],
     sample: { heading: 'Ready when you are', text: 'One sentence of encouragement.', buttons: [{ label: 'Contact us', href: '#contact', style: 'primary' }] },
@@ -410,6 +416,7 @@ const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'],
 
 /** Design controls every section has, whatever its type. */
 export const STYLE_FIELDS = [
+  color('bgColor', 'Background colour', { help: 'Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.' }),
   image('bgImage', 'Background photo', { help: 'Words turn white over a soft dark layer, so they stay readable on any photo.' }),
   video('bgVideo', 'Background video', { help: 'A short silent loop (MP4 or WebM). The background photo shows while it loads. Visitors can pause it, and it waits for those who prefer less motion.' }),
   select('bgDesign', 'Background design', BACKGROUND_CHOICES, { help: 'Drawn in your own colours. A photo or video takes its place.' }),
@@ -441,6 +448,9 @@ export function cleanFields(fields, data) {
       out[field.key] = items.slice(0, field.max ?? 500).map((item) => cleanFields(field.fields, item));
     } else if (field.type === 'toggle') {
       out[field.key] = typeof value === 'boolean' ? value : fieldDefault(field);
+    } else if (field.type === 'color') {
+      const hex = /^#?([0-9a-f]{6})$/i.exec(typeof value === 'string' ? value.trim() : '');
+      out[field.key] = hex ? `#${hex[1].toLowerCase()}` : '';
     } else if (field.type === 'select') {
       const hit = field.options.find(([v]) => v === String(value));
       out[field.key] = hit ? hit[0] : fieldDefault(field);

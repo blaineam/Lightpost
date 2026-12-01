@@ -1,5 +1,14 @@
 # Changes
 
+## Closer still
+
+- Colour any section by hand; text and buttons adjust so it always reads.
+- Soft second buttons, compact buttons, a one-group category filter, a compact
+  FAQ, a soft floating button, a search pill with a “/” shortcut, a line under
+  the copy box's title, and the option to leave social icons out of the footer.
+- Fixed: hills in the dusk background now match the page; the search pill and the
+  brand name behave on narrow screens.
+
 ## Visitor tools
 
 - A header switch for light and dark, remembered on the visitor's device and

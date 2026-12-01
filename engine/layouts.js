@@ -96,7 +96,7 @@ export const LAYOUTS = {
     label: 'Between sections',
     options: {
       plain,
-      hairline: option('Fine lines', '.x-rhythm-hairline main>.section+.section{border-top:1px solid var(--control)}'),
+      hairline: option('Fine lines', '.x-rhythm-hairline main>.section+.section{border-top:1px solid color-mix(in srgb,var(--text) 11%,transparent)}'),
       heavy: option('Heavy rules', '.x-rhythm-heavy main>.section+.section{border-top:.5rem solid var(--text)}'),
       sheets: option('Stacked sheets', '.x-rhythm-sheets main>.section+.section{border-radius:2.5rem 2.5rem 0 0;margin-top:-2.5rem;box-shadow:0 -18px 40px -30px rgba(0,0,0,.45)}.x-rhythm-sheets main>.section:not(:last-child){padding-bottom:calc(var(--pad) + 2.5rem)}'),
       islands: option('Floating islands', '.x-rhythm-islands main>.section:not(.hero):not(.ribbon-section):not(:first-child){margin:.75rem;border-radius:calc(var(--radius-large) * 1.5);overflow:clip}.x-rhythm-islands main>.section.tone-plain:not(.hero):not(:first-child){border:1px solid var(--line)}'),

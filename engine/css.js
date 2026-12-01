@@ -8,7 +8,7 @@ import { backgroundCss } from './backdrops.js';
 import { FONTS, fontFiles, fontStack } from './fonts.js';
 import { layoutCss } from './layouts.js';
 import { BASE, DIRECTION, MOTION, RESUME_PRINT } from './styles.js';
-import { CORNERS, FONT_PAIRS, ON_PHOTO, SCRIM_ALPHA, buildPalette, resolveDesign } from './theme.js';
+import { CORNERS, FONT_PAIRS, ON_PHOTO, SCRIM_ALPHA, buildPalette, customTone, resolveDesign } from './theme.js';
 
 // Chosen sizes and colour win over whatever the style does.
 const size = (name, hero, title, closing) => [
@@ -20,10 +20,10 @@ const TYPE_CSS = [
   size('calm', 'clamp(2.4rem,1.1rem + 4.7vw,5rem)', 'clamp(1.9rem,1.25rem + 2.3vw,3.4rem)', 'clamp(2rem,1.3rem + 2.6vw,3.6rem)'),
   'body.type-calm .cards:not(.cards--quicklinks,.cards--facts) .card .card__title.card__title{font-size:1.4rem}\nbody.type-calm .section .hero__text{font-size:clamp(1rem,.95rem + .3vw,1.15rem);max-width:34rem}',
   size('medium', 'clamp(2.5rem,.9rem + 6.6vw,6.2rem)', 'clamp(2.05rem,1.25rem + 2.6vw,3.6rem)', 'clamp(2.2rem,1.3rem + 3.2vw,4.2rem)'),
-  'body.type-medium .section .hero__text{font-size:clamp(1.05rem,.95rem + .45vw,1.35rem)}',
+  'body.type-medium .section .hero__text{font-size:clamp(1.05rem,.95rem + .45vw,1.35rem);color:color-mix(in srgb,var(--text) 92%,transparent)}',
   'body.type-medium .section.media .rich{font-size:clamp(1.05rem,.95rem + .4vw,1.3rem);line-height:1.65}',
   size('grand', 'clamp(3.3rem,1rem + 10vw,10rem)', 'clamp(2.5rem,1.2rem + 4.4vw,5.4rem)', 'clamp(2.8rem,1.4rem + 5.4vw,6.4rem)'),
-  'body.titles-accent .section:not(.has-bg) :is(.section__title,.cta__title){color:var(--accent)}',
+  'body.titles-accent .section:not(.has-bg,.tone-deep,.tone-custom) :is(.section__title,.cta__title){color:var(--accent)}',
 ].join('\n');
 
 const VARS = {
@@ -123,21 +123,27 @@ export function buildCss(site, asset = (p) => `../${p}`, fontUrl = (file) => `fo
     .join('\n');
   const base = (design.mode === 'dark' ? palette.dark : palette.light) ?? palette.light ?? palette.dark;
   const scheme = design.mode === 'auto' || switchable ? 'light dark' : design.mode;
-  let colors = `:root{color-scheme:${scheme}}\nbody{${declarations(base.plain)}}\n${toneRules(base)}\n${plateRules(site, base)}`;
+  let colors = `:root{color-scheme:${scheme}}\nbody{${declarations(base.plain)};--page-bg:${base.plain.bg}}\n${toneRules(base)}\n${plateRules(site, base)}`;
   if (design.mode === 'auto' && !switchable) {
-    colors += `\n@media (prefers-color-scheme: dark){body{${declarations(palette.dark.plain)}}\n${toneRules(palette.dark)}\n${plateRules(site, palette.dark)}}`;
+    colors += `\n@media (prefers-color-scheme: dark){body{${declarations(palette.dark.plain)};--page-bg:${palette.dark.plain.bg}}\n${toneRules(palette.dark)}\n${plateRules(site, palette.dark)}}`;
   }
   if (switchable) {
     // Following the visitor's device unless they choose; their choice wins.
-    if (design.mode === 'auto') colors += `\n@media (prefers-color-scheme: dark){body{${declarations(palette.dark.plain)}}\n${toneRules(palette.dark)}\n${plateRules(site, palette.dark)}}`;
+    if (design.mode === 'auto') colors += `\n@media (prefers-color-scheme: dark){body{${declarations(palette.dark.plain)};--page-bg:${palette.dark.plain.bg}}\n${toneRules(palette.dark)}\n${plateRules(site, palette.dark)}}`;
     for (const name of ['light', 'dark']) {
       const scope = `html[data-theme="${name}"] `;
-      colors += `\nhtml[data-theme="${name}"]{color-scheme:${name}}\n${scope}body{${declarations(palette[name].plain)}}\n${toneRules(palette[name], scope)}\n${plateRules(site, palette[name], scope)}`;
+      colors += `\nhtml[data-theme="${name}"]{color-scheme:${name}}\n${scope}body{${declarations(palette[name].plain)};--page-bg:${palette[name].plain.bg}}\n${toneRules(palette[name], scope)}\n${plateRules(site, palette[name], scope)}`;
     }
+  }
+  // Sections coloured by hand each get a tone of their own.
+  const mine = [...new Set((site.pages ?? []).flatMap((p) => p.sections).filter((s) => s.bgColor).map((s) => s.bgColor))];
+  for (const hex of mine) {
+    const tone = customTone(design, hex);
+    colors += `\n.tone-c${hex.slice(1)}{${declarations(tone)}}\n${plateRules(site, { [`c${hex.slice(1)}`]: tone })}`;
   }
   const script = design.eyebrow === 'script' ? fontStack('caveat') : 'inherit';
   const hello = design.handwriting ? `\n.hero__hello{font-family:${fontStack('caveat')}}` : '';
-  const cardFace = pair.cards === 'body' ? '\n.card .card__title,.card h3,.era h3,.step__title{font-family:var(--font-body);font-weight:650;letter-spacing:-.012em;text-transform:none}' : '';
+  const cardFace = pair.cards === 'body' ? '\n.brand__name,.card .card__title,.card h3,.era h3,.step__title{font-family:var(--font-body);font-weight:650;letter-spacing:-.012em;text-transform:none}' : '';
   const tokens = `:root{--font-heading:${own.stacks.heading ?? ''}${fontStack(pair.heading)};--font-body:${own.stacks.body ?? ''}${fontStack(pair.body)};--font-script:${script};--heading-weight:${pair.weight};--tracking:${pair.tracking};--leading:${pair.leading};--transform:${pair.transform};--scale:${design.headingScale};--space:${design.spacing};--radius:${corners.radius};--radius-btn:${corners.button};--radius-large:${corners.large};--scrim:rgba(0,0,0,${SCRIM_ALPHA});--grain:${design.backdrop === 'paper' ? GRAIN : 'none'}}`;
   // These come last: whatever the theme, a photo background wins.
   const photoSelectors = ['.site-header--clear.is-over:not(.is-stuck)', '.section.has-bg', '.slider--full .slide--words .slide__body'];

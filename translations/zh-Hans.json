@@ -1878,5 +1878,22 @@
  "Search this site": "在本站搜索",
  "Switch to dark theme": "切换到深色主题",
  "Switch to light theme": "切换到浅色主题",
- "Show the site’s search and light/dark switch": "显示网站的搜索和浅色/深色切换"
+ "Show the site’s search and light/dark switch": "显示网站的搜索和浅色/深色切换",
+ "{0}: code": "{0}：代码",
+ "{0}: picker": "{0}：取色器",
+ "Bright": "明亮",
+ "Button size": "按钮大小",
+ "Category buttons look like": "分类按钮的样式",
+ "Compact, in the body lettering": "紧凑，使用正文字体",
+ "Copy box: a line under the title (optional)": "复制框：标题下方的一行说明（可选）",
+ "Filled, with soft second buttons": "实心，次要按钮柔和",
+ "Floating button look": "悬浮按钮的样式",
+ "One rounded group": "一个圆角整体",
+ "Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.": "可选任意颜色。文字和按钮会自动调整，中间色调会被调亮或调暗，保证一切都清晰可读。",
+ "Questions look": "问题的样式",
+ "Same as the page": "与页面相同",
+ "Separate buttons": "分开的按钮",
+ "Show my social links in the footer": "在页脚显示我的社交链接",
+ "Show the word “Search” and a “/” shortcut": "显示“搜索”字样和“/”快捷键",
+ "Soft and dark": "柔和深色"
 }

@@ -1318,3 +1318,33 @@ test('finer type choices work for the whole site and for one page', async () => 
   for (const [label, value] of [...set, ['Lettering', 'native']]) await t.type(label, value);
   assert.deepEqual([...keys, 'fonts'].map((k) => t.app.page.look[k]), ['caps', 'calm', 'none', 'accent', 'native']);
 });
+
+test('a section can be coloured by hand, and buttons can be soft and compact', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  const section = () => t.app.page.sections[0];
+  t.app.select(section().id);
+  await t.idle();
+  await t.openDetails(t.box('Design this section'));
+  await t.type('Background colour: code', '#1B1B78');
+  assert.equal(section().bgColor, '#1b1b78');
+  assert.ok(t.preview().querySelector('.tone-c1b1b78'));
+  assert.equal(t.control('Background colour: picker').value, '#1b1b78');
+  const picker = t.control('Background colour: picker');
+  picker.value = '#2c4a7a';
+  picker.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  await t.idle();
+  assert.equal(section().bgColor, '#2c4a7a');
+  assert.equal(t.control('Background colour: code').value, '#2c4a7a');
+  await t.type('Background colour: code', '#12');
+  assert.equal(section().bgColor, '#2c4a7a', 'half a code is left alone');
+  await t.type('Background colour: code', '');
+  assert.equal(section().bgColor, '');
+
+  t.app.select('');
+  await t.tab('design');
+  await t.type('Buttons', 'soft');
+  await t.type('Button size', 'compact');
+  assert.deepEqual([t.app.site.design.buttons, t.app.site.design.buttonSize], ['soft', 'compact']);
+  assert.ok(t.preview().body.className.includes('buttons-soft') && t.preview().body.className.includes('bsize-compact'));
+});

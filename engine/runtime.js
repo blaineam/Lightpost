@@ -326,6 +326,16 @@ export function enhance(window, scope) {
     });
   }
 
+  // “/” opens the search, as on many sites.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const open = document.querySelector('[data-site-search]');
+    if (open && !open.hidden) {
+      event.preventDefault();
+      open.click();
+    }
+  });
+
   // Search the site's own words: a small box over the page.
   for (const button of all('[data-site-search]')) {
     button.hidden = false;

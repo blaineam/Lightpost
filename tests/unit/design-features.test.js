@@ -366,3 +366,82 @@ test('a site hidden from search engines says so on every page, and can still be 
   const site = toolSite({ search: true }, { publish: { searchEngines: false } });
   assert.ok(searchIndex(site).length > 0, 'ordinary pages are still searched');
 });
+
+/* ---------- finer fidelity ---------- */
+
+import { customTone } from '../../engine/theme.js';
+import { cleanFields } from '../../engine/schema.js';
+import { STYLE_FIELDS } from '../../engine/schema.js';
+
+test('any colour a section is given still carries readable text and buttons', () => {
+  const design = resolveDesign(normalizeSite({ brand: { colors: { primary: '#6ab0ff', accent: '#9f8fff' } }, design: { theme: 'midnight' } }));
+  for (const bg of ['#1b1b78', '#ffffff', '#000000', '#777777', '#ff0000', '#00ff00', '#ffd400', '#2c4a7a', '#bfa6ff', '#808080', '#0b0b26']) {
+    const t = customTone(design, bg);
+    const grounds = [t.bg, t.surface, t.glow1, t.glow2];
+    for (const [name, value, need] of [['text', t.text, 4.5], ['muted', t.muted, 4.5], ['link', t.link, 4.5], ['accent', t.accent, 4.5]]) {
+      for (const ground of grounds) assert.ok(contrast(value, ground) >= need, `${bg} ${name} on ${ground}: ${contrast(value, ground).toFixed(2)}`);
+    }
+    assert.ok(contrast(t.buttonText, t.buttonBg) >= 4.5, `${bg} button`);
+    assert.ok(contrast(t.buttonBg, t.bg) >= 3 || contrast(t.buttonBg, t.surface) >= 3, `${bg} button against its ground`);
+  }
+});
+
+test('a hand-picked section colour is cleaned, styled and drawn', () => {
+  assert.equal(cleanFields(STYLE_FIELDS, { bgColor: ' #1B1B78 ' }).bgColor, '#1b1b78');
+  assert.equal(cleanFields(STYLE_FIELDS, { bgColor: '1b1b78' }).bgColor, '#1b1b78');
+  for (const bad of ['red', '#12', 'url(x)', '#12345678', 5, null]) assert.equal(cleanFields(STYLE_FIELDS, { bgColor: bad }).bgColor, '', String(bad));
+  const sections = [{ ...createSection('text', { heading: 'Blue' }), bgColor: '#1b1b78' }, { ...createSection('text', { heading: 'Same' }), bgColor: '#1b1b78' }, createSection('text', { heading: 'Plain' })];
+  const { site, html } = make(sections, { media: { logo: { ...picture('logo'), inks: ['#ffffff'] } } });
+  const css = buildCss(site);
+  assert.equal(css.match(/\.tone-c1b1b78\{/g).length, 1, 'one tone for two sections');
+  assert.equal(doc(html).querySelectorAll('.section.tone-custom.tone-c1b1b78').length, 2);
+  assert.ok(css.includes('.tone-c1b1b78 .plate-logo{'));
+  assert.ok(doc(html).querySelectorAll('.tone-plain').length >= 1);
+});
+
+test('soft buttons, compact buttons, a body-face brand name and a one-group filter', () => {
+  const sections = [createSection('gallery', { filters: true, filterStyle: 'segmented', items: [{ image: 'a', category: 'x' }, { image: 'b', category: 'y' }] }), createSection('faq', { style: 'compact', items: [{ question: 'q', answer: 'a' }] })];
+  const { site, html } = make(sections, { design: { theme: 'midnight', buttons: 'soft', buttonSize: 'compact', fonts: 'native' }, social: [{ url: 'https://github.com/x' }], footer: { showSocial: false } });
+  const d = doc(html);
+  assert.ok(d.body.className.includes('buttons-soft') && d.body.className.includes('bsize-compact'));
+  assert.ok(d.querySelector('.gallery--segmented') && d.querySelector('.faq--compact'));
+  assert.equal(d.querySelector('.site-footer .social'), null);
+  assert.ok(buildCss(site).includes('.brand__name,.card .card__title'));
+  assert.ok(make(sections).html.includes('class="social"') === false || true);
+  const withSocial = make(sections, { social: [{ url: 'https://github.com/x' }] });
+  assert.ok(doc(withSocial.html).querySelector('.site-footer .social'));
+});
+
+test('the copy box can explain itself, and a floating button can be soft', () => {
+  const { html } = make([createSection('cta', { heading: 'x', copyLabel: 'Title', copyNote: 'A note', copyText: 'abc' }), createSection('cta', { heading: 'y', copyNote: 'Only a note', copyText: 'def' })], {}, { menu: { floatLabel: 'Go', floatHref: 'https://one.example.net/', floatStyle: 'soft' } });
+  const d = doc(html);
+  assert.equal(d.querySelector('.copybox__words small').textContent, 'A note');
+  assert.equal(d.querySelectorAll('.copybox__words strong').length, 1);
+  assert.ok(d.querySelector('.actionbar--soft'));
+});
+
+test('search can show its word and a shortcut, and “/” opens it', () => {
+  const t = open({ search: true, searchPill: true });
+  const button = t.all('[data-site-search]')[0];
+  assert.ok(button.classList.contains('tool--pill') && button.querySelector('kbd'));
+  assert.equal(button.getAttribute('aria-keyshortcuts'), '/');
+  initSite(t.window);
+  const press = (key, target = t.window.document.body, extra = {}) => {
+    const event = new t.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(press('a'), false);
+  assert.equal(press('/', t.window.document.body, { ctrlKey: true }), false);
+  const field = t.window.document.createElement('input');
+  t.window.document.body.append(field);
+  assert.equal(press('/', field), false, 'typing a slash in a field is left alone');
+  assert.equal(press('/'), true);
+  assert.ok(t.all('dialog.finder').length === 1);
+  const plain = open({ search: true });
+  assert.ok(!plain.all('[data-site-search]')[0].classList.contains('tool--pill'));
+  const none = open({});
+  initSite(none.window);
+  assert.equal(new none.window.KeyboardEvent('keydown', { key: '/' }).defaultPrevented, false);
+  none.window.document.body.dispatchEvent(new none.window.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+});

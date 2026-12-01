@@ -26,6 +26,7 @@ export const SETTINGS_GROUPS = [
     f('sticky', 'toggle', 'Keep the header visible while scrolling'),
     f('themeSwitch', 'toggle', 'Let visitors switch between light and dark'),
     f('search', 'toggle', 'Add a search box for visitors'),
+    f('searchPill', 'toggle', 'Show the word “Search” and a “/” shortcut'),
     f('ctaLabel', 'text', 'Header button text'),
     f('ctaHref', 'link', 'Header button goes to'),
   ]],
@@ -37,6 +38,7 @@ export const SETTINGS_GROUPS = [
     f('text', 'text', 'Footer line', { placeholder: '© Your name' }),
     f('links', 'list', 'Extra footer links', { itemName: 'footer link', fields: [f('label', 'text', 'Name'), f('href', 'link', 'Goes to')] }),
     f('showCredit', 'toggle', 'Add a small “Made with Porchlight” line'),
+    f('showSocial', 'toggle', 'Show my social links in the footer', true),
   ]],
   ['Selling', 'commerce', [
     f('currency', 'select', 'Currency', { options: CURRENCIES.map((c) => [c, c]), default: 'USD' }),

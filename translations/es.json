@@ -1878,5 +1878,22 @@
  "Search this site": "Buscar en este sitio",
  "Switch to dark theme": "Cambiar al tema oscuro",
  "Switch to light theme": "Cambiar al tema claro",
- "Show the site’s search and light/dark switch": "Mostrar la búsqueda y el cambio claro/oscuro del sitio"
+ "Show the site’s search and light/dark switch": "Mostrar la búsqueda y el cambio claro/oscuro del sitio",
+ "{0}: code": "{0}: código",
+ "{0}: picker": "{0}: selector",
+ "Bright": "Intenso",
+ "Button size": "Tamaño de los botones",
+ "Category buttons look like": "Los botones de categoría se ven como",
+ "Compact, in the body lettering": "Compacto, con la tipografía del texto",
+ "Copy box: a line under the title (optional)": "Cuadro para copiar: una línea bajo el título (opcional)",
+ "Filled, with soft second buttons": "Rellenos, con segundos botones suaves",
+ "Floating button look": "Aspecto del botón flotante",
+ "One rounded group": "Un grupo redondeado",
+ "Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.": "Elige cualquier color. El texto y los botones se adaptan, y un tono medio se aclara u oscurece para que todo se lea bien.",
+ "Questions look": "Aspecto de las preguntas",
+ "Same as the page": "Igual que la página",
+ "Separate buttons": "Botones separados",
+ "Show my social links in the footer": "Mostrar mis redes en el pie",
+ "Show the word “Search” and a “/” shortcut": "Mostrar la palabra «Buscar» y un atajo «/»",
+ "Soft and dark": "Suave y oscuro"
 }

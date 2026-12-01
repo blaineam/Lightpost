@@ -115,7 +115,8 @@ export function resolveDesign(site) {
     mode: pick('mode', { light: 1, dark: 1, auto: 1 }),
     fonts: pick('fonts', FONT_PAIRS),
     corners: pick('corners', CORNERS),
-    buttons: pick('buttons', { solid: 1, outline: 1 }),
+    buttons: pick('buttons', { solid: 1, outline: 1, soft: 1 }),
+    buttonSize: design.buttonSize === 'compact' ? 'compact' : '',
     motion: pick('motion', { none: 1, subtle: 1, lively: 1 }),
     eyebrow: pick('eyebrow', EYEBROWS),
     // '' leaves headline sizes and colour to the style.
@@ -247,6 +248,22 @@ export function buildScheme(design, mode) {
   });
 
   return { plain, soft, brand: brandTone, contrast: contrastTone, deep };
+}
+
+/**
+ * A tone for a section the owner coloured by hand. Whatever the colour, every
+ * text and button colour is pushed until it reads, exactly as for the built-in
+ * tones.
+ */
+export function customTone(design, picked) {
+  const dark = contrast(picked, '#ffffff') >= contrast(picked, '#000000');
+  const { primary, accent } = design.colors;
+  // A mid-tone cannot carry comfortable text in either direction, so it is
+  // nudged away from its ink, as the brand colour is.
+  const ink = dark ? '#f6f6fb' : '#15161d';
+  const bg = worstContrast(ink, [picked]) < 6 ? ensureContrast(picked, ink, 6) : picked;
+  const surface = mix(bg, dark ? '#ffffff' : '#000000', 0.07);
+  return makeTone(bg, surface, { primary, accent, ink, tintA: accent, tintB: accent, markSolid: design.markSolid });
 }
 
 export function buildPalette(design) {

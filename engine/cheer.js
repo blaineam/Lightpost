@@ -207,7 +207,7 @@ export function initCheer(window, config, matches, today = new Date()) {
       const bulb = make('i', '', garland);
       bulb.style.setProperty('--c', color(i));
       // Each hangs along a gentle swag.
-      bulb.style.setProperty('--drop', `${Math.round(Math.abs(Math.sin((i / count) * Math.PI * 4)) * 14)}px`);
+      bulb.style.setProperty('--drop', `${Math.round(Math.abs(Math.sin((i / count) * Math.PI * 4)) * 24)}px`);
       bulb.style.setProperty('--delay', `${((i * 7) % 11) / 4}s`);
     }
   }
@@ -276,8 +276,8 @@ export const CHEER_CSS = `
 .cheer__art{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
 .cheer__garland{position:absolute;inset:var(--top,0) 0 auto;height:2.6rem;display:flex;justify-content:space-around;align-items:flex-start}
 .cheer__garland::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:rgba(40,40,40,.55)}
-.cheer__garland i{display:block;margin-top:var(--drop);width:.55rem;height:.8rem;background:var(--c)}
-.cheer__garland--lights i{border-radius:50% 50% 50% 50%/40% 40% 60% 60%;box-shadow:0 0 .6rem .15rem var(--c);animation:cheer-twinkle 2.8s var(--delay) ease-in-out infinite}
+.cheer__garland i{display:block;margin-top:var(--drop);width:.7rem;height:1rem;background:var(--c)}
+.cheer__garland--lights i{border-radius:50% 50% 50% 50%/40% 40% 60% 60%;box-shadow:0 0 .9rem .3rem var(--c);animation:cheer-twinkle 2.8s var(--delay) ease-in-out infinite}
 .cheer__garland--lanterns i{width:.95rem;height:1.15rem;border-radius:45%;box-shadow:0 0 .7rem var(--c),inset 0 -.25rem .3rem rgba(0,0,0,.2);animation:cheer-sway 4s var(--delay) ease-in-out infinite;transform-origin:50% -1rem}
 .cheer__garland--bunting i{width:1.1rem;height:1.2rem;margin-top:0;clip-path:polygon(0 0,100% 0,50% 100%)}
 .cheer__sky{position:absolute;inset:0}

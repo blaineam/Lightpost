@@ -1878,5 +1878,22 @@
  "Search this site": "이 사이트에서 검색",
  "Switch to dark theme": "어두운 테마로 전환",
  "Switch to light theme": "밝은 테마로 전환",
- "Show the site’s search and light/dark switch": "사이트의 검색과 밝게/어둡게 전환 표시"
+ "Show the site’s search and light/dark switch": "사이트의 검색과 밝게/어둡게 전환 표시",
+ "{0}: code": "{0}: 코드",
+ "{0}: picker": "{0}: 색상 선택기",
+ "Bright": "선명하게",
+ "Button size": "버튼 크기",
+ "Category buttons look like": "카테고리 버튼 모양",
+ "Compact, in the body lettering": "간결하게, 본문 글꼴로",
+ "Copy box: a line under the title (optional)": "복사 칸: 제목 아래 한 줄(선택)",
+ "Filled, with soft second buttons": "채움, 보조 버튼은 부드럽게",
+ "Floating button look": "떠 있는 버튼 모양",
+ "One rounded group": "둥근 하나의 묶음",
+ "Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.": "아무 색이나 고르세요. 글자와 버튼이 알아서 맞춰지고, 중간 톤은 더 밝거나 어둡게 조정되어 모두 읽기 좋게 유지돼요.",
+ "Questions look": "질문 모양",
+ "Same as the page": "페이지와 같게",
+ "Separate buttons": "따로 떨어진 버튼",
+ "Show my social links in the footer": "바닥글에 내 소셜 링크 표시",
+ "Show the word “Search” and a “/” shortcut": "“검색” 문구와 “/” 단축키 표시",
+ "Soft and dark": "부드러운 어두운 톤"
 }

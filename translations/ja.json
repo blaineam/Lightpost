@@ -1878,5 +1878,22 @@
  "Search this site": "このサイトを検索",
  "Switch to dark theme": "ダークテーマに切り替える",
  "Switch to light theme": "ライトテーマに切り替える",
- "Show the site’s search and light/dark switch": "サイトの検索とライト/ダーク切替を表示"
+ "Show the site’s search and light/dark switch": "サイトの検索とライト/ダーク切替を表示",
+ "{0}: code": "{0}：コード",
+ "{0}: picker": "{0}：カラーピッカー",
+ "Bright": "くっきり",
+ "Button size": "ボタンの大きさ",
+ "Category buttons look like": "カテゴリボタンの見た目",
+ "Compact, in the body lettering": "コンパクト、本文の書体",
+ "Copy box: a line under the title (optional)": "コピー欄：見出しの下の一行（任意）",
+ "Filled, with soft second buttons": "塗りつぶし、サブボタンはやわらかく",
+ "Floating button look": "浮動ボタンの見た目",
+ "One rounded group": "ひとつの丸いグループ",
+ "Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.": "好きな色を選べます。文字とボタンは自動で調整され、中間色は明るく、または暗くずらして、すべて読みやすく保ちます。",
+ "Questions look": "質問の見た目",
+ "Same as the page": "ページと同じ",
+ "Separate buttons": "別々のボタン",
+ "Show my social links in the footer": "フッターにSNSリンクを表示",
+ "Show the word “Search” and a “/” shortcut": "「検索」の文字と「/」ショートカットを表示",
+ "Soft and dark": "やわらかなダーク"
 }

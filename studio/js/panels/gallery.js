@@ -13,7 +13,7 @@ const hasColours = (colors) => Object.values(colors ?? {}).some(Boolean);
 const hasBrandColours = (site, pageId) => hasColours(site.brand.colors) || hasColours(site.pages.find((p) => p.id === pageId)?.look?.colors);
 
 const NO_COLOURS = { primary: '', accent: '', background: '' };
-const plainLook = (theme) => ({ theme, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '', eyebrow: '', type: '', titles: '', light: '' });
+const plainLook = (theme) => ({ theme, layout: {}, mode: '', fonts: '', corners: '', buttons: '', motion: '', eyebrow: '', type: '', titles: '', light: '', buttonSize: '' });
 
 /** The style in use: one page's own, or the whole site's. */
 const wornTheme = (app, pageId) => app.site.pages.find((p) => p.id === pageId)?.look?.theme ?? app.site.design.theme;

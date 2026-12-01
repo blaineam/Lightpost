@@ -209,7 +209,7 @@ export function countdownTarget(date, zone = '') {
 /** Something worth copying: a code, an address, a command. */
 function copyBox(h, s) {
   if (!s.copyText) return '';
-  const label = s.copyLabel ? `<strong>${esc(s.copyLabel)}</strong>` : '';
+  const label = s.copyLabel || s.copyNote ? `<span class="copybox__words">${s.copyLabel ? `<strong>${esc(s.copyLabel)}</strong>` : ''}${s.copyNote ? `<small>${esc(s.copyNote)}</small>` : ''}</span>` : '';
   return `<div class="copybox">${label}<span class="copybox__line"><code>${esc(s.copyText)}</code><button type="button" class="chip" data-copy hidden>${esc(h.t('Copy'))}</button></span></div>`;
 }
 
@@ -294,7 +294,7 @@ const RENDER = {
     const capped = s.first && s.items.length > Number(s.first) && !h.ctx.editing;
     const showAll = capped ? `<button type="button" class="btn btn--ghost btn--small" data-show-all="${s.id}" hidden>${esc(h.t('Show all photographs'))}</button>` : '';
     const under = showAll || s.buttons.some((x) => x.label) ? `<div class="gallery-under">${showAll}${buttonRow(h, s.id, s.buttons)}</div>` : '';
-    return { cls: 'gallery', html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${tools ? `<div class="gallery-bar">${tools}</div>` : ''}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}" data-gallery="${s.id}"${strip}>${items || ghosts}</ul>${under}</div>` };
+    return { cls: `gallery${s.filterStyle === 'segmented' ? ' gallery--segmented' : ''}`, html: `<div class="wrap wrap--wide">${sectionHead(h, s)}${tools ? `<div class="gallery-bar">${tools}</div>` : ''}${empty}<ul class="shots shots--${s.layout} cols-${s.columns}" data-gallery="${s.id}"${strip}>${items || ghosts}</ul>${under}</div>` };
   },
 
   cards(h, s) {
@@ -433,7 +433,7 @@ const RENDER = {
     const items = s.items
       .map((x, i) => `<details class="qa" data-reveal${h.ctx.editing ? ' open' : ''}><summary>${h.field('span', '', `${s.id}.items.${i}.question`, x.question, 'Question')}</summary>${h.rich('rich', `${s.id}.items.${i}.answer`, x.answer)}</details>`)
       .join('');
-    return { cls: 'faq', html: `<div class="wrap wrap--narrow">${h.field('p', 'eyebrow section__kicker', `${s.id}.eyebrow`, s.eyebrow, 'Small line (optional)')}${sectionHead(h, s)}${items}${buttonRow(h, s.id, s.buttons)}</div>` };
+    return { cls: `faq${s.style === 'compact' ? ' faq--compact' : ''}`, html: `<div class="wrap wrap--narrow">${h.field('p', 'eyebrow section__kicker', `${s.id}.eyebrow`, s.eyebrow, 'Small line (optional)')}${sectionHead(h, s)}${items}${buttonRow(h, s.id, s.buttons)}</div>` };
   },
 
   contact(h, s) {
@@ -697,7 +697,7 @@ export function renderSection(h, s, index) {
   const moving = photo && s.bgEffect !== 'none' ? ` data-parallax="${s.bgEffect}"` : '';
   const layers = photo ? `<div class="bg"${moving}>${photo}</div><div class="bg__scrim"></div>` : backgroundLayer(s);
   const classes = [
-    'section', `tone-${s.tone}`, cls,
+    'section', s.bgColor ? `tone-custom tone-c${s.bgColor.slice(1)}` : `tone-${s.tone}`, cls,
     photo && 'has-bg',
     s.entrance && `enter-${s.entrance}`,
     s.space && `space-${s.space}`,
@@ -821,7 +821,7 @@ function header(h) {
   const tools = [];
   // A page with its own front door shows the site's tools only if it says so.
   const sharing = !own || own.tools;
-  if (site.header.search && ctx.searchHref && sharing) tools.push(`<button type="button" class="tool" data-site-search="${esc(ctx.searchHref)}" aria-haspopup="dialog" hidden>${icon('search')}<span class="sr-only">${esc(h.t('Search this site'))}</span></button>`);
+  if (site.header.search && ctx.searchHref && sharing) tools.push(`<button type="button" class="tool${site.header.searchPill ? ' tool--pill' : ''}" data-site-search="${esc(ctx.searchHref)}" aria-haspopup="dialog" aria-keyshortcuts="/" hidden>${icon('search')}${site.header.searchPill ? `<span>${esc(h.t('Search'))}</span><kbd aria-hidden="true">/</kbd>` : `<span class="sr-only">${esc(h.t('Search this site'))}</span>`}</button>`);
   if (site.header.themeSwitch && !ctx.editing && sharing) tools.push(`<button type="button" class="tool" data-theme-switch="${h.design.mode === 'dark' ? 'dark' : h.design.mode === 'auto' ? 'auto' : 'light'}" hidden>${icon('moon', 'icon ic-moon')}${icon('sun', 'icon ic-sun')}<span class="sr-only"></span></button>`);
   const extras = tools.length ? `<span class="header-tools">${tools.join('')}</span>` : '';
   return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${extras}${cta}</div></header>`;
@@ -849,14 +849,14 @@ function footer(h) {
   // The site's name, writ large: a signature to end each page on.
   const wordmark = page.focus || page.sections[0]?.type === 'links' ? '' : `<p class="wordmark" aria-hidden="true">${esc(site.meta.name)}</p>`;
   const extra = page.focus ? '' : (own.footerLinks.length ? own.footerLinks : site.footer.links).filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label))}</li>`).join('');
-  return `<footer class="site-footer tone-${['blend', 'line'].includes(h.design.layout.footer) ? 'plain' : 'contrast'}"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${socialLinks(site)}${own.footerText ? `<p class="footer-line">${esc(line)}</p>` : h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
+  return `<footer class="site-footer tone-${['blend', 'line'].includes(h.design.layout.footer) ? 'plain' : 'contrast'}"><div class="wrap">${links ? `<nav class="footer-nav" aria-label="${esc(h.t('Footer'))}">${links}</nav>` : ''}${extra ? `<nav class="footer-more" aria-label="${esc(h.t('More links'))}"><ul>${extra}</ul></nav>` : ''}${site.footer.showSocial ? socialLinks(site) : ''}${own.footerText ? `<p class="footer-line">${esc(line)}</p>` : h.field('p', 'footer-line', 'footer.text', line, 'Footer line')}${photoCredits(h)}${credit}${wordmark}</div></footer>`;
 }
 
 /** A button that follows the visitor down the page. */
 function actionBar(h) {
   const own = h.page.menu?.floatLabel && h.href(h.page.menu.floatHref) ? h.page.menu : null;
   // A page's own button replaces the site's bar and sits in the corner.
-  if (own) return `<aside class="actionbar actionbar--corner" aria-label="${esc(h.t('Quick action'))}">${h.anchorTag(own.floatHref, 'btn', esc(own.floatLabel), h.counted(own.floatLabel))}</aside>`;
+  if (own) return `<aside class="actionbar actionbar--corner${own.floatStyle === 'soft' ? ' actionbar--soft' : ''}" aria-label="${esc(h.t('Quick action'))}">${h.anchorTag(own.floatHref, 'btn', esc(own.floatLabel), h.counted(own.floatLabel))}</aside>`;
   const { actionBar: bar } = h.site;
   if (h.page.unlisted || h.page.protected || !bar.label || !h.href(bar.href)) return '';
   return `<aside class="actionbar tone-contrast" aria-label="${esc(h.t('Quick action'))}"><div class="actionbar__inner">${bar.text ? `<p>${esc(bar.text)}</p>` : ''}${h.anchorTag(bar.href, 'btn btn--small', esc(bar.label), h.counted(bar.label))}</div></aside>`;
@@ -1007,7 +1007,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     : '';
   const classes = [
     `theme-${design.id}`, `motion-${design.motion}`, `buttons-${design.buttons}`, `accent-${design.accent}`, `cards-${design.cards}`,
-    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', design.type && `type-${design.type}`, design.titles && 'titles-accent', page.noCheer && 'no-cheer',
+    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', design.type && `type-${design.type}`, design.buttonSize && 'bsize-compact', design.titles && 'titles-accent', page.noCheer && 'no-cheer',
   ].filter(Boolean).join(' ');
   return `<!doctype html>
 <html lang="${esc(site.meta.language)}">

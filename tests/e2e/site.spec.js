@@ -328,7 +328,7 @@ test('visitors can switch light and dark, and search the site', async ({ page })
   // The choice is remembered, and applied before the page is drawn.
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
-  await page.getByRole('button', { name: 'Search this site' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   const box = page.getByRole('dialog', { name: 'Search this site' });
   await expect(box).toBeVisible();
   await box.getByRole('searchbox').fill('Project 2');
@@ -338,7 +338,7 @@ test('visitors can switch light and dark, and search the site', async ({ page })
   await expect(box.getByText('Nothing matches. Try another word.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(box).toBeHidden();
-  await page.getByRole('button', { name: 'Search this site' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await box.getByRole('searchbox').fill('Entry 3');
   await box.getByRole('link').first().click();
   await expect(page).toHaveURL(/#history/);

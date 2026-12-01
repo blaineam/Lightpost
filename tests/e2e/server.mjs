@@ -114,11 +114,14 @@ for (const mode of ['light', 'dark']) {
     createSection('quotes', { heading: '', items: [{ quote: 'A quiet line.', name: 'Someone' }] }),
     createSection('cards', { style: 'quicklinks', columns: '4', heading: 'More', items: ['grid', 'globe', 'book', 'terminal'].map((icon) => ({ icon, title: icon, text: 'A short line.', href: 'https://one.example.net/' })) }),
     createSection('cards', { style: 'facts', heading: 'Facts', items: [{ emoji: '🔒', title: 'Private' }, { emoji: '🔑', title: 'Yours' }] }),
+    { ...createSection('text', { heading: 'A mid-grey section', body: 'Words that must stay readable, with [a link](https://one.example.net/).', buttons: [] }), bgColor: '#777777' },
+    { ...createSection('text', { heading: 'A red section', body: 'More words.' }), bgColor: '#ff0000' },
+    { ...createSection('faq', { heading: 'Questions', style: 'compact', items: [{ question: 'Is it compact?', answer: 'Yes.' }] }), bgColor: '#15156a' },
     { ...createSection('cta', { heading: 'Goodbye', buttons: [{ label: 'Write', href: 'mailto:a@one.example.net' }], social: true, copyLabel: 'Code', copyText: 'WELCOME10' }), bgDesign: 'dusk', tone: 'deep' },
   ];
   base.media = pictures;
-  base.design = { theme: 'midnight', mode, fonts: 'native', eyebrow: 'caps', type: 'calm', light: 'none', titles: 'accent', layout: { headings: 'left', quotes: 'verse', footer: 'line', gallery: 'snug' } };
-  base.header = { style: 'clear', themeSwitch: true, search: true };
+  base.design = { theme: 'midnight', mode, fonts: 'native', eyebrow: 'caps', type: 'calm', light: 'none', titles: 'accent', buttons: 'soft', buttonSize: 'compact', layout: { headings: 'left', quotes: 'verse', footer: 'line', gallery: 'snug' } };
+  base.header = { style: 'clear', themeSwitch: true, search: true, searchPill: true };
   base.social = [{ url: 'https://github.com/example' }];
   base.pages = [{ ...base.pages[0], sections, menu: { floatLabel: 'Book', floatHref: 'https://one.example.net/' } }];
   await make(`fine-${mode}`, normalizeSite(base));
