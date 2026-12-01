@@ -1962,5 +1962,12 @@
  "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "Los borradores usan el traductor de tu propio navegador, en este dispositivo. No se envía nada a ninguna parte, y la primera vez puede hacer falta descargar el idioma.",
  "Mark all as reviewed": "Marcar todos como revisados",
  "Nothing left to draft.": "No queda nada por redactar.",
- "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Este navegador no puede redactar traducciones en este dispositivo. Chrome en un ordenador sí puede. Puedes usar una hoja de cálculo o un asistente de IA."
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "Este navegador no puede redactar traducciones en este dispositivo. Chrome en un ordenador sí puede. Puedes usar una hoja de cálculo o un asistente de IA.",
+ "A visitor’s own choice from the menu always wins, and is remembered on their device only. The notice is kind to search engines; switching takes first-time visitors straight to their language.": "La elección propia de un visitante en el menú siempre prevalece y se recuerda solo en su dispositivo. El aviso es amable con los buscadores; el cambio automático lleva a los nuevos visitantes directamente a su idioma.",
+ "Do nothing": "No hacer nada",
+ "Offer it with a small notice": "Ofrecerlo con un pequeño aviso",
+ "Switch them automatically": "Cambiarlo automáticamente",
+ "When a visitor’s device uses another language": "Cuando el dispositivo de un visitante usa otro idioma",
+ "This page is also available in {0}": "Esta página también está disponible en {0}",
+ "Stay here": "Quedarme aquí"
 }

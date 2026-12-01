@@ -135,6 +135,8 @@ ul.t-center,ol.t-center{list-style-position:inside;padding-left:0!important}
 .header-tools+.btn,.header-tools+.menu-toggle{margin-left:.5rem}
 .nav+.header-tools{margin-left:1rem}
 .tool{display:grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:var(--radius-btn);background:transparent;color:var(--text);cursor:pointer}
+.lang-notice{position:fixed;left:50%;bottom:1rem;z-index:60;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1rem;width:min(42rem,calc(100% - 1.5rem));padding:.9rem 1.1rem;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-large);box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+.lang-notice p{margin:0;flex:1 1 14rem}
 .langs{position:relative}
 .langs summary{display:inline-flex;align-items:center;gap:.4rem;min-height:2.75rem;padding:.4rem .7rem;border-radius:var(--radius-btn);cursor:pointer;list-style:none;color:var(--text);font-size:.92em;font-weight:600}
 .langs summary::-webkit-details-marker{display:none}

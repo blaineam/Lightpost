@@ -146,6 +146,11 @@ export function languageControls(app) {
         );
       }))
       : null,
+    languages.length
+      ? field('When a visitor’s device uses another language', select([['ask', 'Offer it with a small notice'], ['switch', 'Switch them automatically'], ['off', 'Do nothing']], app.site.languageAuto, (value) => app.update((d) => {
+        d.languageAuto = value;
+      })), 'A visitor’s own choice from the menu always wins, and is remembered on their device only. The notice is kind to search engines; switching takes first-time visitors straight to their language.')
+      : null,
     left.length
       ? field('Add a language', select([['', 'Choose a language'], ...left], '', (code) => {
         if (!code) return;

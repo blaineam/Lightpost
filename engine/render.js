@@ -861,7 +861,9 @@ function header(h) {
   // Language links work without scripts, so they are not hidden.
   if (ctx.alternates?.length > 1 && !ctx.editing && sharing) {
     const here = ctx.alternates.find((x) => x.current) ?? ctx.alternates[0];
-    tools.push(`<details class="langs"><summary aria-label="${esc(h.t('Language'))}">${icon('globe')}<span>${esc(here.name)}</span></summary><ul>${ctx.alternates.map((x) => `<li><a href="${esc(x.href)}" lang="${esc(x.code)}" hreflang="${esc(x.code)}"${x.current ? ' aria-current="true"' : ''}>${esc(x.name)}</a></li>`).join('')}</ul></details>`);
+    // The notice that offers a visitor their own language is worded in that language.
+    const offer = (x) => { const say = siteText(x.code); return ` data-prompt="${esc(say('This page is also available in {0}', x.name))}" data-stay="${esc(say('Stay here'))}"`; };
+    tools.push(`<details class="langs"${site.languageAuto === 'off' ? '' : ` data-auto="${esc(site.languageAuto)}"`}><summary aria-label="${esc(h.t('Language'))}">${icon('globe')}<span>${esc(here.name)}</span></summary><ul>${ctx.alternates.map((x) => `<li><a href="${esc(x.href)}" lang="${esc(x.code)}" hreflang="${esc(x.code)}"${x.current ? ' aria-current="true"' : ''}${offer(x)}>${esc(x.name)}</a></li>`).join('')}</ul></details>`);
   }
   const extras = tools.length ? `<span class="header-tools">${tools.join('')}</span>` : '';
   return `<header class="site-header tone-plain site-header--${style}${site.header.sticky ? ' is-sticky' : ''}"><div class="wrap wrap--wide">${back}${home}${brand}${nav}${extras}${cta}</div></header>`;

@@ -790,13 +790,92 @@ export function initLocks(window, unlock, enhanceScope = enhance) {
 /** Applies a chosen theme before anything is drawn. */
 export const THEME_SCRIPT = '(function(){try{var t=localStorage.getItem("porchlight-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();\n';
 
-export function runtimeScript({ locks = false, strings = null, cheer = null } = {}) {
+/**
+ * Offer, or choose, the language a visitor's device asks for, when the site has
+ * it. A language picked from the menu is remembered on the device and always
+ * wins. Nothing is sent anywhere.
+ */
+export function initLanguage(window) {
+  const { document } = window;
+  const menu = document.querySelector('.langs[data-auto]');
+  if (!menu) return;
+  const links = Array.from(menu.querySelectorAll('a[hreflang]'));
+  const here = links.find((a) => a.hasAttribute('aria-current')) || links[0];
+  const store = (kind, key, value) => {
+    try {
+      if (value === undefined) return window[kind].getItem(key) || '';
+      window[kind].setItem(key, value);
+    } catch {
+      // A private window may refuse; the choice then lasts for this visit only.
+    }
+    return '';
+  };
+  const keep = (code) => store('localStorage', 'pathlight-lang', code);
+  links.forEach((a) => a.addEventListener('click', () => keep(a.hreflang)));
+  const aliases = { 'zh-tw': 'zh-hant', 'zh-hk': 'zh-hant', 'zh-mo': 'zh-hant', 'zh-cn': 'zh-hans', 'zh-sg': 'zh-hans', zh: 'zh-hans', nn: 'nb', no: 'nb' };
+  const find = (tag) => {
+    const lower = String(tag).toLowerCase();
+    const wanted = aliases[lower] || lower;
+    const primary = wanted.split('-')[0];
+    const same = (a) => a.hreflang.toLowerCase();
+    // Simplified and Traditional Chinese are different writing, so one is never offered for the other.
+    return links.find((a) => same(a) === wanted) || links.find((a) => same(a) === (aliases[primary] || primary)) || (primary !== 'zh' && links.find((a) => same(a).split('-')[0] === primary));
+  };
+  const saved = store('localStorage', 'pathlight-lang');
+  const asked = saved ? [saved] : Array.from(window.navigator.languages && window.navigator.languages.length ? window.navigator.languages : [window.navigator.language]);
+  let target;
+  for (const tag of asked) {
+    target = tag && find(tag);
+    if (target) break;
+  }
+  if (!target || target === here) return;
+  const within = document.referrer && new URL(document.referrer, window.location.href).origin === window.location.origin;
+  if (menu.dataset.auto === 'switch') {
+    // Only a visitor arriving from outside, and only once, so nobody is bounced back and forth.
+    if (!within && !store('sessionStorage', 'pathlight-lang-sent')) {
+      store('sessionStorage', 'pathlight-lang-sent', '1');
+      window.location.replace(target.href);
+    }
+    return;
+  }
+  if (store('sessionStorage', 'pathlight-lang-asked')) return;
+  store('sessionStorage', 'pathlight-lang-asked', '1');
+  const bar = document.createElement('div');
+  bar.className = 'lang-notice';
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', target.textContent);
+  bar.lang = target.hreflang;
+  const text = document.createElement('p');
+  text.textContent = target.dataset.prompt || target.textContent;
+  const go = document.createElement('a');
+  go.className = 'btn';
+  go.href = target.href;
+  go.hreflang = target.hreflang;
+  go.textContent = target.textContent;
+  go.addEventListener('click', () => keep(target.hreflang));
+  const stay = document.createElement('button');
+  stay.type = 'button';
+  stay.className = 'btn btn--ghost';
+  stay.textContent = target.dataset.stay || 'OK';
+  stay.addEventListener('click', () => {
+    keep(here.hreflang);
+    bar.remove();
+  });
+  bar.append(text, go, stay);
+  document.body.append(bar);
+}
+
+export function runtimeScript({ locks = false, strings = null, cheer = null, languages = false } = {}) {
   const words = strings ? `window.pathlightText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
   const parts = [words, enhance.toString(), initSite.toString()].filter(Boolean);
   let run = 'initSite(window, enhance);';
   if (locks) {
     parts.push(createUnlocker.toString(), initLocks.toString());
     run += '\ninitLocks(window, createUnlocker(window.crypto), enhance);';
+  }
+  if (languages) {
+    parts.push(initLanguage.toString());
+    run += '\ninitLanguage(window);';
   }
   if (cheer) {
     parts.push(cheerMatches.toString(), initCheer.toString());

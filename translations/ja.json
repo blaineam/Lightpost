@@ -1962,5 +1962,12 @@
  "Drafts use your browser’s own translator, on this device. Nothing is sent anywhere, and the first time a language may need a download.": "下書きにはブラウザ内蔵の翻訳機能を、この端末上で使います。何も送信されず、初回は言語のダウンロードが必要なことがあります。",
  "Mark all as reviewed": "すべて確認済みにする",
  "Nothing left to draft.": "下書きするものはもうありません。",
- "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "このブラウザでは、この端末で翻訳の下書きを作れません。パソコンのChromeなら可能です。代わりにスプレッドシートやAIアシスタントを使えます。"
+ "This browser cannot draft translations on this device. Chrome on a computer can. You can use a spreadsheet or an AI assistant instead.": "このブラウザでは、この端末で翻訳の下書きを作れません。パソコンのChromeなら可能です。代わりにスプレッドシートやAIアシスタントを使えます。",
+ "A visitor’s own choice from the menu always wins, and is remembered on their device only. The notice is kind to search engines; switching takes first-time visitors straight to their language.": "訪問者がメニューで選んだ言語が常に優先され、その端末にだけ記憶されます。通知は検索エンジンにやさしく、自動切り替えは初めての訪問者をそのまま言語のページへ案内します。",
+ "Do nothing": "何もしない",
+ "Offer it with a small notice": "小さな通知で知らせる",
+ "Switch them automatically": "自動で切り替える",
+ "When a visitor’s device uses another language": "訪問者の端末が別の言語を使っているとき",
+ "This page is also available in {0}": "このページは{0}でも見られます",
+ "Stay here": "このまま見る"
 }

@@ -31,6 +31,16 @@ In the **Translate** view, **Download spreadsheet** saves a `.csv` file with one
 
 Or write or paste each text in the **Translate** view. It lists the texts in the order they appear on the site, with your original beside each box. Keep words in `*stars*`: they are highlighted. If you use a translator or a machine translation, read it over before you publish; the check marks languages that are still partly empty.
 
+## Choosing the visitor's language
+
+When a visitor's device is set to a language you offer, Pathlight can help them find it. Choose under **Settings → Languages → When a visitor's device uses another language**:
+
+- **Offer it with a small notice** (the default). A small bar, written in their language, says the page is also available there, with a button to go and a button to stay. It shows once a visit and does not move anyone by itself, so it is kind to search engines.
+- **Switch them automatically.** A first-time visitor arriving from elsewhere goes straight to their language, once. Someone already browsing your site is never moved.
+- **Do nothing.** Only the menu.
+
+A visitor's own choice, from the menu or the notice, always wins and is remembered on their device only. Nothing is sent anywhere. Languages are matched by region too (a device set to Portuguese from Portugal gets Brazilian Portuguese if that is what you have), `no` and `nn` match Norwegian, and Simplified and Traditional Chinese are never offered for each other.
+
 ## Machine drafts
 
 **Draft the empty ones** (in the Translate view) fills every empty text using your browser's own translator. It runs on your device, so your words are not sent to anyone; the first time you use a language the browser may need to download it. Chrome on a computer has this today, and other browsers are adding it. If yours cannot, use the spreadsheet or an AI assistant.
@@ -70,4 +80,3 @@ A key is where the text lives: a section id and its setting (`<section id>.items
 - Languages written right to left (Arabic, Hebrew) are not offered: they need their own layout.
 - Translating alt text, product names and table answers.
 - Machine drafts in browsers that have no built-in translator.
-- Picking a language automatically from the visitor's device. Visitors choose from the menu.

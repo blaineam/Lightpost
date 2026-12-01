@@ -85,7 +85,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
 
   const locks = site.pages.some((p) => p.protected || p.sections.some((s) => s.type === 'unlock'));
   const cheer = cheerConfig(site.cheer, siteText(site.meta.language));
-  const js = runtimeScript({ locks, strings: siteDictionary(site.meta.language), cheer });
+  const js = runtimeScript({ locks, strings: siteDictionary(site.meta.language), cheer, languages: site.languages.length > 0 });
   const jsPath = `assets/site.${await shortHash(js)}.js`;
   // Search words and the early theme note are written only when asked for.
   let searchPath = '';
@@ -99,7 +99,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
   const variants = [{ code: '', site, jsPath, searchPath }];
   for (const code of site.languages) {
     const copy = localizeSite(site, code);
-    const source = runtimeScript({ locks, strings: siteDictionary(code), cheer: cheerConfig(site.cheer, siteText(code)) });
+    const source = runtimeScript({ locks, strings: siteDictionary(code), cheer: cheerConfig(site.cheer, siteText(code)), languages: true });
     const own = { code, site: copy, jsPath: `assets/site.${await shortHash(source)}.js`, searchPath: '' };
     files.set(own.jsPath, source);
     if (site.header.search) {

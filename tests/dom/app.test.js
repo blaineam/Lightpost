@@ -1495,3 +1495,19 @@ test('the browser’s own translator is used when it has one, and never otherwis
   const plain = { Translator: { availability: async () => 'downloadable', create: async () => ({ translate: async (x) => x }) } };
   assert.deepEqual(await machineTranslator(plain)({ from: 'en', to: 'fr', texts: ['z'] }), ['z']);
 });
+
+test('languages: choose what happens when a visitor’s device uses another language', async () => {
+  const t = await boot();
+  await create(t, 'business');
+  await t.tab('settings');
+  await t.openDetails(t.box('Languages'));
+  assert.equal(t.panel().textContent.includes('When a visitor’s device'), false, 'nothing to choose until a second language exists');
+  await t.type('Add a language', 'es');
+  await t.click('Done');
+  await t.openDetails(t.box('Languages'));
+  assert.equal(t.app.site.languageAuto, 'ask');
+  await t.type('When a visitor’s device uses another language', 'switch');
+  assert.equal(t.app.site.languageAuto, 'switch');
+  await t.type('When a visitor’s device uses another language', 'off');
+  assert.equal(t.app.site.languageAuto, 'off');
+});

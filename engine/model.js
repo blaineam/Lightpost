@@ -102,7 +102,7 @@ function cleanLanguages(s, meta) {
   for (const code of languages) {
     drafts[code] = [...new Set(arr(obj(s.drafts)[code]))].filter((key) => typeof key === 'string' && (translations[code][key] ?? '').trim());
   }
-  return { languages, translations, drafts };
+  return { languages, translations, drafts, languageAuto: oneOf(s.languageAuto, ['ask', 'switch', 'off'], 'ask') };
 }
 
 /** A page that dresses differently from the rest of the site, or null. */
