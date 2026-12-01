@@ -1,0 +1,27 @@
+# Closes issues and pull requests that nobody has touched for a long while,
+# after a warning. Nothing labelled as a bug, security or pinned is closed.
+name: Stale
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    if: github.repository == 'blaineam/porchlight'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/stale@v11
+        with:
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: bug,security,pinned,enhancement
+          exempt-pr-labels: pinned,dependencies
+          stale-issue-message: This has been quiet for 60 days. It will close in 14 unless there is news.
+          stale-pr-message: This has been quiet for 60 days. It will close in 14 unless there is news.

@@ -33,6 +33,23 @@ export const STARTERS = {
       }),
     ]]]),
   },
+  onepage: {
+    label: 'One-page site', note: 'Everything on a single page: who you are, what you offer, prices and a way to get in touch.',
+    create: () => assemble('daylight', [['Home', [
+      s('hero', { layout: 'center', eyebrow: 'Hello', heading: 'Simple, clear and *yours*', text: 'Say in one sentence what you do and who it is for.', buttons: [{ label: 'See what I offer', href: '#offer', style: 'primary' }, { label: 'Get in touch', href: '#contact', style: 'secondary' }] }),
+      s('cards', { heading: 'What I *offer*', intro: 'Three things people come to you for.', anchor: 'offer', items: [
+        { icon: 'star', title: 'First thing', text: 'Describe it in a sentence or two.' },
+        { icon: 'heart', title: 'Second thing', text: 'Describe it in a sentence or two.' },
+        { icon: 'sparkle', title: 'Third thing', text: 'Describe it in a sentence or two.' },
+      ] }, { anchor: 'offer' }),
+      s('plans', { heading: 'Simple *prices*', style: 'rows', items: [
+        { name: 'Starter', price: '50', period: 'one time', description: 'A good place to begin.', features: 'What is included\nAnother thing', buttonLabel: 'Choose', href: '#contact' },
+        { name: 'Standard', price: '120', period: 'one time', description: 'Most people choose this.', features: 'Everything in Starter\nAnd a little more', buttonLabel: 'Choose', href: '#contact', highlight: true, badge: 'Most popular' },
+      ] }, { tone: 'soft', anchor: 'prices' }),
+      s('faq', { heading: 'Good to *know*' }),
+      s('contact', { heading: 'Let’s *talk*', text: 'Tell me what you need and I will reply soon.', layout: 'center' }, { tone: 'soft', anchor: 'contact' }),
+    ]]], { header: { ctaLabel: 'Get in touch', ctaHref: '#contact' } }),
+  },
   portfolio: {
     label: 'Photo portfolio', note: 'Image-first, for photographers, artists and makers.',
     create: () => point(assemble('gallery', [

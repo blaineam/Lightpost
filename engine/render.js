@@ -335,7 +335,7 @@ const RENDER = {
       .join('');
     const photo = h.image(s.avatar, { cls: 'avatar', sizes: '160px', eager: first }) || h.art(`${s.id}-face`, 'avatar art');
     const avatar = photo ? `<div class="avatar-ring">${photo}</div>` : '';
-    return { cls: 'linktree', html: `<div class="wrap wrap--tiny">${avatar}${h.title(first ? 'h1' : 'h2', 'linktree__title', `${s.id}.heading`, s.heading, 'Your name')}${h.field('p', 'linktree__bio', `${s.id}.text`, s.text, 'Short bio')}<ul class="linklist">${items}</ul>${s.showSocial ? socialLinks(h.site) : ''}</div>` };
+    return { cls: `linktree linktree--${s.style}`, html: `<div class="wrap ${s.style === 'tiles' ? 'wrap--narrow' : 'wrap--tiny'}">${avatar}${h.title(first ? 'h1' : 'h2', 'linktree__title', `${s.id}.heading`, s.heading, 'Your name')}${h.field('p', 'linktree__bio', `${s.id}.text`, s.text, 'Short bio')}<ul class="linklist">${items}</ul>${s.showSocial ? socialLinks(h.site) : ''}</div>` };
   },
 
   products(h, s) {
@@ -451,12 +451,12 @@ const RENDER = {
     }
     const action = cleanUrl(s.formAction);
     let form = '';
-    if (action.startsWith('https://')) {
+    if (s.layout !== 'buttons' && action.startsWith('https://')) {
       h.formHosts.add(new URL(action).origin);
       const fieldId = (name) => `${s.id}-${name}`;
       form = `<form class="form" action="${esc(action)}" method="post"><label for="${fieldId('name')}">${esc(h.t('Your name'))}</label><input id="${fieldId('name')}" name="name" autocomplete="name" required><label for="${fieldId('email')}">${esc(h.t('Your email'))}</label><input id="${fieldId('email')}" name="email" type="email" autocomplete="email" required><label for="${fieldId('message')}">${esc(h.t('Message'))}</label><textarea id="${fieldId('message')}" name="message" rows="5" required></textarea><div class="hp" aria-hidden="true"><label for="${fieldId('company')}">${esc(h.t('Leave empty'))}</label><input id="${fieldId('company')}" name="_gotcha" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit">${esc(s.formButton || h.t('Send message'))}</button></form>`;
     }
-    return { cls: 'contact', html: `<div class="wrap"><div class="contact__grid${form ? '' : ' contact__grid--solo'}"><div>${h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'section__intro', `${s.id}.text`, s.text, 'Invitation')}<ul class="contact__list">${rows.join('')}</ul></div>${form}</div></div>` };
+    return { cls: `contact contact--${s.layout}`, html: `<div class="wrap"><div class="contact__grid${form && s.layout === 'split' ? '' : ' contact__grid--solo'}"><div>${h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'section__intro', `${s.id}.text`, s.text, 'Invitation')}<ul class="contact__list">${rows.join('')}</ul></div>${form}</div></div>` };
   },
 
   unlock(h, s) {
@@ -601,7 +601,7 @@ const RENDER = {
         return `<li class="plan${x.highlight ? ' plan--best' : ''}" data-reveal>${x.badge ? `<p class="badge">${esc(x.badge)}</p>` : ''}${h.field(hasTitle(s) ? 'h3' : 'h2', 'plan__name', `${base}.name`, x.name, 'Package name')}${price ? `<p class="plan__price"${hooks}><span>${esc(price)}</span> ${esc(x.period)}</p>` : ''}${h.field('p', 'plan__desc', `${base}.description`, x.description, 'Who it is for')}${features.length ? `<ul class="plan__features">${features.map((f) => `<li>${inline(f, (u) => h.href(u) || '#')}</li>`).join('')}</ul>` : ''}${cta}</li>`;
       })
       .join('');
-    return { cls: 'pricing', html: `<div class="wrap">${sectionHead(h, s)}<ul class="grid plans cols-${Math.min(Number(s.columns), Math.max(1, s.items.length))}">${items}</ul>${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
+    return { cls: 'pricing', html: `<div class="wrap">${sectionHead(h, s)}<ul class="grid plans plans--${s.style} cols-${s.style === 'rows' ? 1 : Math.min(Number(s.columns), Math.max(1, s.items.length))}">${items}</ul>${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
   },
 
   steps(h, s) {

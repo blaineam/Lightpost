@@ -1,0 +1,40 @@
+# Merges Dependabot's patch and minor updates after the Tests workflow has
+# passed on them. Major versions are left for a person to read.
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.repository == 'blaineam/porchlight'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Merge unless it is a major version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --json number,title --jq '.[0]')
+          number=$(jq -r .number <<<"$pr")
+          title=$(jq -r .title <<<"$pr")
+          # "bump x from 1.2.3 to 2.0.0" or a group with no single version.
+          from=$(sed -nE 's/.* from v?([0-9]+)[.0-9a-z-]* to v?[0-9].*/\1/p' <<<"$title")
+          to=$(sed -nE 's/.* to v?([0-9]+)[.0-9a-z-]*$/\1/p' <<<"$title")
+          if [ -n "$from" ] && [ -n "$to" ] && [ "$from" != "$to" ]; then
+            echo "Major version change ($from to $to): leaving #$number for a person."
+            exit 0
+          fi
+          gh pr merge "$number" --repo "$REPO" --squash --delete-branch

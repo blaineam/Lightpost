@@ -598,6 +598,16 @@ a.card__row:hover .card__title{text-decoration:underline}
 .linkrow__body{flex:1;display:flex;flex-direction:column;text-align:center;padding-right:3.4rem;min-width:0}
 .linkrow__label{font-weight:700;font-size:1.06em}
 .linkrow__note{font-size:.84em;color:var(--muted)}
+.linktree--tiles .linklist{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:760px){.linktree--tiles .linklist{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.linktree--tiles .linkrow{flex-direction:column;justify-content:center;gap:.6rem;min-height:9.5rem;padding:1.1rem .8rem;text-align:center}
+.linktree--tiles .linkrow__body{padding-right:0;align-items:center}
+.linktree--quiet .linklist{gap:0}
+.linktree--quiet .linkrow{min-height:3.6rem;padding:.5rem .2rem;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.linktree--quiet .linkrow__icon{background:transparent;width:2.2rem;height:2.2rem}
+.linktree--quiet .linkrow__body{align-items:flex-start;padding-right:0;text-align:left}
+.linktree--quiet .linkrow::after{content:"\\203a";margin-left:auto;color:var(--muted);font-size:1.4em}
+.linktree--quiet .linkrow--featured{background:var(--btn-bg);border-bottom-color:var(--btn-bg);border-radius:var(--radius-btn);padding:.6rem .9rem}
 .linkrow--featured{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-text)}
 .linkrow--featured .linkrow__note{color:var(--btn-text)}
 .linkrow--featured .linkrow__icon{background:var(--btn-text);color:var(--btn-bg)}
@@ -644,6 +654,17 @@ a.card__row:hover .card__title{text-decoration:underline}
 /* ---------- pricing and steps ---------- */
 .plans{align-items:stretch}
 .plan{padding:clamp(1.6rem,2.6vw,2.4rem);display:flex;flex-direction:column;align-items:flex-start;position:relative}
+.plans--rows.cols-1{max-width:62rem}
+.plans--rows .plan{display:grid;gap:.3rem 2rem;align-items:center}
+@media (min-width:860px){
+.plans--rows .plan{grid-template-columns:minmax(11rem,1.1fr) minmax(8rem,.8fr) minmax(0,1.5fr) auto;padding:1.5rem 2rem}
+.plans--rows .plan__name{grid-column:1;grid-row:1}
+.plans--rows .plan__desc{grid-column:1;grid-row:2;margin:0}
+.plans--rows .plan__price{grid-column:2;grid-row:1/3;margin:0}
+.plans--rows .plan__features{grid-column:3;grid-row:1/3;margin:0}
+.plans--rows .plan>.btn{grid-column:4;grid-row:1/3}
+.plans--rows .badge{position:absolute;top:-.8rem;left:2rem;margin:0}
+}
 .plan--best{border:3px solid var(--btn-bg);box-shadow:0 30px 60px -30px rgba(0,0,0,.4)}
 .plan__name{margin-bottom:.5rem}
 .plan__price{color:var(--muted);margin-bottom:.9rem}
@@ -774,6 +795,13 @@ a.card__row:hover .card__title{text-decoration:underline}
 .contact__grid{display:grid;gap:clamp(2.5rem,5vw,5rem)}
 @media (min-width:900px){.contact__grid{grid-template-columns:1fr 1fr}.contact__grid--solo{grid-template-columns:1fr}}
 .contact__grid--solo{max-width:40rem;margin:0 auto}
+.contact--center .contact__grid--solo{text-align:center}
+.contact--center .contact__list li{justify-content:center;text-align:left}
+.contact--center .form{margin-top:2rem;text-align:left}
+.contact--buttons .contact__grid--solo{max-width:46rem}
+.contact--buttons .contact__list{display:grid;gap:.9rem;margin:2rem 0 0;padding:0}
+.contact--buttons .contact__list li{padding:1.1rem 1.3rem;border:1px solid var(--control);border-radius:var(--radius-large);background:var(--surface);align-items:center}
+.contact--buttons .contact__list a{font-weight:700;font-size:1.1em;color:var(--text)}
 .contact .section__intro{margin-left:0}
 .contact__list li{display:flex;gap:1.1rem;align-items:flex-start;padding:1.1rem 0;border-bottom:1px solid var(--line);margin:0}
 .contact__list .icon{color:var(--accent);margin-top:.15rem}

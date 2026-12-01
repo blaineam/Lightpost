@@ -46,10 +46,31 @@ const P = {
   gauge: '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/><circle cx="12" cy="17" r="1.200"/>',
   terminal: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9.500 3 2.500-3 2.500M12.500 15H17"/>',
   search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+  bluesky: '<path d="M12 11C10.500 8 7.500 5 4.500 4.500 3.500 6 4 9 5 10.500c.800 1.200 2.500 1.500 3.500 1.200-1.800.500-3 1.500-1.800 3.500 1.800 2.500 4.200.500 5.300-2.200 1.100 2.700 3.500 4.700 5.300 2.200 1.200-2 0-3-1.800-3.500 1 .300 2.700 0 3.500-1.200 1-1.500 1.500-4.500.500-6C16.500 5 13.500 8 12 11Z"/>',
+  mastodon: '<path d="M5 8c0-2.500 1.700-3.800 4-3.800h6c2.300 0 4 1.300 4 3.800v5c0 2.500-1.700 4-4 4h-1.500c0 1.500-2 2.300-4 1.500-1.800-.700-1.800-2-1.500-3.500C5.800 15.400 5 14.300 5 13Z"/><path d="M8.500 14V9.500l3.500 3.500 3.500-3.500V14"/>',
+  discord: '<path d="M6 7c2-1.200 4-1.600 6-1.600S16 5.800 18 7c1.500 2.500 2.300 5.500 2.300 9-1.500 1.300-3 1.800-4.200 2l-1-1.800M18 7M6 7C4.500 9.500 3.700 12.500 3.700 16 5.200 17.300 6.700 17.800 7.900 18l1-1.800M8.500 15.500c2 .8 5 .8 7 0"/><circle cx="9" cy="11.500" r="1.200"/><circle cx="15" cy="11.500" r="1.200"/>',
+  twitch: '<path d="M5 3h15v10l-4 4h-4l-3 3v-3H5ZM11 7v4M15 7v4"/>',
+  whatsapp: '<path d="M4 20l1.200-4A8.500 8.500 0 1 1 8 18.800Z"/><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.500-2-1-1 .8c-1-.5-1.800-1.300-2.300-2.300l.8-1-1-2Z"/>',
+  telegram: '<path d="M21 4 3 11l5.500 2L10 19l3-3.500 4.500 3.500Z"/><path d="m8.500 13 8-6"/>',
+  snapchat: '<path d="M12 3.500c-3 0-4.500 2.200-4.500 4.800v2c-1 .5-2.500.500-3 .300.500 1.200 2 1.700 3 2-.400 1.500-1.500 2.500-3 3 1.500.800 3 .500 4 1 .500.800 1.300 1.900 3.500 1.900s3-1.100 3.500-1.900c1-.500 2.500-.200 4-1-1.500-.500-2.600-1.500-3-3 1-.300 2.500-.800 3-2-.500.200-2 .200-3-.300v-2C16.500 5.700 15 3.500 12 3.500Z"/>',
+  reddit: '<ellipse cx="12" cy="14" rx="8" ry="5.500"/><circle cx="8.800" cy="13.500" r="1.100"/><circle cx="15.200" cy="13.500" r="1.100"/><path d="M9.500 16.500c1.500 1 3.500 1 5 0M12 8.500l1-4.500 4 1"/><circle cx="18" cy="5.500" r="1.200"/>',
+  spotify: '<circle cx="12" cy="12" r="9"/><path d="M7 9.500c3.500-1 7.500-.800 10.500 1M7.500 12.500c3-.800 6-.600 8.500.800M8 15.300c2.500-.600 5-.400 7 .700"/>',
+  soundcloud: '<path d="M10 17h8.500a3.500 3.500 0 0 0 .300-7A5.500 5.500 0 0 0 10 8.500ZM10 8.500V17M7 10v7M4 12.500v4.500"/>',
+  vimeo: '<path d="M3 9c3-3 4.500-1.500 5 1l1.500 5c1.500 2.500 3 1 5-2.500s1.500-6.500-1.500-5.500c1-3.500 6.500-3 6.500 1 0 4-4 9-7.500 10-2.500.500-3.500-1.500-4-3.500L7 10c-.500-1.500-1.500-1.500-4 1"/>',
+  medium: '<circle cx="8" cy="12" r="5"/><ellipse cx="16.500" cy="12" rx="2" ry="5"/><path d="M21 7.500v9"/>',
+  substack: '<path d="M5 4h14M5 8h14M5 12h14v9l-7-4.500L5 21Z"/>',
+  patreon: '<circle cx="14.500" cy="9.500" r="5.500"/><path d="M4 4v16"/>',
+  kofi: '<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM16 9.500h1.500a2.500 2.500 0 0 1 0 5H16"/><path d="M9.500 15.500S7 14 7 12.200a1.700 1.700 0 0 1 2.500-1.300 1.700 1.700 0 0 1 2.500 1.300C12 14 9.500 15.500 9.500 15.500Z"/>',
+  dribbble: '<circle cx="12" cy="12" r="9"/><path d="M5 8c4 1 9 .500 13.500-2M3.200 13c5-.5 10 1.500 12.500 6.500M9 3.500c3 3.500 5 8 5.500 16.500"/>',
+  tumblr: '<path d="M14 21c-3.500 0-4.500-2-4.500-4V10H7V7c2.500-.800 3.500-2.500 3.700-4H14v4h3.500v3H14v5.500c0 1.500.800 2 2.500 1.500"/>',
+  rss: '<path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.500"/>',
   play: '<path d="m8 5 11 7-11 7Z" fill="currentColor"/>',
 };
 
-export const ICON_NAMES = Object.keys(P).filter((n) => n !== 'play');
+/** Networks that are recognised from a link, and drawn, but not offered in the icon picker. */
+export const NETWORK_ICONS = ['bluesky', 'mastodon', 'discord', 'twitch', 'whatsapp', 'telegram', 'snapchat', 'reddit', 'spotify', 'soundcloud', 'vimeo', 'medium', 'substack', 'patreon', 'kofi', 'dribbble', 'tumblr', 'rss'];
+
+export const ICON_NAMES = Object.keys(P).filter((n) => n !== 'play' && !NETWORK_ICONS.includes(n));
 
 export function icon(name, cls = 'icon') {
   return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? P.link}</svg>`;
@@ -65,7 +86,24 @@ const HOSTS = [
   [/(^|\.)linkedin\.com$/, 'linkedin', 'LinkedIn'],
   [/(^|\.)github\.com$/, 'github', 'GitHub'],
   [/(^|\.)pinterest\.[a-z.]+$/, 'pinterest', 'Pinterest'],
-  [/(^|\.)(spotify\.com|soundcloud\.com|bandcamp\.com|music\.apple\.com)$/, 'music', 'Music'],
+  [/(^|\.)bsky\.(app|social)$/, 'bluesky', 'Bluesky'],
+  [/(^|\.)(mastodon\.[a-z.]+|mstdn\.[a-z.]+|fosstodon\.org|hachyderm\.io)$/, 'mastodon', 'Mastodon'],
+  [/(^|\.)(discord\.com|discord\.gg)$/, 'discord', 'Discord'],
+  [/(^|\.)twitch\.tv$/, 'twitch', 'Twitch'],
+  [/(^|\.)(whatsapp\.com|wa\.me)$/, 'whatsapp', 'WhatsApp'],
+  [/(^|\.)(telegram\.(me|org)|t\.me)$/, 'telegram', 'Telegram'],
+  [/(^|\.)snapchat\.com$/, 'snapchat', 'Snapchat'],
+  [/(^|\.)reddit\.com$/, 'reddit', 'Reddit'],
+  [/(^|\.)spotify\.com$/, 'spotify', 'Spotify'],
+  [/(^|\.)soundcloud\.com$/, 'soundcloud', 'SoundCloud'],
+  [/(^|\.)vimeo\.com$/, 'vimeo', 'Vimeo'],
+  [/(^|\.)medium\.com$/, 'medium', 'Medium'],
+  [/(^|\.)substack\.com$/, 'substack', 'Substack'],
+  [/(^|\.)patreon\.com$/, 'patreon', 'Patreon'],
+  [/(^|\.)(ko-fi\.com|buymeacoffee\.com)$/, 'kofi', 'Support'],
+  [/(^|\.)dribbble\.com$/, 'dribbble', 'Dribbble'],
+  [/(^|\.)tumblr\.com$/, 'tumblr', 'Tumblr'],
+  [/(^|\.)(bandcamp\.com|music\.apple\.com)$/, 'music', 'Music'],
 ];
 
 /** Guess an icon and a spoken label from a link. */
@@ -73,6 +111,7 @@ export function describeLink(url) {
   if (url.startsWith('mailto:')) return { icon: 'email', label: 'Email' };
   if (url.startsWith('tel:')) return { icon: 'phone', label: 'Phone' };
   if (url.startsWith('sms:')) return { icon: 'message', label: 'Text message' };
+  if (/\/(feed|rss)(\.xml)?\/?$|\.(rss|atom)$/.test(url.split(/[?#]/)[0])) return { icon: 'rss', label: 'RSS' };
   try {
     const host = new URL(url).hostname.toLowerCase();
     const hit = HOSTS.find(([re]) => re.test(host));

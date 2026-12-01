@@ -145,6 +145,7 @@ export const SECTIONS = {
     fields: [
       image('avatar', 'Round picture or logo'),
       heading, area('text', 'Short bio'),
+      select('style', 'How the links look', [['buttons', 'Big buttons'], ['tiles', 'Square tiles'], ['quiet', 'Quiet list']]),
       toggle('showSocial', 'Show my social icons here', true),
       list('items', 'Links', 'link', [text('label', 'Title'), link('href', 'Goes to'), text('note', 'Small second line'), iconField(), toggle('featured', 'Highlight this one')]),
     ],
@@ -200,7 +201,9 @@ export const SECTIONS = {
   plans: {
     label: 'Packages and pricing', icon: 'gift', description: 'Compare offers side by side, each with a button.',
     fields: [
-      heading, intro, columns,
+      heading, intro,
+      select('style', 'Layout', [['cards', 'Cards side by side'], ['rows', 'Rows']]),
+      columns,
       list('items', 'Packages', 'package', [
         text('name', 'Name'), text('price', 'Price'), text('period', 'Per what?', { placeholder: 'per month' }),
         text('description', 'Who it is for'), area('features', 'What is included (one per line)'),
@@ -389,6 +392,7 @@ export const SECTIONS = {
     label: 'Contact', icon: 'email', description: 'How to reach you, opening hours and a form.',
     fields: [
       heading, area('text', 'Short invitation'),
+      select('layout', 'Layout', [['split', 'Words beside the form'], ['center', 'Centred'], ['buttons', 'Big buttons, no form']]),
       text('email', 'Email address'),
       text('phone', 'Phone number'),
       area('address', 'Street address'),

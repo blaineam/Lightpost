@@ -1,0 +1,19 @@
+# Blocks a pull request that adds a vulnerable or unsuitably licensed dependency.
+name: Dependency review
+
+on:
+  pull_request:
+    paths: ['package.json', 'package-lock.json', '.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: github.repository == 'blaineam/porchlight'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

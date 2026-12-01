@@ -182,6 +182,7 @@ Big tappable buttons, like a link-in-bio page.
 - `avatar`: picture id. Round picture or logo.
 - `heading`: text. Heading.
 - `text`: text (may have new lines). Short bio.
+- `style`: one of `buttons` `tiles` `quiet`. How the links look.
 - `showSocial`: true or false. Show my social icons here.
 - `items`: list of. Links.
   - `label`: text. Title.
@@ -253,6 +254,7 @@ Compare offers side by side, each with a button.
 
 - `heading`: text. Heading.
 - `intro`: text (may have new lines). Short introduction.
+- `style`: one of `cards` `rows`. Layout.
 - `columns`: one of `3` `2` `4`. Columns on wide screens.
 - `items`: list of. Packages. At most 6.
   - `name`: text. Name.
@@ -481,6 +483,7 @@ How to reach you, opening hours and a form.
 
 - `heading`: text. Heading.
 - `text`: text (may have new lines). Short invitation.
+- `layout`: one of `split` `center` `buttons`. Layout.
 - `email`: text. Email address.
 - `phone`: text. Phone number.
 - `address`: text (may have new lines). Street address.

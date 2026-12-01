@@ -1,0 +1,22 @@
+name: Something is not working
+description: A bug in the editor, the build or a published site
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: The steps you took. A small `site.json` that shows it helps. Remove anything private.
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device, or Node version
+  - type: input
+    id: version
+    attributes:
+      label: Porchlight version or commit

@@ -1,0 +1,26 @@
+# Keeps the program's own dependencies and GitHub Actions current.
+# A website made from this template can delete this file: it has no use there.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      test-tools:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # The browser test image in ci.yml must be the same version, so this one
+      # is raised by hand together with the image tag.
+      - dependency-name: '@playwright/test'
+    labels: [dependencies]
+    commit-message: { prefix: 'chore(deps)' }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions:
+        patterns: ['*']
+    labels: [dependencies, ci]
+    commit-message: { prefix: 'chore(ci)' }

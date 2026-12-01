@@ -1,0 +1,13 @@
+name: An idea
+description: A section, style, setting or guide you would like
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to make or do?
+    validations: { required: true }
+  - type: textarea
+    id: example
+    attributes:
+      label: A site or page that does it well, if you know one
