@@ -98,6 +98,7 @@ export function designPanel(app) {
     choose('corners', 'Corners', Object.fromEntries(Object.keys(CORNERS).map((k) => [k, k[0].toUpperCase() + k.slice(1)]))),
     choose('buttons', 'Buttons', { solid: 'Filled', outline: 'Outlined', soft: 'Filled, with soft second buttons' }),
     field('Button size', select([['', 'The style’s own'], ['compact', 'Compact']], design.buttonSize, (v) => setDesign(app, 'buttonSize', v))),
+    field('Social icons', select([['', 'The style’s own'], ['round', 'Round'], ['filled', 'Filled'], ['plain', 'Plain']], design.social, (v) => setDesign(app, 'social', v))),
     choose('eyebrow', 'Small line above headings', EYEBROWS),
     field('Headline size', select([['', 'The style’s own'], ...Object.entries(HEADLINE_SIZES)], design.type, (v) => setDesign(app, 'type', v))),
     field('Soft light behind sections', select([['', 'The style’s own'], ['none', 'None: one flat colour']], design.light, (v) => setDesign(app, 'light', v))),

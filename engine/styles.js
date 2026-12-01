@@ -180,6 +180,15 @@ ul.t-center,ol.t-center{list-style-position:inside;padding-left:0!important}
 .footer-more a:hover{text-decoration:underline}
 .site-footer .wordmark{font-family:var(--font-heading);font-weight:var(--heading-weight);letter-spacing:var(--tracking);text-transform:var(--transform);font-size:clamp(2.75rem,11vw,9rem);line-height:.95;margin-top:2.5rem;color:var(--text);overflow-wrap:anywhere;text-wrap:balance}
 .cta .social{margin-top:2rem}
+.social-round .social a{border-radius:50%}
+.social-filled .social a{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-text)}
+.social-filled .social a:hover{background:var(--text);border-color:var(--text);color:var(--bg)}
+.social-plain .social a{border-color:transparent;width:2.6rem;height:2.6rem}
+.social-plain .social a:hover{background:transparent;color:var(--accent)}
+.social--big a{width:4rem;height:4rem}
+.socials--cards .social{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1rem}
+.socials--cards .social a{width:auto;height:auto;flex-direction:column;gap:.6rem;padding:1.4rem 1rem;border-radius:var(--radius-large);background:var(--surface);font-weight:700;text-decoration:none}
+.socials--cards .social a .icon{width:2rem;height:2rem}
 .copybox{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center;justify-content:space-between;max-width:46rem;margin:2.25rem auto 0;padding:.8rem 1rem;text-align:left;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius)}
 .copybox__line{display:flex;align-items:center;gap:.5rem;min-width:0;flex:1 1 14rem;justify-content:flex-end}
 .copybox__words{display:flex;flex-direction:column;gap:.15rem;min-width:0;flex:1 1 14rem}.copybox__words small{color:var(--muted);font-size:.82rem}
@@ -795,6 +804,11 @@ a.card__row:hover .card__title{text-decoration:underline}
 .contact__grid{display:grid;gap:clamp(2.5rem,5vw,5rem)}
 @media (min-width:900px){.contact__grid{grid-template-columns:1fr 1fr}.contact__grid--solo{grid-template-columns:1fr}}
 .contact__grid--solo{max-width:40rem;margin:0 auto}
+.maplinks{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
+.form__note{margin:.8rem 0 0;font-size:.85em;color:var(--muted)}
+.contact__map{max-width:62rem;margin:clamp(2rem,4vw,3.5rem) auto 0}
+.embed--map{aspect-ratio:16/9}
+@media (max-width:640px){.embed--map{aspect-ratio:4/3}}
 .contact--center .contact__grid--solo{text-align:center}
 .contact--center .contact__list li{justify-content:center;text-align:left}
 .contact--center .form{margin-top:2rem;text-align:left}

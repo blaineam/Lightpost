@@ -42,6 +42,7 @@ export const GUIDES = [
   ['docs/06-design-photos-video.md', 'build/looks-photos-video', 'build', 'Styles, fine-tuning, photographs, video and per-page looks.'],
   ['docs/14-visitor-tools.md', 'build/visitor-tools', 'build', 'Site-wide search, a light and dark switch, copy buttons and more for your visitors.'],
   ['docs/13-holiday-cheer.md', 'build/holiday-cheer', 'build', 'Seasonal lights, falling snow, greetings and more, on a schedule or on demand.'],
+  ['docs/17-contact-forms-maps-social.md', 'build/contact-maps-social', 'build', 'A form that opens the email app, form services, map links and embeds, and social profile icons.'],
   ['docs/07-selling.md', 'build/selling', 'build', 'Products, payment links and locked downloads.'],
   ['docs/08-funnels-and-growth.md', 'build/funnels-and-growth', 'build', 'Email sign-ups, countdowns, search engines and getting found.'],
   ['docs/09-private-offline-advanced.md', 'build/private-and-offline', 'build', 'Password pages, offline sites and advanced options.'],
@@ -175,6 +176,7 @@ These go over any style, in \`design\`:
 | \`corners\` | \`""\` \`sharp\` \`soft\` \`round\` |
 | \`buttons\` | \`""\` \`solid\` \`outline\` \`soft\` |
 | \`buttonSize\` | \`""\` \`compact\` |
+| \`social\` | \`""\` \`round\` \`filled\` \`plain\` |
 | \`motion\` | \`""\` \`none\` \`subtle\` \`lively\` |
 | \`mode\` | \`""\` \`light\` \`dark\` \`auto\` |
 | \`eyebrow\` | ${Object.entries(EYEBROWS).map(([k, v]) => `${code(k)} (${v})`).join(' ')} |

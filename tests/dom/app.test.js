@@ -1345,6 +1345,8 @@ test('a section can be coloured by hand, and buttons can be soft and compact', a
   await t.tab('design');
   await t.type('Buttons', 'soft');
   await t.type('Button size', 'compact');
+  await t.type('Social icons', 'round');
+  assert.equal(t.app.site.design.social, 'round');
   assert.deepEqual([t.app.site.design.buttons, t.app.site.design.buttonSize], ['soft', 'compact']);
   assert.ok(t.preview().body.className.includes('buttons-soft') && t.preview().body.className.includes('bsize-compact'));
 });

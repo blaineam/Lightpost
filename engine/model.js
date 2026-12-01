@@ -81,6 +81,7 @@ const typeChoices = (from) => ({
   titles: oneOf(from.titles, ['', 'accent'], ''),
   light: oneOf(from.light, ['', 'none'], ''),
   buttonSize: oneOf(from.buttonSize, ['', 'compact'], ''),
+  social: oneOf(from.social, ['', 'round', 'filled', 'plain'], ''),
 });
 
 /** A page that dresses differently from the rest of the site, or null. */

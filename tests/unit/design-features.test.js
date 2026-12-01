@@ -550,3 +550,116 @@ test('the arrow keys and Enter drive the search', async () => {
   input.dispatchEvent(new window.Event('input'));
   box.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
 });
+
+/* ---------- forms, maps, link pages, pricing rows and social profiles ---------- */
+
+const page1 = (sections, extra = {}) => {
+  const site = normalizeSite({ media, ...extra, pages: [{ ...createPage('Home', sections), id: 'home' }] });
+  return renderPage(site, site.pages[0], context);
+};
+const dom1 = (html) => new JSDOM(html).window.document;
+
+test('a contact form can open the visitor’s email app, and the page allows only that', () => {
+  const html = page1([createSection('contact', { email: 'hi@example.net', mailForm: true, formButton: 'Write' })]);
+  const doc = dom1(html);
+  const form = doc.querySelector('form[data-mailto]');
+  assert.equal(form.dataset.mailto, 'hi@example.net');
+  assert.equal(form.getAttribute('action'), 'mailto:hi@example.net');
+  assert.equal(form.querySelector('textarea').name, 'body');
+  assert.equal(form.querySelector('button').textContent, 'Write');
+  assert.match(html, /form-action mailto:;/);
+  // Not offered with big buttons, with no email, or with a form service.
+  assert.ok(!page1([createSection('contact', { email: 'hi@example.net', mailForm: true, layout: 'buttons' })]).includes('data-mailto'));
+  assert.ok(!page1([createSection('contact', { mailForm: true })]).includes('data-mailto'));
+  const service = page1([createSection('contact', { email: 'hi@example.net', mailForm: true, formAction: 'https://forms.example.net/x' })]);
+  assert.ok(!service.includes('data-mailto') && service.includes('forms.example.net'));
+});
+
+test('the email form hands the message to the mail app', () => {
+  const site = normalizeSite({ media, pages: [{ ...createPage('Home', [createSection('contact', { email: 'hi@example.net', mailForm: true })]), id: 'home' }] });
+  const { window } = new JSDOM(renderPage(site, site.pages[0], context), { url: 'https://example.net/' });
+  window.matchMedia = () => ({ matches: false });
+  let went = '';
+  window.document.addEventListener('click', (event) => {
+    if (event.target.href?.startsWith('mailto:')) {
+      went = event.target.href;
+      event.preventDefault();
+    }
+  });
+  initSite(window);
+  const form = window.document.querySelector('form[data-mailto]');
+  form.elements.name.value = 'Ann';
+  form.elements.email.value = 'ann@example.org';
+  form.elements.body.value = 'Hello there';
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  assert.match(went, /^mailto:hi@example\.net\?subject=Message%20from%20your%20website&body=Hello%20there%0A%0AAnn%20%3Cann%40example\.org%3E$/);
+  // Other forms and clicks elsewhere are left alone.
+  window.document.body.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(window.document.querySelector('form[data-mailto]') !== null, true);
+});
+
+test('an address gets map links for Google, Apple and OpenStreetMap, or one of the owner’s own', () => {
+  const doc = dom1(page1([createSection('contact', { address: '1 High St\nTown' })]));
+  const hrefs = [...doc.querySelectorAll('.maplinks a')].map((a) => a.href);
+  assert.deepEqual(hrefs, ['https://www.google.com/maps/search/?api=1&query=1%20High%20St%2C%20Town', 'https://maps.apple.com/?q=1%20High%20St%2C%20Town', 'https://www.openstreetmap.org/search?query=1%20High%20St%2C%20Town']);
+  const own = dom1(page1([createSection('contact', { address: '1 High St', mapLink: 'https://maps.example.net/x' })]));
+  assert.equal(own.querySelector('.maplinks'), null);
+  assert.ok([...own.querySelectorAll('.contact__list a')].some((a) => a.href === 'https://maps.example.net/x'));
+});
+
+test('a map position shows a map that loads only when asked, and bad positions show nothing', () => {
+  const html = page1([createSection('contact', { mapPosition: '51.5007, -0.1246' })]);
+  const box = dom1(html).querySelector('.embed--map');
+  assert.match(box.dataset.embed, /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?bbox=-0\.13260,51\.49570,-0\.11660,51\.50570&layer=mapnik&marker=51\.5007,-0\.1246$/);
+  assert.equal(box.querySelector('iframe'), null, 'nothing loads until the visitor asks');
+  assert.match(html, /frame-src https:\/\/www\.openstreetmap\.org/);
+  for (const bad of ['', 'nowhere', '91, 0', '0, 181']) assert.ok(!page1([createSection('contact', { mapPosition: bad })]).includes('embed--map'), bad);
+});
+
+test('link pages come as buttons, tiles or a quiet list, and keep their narrow width unless tiles', () => {
+  const items = [{ label: 'One', href: 'https://example.net' }];
+  for (const style of ['buttons', 'tiles', 'quiet']) {
+    const doc = dom1(page1([createSection('links', { style, items })]));
+    assert.ok(doc.querySelector(`.linktree--${style}`), style);
+    assert.equal(Boolean(doc.querySelector('.wrap--narrow')), style === 'tiles');
+  }
+});
+
+test('pricing can be a list of rows', () => {
+  const items = [{ name: 'A', price: '5', features: 'x' }, { name: 'B', price: '9', features: 'y', highlight: true }, { name: 'C', price: '1', features: 'z' }];
+  const cards = dom1(page1([createSection('plans', { items, columns: '3' })])).querySelector('.plans');
+  const rows = dom1(page1([createSection('plans', { items, columns: '3', style: 'rows' })])).querySelector('.plans');
+  assert.ok(cards.classList.contains('cols-3') && cards.classList.contains('plans--cards'));
+  assert.ok(rows.classList.contains('cols-1') && rows.classList.contains('plans--rows'));
+  const css = buildCss(normalizeSite({ media, pages: [] }));
+  assert.match(css, /\.plans--rows \.plan\{/);
+});
+
+test('social profiles: more networks are recognised, and the icons suit the style', () => {
+  const site = (design) => normalizeSite({ media, design, pages: [{ ...createPage('Home', [createSection('social', { heading: 'Find me', items: [{ url: 'https://bsky.app/profile/a' }, { url: 'https://hachyderm.io/@a', name: 'Fediverse' }, { url: 'https://www.twitch.tv/a' }, { url: '#top' }, { url: 'page:home' }, { url: '' }, { url: 'https://spotify.com/a' }] })]), id: 'home' }] });
+  const row = site({});
+  const doc = dom1(renderPage(row, row.pages[0], context));
+  assert.deepEqual([...doc.querySelectorAll('.social--big a')].map((a) => a.getAttribute('aria-label')), ['Bluesky', 'Fediverse', 'Twitch', 'Spotify']);
+  assert.equal(doc.querySelector('.socials--row .social--big a span'), null);
+  const cards = normalizeSite({ media, pages: [{ ...createPage('Home', [createSection('social', { style: 'cards', items: [{ url: 'https://www.reddit.com/r/a' }] })]), id: 'home' }] });
+  assert.equal(dom1(renderPage(cards, cards.pages[0], context)).querySelector('.socials--cards a span').textContent, 'Reddit');
+  const empty = normalizeSite({ media, pages: [{ ...createPage('Home', [createSection('social', { items: [] })]), id: 'home' }] });
+  assert.equal(dom1(renderPage(empty, empty.pages[0], context)).querySelector('.social--big'), null);
+  for (const choice of ['round', 'filled', 'plain']) {
+    const s = site({ social: choice });
+    assert.match(renderPage(s, s.pages[0], context), new RegExp(`class="[^"]*social-${choice}[ "]`));
+    assert.equal(resolveDesign(s).social, choice);
+  }
+  assert.equal(resolveDesign(site({ social: 'bogus' })).social, '');
+  assert.equal(normalizeSite({ design: { social: 'bogus' } }).design.social, '');
+  const css = buildCss(normalizeSite({ media, pages: [] }));
+  assert.match(css, /\.social-round \.social a/);
+});
+
+test('the one-page starter reads as a complete site', async () => {
+  const { createStarter } = await import('../../engine/starters.js');
+  const site = createStarter('onepage', 'Juniper');
+  assert.equal(site.pages.length, 1);
+  assert.deepEqual(site.pages[0].sections.map((x) => x.type), ['hero', 'cards', 'plans', 'faq', 'contact']);
+  assert.equal(site.pages[0].sections[2].style, 'rows');
+});

@@ -30,7 +30,7 @@ test('a page’s look is cleaned, and anything unknown means the site’s own st
   assert.equal(cleanLook(null), null);
   assert.equal(cleanLook({ theme: 'no-such-style' }), null);
   const look = cleanLook({ theme: 'midnight', mode: 'sideways', fonts: 'nope', corners: 'sharp', buttons: 'solid', motion: 'none', layout: { opening: 'nope' }, colors: { primary: 'red;}' } });
-  assert.deepEqual(look, { theme: 'midnight', layout: {}, mode: '', fonts: '', corners: 'sharp', buttons: 'solid', motion: 'none', eyebrow: '', type: '', titles: '', light: '', buttonSize: '', colors: { primary: '', accent: '', background: '' } });
+  assert.deepEqual(look, { theme: 'midnight', layout: {}, mode: '', fonts: '', corners: 'sharp', buttons: 'solid', motion: 'none', eyebrow: '', type: '', titles: '', light: '', buttonSize: '', social: '', colors: { primary: '', accent: '', background: '' } });
   const site = document();
   assert.equal(pageView(site, site.pages[0]), site);
   assert.equal(pageView(site, site.pages[1]).design.theme, 'midnight');

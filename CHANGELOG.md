@@ -1,5 +1,17 @@
 # Changes
 
+## Forms, maps, social profiles and simple pages
+
+- A contact form that opens the visitor's own email app, with no service needed.
+- Map links for Google Maps, Apple Maps and OpenStreetMap, and an optional
+  OpenStreetMap map that loads only when a visitor asks.
+- Many more social networks are recognised, with a **Social profiles** section
+  and a **Social icons** style (round, filled or plain).
+- New layouts: link pages as buttons, tiles or a quiet list; contact as beside,
+  centred or big buttons; pricing as cards or rows; a **One-page site** starter.
+- Repository upkeep: Dependabot, CodeQL, dependency review, Scorecard and
+  automatic merging of safe dependency updates.
+
 ## Documentation site
 
 - A full documentation site, built from the guides in `docs/` and from the program

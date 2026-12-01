@@ -388,6 +388,15 @@ export const SECTIONS = {
       select('style', 'Questions look', [['list', 'Large'], ['compact', 'Compact, in the body lettering']]),text('eyebrow', 'Small line above the heading'), heading, list('items', 'Questions', 'question', [text('question', 'Question'), rich('answer', 'Answer')]), buttons],
     sample: { heading: 'Good to know', items: [{ question: 'What do people ask you most?', answer: 'Answer it here.' }] },
   },
+  social: {
+    label: 'Social profiles', icon: 'heart', description: 'Icons that link to your profiles, chosen for you from each address.',
+    fields: [
+      heading, intro,
+      select('style', 'Layout', [['row', 'A row of icons'], ['cards', 'Cards with names']]),
+      list('items', 'Profiles', 'profile', [link('url', 'Profile link', { help: 'Instagram, YouTube, Bluesky, Mastodon, LinkedIn and many more. The icon is chosen for you.' }), text('name', 'Name shown (optional)')], { max: 16 }),
+    ],
+    sample: { heading: 'Find me *online*', items: [{ url: 'https://www.instagram.com/', name: '' }, { url: 'https://www.youtube.com/', name: '' }] },
+  },
   contact: {
     label: 'Contact', icon: 'email', description: 'How to reach you, opening hours and a form.',
     fields: [
@@ -398,10 +407,12 @@ export const SECTIONS = {
       area('address', 'Street address'),
       link('mapLink', 'Map link', { help: 'Paste a share link from your favourite map. Left empty, we make one from the address.' }),
       list('hours', 'Opening hours', 'line', [text('days', 'Days'), text('times', 'Times')]),
+      text('mapPosition', 'Map position (optional)', { placeholder: '51.5007, -0.1246', help: 'Shows a map on the page. Right-click your place in any map and copy the two numbers.' }),
+      toggle('mailForm', 'Add a form that opens the visitor’s email app'),
       link('formAction', 'Form service address (optional)', { help: 'Static sites cannot receive form messages on their own. See the guide “Contact forms”.' }),
       text('formButton', 'Send button text', { placeholder: 'Send message' }),
     ],
-    sample: { heading: 'Get in touch', text: 'We would love to hear from you.' },
+    sample: { heading: 'Get in touch', text: 'We would love to hear from you.', mailForm: true },
   },
   cta: {
     label: 'Call to action', icon: 'gift', description: 'A bold nudge to do one thing.',

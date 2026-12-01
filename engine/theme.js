@@ -117,6 +117,7 @@ export function resolveDesign(site) {
     corners: pick('corners', CORNERS),
     buttons: pick('buttons', { solid: 1, outline: 1, soft: 1 }),
     buttonSize: design.buttonSize === 'compact' ? 'compact' : '',
+    social: ['round', 'filled', 'plain'].includes(design.social) ? design.social : '',
     motion: pick('motion', { none: 1, subtle: 1, lively: 1 }),
     eyebrow: pick('eyebrow', EYEBROWS),
     // '' leaves headline sizes and colour to the style.

@@ -412,6 +412,19 @@ const RENDER = {
     return { cls: 'menu', html: `<div class="wrap">${sectionHead(h, s)}<div class="menu__groups">${groups}</div>${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
   },
 
+  social(h, s) {
+    const items = s.items
+      .map((x) => {
+        const url = cleanUrl(x.url);
+        if (!url || url.startsWith('page:') || url.startsWith('#')) return '';
+        const info = describeLink(url);
+        const name = x.name || info.label;
+        return `<li data-reveal><a href="${esc(url)}" rel="me noopener" aria-label="${esc(name)}">${icon(info.icon)}${s.style === 'cards' ? `<span>${esc(name)}</span>` : ''}</a></li>`;
+      })
+      .join('');
+    return { cls: `socials socials--${s.style}`, html: `<div class="wrap wrap--narrow">${sectionHead(h, s)}${items ? `<ul class="social social--big">${items}</ul>` : ''}</div>` };
+  },
+
   stats(h, s) {
     const items = s.items.map((x, i) => `<li data-reveal>${h.field('span', 'stat__value', `${s.id}.items.${i}.value`, x.value, '10+')}${h.field('span', 'stat__label', `${s.id}.items.${i}.label`, x.label, 'What it means')}</li>`).join('');
     return { cls: `stats stats--${s.style}`, html: `<div class="wrap">${sectionHead(h, s)}<ul class="statrow">${items}</ul></div>` };
@@ -443,8 +456,12 @@ const RENDER = {
     if (email.startsWith('mailto:')) row('email', `<a href="${esc(email)}">${h.field('span', '', `${s.id}.email`, s.email)}</a>`);
     if (s.phone) row('phone', `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ''))}">${h.field('span', '', `${s.id}.phone`, s.phone)}</a>`);
     if (s.address) {
-      const map = cleanUrl(s.mapLink) || `https://www.openstreetmap.org/search?query=${encodeURIComponent(s.address.replace(/\n/g, ', '))}`;
-      row('pin', `<address>${h.field('span', '', `${s.id}.address`, s.address)}</address><a href="${esc(map)}" rel="noopener">${esc(h.t('Get directions'))}</a>`);
+      const place = encodeURIComponent(s.address.replace(/\n/g, ', '));
+      const own = cleanUrl(s.mapLink);
+      const ways = own
+        ? `<a href="${esc(own)}" rel="noopener">${esc(h.t('Get directions'))}</a>`
+        : `<span class="maplinks"><a href="https://www.google.com/maps/search/?api=1&amp;query=${place}" rel="noopener">${esc(h.t('Google Maps'))}</a><a href="https://maps.apple.com/?q=${place}" rel="noopener">${esc(h.t('Apple Maps'))}</a><a href="https://www.openstreetmap.org/search?query=${place}" rel="noopener">${esc(h.t('OpenStreetMap'))}</a></span>`;
+      row('pin', `<address>${h.field('span', '', `${s.id}.address`, s.address)}</address>${ways}`);
     }
     if (s.hours.length) {
       row('clock', `<dl class="hours">${s.hours.map((x) => `<div><dt>${esc(x.days)}</dt><dd>${esc(x.times)}</dd></div>`).join('')}</dl>`);
@@ -456,7 +473,25 @@ const RENDER = {
       const fieldId = (name) => `${s.id}-${name}`;
       form = `<form class="form" action="${esc(action)}" method="post"><label for="${fieldId('name')}">${esc(h.t('Your name'))}</label><input id="${fieldId('name')}" name="name" autocomplete="name" required><label for="${fieldId('email')}">${esc(h.t('Your email'))}</label><input id="${fieldId('email')}" name="email" type="email" autocomplete="email" required><label for="${fieldId('message')}">${esc(h.t('Message'))}</label><textarea id="${fieldId('message')}" name="message" rows="5" required></textarea><div class="hp" aria-hidden="true"><label for="${fieldId('company')}">${esc(h.t('Leave empty'))}</label><input id="${fieldId('company')}" name="_gotcha" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit">${esc(s.formButton || h.t('Send message'))}</button></form>`;
     }
-    return { cls: `contact contact--${s.layout}`, html: `<div class="wrap"><div class="contact__grid${form && s.layout === 'split' ? '' : ' contact__grid--solo'}"><div>${h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'section__intro', `${s.id}.text`, s.text, 'Invitation')}<ul class="contact__list">${rows.join('')}</ul></div>${form}</div></div>` };
+    // No form service: let the visitor's own email app write the message.
+    const address = email.startsWith('mailto:') ? email.slice(7).split('?')[0] : '';
+    if (!form && s.mailForm && s.layout !== 'buttons' && address) {
+      const fieldId = (name) => `${s.id}-${name}`;
+      form = `<form class="form" action="mailto:${esc(address)}" method="get" enctype="text/plain" data-mailto="${esc(address)}"><input type="hidden" name="subject" value="${esc(h.t('Message from your website'))}"><label for="${fieldId('name')}">${esc(h.t('Your name'))}</label><input id="${fieldId('name')}" name="name" autocomplete="name" required><label for="${fieldId('email')}">${esc(h.t('Your email'))}</label><input id="${fieldId('email')}" name="email" type="email" autocomplete="email" required><label for="${fieldId('message')}">${esc(h.t('Message'))}</label><textarea id="${fieldId('message')}" name="body" rows="5" required></textarea><button class="btn" type="submit">${esc(s.formButton || h.t('Send message'))}</button><p class="form__note">${esc(h.t('This opens your email app, ready to send.'))}</p></form>`;
+      h.formHosts.add('mailto:');
+    }
+    const spot = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(s.mapPosition ?? '');
+    let map = '';
+    if (spot && Math.abs(spot[1]) <= 90 && Math.abs(spot[2]) <= 180) {
+      const lat = Number(spot[1]);
+      const lng = Number(spot[2]);
+      const box = [lng - 0.008, lat - 0.005, lng + 0.008, lat + 0.005].map((n) => n.toFixed(5)).join(',');
+      h.frames.add('https://www.openstreetmap.org');
+      const src = `https://www.openstreetmap.org/export/embed.html?bbox=${box}&layer=mapnik&marker=${lat},${lng}`;
+      const page = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
+      map = `<div class="contact__map"><div class="embed embed--map" data-embed="${esc(src)}" data-title="${esc(h.t('Map'))}"><a class="embed__play" href="${esc(page)}" rel="noopener">${icon('pin', 'embed__icon')}<span>${esc(h.t('Show the map'))}</span><small>${esc(h.t('Loads from {0}', 'OpenStreetMap'))}</small></a></div></div>`;
+    }
+    return { cls: `contact contact--${s.layout}`, html: `<div class="wrap"><div class="contact__grid${form && s.layout === 'split' ? '' : ' contact__grid--solo'}"><div>${h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'section__intro', `${s.id}.text`, s.text, 'Invitation')}<ul class="contact__list">${rows.join('')}</ul></div>${form}</div>${map}</div>` };
   },
 
   unlock(h, s) {
@@ -1007,7 +1042,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     : '';
   const classes = [
     `theme-${design.id}`, `motion-${design.motion}`, `buttons-${design.buttons}`, `accent-${design.accent}`, `cards-${design.cards}`,
-    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', design.type && `type-${design.type}`, design.buttonSize && 'bsize-compact', design.titles && 'titles-accent', page.noCheer && 'no-cheer',
+    `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', design.type && `type-${design.type}`, design.buttonSize && 'bsize-compact', design.social && `social-${design.social}`, design.titles && 'titles-accent', page.noCheer && 'no-cheer',
   ].filter(Boolean).join(' ');
   return `<!doctype html>
 <html lang="${esc(site.meta.language)}">

@@ -572,6 +572,20 @@ export function initSite(window, enhanceScope = enhance) {
     settle();
   }
 
+  // A form with no service behind it hands the message to the visitor's own email app.
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest && event.target.closest('form[data-mailto]');
+    if (!form) return;
+    event.preventDefault();
+    const value = (name) => (form.elements[name] ? form.elements[name].value.trim() : '');
+    const body = `${value('body')}\n\n${value('name')} <${value('email')}>`;
+    const hand = document.createElement('a');
+    hand.href = `mailto:${form.dataset.mailto}?subject=${encodeURIComponent(value('subject'))}&body=${encodeURIComponent(body)}`;
+    document.body.append(hand);
+    hand.click();
+    hand.remove();
+  });
+
   // Click-to-load players: no third party hears from a visitor until they ask.
   document.addEventListener('click', (event) => {
     const play = event.target.closest('.embed__play');
