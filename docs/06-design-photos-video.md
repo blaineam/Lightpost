@@ -79,13 +79,14 @@ button.
 
 ## The style library
 
-**Design → Browse all styles** holds 240 ready-made styles: 30 layouts, each in
+**Design → Browse all styles** holds 960 ready-made styles: 120 layouts, each in
 eight colour and lettering combinations, plus the classic themes. Search by
 word, filter by mood or by light and dark, or press **Surprise me**. Your words
 and pictures never change. **This layout in other colours** shows the rest of a
 family, and **Mix your own** swaps one part at a time: the opening section,
 headline voice, section headings, header, picture frames, card layout, dividers,
-buttons or background texture. If you have set brand colours you can keep them.
+buttons, background texture, picture-and-text sections, galleries, quotes or the
+footer. If you have set brand colours you can keep them.
 Every style passes the same contrast checks.
 
 ## Backgrounds and movement

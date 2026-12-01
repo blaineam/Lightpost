@@ -17,12 +17,22 @@ const context = { asset: (p) => p, page: () => './', product: () => '#' };
 const designOf = (theme, extra = {}) => resolveDesign({ design: { theme, ...extra }, brand: { colors: {} } });
 
 test('hundreds of styles, each a real recipe', () => {
-  assert.ok(STYLES.length >= 200, `${STYLES.length}`);
+  assert.ok(Object.keys(FAMILIES).length >= 100, 'layouts');
+  assert.ok(STYLES.length >= 800, `${STYLES.length}`);
   assert.equal(new Set(STYLES.map((s) => s.id)).size, STYLES.length);
   assert.equal(new Set(STYLES.map((s) => s.label)).size, STYLES.length);
   // No two families are built the same way.
   assert.equal(new Set(Object.values(FAMILIES).map((f) => JSON.stringify(f.layout))).size, Object.keys(FAMILIES).length);
+  // Any two layouts differ in at least three structural parts.
+  const recipes = Object.entries(FAMILIES);
+  for (const [i, [a, one]] of recipes.entries()) {
+    for (const [b, two] of recipes.slice(i + 1)) {
+      const differences = Object.keys(LAYOUTS).filter((axis) => (one.layout[axis] ?? 'plain') !== (two.layout[axis] ?? 'plain'));
+      assert.ok(differences.length >= 3, `${a} and ${b} are too alike: ${differences}`);
+    }
+  }
   for (const [id, f] of Object.entries(FAMILIES)) {
+    assert.ok(f.note || f.traits.length >= 2, `${id} describes itself`);
     assert.deepEqual(cleanLayout(f.layout), f.layout, id);
     assert.ok(f.palettes.length >= 8 && new Set(f.palettes).size === f.palettes.length, id);
     for (const p of f.palettes) assert.ok(PALETTES[p], `${id} ${p}`);
@@ -77,7 +87,9 @@ test('search by words, mood and light or dark; results mix layouts first', () =>
   assert.ok(searchStyles({ words: 'broadsheet' }, german).length >= 8, 'English still works');
   const mixed = spread(STYLES);
   assert.equal(mixed.length, STYLES.length);
-  assert.equal(new Set(mixed.slice(0, 30).map((s) => s.family)).size, 30);
+  const families = Object.keys(FAMILIES).length;
+  assert.equal(new Set(mixed.slice(0, families).map((s) => s.family)).size, families);
+  assert.ok(searchStyles({ words: 'angled picture' }).length >= 8, 'found by what it is made of');
 });
 
 test('only the chosen layout parts are published', () => {
@@ -93,6 +105,9 @@ test('only the chosen layout parts are published', () => {
   }
   const css = buildCss(normalizeSite({ design: { theme: 'posterclub--acid' } }));
   assert.ok(css.includes('.x-voice-capitals') && !css.includes('.x-voice-lower'));
+  // Wide openings keep a level picture whatever frame was chosen.
+  assert.match(layoutCss({ opening: 'banner', frames: 'circle' }), /\.x-opening-banner\.x-frames-circle \.hero--split \.frame\{border-radius:var/);
+  assert.doesNotMatch(layoutCss({ opening: 'mirrored', frames: 'circle' }), /x-opening-mirrored\.x-frames-circle/);
 });
 
 test('gradient, pattern and icon backgrounds', () => {

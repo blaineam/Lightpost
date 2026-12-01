@@ -7,6 +7,7 @@ import { FAMILIES } from '../../engine/catalog.js';
 import { STARTERS } from '../../engine/starters.js';
 import { THEMES } from '../../engine/theme.js';
 import { qrSvg } from '../../engine/qr.js';
+import { faintText } from './faint-text.mjs';
 
 const require = createRequire(import.meta.url);
 const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -201,6 +202,7 @@ for (const family of Object.keys(FAMILIES)) {
       await page.setViewportSize({ width, height: 800 });
       expect(await overflow(page), `${family} at ${width}px`).toEqual({ scroll: 0, wide: [] });
       expect(await axe(page), `${family} at ${width}px`).toEqual([]);
+      expect(await faintText(page), `${family} at ${width}px`).toEqual([]);
     }
     expect(seen.problems).toEqual([]);
     expect(seen.outside).toEqual([]);

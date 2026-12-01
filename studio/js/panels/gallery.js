@@ -31,6 +31,12 @@ export function styleName(id) {
   return style ? [FAMILIES[style.family].label, ' · ', PALETTES[style.palette].label] : null;
 }
 
+/** A family's own sentence, or the names of the parts it is built from. */
+export function describe(family) {
+  const { note, traits } = FAMILIES[family];
+  return note ? [note] : traits.flatMap((part, i) => (i ? [' · ', part] : [part]));
+}
+
 export function styleCard(app, style, { keepColours, chosen }) {
   const current = app.site.design.theme === style.id;
   return h(
@@ -38,7 +44,7 @@ export function styleCard(app, style, { keepColours, chosen }) {
     { class: current ? 'is-current' : '' },
     thumbnail(wearing(app, style.id, keepColours), { asset: (file) => app.project.url(file) }),
     button(
-      [h('strong', {}, FAMILIES[style.family].label, ' · ', PALETTES[style.palette].label), h('small', {}, FAMILIES[style.family].note)],
+      [h('strong', {}, FAMILIES[style.family].label, ' · ', PALETTES[style.palette].label), h('small', {}, describe(style.family))],
       () => chosen(style.id),
       { class: 'theme', 'aria-pressed': String(current), dataset: { style: style.id } },
     ),

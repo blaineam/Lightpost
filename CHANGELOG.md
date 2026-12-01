@@ -2,7 +2,7 @@
 
 ## A friendlier editor
 
-- A style library of 240 styles built from 30 layouts, with search, filters,
+- A style library of 960 styles built from 120 layouts, with search, filters,
   “Surprise me” and mix-your-own parts.
 - Video, gradient, pattern and repeating-icon section backgrounds, more parallax
   movements, and floating pictures and cards.

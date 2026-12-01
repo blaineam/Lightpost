@@ -5,7 +5,7 @@
 
 import { STYLES } from '../../../engine/catalog.js';
 import { CORNERS, FONT_PAIRS, THEMES, buildPalette, findTheme, paletteReport, resolveDesign } from '../../../engine/theme.js';
-import { mixControls, openGallery, styleCard, styleName, applyStyle, surprise } from './gallery.js';
+import { applyStyle, describe, mixControls, openGallery, styleCard, styleName, surprise } from './gallery.js';
 import { button, check, field, h, input, select } from '../dom.js';
 import { mediaControl } from '../forms.js';
 import { thumbnail } from '../thumbnail.js';
@@ -82,7 +82,7 @@ export function designPanel(app) {
       'div',
       { class: 'current-style' },
       themePreview(app, design.theme),
-      h('p', {}, h('strong', {}, styleName(design.theme) ?? theme.label), h('small', {}, theme.note)),
+      h('p', {}, h('strong', {}, styleName(design.theme) ?? theme.label), h('small', {}, theme.family ? describe(theme.family) : theme.note)),
     ),
     button(`Browse all ${STYLES.length} styles`, () => openGallery(app), { class: 'primary wide' }),
     button('Surprise me', () => surprise(app), { class: 'wide' }),

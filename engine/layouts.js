@@ -20,6 +20,13 @@ export const LAYOUTS = {
       framed: option('Inside a rounded panel', `.x-opening-framed ${HERO}>.wrap{background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--radius-large) * 1.4);padding-block:clamp(2rem,5vw,4.5rem);max-width:min(84rem,calc(100% - 1.5rem))}.x-opening-framed ${HERO}{padding-top:calc(var(--pad) * .3);padding-bottom:calc(var(--pad) * .3)}`),
       poster: option('Poster headline', `.x-opening-poster .hero--split .wrap{grid-template-columns:minmax(0,1fr)!important;gap:2rem}.x-opening-poster .hero__title{font-size:calc(clamp(3.4rem,.4rem + 13vw,12rem) * var(--scale))!important;line-height:.9}.x-opening-poster .hero--split .hero__media{max-width:none}.x-opening-poster .hero--split .frame{aspect-ratio:21/9;max-height:none;border-radius:var(--radius-large)}.x-opening-poster .hero--split .frame__deco{display:none}@media (max-width:700px){.x-opening-poster .hero--split .frame{aspect-ratio:1}}`),
       tall: option('Tall picture to the edge', `${wide}{.x-opening-tall .hero--split:not(.hero--noimage){padding:0}.x-opening-tall .hero--split .wrap{max-width:none;padding:0;grid-template-columns:1fr 1fr;gap:0;align-items:stretch}.x-opening-tall .hero--split .hero__copy{align-self:center;padding:calc(var(--pad) * .9) clamp(2rem,6vw,7rem)}.x-opening-tall .hero--split .hero__media{max-width:none;order:0}.x-opening-tall .hero--split .frame{height:100%;min-height:42rem;max-height:none;aspect-ratio:auto;border-radius:0}.x-opening-tall .hero--split .frame__deco{display:none}.x-opening-tall .hero--split .hero__title{font-size:calc(clamp(2.8rem,1rem + 4.4vw,5.4rem) * var(--scale))}}`),
+      banner: option('Picture above the words', `.x-opening-banner .hero--split{padding-top:0}.x-opening-banner .hero--split .wrap{display:flex;flex-direction:column;max-width:none;padding:0;gap:clamp(2rem,4vw,3.5rem)}.x-opening-banner .hero--split .hero__media{order:-1;max-width:none}.x-opening-banner .hero--split .frame{aspect-ratio:21/9;max-height:34rem;border-radius:0}.x-opening-banner .hero--split .frame__deco{display:none}.x-opening-banner .hero--split .hero__copy{width:100%;max-width:74rem;margin:0 auto;padding:0 clamp(1.25rem,5vw,3rem)}@media (max-width:700px){.x-opening-banner .hero--split .frame{aspect-ratio:4/3}}`),
+      billboard: option('Words on a card below the picture', `.x-opening-billboard .hero--split .wrap{display:flex;flex-direction:column;gap:0}.x-opening-billboard .hero--split .hero__media{order:-1;max-width:none}.x-opening-billboard .hero--split .frame{aspect-ratio:16/8;max-height:36rem}.x-opening-billboard .hero--split .frame__deco{display:none}.x-opening-billboard .hero--split .hero__copy{position:relative;z-index:2;background:var(--bg);width:min(48rem,92%);margin-top:-5rem;padding:clamp(1.5rem,3.5vw,3rem);border:1px solid var(--line);border-radius:var(--radius-large);box-shadow:0 30px 60px -40px rgba(0,0,0,.5);align-self:flex-start}@media (max-width:700px){.x-opening-billboard .hero--split .frame{aspect-ratio:1}.x-opening-billboard .hero--split .hero__copy{margin-top:-2.5rem;align-self:center}}`),
+      offset: option('Wide headline, picture set low', `${wide}{.x-opening-offset .hero--split .wrap{grid-template-columns:repeat(12,minmax(0,1fr));gap:2rem;align-items:start}.x-opening-offset .hero--split .hero__copy{grid-column:1/13}.x-opening-offset .hero--split .hero__title{font-size:calc(clamp(3rem,1rem + 7.5vw,8rem) * var(--scale));max-width:13ch}.x-opening-offset .hero--split .hero__media{grid-column:5/13;max-width:none;margin-top:-2rem}.x-opening-offset .hero--split .frame{aspect-ratio:16/10}.x-opening-offset .hero--split .frame__deco{display:none}}`),
+      letter: option('A small picture and a letter', `.x-opening-letter .hero--split .wrap{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:46rem;gap:1.75rem}.x-opening-letter .hero--split .hero__media{order:-1;max-width:13rem}.x-opening-letter .hero--split .frame{aspect-ratio:1;border-radius:50%}.x-opening-letter .hero--split .frame__deco{display:none}.x-opening-letter .hero--split .actions{justify-content:center}.x-opening-letter .hero--split .hero__text{margin-inline:auto}.x-opening-letter .hero--split .hero__title{font-size:calc(clamp(2.4rem,1.4rem + 3.6vw,4.4rem) * var(--scale))}`),
+      slice: option('Angled picture', `${wide}{.x-opening-slice .hero--split:not(.hero--noimage){padding:0}.x-opening-slice .hero--split .wrap{max-width:none;padding:0;grid-template-columns:1fr 1fr;gap:0;align-items:stretch}.x-opening-slice .hero--split .hero__copy{align-self:center;padding:var(--pad) clamp(2rem,5vw,6rem)}.x-opening-slice .hero--split .hero__media{max-width:none}.x-opening-slice .hero--split .frame{height:100%;min-height:38rem;max-height:none;aspect-ratio:auto;border-radius:0;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}.x-opening-slice .hero--split .frame__deco{display:none}.x-opening-slice .hero--split .hero__title{font-size:calc(clamp(2.8rem,1rem + 4.2vw,5.2rem) * var(--scale))}}`),
+      masthead: option('Headline between rules', `${wide}{.x-opening-masthead .hero--split .wrap{grid-template-columns:1fr 1fr;gap:2.5rem 4rem}.x-opening-masthead .hero--split .hero__copy{display:contents}.x-opening-masthead .hero--split .hero__copy>*{grid-column:1}.x-opening-masthead .hero--split .hero__title{grid-column:1/-1;grid-row:1;text-align:center;border-block:3px double var(--control);padding:.25em 0;margin:0;font-size:calc(clamp(3rem,1rem + 7vw,7.5rem) * var(--scale))}.x-opening-masthead .hero--split .hero__media{grid-column:2;grid-row:2/span 4}.x-opening-masthead .hero--split .frame{aspect-ratio:5/4}.x-opening-masthead .hero--split .frame__deco{display:none}}`),
+      inverse: option('Words on a dark block', `.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy{background:var(--text);padding:clamp(1.75rem,4vw,3.5rem);border-radius:var(--radius-large)}.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy :is(h1,p,.eyebrow,.hl,.hero__text){color:var(--bg)}.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy .hl{background:none;-webkit-background-clip:border-box;background-clip:border-box;padding:0;margin:0}.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy .eyebrow{background:none;border-color:var(--bg);box-shadow:none}.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy .eyebrow::before{background:var(--bg);box-shadow:none}.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy .btn{background:var(--bg);border-color:var(--bg);color:var(--text)}.x-opening-inverse :is(.hero--split,.hero--center,.hero--editorial):not(.has-bg) .hero__copy .btn--ghost{background:transparent;color:var(--bg)}`),
       block: option('Bold colour block', `.x-opening-block ${HERO}{background:linear-gradient(var(--text),var(--text)) 0 100%/100% .9rem no-repeat,var(--surface)}.x-opening-block ${HERO} .hero__copy{border-left:.6rem solid var(--btn-bg);padding-left:clamp(1.25rem,3vw,2.5rem)}.x-opening-block .hero--center .hero__copy{border-left:0;border-top:.6rem solid var(--btn-bg);padding:2rem 0 0;width:fit-content;max-width:100%;margin-inline:auto}`),
     },
   },
@@ -53,7 +60,7 @@ export const LAYOUTS = {
     options: {
       plain,
       airy: option('No dividing line', '.x-header-airy .site-header:not(.site-header--pill){border-bottom:0}.x-header-airy .site-header:not(.site-header--pill) .wrap{min-height:5.75rem}'),
-      solid: option('Dark and solid', '.x-header-solid .site-header:not(.site-header--pill){background:var(--text);border-bottom:0}.x-header-solid .site-header:not(.site-header--pill) :is(.brand,.nav a,.backlink,.menu-toggle summary){color:var(--bg)}.x-header-solid .site-header:not(.site-header--pill) .nav a:hover,.x-header-solid .site-header:not(.site-header--pill) .nav a[aria-current]{background:var(--bg);color:var(--text)}.x-header-solid .site-header:not(.site-header--pill) .menu-toggle summary{border-color:var(--bg)}.x-header-solid .site-header:not(.site-header--pill) .menu-toggle nav a{color:var(--text)}.x-header-solid .site-header .brand__logo{background:var(--bg);padding:.25em .45em;border-radius:var(--radius)}'),
+      solid: option('Dark and solid', '.x-header-solid .site-header:not(.site-header--pill){background:var(--text);border-bottom:0}.x-header-solid .site-header:not(.site-header--pill) :is(.brand,.nav a,.backlink,.menu-toggle summary){color:var(--bg)}.x-header-solid .site-header:not(.site-header--pill) .nav a:hover,.x-header-solid .site-header:not(.site-header--pill) .nav a[aria-current]{background:var(--bg);color:var(--text)}.x-header-solid .site-header:not(.site-header--pill) .menu-toggle summary{border-color:var(--bg)}.x-header-solid .site-header:not(.site-header--pill) .menu-toggle nav a{color:var(--text)}.x-header-solid .site-header:not(.site-header--pill) .wrap>.btn{background:var(--bg);border-color:var(--bg);color:var(--text);outline:0;box-shadow:none}.x-header-solid .site-header .brand__logo{background:var(--bg);padding:.25em .45em;border-radius:var(--radius)}'),
       boxed: option('Boxed', '.x-header-boxed .site-header:not(.site-header--pill){border-bottom:0;padding:.75rem .75rem 0}.x-header-boxed .site-header:not(.site-header--pill) .wrap{border:2px solid var(--text);border-radius:var(--radius);min-height:4.2rem}'),
       big: option('Large nameplate', '.x-header-big .site-header .brand{font-size:clamp(1.35rem,1rem + 1.8vw,2.4rem)}.x-header-big .site-header:not(.site-header--pill) .wrap{min-height:6rem;border-bottom:3px double var(--control)}.x-header-big .site-header:not(.site-header--pill){border-bottom:0}'),
       caps: option('Small capitals menu', '.x-header-caps .nav a{text-transform:uppercase;letter-spacing:.16em;font-size:.72em}'),
@@ -115,12 +122,54 @@ export const LAYOUTS = {
     options: {
       plain,
       dots: option('Dots', '.x-texture-dots main>.section:not(.has-bg):not(.tone-brand):nth-of-type(odd){background-image:radial-gradient(var(--glow1) 1.6px,transparent 1.8px);background-size:1.35rem 1.35rem;background-color:var(--bg)}'),
-      stripes: option('Fine stripes', '.x-texture-stripes .hero:not(.has-bg),.x-texture-stripes .site-footer{background:repeating-linear-gradient(135deg,var(--bg) 0 14px,var(--glow1) 14px 16px)}'),
-      ruled: option('Ruled paper', '.x-texture-ruled main>.section:not(.has-bg):nth-of-type(even){background:repeating-linear-gradient(var(--bg) 0 2.15rem,var(--glow1) 2.15rem calc(2.15rem + 1px))}'),
-      sunrise: option('Rising colour', '.x-texture-sunrise .hero:not(.has-bg){background:linear-gradient(180deg,var(--bg) 20%,var(--glow1) 68%,var(--glow2))}.x-texture-sunrise .site-footer{background:linear-gradient(180deg,var(--bg),var(--glow1))}'),
+      stripes: option('Fine stripes', '.x-texture-stripes .hero:not(.has-bg),.x-texture-stripes .site-footer{background:repeating-linear-gradient(135deg,var(--bg) 0 14px,var(--glow1) 14px 16px),var(--bg)}'),
+      ruled: option('Ruled paper', '.x-texture-ruled main>.section:not(.has-bg):nth-of-type(even){background:repeating-linear-gradient(var(--bg) 0 2.15rem,var(--glow1) 2.15rem calc(2.15rem + 1px)),var(--bg)}'),
+      sunrise: option('Rising colour', '.x-texture-sunrise .hero:not(.has-bg){background:linear-gradient(180deg,var(--bg) 20%,var(--glow1) 68%,var(--glow2)),var(--bg)}.x-texture-sunrise .site-footer{background:linear-gradient(180deg,var(--bg),var(--glow1)),var(--bg)}'),
       spotlight: option('Spotlight', '.x-texture-spotlight main>.section:not(.has-bg):nth-of-type(odd){background:radial-gradient(75% 65% at 50% 0,var(--glow1),transparent 75%),var(--bg)}'),
-      halves: option('Split colour', `${wide}{.x-texture-halves .hero:not(.has-bg){background:linear-gradient(90deg,var(--bg) 0 58%,var(--glow2) 58%)}}.x-texture-halves main>.split-section:not(.has-bg){background:linear-gradient(180deg,var(--glow1) 0 32%,var(--bg) 32%)}`),
+      halves: option('Split colour', `${wide}{.x-texture-halves .hero:not(.has-bg){background:linear-gradient(90deg,var(--bg) 0 58%,var(--glow2) 58%),var(--bg)}}.x-texture-halves main>.split-section:not(.has-bg){background:linear-gradient(180deg,var(--glow1) 0 32%,var(--bg) 32%),var(--bg)}`),
       rings: option('Rings', '.x-texture-rings .hero:not(.has-bg),.x-texture-rings .cta:not(.has-bg){background:repeating-radial-gradient(circle at 88% 12%,var(--bg) 0 3.4rem,var(--glow1) 3.4rem calc(3.4rem + 2px)),var(--bg)}'),
+    },
+  },
+  split: {
+    label: 'Picture and text',
+    options: {
+      plain,
+      overlap: option('Words overlap the picture', `${wide}{.x-split-overlap .split:not(.split--solo){grid-template-columns:repeat(12,minmax(0,1fr));gap:0;align-items:center}.x-split-overlap .split:not(.split--solo) .split__media{grid-area:1/1/2/8;max-width:none}.x-split-overlap .split:not(.split--solo) .split__copy{grid-area:1/7/2/13;z-index:2;background:var(--bg);padding:clamp(1.75rem,3vw,3rem);border-radius:var(--radius-large);box-shadow:0 30px 60px -40px rgba(0,0,0,.45)}.x-split-overlap .split--right .split__media{grid-area:1/6/2/13}.x-split-overlap .split--right .split__copy{grid-area:1/1/2/7}}`),
+      wide: option('Picture takes two thirds', `${wide}{.x-split-wide .split:not(.split--solo){grid-template-columns:1.7fr 1fr}.x-split-wide .split--right:not(.split--solo){grid-template-columns:1fr 1.7fr}.x-split-wide .split__media{max-width:none}.x-split-wide .split__media .frame{aspect-ratio:5/4}}`),
+      stack: option('Wide picture, words beneath', '.x-split-stack .split{grid-template-columns:minmax(0,1fr)!important;justify-items:center;text-align:center;gap:2.5rem}.x-split-stack .split__media{max-width:none;order:-1}.x-split-stack .split__media .frame{aspect-ratio:21/9}.x-split-stack .split__copy{max-width:42rem}.x-split-stack .split__copy .actions{justify-content:center}.x-split-stack .split__copy .section__head{text-align:center;margin-inline:auto}@media (max-width:700px){.x-split-stack .split__media .frame{aspect-ratio:4/3}}'),
+      panel: option('In a bordered panel', '.x-split-panel .split{border:1px solid var(--control);border-radius:var(--radius-large);padding:clamp(1.25rem,3.5vw,3.5rem)}'),
+      narrow: option('Small picture, big words', `${wide}{.x-split-narrow .split:not(.split--solo){grid-template-columns:.6fr 1.4fr}.x-split-narrow .split--right:not(.split--solo){grid-template-columns:1.4fr .6fr}.x-split-narrow .split__copy{font-size:1.18em}}`),
+    },
+  },
+  gallery: {
+    label: 'Photo gallery',
+    options: {
+      plain,
+      seamless: option('Edge to edge', '.x-gallery-seamless .gallery .wrap--wide{max-width:none;padding-inline:0}.x-gallery-seamless .gallery .section__head{padding-inline:1.25rem}.x-gallery-seamless .shots{gap:0}.x-gallery-seamless .shots--masonry{column-gap:0}.x-gallery-seamless .shots--masonry .shot{margin:0}.x-gallery-seamless .shot img,.x-gallery-seamless .shot .art,.x-gallery-seamless .zoom{border-radius:0}'),
+      mosaic: option('One large, others around', `${wide}{.x-gallery-mosaic .shots--grid.cols-3,.x-gallery-mosaic .shots--grid.cols-4{grid-auto-flow:dense}.x-gallery-mosaic .shots--grid:is(.cols-3,.cols-4)>.shot:first-child{grid-column:span 2;grid-row:span 2}.x-gallery-mosaic .shots--grid>.shot:first-child img,.x-gallery-mosaic .shots--grid>.shot:first-child .art{height:100%}}`),
+      scattered: option('Scattered prints', '.x-gallery-scattered .shots{gap:1.5rem;padding:.75rem}.x-gallery-scattered .shot:nth-child(3n+1){rotate:-2deg}.x-gallery-scattered .shot:nth-child(3n+2){rotate:1.5deg}.x-gallery-scattered .shot:nth-child(3n){rotate:-.6deg}.x-gallery-scattered .shot img,.x-gallery-scattered .shot .art{box-shadow:0 22px 36px -24px rgba(0,0,0,.55)}'),
+      portraits: option('Tall portraits', '.x-gallery-portraits .shots--grid .shot img,.x-gallery-portraits .shots--grid .shot .art,.x-gallery-portraits .shots--strip .shot img{aspect-ratio:3/4}'),
+      spaced: option('Lots of space', '.x-gallery-spaced .shots{gap:clamp(1.5rem,4.5vw,4rem)}.x-gallery-spaced .shots--masonry{column-gap:clamp(1.5rem,4.5vw,4rem)}.x-gallery-spaced .shots--masonry .shot{margin-bottom:clamp(1.5rem,4.5vw,4rem)}'),
+    },
+  },
+  quotes: {
+    label: 'Quotes',
+    options: {
+      plain,
+      statement: option('One big statement', '.x-quotes-statement .quote{background:none;border:0;box-shadow:none;text-align:center;font-size:1.25em}.x-quotes-statement .quote blockquote p{font-family:var(--font-heading);font-size:1.2em;line-height:1.35}'),
+      bubble: option('Speech bubbles', '.x-quotes-bubble .quote{background:var(--surface);border:2px solid var(--control);border-radius:2rem 2rem 2rem .35rem}'),
+      marked: option('Marked down the side', '.x-quotes-marked .quote{background:none;box-shadow:none;border:0;border-left:.5rem solid var(--btn-bg);border-radius:0}'),
+    },
+  },
+  footer: {
+    label: 'Footer',
+    options: {
+      plain,
+      aligned: option('Aligned left', '.x-footer-aligned .site-footer{text-align:left}.x-footer-aligned .site-footer :is(.footer-nav ul,.footer-more ul,.social){justify-content:flex-start}'),
+      quiet: option('Small and quiet', '.x-footer-quiet .site-footer{padding-top:2.5rem}.x-footer-quiet .site-footer .wordmark{display:none}.x-footer-quiet .footer-nav a{font-size:1em;font-family:var(--font-body)}'),
+      capped: option('Under a thick bar', '.x-footer-capped .site-footer{border-top:1rem solid var(--btn-bg)}'),
+      panel: option('A rounded panel', '.x-footer-panel .site-footer{margin:.75rem;border-radius:calc(var(--radius-large) * 1.5)}'),
+      columns: option('Menu in a column', `${wide}{.x-footer-columns .site-footer{text-align:left}.x-footer-columns .footer-nav ul{flex-direction:column;justify-content:flex-start;gap:0}.x-footer-columns .footer-nav{float:right;min-width:14rem;margin-left:3rem}.x-footer-columns .site-footer .social{justify-content:flex-start}.x-footer-columns .site-footer .wordmark{clear:both}}`),
     },
   },
 };
@@ -139,4 +188,17 @@ const chosen = (layout) => Object.entries(cleanLayout(layout)).filter(([, value]
 
 export const layoutClasses = (layout) => chosen(layout).map(([axis, value]) => `x-${axis}-${value}`);
 
-export const layoutCss = (layout) => chosen(layout).map(([axis, value]) => LAYOUTS[axis].options[value].css).join('\n');
+// Circles, tilts and offset blocks suit a picture beside the words. Across the
+// whole width they turn into huge ovals and crooked banners, so wide openings
+// keep a plain, level picture.
+const WIDE = ['banner', 'billboard', 'poster', 'stacked'];
+const ODD = ['circle', 'print', 'block', 'arch'];
+
+const level = (layout) => {
+  const { opening, frames } = cleanLayout(layout);
+  if (!WIDE.includes(opening) || !ODD.includes(frames)) return '';
+  const hero = `.x-opening-${opening}.x-frames-${frames} .hero--split .frame`;
+  return `${hero}{border-radius:var(--radius-large);rotate:0deg;box-shadow:none;padding:0;border:0;margin-bottom:0;aspect-ratio:16/9;background:none}@media (max-width:700px){${hero}{aspect-ratio:4/5}}.x-opening-${opening}.x-frames-${frames} .hero--split .hero__media{padding-inline:0}`;
+};
+
+export const layoutCss = (layout) => [...chosen(layout).map(([axis, value]) => LAYOUTS[axis].options[value].css), level(layout)].filter(Boolean).join('\n');

@@ -1,3 +1,6 @@
+import { LAYOUTS } from './layouts.js';
+import { COLUMNS, RECIPES } from './recipes.js';
+
 // The style library. A family is a layout recipe (how a site is built); each
 // family is offered in several hand-picked palettes and letterings. Colours here
 // are only starting points: every text colour is still derived and checked for
@@ -56,7 +59,7 @@ export const PALETTES = {
 };
 
 // A recipe. `look` overrides the base style; `layout` picks from layouts.js.
-const family = (label, note, tags, fonts, palettes, look, layout) => ({ label, note, tags, fonts, palettes, look, layout });
+const family = (label, note, tags, fonts, palettes, look, layout) => ({ label, note, traits: [], tags, fonts, palettes, look, layout });
 
 const BASE = {
   corners: 'soft', buttons: 'solid', motion: 'subtle', accent: 'italic', cards: 'soft', backdrop: 'none',
@@ -143,7 +146,7 @@ export const FAMILIES = {
   marketday: family('Market Day', 'Stripes, tabs and offset prints for stalls and pop-ups.', ['shop', 'food', 'events'],
     ['character', 'friendly', 'warm', 'poster'], ['tomato', 'citrus', 'marigold', 'denim', 'berry', 'fern', 'butter', 'ember'],
     { corners: 'soft', cards: 'raised', accent: 'marker', eyebrow: 'tag', art: 'blocks' },
-    { headings: 'tab', frames: 'block', texture: 'stripes', buttons: 'offset', header: 'solid' }),
+    { headings: 'tab', frames: 'block', texture: 'stripes', buttons: 'offset', header: 'solid', cards: 'topline', footer: 'capped' }),
   atrium: family('Atrium', 'Wide, bright and architectural, with split colour.', ['architecture', 'business', 'minimal'],
     ['tech', 'editorial', 'modern', 'refined'], ['stone', 'denim', 'sage', 'clay', 'navy', 'lagoon', 'graphite', 'slate'],
     { corners: 'sharp', cards: 'raised', shape: 'sharp', art: 'waves', spacing: 1.25 },
@@ -186,6 +189,39 @@ export const FAMILIES = {
     { opening: 'block', cards: 'joined', frames: 'block', header: 'solid', headings: 'left', buttons: 'raised' }),
 };
 
+// Base looks shared by the recipe families: colours, letterings and surface.
+const KIT = {
+  soft: { fonts: ['journal', 'editorial', 'warm', 'modern'], palettes: ['rose', 'lilac', 'sage', 'peach', 'mint', 'sky', 'clay', 'iris', 'sand', 'berry', 'lagoon', 'plum', 'slate', 'cocoa'], look: { corners: 'round', cards: 'flat', backdrop: 'mesh', shape: 'rounded', eyebrow: 'script', art: 'arches', spacing: 1.16 } },
+  warm: { fonts: ['warm', 'journal', 'character', 'refined'], palettes: ['terracotta', 'olive', 'espresso', 'butter', 'tomato', 'sand', 'fern', 'clay', 'oxblood', 'peach', 'marigold', 'cocoa', 'ember', 'forest'], look: { corners: 'soft', cards: 'soft', backdrop: 'paper', eyebrow: 'script', accent: 'underline', art: 'sun' } },
+  paper: { fonts: ['refined', 'classic', 'journal', 'editorial'], palettes: ['ink', 'oxblood', 'navy', 'pine', 'sand', 'espresso', 'denim', 'stone', 'clay', 'berry', 'olive', 'gold', 'cocoa', 'graphite'], look: { corners: 'sharp', cards: 'line', backdrop: 'paper', shape: 'sharp', art: 'arches', headingScale: 1.16 } },
+  crisp: { fonts: ['tech', 'modern', 'system', 'character'], palettes: ['cobalt', 'navy', 'signal', 'stone', 'fern', 'marigold', 'denim', 'mono', 'lagoon', 'tomato', 'pine', 'graphite', 'slate', 'carbon'], look: { corners: 'sharp', cards: 'line', shape: 'sharp', accent: 'underline', art: 'grid' } },
+  tech: { fonts: ['typewriter', 'tech', 'character', 'modern'], palettes: ['iris', 'cobalt', 'fern', 'grape', 'marigold', 'mono', 'tomato', 'mint', 'midnight', 'aurora', 'carbon', 'ocean', 'forest', 'graphite'], look: { corners: 'soft', cards: 'line', backdrop: 'grid', eyebrow: 'tag', accent: 'marker', art: 'grid', headingScale: 0.98 } },
+  fresh: { fonts: ['character', 'modern', 'friendly', 'warm'], palettes: ['lagoon', 'sky', 'mint', 'tomato', 'citrus', 'fern', 'cobalt', 'peach', 'grape', 'denim', 'bubblegum', 'aurora', 'ocean', 'ember'], look: { corners: 'round', cards: 'raised', backdrop: 'mesh', eyebrow: 'pill', motion: 'lively', art: 'waves' } },
+  playful: { fonts: ['friendly', 'character', 'modern', 'warm'], palettes: ['bubblegum', 'grape', 'citrus', 'sky', 'tomato', 'peach', 'mint', 'marigold', 'iris', 'rose', 'neon', 'plum', 'acid', 'aurora'], look: { corners: 'round', cards: 'soft', backdrop: 'blobs', shape: 'blob', eyebrow: 'script', accent: 'marker', motion: 'lively', art: 'blobs' } },
+  bold: { fonts: ['poster', 'character', 'tech', 'friendly'], palettes: ['signal', 'tomato', 'cobalt', 'grape', 'fern', 'bubblegum', 'mono', 'marigold', 'acid', 'neon', 'ember', 'carbon', 'aurora', 'crimson'], look: { corners: 'sharp', cards: 'hard', shape: 'sharp', eyebrow: 'tag', accent: 'marker', motion: 'lively', art: 'blocks', headingScale: 1.2 } },
+  luxe: { fonts: ['editorial', 'refined', 'classic', 'journal'], palettes: ['ink', 'clay', 'stone', 'navy', 'oxblood', 'sage', 'berry', 'espresso', 'gold', 'cocoa', 'graphite', 'crimson', 'forest', 'plum'], look: { corners: 'sharp', cards: 'flat', buttons: 'outline', shape: 'sharp', art: 'arches', spacing: 1.28, headingScale: 1.14 } },
+  dark: { fonts: ['tech', 'editorial', 'character', 'refined'], palettes: ['midnight', 'aurora', 'neon', 'gold', 'crimson', 'forest', 'ocean', 'plum', 'graphite', 'carbon', 'cocoa', 'slate', 'ember', 'acid'], look: { corners: 'soft', cards: 'glass', backdrop: 'glow', eyebrow: 'pill', accent: 'gradient', art: 'orbs' } },
+};
+
+/** What a recipe family is made of, in the words its parts are labelled with. */
+export const traitsOf = (layout) => ['opening', 'frames', 'headings', 'cards', 'rhythm', 'split']
+  .filter((axis) => layout[axis])
+  .slice(0, 3)
+  .map((axis) => LAYOUTS[axis].options[layout[axis]].label);
+
+RECIPES.trim().split('\n').forEach((line, index) => {
+  const [name, kitName, tags, parts] = line.split('|').map((x) => x.trim());
+  const kit = KIT[kitName];
+  const values = parts.split(/\s+/);
+  const layout = Object.fromEntries(COLUMNS.map((axis, i) => [axis, values[i]]).filter(([, value]) => value !== '.'));
+  // Each family takes its own run of eight from the shared set of colours.
+  const palettes = Array.from({ length: 8 }, (_, i) => kit.palettes[(index * 3 + i) % kit.palettes.length]);
+  const header = index % 5 === 0 ? 'centered' : index % 3 === 0 ? 'pill' : 'bar';
+  const fonts = kit.fonts.map((_, i) => kit.fonts[(index + i) % kit.fonts.length]);
+  // No sentence of its own: its parts describe it, in any language.
+  FAMILIES[name.toLowerCase()] = { label: name, note: '', traits: traitsOf(layout), tags: tags.split(/\s+/), fonts, palettes, look: { ...kit.look, header }, layout };
+});
+
 const VARIANT = '--';
 
 export const styleId = (familyId, paletteId) => `${familyId}${VARIANT}${paletteId}`;
@@ -214,7 +250,7 @@ export function composeStyle(id) {
   const listed = STYLES.find((s) => s.id === id);
   return {
     ...BASE, ...f.look,
-    label: `${f.label} · ${label}`, note: f.note,
+    label: `${f.label} · ${label}`, note: f.note || f.traits.join(' · '),
     family: familyId, mode, fonts: listed?.fonts ?? f.fonts[0], tint,
     ...(tintHue !== undefined && { tintHue }),
     layout: { ...f.layout }, colors: { primary, accent },
@@ -231,8 +267,8 @@ export function searchStyles({ words = '', tag = '', mode = '' } = {}, translate
     if (mode && s.mode !== mode) return false;
     // People search in the language they read, and in the English names too.
     const family = FAMILIES[s.family];
-    const names = [family.label, PALETTES[s.palette].label, family.note, ...s.tags.map((t) => t[0].toUpperCase() + t.slice(1))];
-    const hay = `${s.label} ${s.tags.join(' ')} ${family.note} ${names.map(translate).join(' ')}`.toLowerCase();
+    const names = [family.label, PALETTES[s.palette].label, family.note, ...family.traits, ...s.tags.map((t) => t[0].toUpperCase() + t.slice(1))];
+    const hay = `${s.label} ${s.tags.join(' ')} ${family.note} ${family.traits.join(' ')} ${names.map(translate).join(' ')}`.toLowerCase();
     return needles.every((n) => hay.includes(n));
   });
 }

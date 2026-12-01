@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { STYLES } from '../../engine/catalog.js';
+import { FAMILIES, STYLES } from '../../engine/catalog.js';
 import { SECTIONS } from '../../engine/schema.js';
 import { STARTERS, createStarter } from '../../engine/starters.js';
 import { createZip, readZip } from '../../engine/zip.js';
@@ -1155,7 +1155,7 @@ test('with brand colours, the library keeps them and shows each layout once', as
   });
   await t.tab('design');
   await t.click(`Browse all ${STYLES.length} styles`);
-  assert.match(t.dialog().textContent, /30 layouts in your colours/);
+  assert.match(t.dialog().textContent, new RegExp(`${Object.keys(FAMILIES).length} layouts in your colours`));
   await t.toggle('Keep my brand colours', t.dialog());
   assert.match(t.dialog().textContent, new RegExp(`${STYLES.length} styles`));
   await t.toggle('Keep my brand colours', t.dialog());

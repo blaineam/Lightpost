@@ -149,7 +149,7 @@ export function dataStrings() {
     def.fields.forEach(field);
   }
   STYLE_FIELDS.forEach(field);
-  for (const item of [...Object.values(THEMES), ...Object.values(STARTERS), ...Object.values(FAMILIES)]) add(item.label, item.note);
+  for (const item of [...Object.values(THEMES), ...Object.values(STARTERS), ...Object.values(FAMILIES).filter((f) => f.note)]) add(item.label, item.note);
   // Names that are single short words, which the scanner alone would skip.
   const title = (word) => word[0].toUpperCase() + word.slice(1);
   add(...Object.values(PALETTES).map((p) => p.label), ...TAGS.map(title), ...BACKGROUND_ICONS.map(title), ...BACKGROUND_CHOICES.map(([, label]) => label));
