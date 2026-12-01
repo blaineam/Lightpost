@@ -1,5 +1,11 @@
 # Changes
 
+## Better site search
+
+- Results are ranked (a title beats a mention), show a line from the page with the
+  words in bold, and can be walked with the arrow keys; Enter opens the best one.
+- Product pages are searchable too; hidden and private pages never are.
+
 ## Closer still
 
 - Colour any section by hand; text and buttons adjust so it always reads.

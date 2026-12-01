@@ -1895,5 +1895,7 @@
  "Separate buttons": "Einzelne Schaltflächen",
  "Show my social links in the footer": "Meine Social-Media-Links in der Fußzeile zeigen",
  "Show the word “Search” and a “/” shortcut": "Das Wort „Suche“ und ein „/“-Kürzel zeigen",
- "Soft and dark": "Sanft und dunkel"
+ "Soft and dark": "Sanft und dunkel",
+ "1 result": "1 Ergebnis",
+ "{0} results": "{0} Ergebnisse"
 }

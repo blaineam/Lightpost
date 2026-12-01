@@ -445,3 +445,108 @@ test('search can show its word and a shortcut, and “/” opens it', () => {
   assert.equal(new none.window.KeyboardEvent('keydown', { key: '/' }).defaultPrevented, false);
   none.window.document.body.dispatchEvent(new none.window.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
 });
+
+/* ---------- a better search ---------- */
+
+const shop = () => normalizeSite({
+  media,
+  header: { search: true },
+  pages: [
+    { ...createPage('Home', [
+      createSection('text', { heading: 'Our bakery', body: 'We sell bread, rolls and cakes every morning from six.' }),
+      createSection('text', { heading: 'Bread', body: 'Sourdough is our pride.' }),
+      createSection('products', { heading: 'Shop', detailPages: true, items: [{ name: 'Rye loaf', category: 'Bread', description: 'Dark and sweet', details: 'Baked **daily**', price: '5' }, { name: '', description: 'nameless' }] }),
+    ]), id: 'home' },
+    { ...createPage('Secret', [createSection('products', { heading: 'Hidden', detailPages: true, items: [{ name: 'Ghost cake', price: '1' }] })]), id: 'sec', unlisted: true },
+  ],
+});
+
+test('products with their own pages can be searched, and hidden ones cannot', () => {
+  const index = searchIndex(shop());
+  const rye = index.find((x) => x.u.startsWith('product/'));
+  assert.deepEqual([rye.h, rye.p, rye.u], ['Rye loaf', 'Home', 'product/rye-loaf/']);
+  assert.ok(rye.x.includes('Dark and sweet') && rye.x.includes('Baked daily') && !rye.x.includes('**'));
+  assert.ok(!JSON.stringify(index).includes('Ghost'));
+  assert.equal(index.filter((x) => x.u.startsWith('product/')).length, 1, 'no name, no page');
+});
+
+test('search puts the best matches first, shows where the words are, and bolds them', async () => {
+  const site = shop();
+  const html = renderPage(site, site.pages[0], { ...context, searchHref: 'assets/search.x.json' });
+  const { window } = new JSDOM(html, { url: 'https://example.net/dir/' });
+  window.matchMedia = () => ({ matches: false });
+  window.HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function close() { this.open = false; };
+  const index = searchIndex(site);
+  window.fetch = async () => ({ json: async () => index });
+  initSite(window);
+  window.document.querySelector('[data-site-search]').click();
+  await new Promise((r) => setImmediate(r));
+  const box = window.document.querySelector('dialog.finder');
+  const input = box.querySelector('input');
+  const type = (value) => { input.value = value; input.dispatchEvent(new window.Event('input')); };
+  const titles = () => [...box.querySelectorAll('li a > span')].map((x) => x.textContent);
+  type('bread');
+  // The section called Bread beats the one that merely mentions bread.
+  assert.deepEqual(titles(), ['Bread', 'Our bakery', 'Shop', 'Rye loaf']);
+  assert.equal(box.querySelector('li a mark').textContent, 'Bread');
+  assert.match(box.querySelector('.finder__snippet').textContent, /Sourdough|bread/i);
+  assert.equal(box.querySelector('[role="status"]').textContent, '4 results');
+  type('bread rolls');
+  assert.deepEqual(titles(), ['Our bakery']);
+  assert.equal(box.querySelector('[role="status"]').textContent, '1 result');
+  assert.equal(box.querySelectorAll('mark').length >= 2, true);
+  type('SWEET');
+  assert.deepEqual(titles(), ['Shop', 'Rye loaf']);
+  type('<img src=x onerror=alert(1)>');
+  assert.equal(box.querySelectorAll('img').length, 0);
+  // A word still matches in the middle of another (“Sourdough”), and nonsense matches nothing.
+  type('ugh');
+  assert.deepEqual(titles(), ['Bread']);
+  type('zzzz');
+  assert.equal(titles().length, 0);
+});
+
+test('the arrow keys and Enter drive the search', async () => {
+  const site = shop();
+  const html = renderPage(site, site.pages[0], { ...context, searchHref: 'assets/search.x.json' });
+  const { window } = new JSDOM(html, { url: 'https://example.net/dir/' });
+  window.matchMedia = () => ({ matches: false });
+  window.HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function close() { this.open = false; };
+  const index = searchIndex(site);
+  window.fetch = async () => ({ json: async () => index });
+  initSite(window);
+  window.document.querySelector('[data-site-search]').click();
+  await new Promise((r) => setImmediate(r));
+  const box = window.document.querySelector('dialog.finder');
+  const input = box.querySelector('input');
+  const key = (target, name) => {
+    const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  };
+  // Nothing to walk to yet.
+  assert.equal(key(input, 'ArrowDown').defaultPrevented, true);
+  input.value = 'bread';
+  input.dispatchEvent(new window.Event('input'));
+  const links = [...box.querySelectorAll('li a')];
+  key(input, 'ArrowDown');
+  assert.equal(window.document.activeElement, links[0]);
+  key(links[0], 'ArrowDown');
+  assert.equal(window.document.activeElement, links[1]);
+  key(links[1], 'ArrowUp');
+  key(links[0], 'ArrowUp');
+  assert.equal(window.document.activeElement, input, 'back to the box');
+  key(links[1], 'ArrowDown');
+  key(links[2], 'ArrowDown');
+  assert.equal(window.document.activeElement, input, 'past the end returns to the box');
+  assert.equal(key(links[0], 'a').defaultPrevented, false);
+  let opened = '';
+  links.forEach((a) => a.addEventListener('click', (event) => { event.preventDefault(); opened = a.firstChild.textContent; }));
+  box.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  assert.equal(opened, 'Bread', 'Enter takes the best result');
+  input.value = '';
+  input.dispatchEvent(new window.Event('input'));
+  box.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+});

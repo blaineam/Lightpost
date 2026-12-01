@@ -1,6 +1,7 @@
 // What visitors can search: the words of every public page, collected when the
 // site is built. Nothing leaves the visitor's device.
 
+import { productPages } from './model.js';
 import { plainMarkdown } from './seo.js';
 import { SECTIONS } from './schema.js';
 import { plainText } from './safe.js';
@@ -20,7 +21,7 @@ function wordsOf(fields, data) {
 
 /**
  * @returns {{p: string, h: string, u: string, x: string}[]} page title, section
- *   title, address from the site's root, and lower-case words to match
+ *   title, address from the site's root, and the words to match, as written
  */
 export function searchIndex(site) {
   const out = [];
@@ -36,9 +37,14 @@ export function searchIndex(site) {
         p: page.title,
         h: heading || words[0].slice(0, 60),
         u: `${page.slug ? `${page.slug}/` : ''}${section.anchor ? `#${section.anchor}` : ''}`,
-        x: `${page.title} ${words.join(' ')}`.toLowerCase().replace(/\s+/g, ' ').slice(0, 1200),
+        x: words.join(' ').replace(/\s+/g, ' ').slice(0, 900),
       });
     }
+  }
+  // A product with a page of its own can be found by name.
+  for (const { slug, item, page } of productPages(site)) {
+    if (page.unlisted || page.private) continue;
+    out.push({ p: page.title, h: plainText(item.name), u: `product/${slug}/`, x: [item.category, item.description, plainMarkdown(item.details)].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 900) });
   }
   return out;
 }

@@ -1895,5 +1895,7 @@
  "Separate buttons": "分开的按钮",
  "Show my social links in the footer": "在页脚显示我的社交链接",
  "Show the word “Search” and a “/” shortcut": "显示“搜索”字样和“/”快捷键",
- "Soft and dark": "柔和深色"
+ "Soft and dark": "柔和深色",
+ "1 result": "1 条结果",
+ "{0} results": "{0} 条结果"
 }

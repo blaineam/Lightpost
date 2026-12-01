@@ -1895,5 +1895,7 @@
  "Separate buttons": "別々のボタン",
  "Show my social links in the footer": "フッターにSNSリンクを表示",
  "Show the word “Search” and a “/” shortcut": "「検索」の文字と「/」ショートカットを表示",
- "Soft and dark": "やわらかなダーク"
+ "Soft and dark": "やわらかなダーク",
+ "1 result": "1 件の結果",
+ "{0} results": "{0} 件の結果"
 }

@@ -1895,5 +1895,7 @@
  "Separate buttons": "따로 떨어진 버튼",
  "Show my social links in the footer": "바닥글에 내 소셜 링크 표시",
  "Show the word “Search” and a “/” shortcut": "“검색” 문구와 “/” 단축키 표시",
- "Soft and dark": "부드러운 어두운 톤"
+ "Soft and dark": "부드러운 어두운 톤",
+ "1 result": "결과 1개",
+ "{0} results": "결과 {0}개"
 }

@@ -149,6 +149,8 @@ ul.t-center,ol.t-center{list-style-position:inside;padding-left:0!important}
 .finder__list a{display:block;padding:.7rem .85rem;border-radius:var(--radius);color:inherit;text-decoration:none}
 .finder__list a:hover,.finder__list a:focus-visible{background:var(--surface);outline:2px solid var(--focus)}
 .finder__list small{display:block;color:var(--muted)}
+.finder__list .finder__snippet{font-size:.82rem;margin-top:.15rem}
+.finder__list mark{background:var(--mark);color:var(--mark-text);border-radius:3px;padding:0 .1em}
 .finder__none{margin:1rem 0 0;color:var(--muted)}
 @media print{.header-tools,.finder{display:none}}
 .site-header--pill{background:transparent;border:0;padding:.7rem clamp(.6rem,2vw,1.5rem) 0;margin-bottom:-5.1rem}

@@ -365,29 +365,98 @@ export function enhance(window, scope) {
         box.append(form, list, note);
         document.body.append(box);
         const root = new URL('../', new URL(button.dataset.siteSearch, window.location.href));
+        // Higher is better: a match in the title beats one in the words, and
+        // the start of a word beats the middle of one. Every term must match.
+        const rank = (entry, terms) => {
+          const title = ` ${entry.h.toLowerCase()}`;
+          const page = ` ${entry.p.toLowerCase()}`;
+          const text = ` ${entry.x.toLowerCase()}`;
+          let total = 0;
+          for (const term of terms) {
+            let points = 0;
+            if (title === ` ${term}`) points += 12;
+            else if (title.includes(` ${term}`)) points += 8;
+            else if (title.includes(term)) points += 4;
+            if (page.includes(term)) points += 2;
+            if (text.includes(` ${term}`)) points += 2;
+            else if (text.includes(term)) points += 1;
+            if (!points) return 0;
+            total += points;
+          }
+          return total;
+        };
+        // The matched words in bold, with no markup ever built from the page's text.
+        const mark = (into, text, terms) => {
+          const lower = text.toLowerCase();
+          const spans = terms.map((t) => [lower.indexOf(t), t.length]).filter(([at]) => at >= 0).sort((x, y) => x[0] - y[0]);
+          let from = 0;
+          for (const [at, length] of spans) {
+            if (at < from) continue;
+            into.append(document.createTextNode(text.slice(from, at)));
+            const bold = document.createElement('mark');
+            bold.textContent = text.slice(at, at + length);
+            into.append(bold);
+            from = at + length;
+          }
+          into.append(document.createTextNode(text.slice(from)));
+        };
+        const snippet = (entry, terms) => {
+          const lower = entry.x.toLowerCase();
+          const at = Math.min(...terms.map((t) => lower.indexOf(t)).filter((n) => n >= 0), Infinity);
+          if (at === Infinity) return entry.x.slice(0, 90);
+          const start = Math.max(0, at - 40);
+          return `${start ? '…' : ''}${entry.x.slice(start, start + 110)}${start + 110 < entry.x.length ? '…' : ''}`;
+        };
         const show = () => {
           const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
           list.replaceChildren();
           note.textContent = '';
           if (!terms.length || !words) return;
-          const found = words.filter((entry) => terms.every((t) => entry.x.includes(t))).slice(0, 8);
+          const found = words
+            .map((entry) => [rank(entry, terms), entry])
+            .filter(([points]) => points)
+            .sort((x, y) => y[0] - x[0])
+            .slice(0, 8)
+            .map(([, entry]) => entry);
           for (const entry of found) {
             const item = document.createElement('li');
             const link = document.createElement('a');
             link.href = new URL(entry.u, root).href;
-            link.textContent = entry.h;
+            const title = document.createElement('span');
+            mark(title, entry.h, terms);
             const where = document.createElement('small');
             where.textContent = entry.p;
-            link.append(where);
+            const around = document.createElement('small');
+            around.className = 'finder__snippet';
+            mark(around, snippet(entry, terms), terms);
+            link.append(title, where, around);
             link.addEventListener('click', () => box.close());
             item.append(link);
             list.append(item);
           }
-          if (!found.length) note.textContent = say('Nothing matches. Try another word.');
+          note.textContent = found.length ? say(found.length === 1 ? '1 result' : '{0} results', found.length) : say('Nothing matches. Try another word.');
         };
         input.addEventListener('input', show);
         // A search box would only clear itself on the first press.
-        input.addEventListener('keydown', (event) => event.key === 'Escape' && box.close());
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') box.close();
+          // The arrow keys walk the results, and Enter takes the best one.
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            list.querySelector('a')?.focus();
+          }
+        });
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          list.querySelector('a')?.click();
+        });
+        list.addEventListener('keydown', (event) => {
+          const links = [...list.querySelectorAll('a')];
+          const at = links.indexOf(document.activeElement);
+          if (!['ArrowDown', 'ArrowUp'].includes(event.key) || at < 0) return;
+          event.preventDefault();
+          (links[at + (event.key === 'ArrowDown' ? 1 : -1)] ?? input).focus();
+        });
         box.addEventListener('click', (event) => event.target === box && box.close());
         try {
           words = await (await window.fetch(button.dataset.siteSearch)).json();
