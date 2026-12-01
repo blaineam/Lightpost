@@ -77,7 +77,7 @@ Every section, field, style and option is listed in
 
 A product's buy button needs an `https://` payment link from the owner's own
 Stripe, PayPal or similar account (see
-[docs/07-sell-with-stripe-or-paypal.md](docs/07-sell-with-stripe-or-paypal.md)).
+[docs/07-selling.md](docs/07-selling.md)).
 It cannot be an email address. To take orders by email or phone instead, use a
 `plans` section, or any button, with a `mailto:` or `tel:` link.
 

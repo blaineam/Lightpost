@@ -1,5 +1,16 @@
 # Changes
 
+## Documentation site
+
+- A full documentation site, built from the guides in `docs/` and from the program
+  itself: every section and setting, every style and layout, the command line,
+  holiday occasions and languages. It has search, light and dark themes, a page
+  menu and copy buttons.
+- For AI assistants: `llms.txt`, `llms-full.txt` and a Markdown copy of every page.
+- New guides: how Porchlight works, visitor tools, holiday cheer, questions and
+  answers, and a glossary. Fixed a broken link in `AGENTS.md`.
+- Build it with `node scripts/docs.mjs`.
+
 ## Better site search
 
 - Results are ranked (a title beats a mention), show a line from the page with the

@@ -9,6 +9,7 @@ Amazon S3, a USB stick or your own folder.
 
 [**Try the editor**](https://wemiller.com/tools/porchlight/studio/) ·
 [**Start here (no technical knowledge needed)**](docs/01-start-here.md) ·
+[**Documentation**](https://wemiller.com/tools/porchlight/docs/) ·
 [About](https://wemiller.com/tools/porchlight/)
 
 ## Build it with your AI

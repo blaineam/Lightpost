@@ -12,6 +12,7 @@ npm run coverage                    # unit + editor tests; fails under 100% line
 npm run test:e2e                    # real browsers: accessibility, layout, security, offline
 node scripts/build-locales.mjs      # rebuild language files after editing translations/
 node scripts/extract-strings.mjs    # list every translatable string
+node scripts/docs.mjs --check       # build the documentation site into docs-site/ and fail on a broken link
 ```
 
 ## Layout
