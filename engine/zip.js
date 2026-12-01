@@ -62,9 +62,22 @@ export function createZip(files, date = new Date()) {
   return out;
 }
 
-async function inflate(data) {
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+/** Unpacks one entry, stopping as soon as it grows past the size it declared. */
+async function inflate(data, size) {
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (at + value.length > size) {
+      await reader.cancel();
+      throw new Error('That ZIP file is damaged.');
+    }
+    out.set(value, at);
+    at += value.length;
+  }
+  return out.subarray(0, at);
 }
 
 /** Reads stored and deflated entries. @returns {Promise<Map<string, Uint8Array>>} */
@@ -99,8 +112,8 @@ export async function readZip(bytes, { maxBytes = 1.5 * 1024 ** 3 } = {}) {
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const raw = bytes.subarray(start, start + packed);
     if (method !== 0 && method !== 8) throw new Error('That ZIP uses a compression type we cannot read.');
-    const data = method === 8 ? await inflate(raw) : raw.slice();
-    if (crc32(data) !== crc) throw new Error('That ZIP file is damaged.');
+    const data = method === 8 ? await inflate(raw, size) : raw.slice();
+    if (data.length !== size || crc32(data) !== crc) throw new Error('That ZIP file is damaged.');
     files.set(name, data);
   }
   return files;

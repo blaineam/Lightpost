@@ -81,12 +81,15 @@ function pageBar(app) {
     h('summary', {}, 'Page settings'),
     field('Page name', input(page.title, rename)),
     index > 0 ? h('p', { class: 'help' }, `Address ends with /${slugify(page.slug)}/`) : h('p', { class: 'help' }, 'This is your home page.'),
-    field('Title for search results (optional)', input(page.seoTitle, (v) => app.update((d) => {
-      findPage(d, page.id).seoTitle = v;
-    }, { key: `seo:${page.id}` }))),
-    field('Description for search results (optional)', textarea(page.description, (v) => app.update((d) => {
-      findPage(d, page.id).description = v;
-    }, { key: `desc:${page.id}` }))),
+    // Search wording is stored readably, so private pages do not have it.
+    ...(page.private ? [] : [
+      field('Title for search results (optional)', input(page.seoTitle, (v) => app.update((d) => {
+        findPage(d, page.id).seoTitle = v;
+      }, { key: `seo:${page.id}` }))),
+      field('Description for search results (optional)', textarea(page.description, (v) => app.update((d) => {
+        findPage(d, page.id).description = v;
+      }, { key: `desc:${page.id}` }))),
+    ]),
     check('Show in the menu', page.inNav, (on) => app.update((d) => {
       findPage(d, page.id).inNav = on;
     })),

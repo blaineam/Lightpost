@@ -285,3 +285,5 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .guide__steps .is-done b { text-decoration: line-through; opacity: 0.7; }
 .guide__mark { width: 1.1rem; font-weight: 800; color: var(--accent); }
 .guide__steps button { min-height: 2.25rem; font-size: 0.82rem; flex: none; }
+
+.code-review { max-height: 12rem; overflow: auto; padding: .75rem; border: 1px solid currentColor; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }

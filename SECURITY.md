@@ -22,6 +22,16 @@ this repository. Do not include real tokens, passwords or seller keys.
 
 ## Known limits
 
+- **A published website does not include your site file.** Hidden sections and
+  unlisted addresses stay out of it. They are still in `content/site.json` in
+  your repository, so a public repository shows them.
+- **Backups can carry code.** Restoring one that brings new JavaScript shows it
+  to you and leaves it out unless you type that you trust it.
+- On a copy of the editor shared with other people, leaving "Remember me" off
+  only keeps the token out of storage. Another page on the same web address
+  could still interfere with the editor, so publish from your own copy.
+- Your seller key for locked downloads is kept in this browser's storage.
+
 - **The editor and your website share a web address** when the editor is
   published with your site. Any script on that address can read the editor's
   stored token. Porchlight's own pages run no third-party code unless you turn on
@@ -33,7 +43,7 @@ this repository. Do not include real tokens, passwords or seller keys.
 - Browser storage is not encrypted. Don't "remember" a token on a shared
   computer. Delete the token on GitHub if a device is lost.
 - A public repository exposes everything that is not encrypted, including photos
-  on private pages, unlisted pages and history from before you locked a page.
+  on private pages (and the descriptions you gave them), unlisted pages and history from before you locked a page.
 - Password pages can be attacked offline; use long passphrases.
 - Paid content cannot be protected from the people who are given the key.
 - "Update Porchlight" runs code from the main repository inside your

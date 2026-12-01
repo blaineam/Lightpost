@@ -16,6 +16,7 @@ import { createProject } from './project.js';
 import { createPreview } from './preview.js';
 import { createStore, setPath } from './store.js';
 import { brandPanel, designPanel } from './panels/look.js';
+import { reviewCode } from './panels/extras.js';
 import { libraryPanel } from './panels/library.js';
 import { pagePanel } from './panels/page.js';
 import { publishPanel } from './panels/publish.js';
@@ -288,8 +289,19 @@ export function createApp({ root, env }) {
       });
       app.draw();
     },
+    /** Lock a page, forgetting undo steps that would put it back in the clear. */
+    lockPage(pageId, password) {
+      project.passwords.set(pageId, password);
+      store.amend((d) => {
+        d.pages.find((p) => p.id === pageId).private = true;
+      });
+    },
     addFunnel(kind) {
       if (kind === 'signup') {
+        if (app.page.private && app.page.protected) {
+          app.toast('Unlock that page first.');
+          return;
+        }
         const section = createSection('signup');
         app.update((d) => {
           d.pages.find((p) => p.id === app.page.id).sections.push(section);
@@ -654,6 +666,12 @@ export function createApp({ root, env }) {
       if (!file) return;
       try {
         const site = await project.restoreBackup(new Uint8Array(await file.arrayBuffer()));
+        const mine = store?.site.custom ?? { js: '', domains: '' };
+        const brought = ['js', 'domains'].some((key) => site.custom[key].trim() && site.custom[key] !== mine[key]);
+        if (brought && !(await reviewCode(app, site.custom))) {
+          Object.assign(site.custom, { js: mine.js, domains: mine.domains });
+          app.toast('The code in that backup was left out.');
+        }
         if (store) {
           store.replace(site);
           await app.flush();

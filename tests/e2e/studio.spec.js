@@ -125,9 +125,10 @@ test('download the finished website and a backup', async ({ page }) => {
   const download = await site;
   expect(download.suggestedFilename()).toBe('corner-shop-website.zip');
   const files = await readZip(new Uint8Array(await readFile(await download.path())));
-  for (const name of ['index.html', 'shop/index.html', '404.html', 'studio/index.html', 'studio/project.json', 'engine/render.js']) {
+  for (const name of ['index.html', 'shop/index.html', '404.html', 'studio/index.html', 'engine/render.js']) {
     expect(files.has(name), name).toBe(true);
   }
+  expect(files.has('studio/project.json')).toBe(false);
   const backup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   expect((await backup).suggestedFilename()).toBe('corner-shop-backup.zip');

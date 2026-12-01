@@ -87,7 +87,7 @@ export function welcomeScreen(app, { published }) {
       'section',
       { class: 'welcome__block' },
       h('h2', {}, `Edit “${published.meta.name}”`),
-      h('p', {}, 'This is the website published alongside this editor.'),
+      h('p', {}, 'This is the website in the folder on this computer.'),
       button('Edit this website', () => app.openSite(published), { class: 'primary' }),
     )
     : null;

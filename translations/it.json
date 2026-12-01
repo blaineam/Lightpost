@@ -1359,5 +1359,14 @@
  "Your phone, email, address and opening hours.": "Il tuo telefono, l’email, l’indirizzo e gli orari di apertura.",
  "Your release, videos, tour dates, merch and a mailing list.": "La tua uscita, video, date del tour, merch e una mailing list.",
  "Your sample site is ready. The checklist will help you make it yours.": "Il tuo sito di esempio è pronto. La lista ti aiuterà a renderlo tuo.",
- "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "Questa copia dell’editor è online perché chiunque possa provarla. Quando il tuo sito sarà online, modificalo invece al tuo indirizzo (aggiungi studio/ alla fine)."
+ "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "Questa copia dell’editor è online perché chiunque possa provarla. Quando il tuo sito sarà online, modificalo invece al tuo indirizzo (aggiungi studio/ alla fine).",
+ "“{0}” is locked but has new, unencrypted sections. Unlock it to edit, then save again.": "“{0}” è bloccata ma contiene nuove sezioni non cifrate. Sbloccala per modificarla, poi salva di nuovo.",
+ "JavaScript on your site could read your saved GitHub token and take over your site. If someone else gave you this backup, leave the code out.": "Il JavaScript sul tuo sito potrebbe leggere il token GitHub salvato e prendere il controllo del sito. Se il backup te l’ha dato qualcun altro, lascia fuori il codice.",
+ "Keep the code": "Mantieni il codice",
+ "Restore without the code": "Ripristina senza il codice",
+ "The code in that backup was left out.": "Il codice di quel backup è stato escluso.",
+ "This backup contains code": "Questo backup contiene codice",
+ "This is the website in the folder on this computer.": "Questo è il sito nella cartella di questo computer.",
+ "Unlock that page first.": "Prima sblocca quella pagina.",
+ "Words and links are encrypted. Photos and their descriptions are not, page names stay readable, and anything you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Testi e link vengono cifrati. Foto e relative descrizioni no, i nomi delle pagine restano leggibili e ciò che hai già pubblicato può restare nella cronologia del repository. Gli incorporamenti HTML personalizzati sono esclusi dalle pagine private. Il blocco cancella la cronologia di annullamento."
 }

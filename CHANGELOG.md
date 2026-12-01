@@ -1,5 +1,18 @@
 # Changes
 
+## Security and reliability fixes
+
+- The published website no longer includes `studio/project.json`, a copy of the
+  whole site that exposed hidden sections and unlisted page addresses. If you
+  published before this change, publish again to remove it.
+- Restoring a backup asks before keeping any JavaScript or allowed domains.
+- Locked pages can no longer hold readable text or search wording, and Undo
+  cannot unlock a page.
+- The editor remembers a GitHub token only when it can tell it is your own copy.
+- Backups that unpack to more than they claim are rejected.
+- Typing on the page now works on the first click in Safari.
+- Hosts that cache scripts for a long time now get updates immediately.
+
 ## 1.0.0 — 2026-11-30
 
 First release.

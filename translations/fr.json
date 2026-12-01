@@ -1359,5 +1359,14 @@
  "Your phone, email, address and opening hours.": "Votre téléphone, votre e-mail, votre adresse et vos horaires d’ouverture.",
  "Your release, videos, tour dates, merch and a mailing list.": "Votre sortie, des vidéos, les dates de tournée, le merch et une liste de diffusion.",
  "Your sample site is ready. The checklist will help you make it yours.": "Votre site d’exemple est prêt. La liste vous aidera à le personnaliser.",
- "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "Cette copie de l’éditeur est mise à la disposition de tous pour l’essayer. Une fois votre site en ligne, modifiez-le plutôt à votre propre adresse (ajoutez studio/ à la fin)."
+ "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "Cette copie de l’éditeur est mise à la disposition de tous pour l’essayer. Une fois votre site en ligne, modifiez-le plutôt à votre propre adresse (ajoutez studio/ à la fin).",
+ "“{0}” is locked but has new, unencrypted sections. Unlock it to edit, then save again.": "« {0} » est verrouillée mais contient de nouvelles sections non chiffrées. Déverrouillez-la pour la modifier, puis enregistrez à nouveau.",
+ "JavaScript on your site could read your saved GitHub token and take over your site. If someone else gave you this backup, leave the code out.": "Du JavaScript sur votre site pourrait lire votre jeton GitHub enregistré et prendre le contrôle de votre site. Si cette sauvegarde vient de quelqu’un d’autre, écartez le code.",
+ "Keep the code": "Garder le code",
+ "Restore without the code": "Restaurer sans le code",
+ "The code in that backup was left out.": "Le code de cette sauvegarde a été écarté.",
+ "This backup contains code": "Cette sauvegarde contient du code",
+ "This is the website in the folder on this computer.": "C’est le site du dossier sur cet ordinateur.",
+ "Unlock that page first.": "Déverrouillez d’abord cette page.",
+ "Words and links are encrypted. Photos and their descriptions are not, page names stay readable, and anything you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "Les textes et les liens sont chiffrés. Les photos et leurs descriptions ne le sont pas, les noms de page restent lisibles, et ce que vous avez déjà publié peut rester dans l’historique de votre dépôt. Les intégrations HTML personnalisées sont retirées des pages privées. Le verrouillage efface l’historique d’annulation."
 }

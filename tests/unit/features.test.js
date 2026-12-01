@@ -23,6 +23,7 @@ import { proofSite, proofText } from '../../engine/proofread.js';
 import { accented, analyticsTag, countdownTarget, renderPage } from '../../engine/render.js';
 import { bulletsOf, coachResume, endYear } from '../../engine/resume-coach.js';
 import { plainText } from '../../engine/safe.js';
+import { crc32, createZip, readZip } from '../../engine/zip.js';
 import { analysePage, pageDescription, pageTitle, plainMarkdown, suggestDescription, trimTo } from '../../engine/seo.js';
 import { SITE_STRINGS, siteDictionary, siteText } from '../../engine/site-text.js';
 import { createStarter } from '../../engine/starters.js';
@@ -534,4 +535,30 @@ test('translation works by sentence, including sentences with changing parts', (
 test('headline and kitchen-sink pages stay sound with the new options', async () => {
   const { files } = await buildSite(kitchenSink({ design: { theme: 'journal' } }), { read, readFont });
   assert.match(files.get('index.html'), /class="theme-journal/);
+});
+
+test('sealing refuses readable text on a locked page and drops its search wording', async () => {
+  const record = { salt: 's', data: 'd', html: 'h', media: [], frames: [], forms: [] };
+  const page = { id: 'p', title: 'Family', slug: 'family', private: true, protected: record, sections: [], seoTitle: 'Secret title', description: 'Secret words' };
+  const sealed = await sealSite({ pages: [page] }, new Map());
+  assert.deepEqual([sealed.pages[0].seoTitle, sealed.pages[0].description], ['', '']);
+  await assert.rejects(sealSite({ pages: [{ ...page, sections: [{ type: 'text' }] }] }, new Map()), /unencrypted sections/);
+});
+
+test('a ZIP entry cannot unpack to more than it declares', async () => {
+  const big = new Uint8Array(200000);
+  const packed = new Uint8Array(await new Response(new Blob([big]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  const zip = (declared) => {
+    const stored = createZip(new Map([['a.bin', packed]]));
+    const view = new DataView(stored.buffer, stored.byteOffset, stored.byteLength);
+    const end = stored.length - 22;
+    const central = view.getUint32(end + 16, true);
+    view.setUint16(central + 10, 8, true);
+    view.setUint32(central + 24, declared, true);
+    view.setUint32(central + 16, crc32(big), true);
+    return stored;
+  };
+  assert.equal((await readZip(zip(big.length), { maxBytes: 300000 })).get('a.bin').length, big.length);
+  await assert.rejects(readZip(zip(100), { maxBytes: 1000 }), /damaged/);
+  await assert.rejects(readZip(zip(big.length + 5)), /damaged/);
 });

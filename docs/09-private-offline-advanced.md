@@ -18,8 +18,9 @@ unrelated words work well).
 
 Limits, please read:
 
-- **Photos and files are not encrypted.** Their addresses are not shown, but
-  they are publicly reachable and visible in a public repository.
+- **Photos and files are not encrypted.** The published site does not list
+  them, but anyone with a file's address can open it. In a public repository,
+  the files, their names and their descriptions are all visible.
 - The page's name and address stay readable.
 - Anything published **before** you added the password may remain in your
   repository's history.

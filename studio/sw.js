@@ -1,20 +1,30 @@
 // Keeps the editor working without a connection. Network first, so updates
 // arrive as soon as you are online; the saved copy answers when you are not.
 
-const CACHE = 'porchlight-editor-v1';
+// Filled in when the editor is exported to a host that keeps scripts for long.
+const VERSION = '';
+const CACHE = `porchlight-editor-v1${VERSION && `-${VERSION}`}`;
+const current = (name) => (VERSION && /\.(m?js|css)$/.test(name) ? `${name}?v=${VERSION}` : name);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
       const list = await fetch('manifest.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : []));
-      await cache.addAll(['./', ...list.map((name) => `../${name}`)]);
+      await cache.addAll(['./', ...list.map((name) => `../${current(name)}`)]);
       await self.skipWaiting();
     })(),
   );
 });
 
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) => event.waitUntil(
+  (async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith('porchlight-editor-') && name !== CACHE) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })(),
+));
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);

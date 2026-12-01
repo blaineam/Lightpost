@@ -167,16 +167,8 @@ test('first visit: pick a starter, and the work is saved and restored', async ()
   assert.equal(again.app.site.meta.name, 'Rosa');
 });
 
-test('a published site is offered for editing', async () => {
-  const published = createStarter('shop', 'Live Shop');
-  const t = await boot({ files: { 'studio/project.json': JSON.stringify(published) } });
-  await t.click('Edit this website');
-  assert.equal(t.app.site.meta.name, 'Live Shop');
-});
-
-test('the untouched template placeholder is not offered', async () => {
-  const placeholder = createStarter('blank');
-  const t = await boot({ files: { 'studio/project.json': JSON.stringify(placeholder) } });
+test('a website file lying next to the editor is never loaded', async () => {
+  const t = await boot({ files: { 'studio/project.json': JSON.stringify(createStarter('shop', 'Live Shop')) } });
   assert.ok(!t.findButton('Edit this website'));
 });
 
@@ -779,7 +771,9 @@ test('connecting can adopt the GitHub copy, or be cancelled', async () => {
 
 test('open from GitHub on a new device, then pick up later changes', async () => {
   const server = fakeGitHub({ site: createStarter('links', 'From GitHub') });
-  const t = await boot({ server });
+  // The owner's own copy of the editor, which may remember the token.
+  const files = { 'studio/config.json': '{"repo":""}' };
+  const t = await boot({ server, files });
   const form = t.$('.welcome');
   await t.type('Your website’s repository', 'rosa/site', form);
   await t.type('Access token', TOKEN, form);
@@ -792,7 +786,7 @@ test('open from GitHub on a new device, then pick up later changes', async () =>
   server.commitElsewhere('content/site.json', JSON.stringify(createStarter('links', 'Newer')));
   t.app.project.status.dirty = false;
   await t.app.flush();
-  const next = await boot({ server, db: t.db });
+  const next = await boot({ server, db: t.db, files });
   await next.idle();
   assert.equal(next.app.site.meta.name, 'Newer');
   assert.match(next.toasts(), /newest version/);
@@ -1007,3 +1001,61 @@ async function create2(t) {
   await t.idle();
   assert.equal(t.app.page.id, target);
 }
+
+/* ---------- code that arrives in somebody's backup ---------- */
+
+function codedBackup(js, domains = '') {
+  const site = createStarter('blank', 'Shared');
+  Object.assign(site.custom, { js, domains, css: '' });
+  return new File([createZip(new Map([['content/site.json', JSON.stringify(site)]]))], 'shared.zip');
+}
+
+test('code in a restored backup is left out unless knowingly kept', async () => {
+  const t = await boot();
+  // Before there is any website: declining still restores everything else.
+  t.queue.push([codedBackup('steal()', 'https://evil.example.net')]);
+  await t.click('Choose backup .zip');
+  await until(() => t.dialog(), 'code question');
+  assert.match(t.dialog().textContent, /steal\(\)/);
+  assert.match(t.dialog().textContent, /evil\.example\.net/);
+  await t.click('Restore without the code', t.dialog());
+  await until(() => t.$('.studio'), 'editor');
+  await t.idle();
+  assert.deepEqual([t.app.site.meta.name, t.app.site.custom.js, t.app.site.custom.domains], ['Shared', '', '']);
+  assert.match(t.toasts(), /left out/);
+
+  const restore = async (js, domains) => {
+    await t.tab('publish');
+    t.queue.push([codedBackup(js, domains)]);
+    await t.click('Restore a backup');
+    await until(() => t.dialog(), 'code question');
+  };
+  // Closing the question counts as no.
+  await restore('steal()');
+  await t.click('Close', t.dialog());
+  await t.idle();
+  assert.equal(t.app.site.custom.js, '');
+  // So does pressing Escape, however the browser reports it.
+  for (const type of ['cancel', 'close']) {
+    await restore('steal()');
+    const dialog = t.dialog();
+    dialog.dispatchEvent(new t.window.Event(type));
+    await t.idle();
+    assert.equal(t.app.site.custom.js, '');
+    dialog.remove();
+  }
+  // Keeping it takes the typed words.
+  await restore('hello()');
+  await t.click('Keep the code', t.dialog());
+  assert.match(t.dialog().textContent, /Type the words exactly/);
+  await t.type('Type I UNDERSTAND to continue', 'i understand', t.dialog());
+  await t.click('Keep the code', t.dialog());
+  await t.idle();
+  assert.equal(t.app.site.custom.js.trim(), 'hello()');
+  // The same code again is not asked about twice.
+  await t.tab('publish');
+  t.queue.push([codedBackup(t.app.site.custom.js)]);
+  await t.click('Restore a backup');
+  await t.idle();
+  assert.ok(!t.dialog());
+});

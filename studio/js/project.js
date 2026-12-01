@@ -18,6 +18,8 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
   let connection = null;
   let github = null;
   let localMode = false;
+  // The folder's website, handed over only by the server on this computer.
+  let localSite = null;
   // Passwords for private pages live in memory only, for this visit.
   const passwords = new Map();
   const sealCache = new Map();
@@ -143,6 +145,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
     async detectLocal() {
       const found = await fetchOptional('../__porchlight');
       localMode = found?.local === true;
+      localSite = localMode ? (found.site ?? null) : null;
       return localMode;
     },
     async saveToFolder(site) {
@@ -160,10 +163,14 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
     },
 
 
-    /** What is already published next to this editor, if anything. */
+    /**
+     * Settings published next to this editor, and the website in the folder when
+     * editing on this computer. The website itself is never published as data:
+     * it can hold hidden sections and the addresses of unlisted pages.
+     */
     async published() {
-      const [site, config] = await Promise.all([fetchOptional('project.json'), fetchOptional('config.json')]);
-      return { site: site ? normalizeSite(site) : null, config: config ?? {} };
+      const config = await fetchOptional('config.json');
+      return { site: localSite ? normalizeSite(localSite) : null, config: config ?? {} };
     },
 
     async restoreConnection() {
@@ -271,11 +278,12 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
         // Bring the editor along, so the uploaded site can be edited from anywhere.
         const manifest = await fetchOptional('manifest.json');
         if (Array.isArray(manifest)) {
-          const copies = await Promise.all(manifest.map(async (name) => [name, await fetchOptional(`../${name}`, 'bytes')]));
+          const { version } = (await fetchOptional('config.json')) ?? {};
+          const query = (name) => (version && /\.(m?js|css|html)$/.test(name) ? `?v=${version}` : '');
+          const copies = await Promise.all(manifest.map(async (name) => [name, await fetchOptional(`../${name}${query(name)}`, 'bytes')]));
           if (copies.every(([, bytes]) => bytes)) {
             for (const [name, bytes] of copies) result.files.set(name, bytes);
             result.files.set('studio/manifest.json', JSON.stringify(manifest));
-            result.files.set('studio/project.json', JSON.stringify(result.site));
           }
         }
       }

@@ -1359,5 +1359,14 @@
  "Your phone, email, address and opening hours.": "전화번호, 이메일, 주소, 영업시간.",
  "Your release, videos, tour dates, merch and a mailing list.": "신보, 동영상, 투어 일정, 굿즈, 메일링 리스트.",
  "Your sample site is ready. The checklist will help you make it yours.": "예시 사이트가 준비됐어요. 체크리스트를 따라 나만의 사이트로 꾸며 보세요.",
- "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "이 편집기는 누구나 사용해 볼 수 있도록 공개 호스팅된 사본입니다. 웹사이트를 게시한 후에는 본인의 주소(끝에 studio/ 추가)에서 편집하세요."
+ "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "이 편집기는 누구나 사용해 볼 수 있도록 공개 호스팅된 사본입니다. 웹사이트를 게시한 후에는 본인의 주소(끝에 studio/ 추가)에서 편집하세요.",
+ "“{0}” is locked but has new, unencrypted sections. Unlock it to edit, then save again.": "“{0}” 페이지는 잠겨 있지만 암호화되지 않은 새 섹션이 있습니다. 잠금을 해제해 편집한 다음 다시 저장하세요.",
+ "JavaScript on your site could read your saved GitHub token and take over your site. If someone else gave you this backup, leave the code out.": "사이트의 JavaScript는 저장된 GitHub 토큰을 읽어 사이트를 장악할 수 있습니다. 다른 사람에게 받은 백업이라면 코드를 제외하세요.",
+ "Keep the code": "코드 유지",
+ "Restore without the code": "코드 없이 복원",
+ "The code in that backup was left out.": "백업의 코드는 제외했습니다.",
+ "This backup contains code": "이 백업에는 코드가 있습니다",
+ "This is the website in the folder on this computer.": "이 컴퓨터의 폴더에 있는 웹사이트입니다.",
+ "Unlock that page first.": "먼저 해당 페이지의 잠금을 해제하세요.",
+ "Words and links are encrypted. Photos and their descriptions are not, page names stay readable, and anything you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "글과 링크는 암호화됩니다. 사진과 사진 설명은 암호화되지 않고, 페이지 이름은 읽을 수 있으며, 이전에 게시한 내용은 저장소 기록에 남을 수 있습니다. 비공개 페이지에는 사용자 HTML 삽입이 빠집니다. 잠그면 실행 취소 기록이 지워집니다."
 }

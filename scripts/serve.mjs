@@ -3,7 +3,7 @@
 // Builds, serves dist/ and rebuilds when files change.
 
 import { createReadStream, existsSync, watch } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 
@@ -56,6 +56,9 @@ export function staticServer(directory, intercept = () => false) {
 
 const MAX_SAVE = 600 * 1024 * 1024;
 
+/** Addressed to this machine by name, so another website cannot reach us by DNS rebinding. */
+const isLoopbackHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+
 /**
  * Lets the editor, running on this computer, write straight into content/.
  * Guarded against other websites: the request must be addressed to this
@@ -69,8 +72,16 @@ export async function handleLocal(request, response, root) {
     response.end(JSON.stringify(body));
   };
   const host = String(request.headers.host ?? '');
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) return reply(403, { error: 'Only this computer can use that.' });
-  if (request.method === 'GET') return reply(200, { local: true });
+  if (!isLoopbackHost(host)) return reply(403, { error: 'Only this computer can use that.' });
+  if (request.method === 'GET') {
+    let site = null;
+    try {
+      site = JSON.parse(await readFile(join(root, 'content/site.json'), 'utf8'));
+    } catch {
+      // No readable site yet: the editor starts from the welcome screen.
+    }
+    return reply(200, { local: true, site });
+  }
   const origin = request.headers.origin;
   if (request.method !== 'POST' || request.headers['x-porchlight'] !== '1' || (origin && origin !== `http://${host}`)) {
     return reply(403, { error: 'That request was not made by the editor.' });
@@ -113,8 +124,13 @@ export async function serve({ root = ENGINE_ROOT, port = 4173, watchFiles = true
   const folders = ['content', 'engine', 'studio'].map((name) => join(root, name)).filter((path) => existsSync(path));
   const watchers = watchFiles ? folders.map((path) => watch(path, { recursive: true }, rebuild)) : [];
   const server = staticServer(out, (request, response) => {
-    if (!/^\/__porchlight(\?|$)/.test(request.url)) return false;
-    handleLocal(request, response, root);
+    if (/^\/__porchlight(\?|$)/.test(request.url)) {
+      handleLocal(request, response, root);
+      return true;
+    }
+    if (isLoopbackHost(String(request.headers.host ?? ''))) return false;
+    response.writeHead(403);
+    response.end('Only this computer can use that.');
     return true;
   });
   server.on('close', () => {

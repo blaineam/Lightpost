@@ -13,7 +13,7 @@ import { renderPage } from '../../engine/render.js';
 import { initSite } from '../../engine/runtime.js';
 import { createStarter } from '../../engine/starters.js';
 import { ENGINE_ROOT } from '../../scripts/build.mjs';
-import { exportEditor } from '../../scripts/export-editor.mjs';
+import { exportEditor, stamp } from '../../scripts/export-editor.mjs';
 import { SOURCES } from '../../scripts/extract-strings.mjs';
 import { createPreview } from '../../studio/js/preview.js';
 import { fixAllSeo } from '../../studio/js/panels/insights.js';
@@ -146,7 +146,16 @@ test('the editor can be exported on its own, keeping other files', async () => {
     assert.ok(!files.some((f) => f.startsWith('content/') || f.startsWith('scripts/')));
     assert.equal(await readFile(join(out, 'index.html'), 'utf8'), 'landing page');
     assert.deepEqual(JSON.parse(await readFile(join(out, 'studio/manifest.json'), 'utf8')), files);
-    assert.deepEqual(JSON.parse(await readFile(join(out, 'studio/config.json'), 'utf8')), { shared: true });
+    const { shared, version } = JSON.parse(await readFile(join(out, 'studio/config.json'), 'utf8'));
+    assert.equal(shared, true);
+    // Every module reference carries the same version, so long caching is safe.
+    assert.match(version, /^[0-9a-f]{10}$/);
+    assert.ok((await readFile(join(out, 'studio/index.html'), 'utf8')).includes(`src="js/main.js?v=${version}"`));
+    assert.ok((await readFile(join(out, 'studio/sw.js'), 'utf8')).includes(`const VERSION = '${version}';`));
+    for (const file of files.filter((f) => f.endsWith('.js'))) {
+      const code = await readFile(join(out, file), 'utf8');
+      assert.doesNotMatch(code, /(?:\bfrom|\bimport\s*\(?)\s*(['"])\.{1,2}\/[^'"?]+\.m?js\1/, file);
+    }
     assert.match((await run(process.execPath, [script, out], { env })).stdout, /Copied \d+ editor files/);
     await assert.rejects(run(process.execPath, [script], { env }), (error) => error.code === 1 && /Say where/.test(error.stderr));
   } finally {
@@ -159,12 +168,19 @@ test('a shared copy of the editor does not remember tokens unless asked', async 
   const { memoryDb } = await import('../../studio/js/storage.js');
   const { fakeCodecs, staticFetch } = await import('../helpers.js');
   const base = 'https://tools.example.net/porchlight/studio/';
-  for (const [config, expected] of [['{"shared":true}', false], ['{}', true]]) {
+  // Remembered only when the settings loaded and say this is the owner's copy.
+  for (const [files, expected] of [[{ 'studio/config.json': '{"shared":true,"repo":""}' }, false], [{ 'studio/config.json': '{"repo":""}' }, true], [{}, false]]) {
     const dom = setupDom();
-    const app = createApp({ root: dom.window.document.getElementById('app'), env: { window: dom.window, db: memoryDb(), codecs: fakeCodecs(), studioBase: base, fetch: staticFetch({ 'studio/config.json': config }, base), URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, frameReady: async () => {}, pickFiles: async () => [], download() {} } });
+    const app = createApp({ root: dom.window.document.getElementById('app'), env: { window: dom.window, db: memoryDb(), codecs: fakeCodecs(), studioBase: base, fetch: staticFetch(files, base), URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, frameReady: async () => {}, pickFiles: async () => [], download() {} } });
     await app.start();
     const label = [...dom.window.document.querySelectorAll('label.check')].find((l) => /Remember me/.test(l.textContent));
     assert.equal(label.querySelector('input').checked, expected);
-    assert.equal(/hosted for everyone/.test(dom.window.document.body.textContent), !expected);
+    assert.equal(/hosted for everyone/.test(dom.window.document.body.textContent), /shared/.test(files['studio/config.json'] ?? ''));
   }
+});
+
+test('version stamps go on our own scripts only', () => {
+  const out = stamp(`import a from './a.js';\nawait import('../b.mjs');\n<script src="https://cdn.example.net/x.js"></script><link href="s.css"><img src="i.png">`, 'v1');
+  assert.ok(out.includes("'./a.js?v=v1'") && out.includes("'../b.mjs?v=v1'") && out.includes('href="s.css?v=v1"'));
+  assert.ok(out.includes('"https://cdn.example.net/x.js"') && out.includes('"i.png"'));
 });

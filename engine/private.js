@@ -50,7 +50,14 @@ export async function openPage(page, password) {
 export async function sealSite(site, passwords, cache = new Map()) {
   const out = structuredClone(site);
   for (const page of out.pages) {
-    if (!page.private || page.protected) continue;
+    if (!page.private) continue;
+    // These would be saved readably, so a private page does without them.
+    page.seoTitle = '';
+    page.description = '';
+    if (page.protected) {
+      if (page.sections.length) throw new Error(`“${page.title}” is locked but has new, unencrypted sections. Unlock it to edit, then save again.`);
+      continue;
+    }
     const password = passwords.get(page.id);
     if (!password) throw new Error(`“${page.title}” is private but has no password yet. Set one before saving.`);
     // Sealing is deliberately slow, so reuse the result while nothing changed.
@@ -62,7 +69,6 @@ export async function sealSite(site, passwords, cache = new Map()) {
     }
     page.protected = hit.record;
     page.sections = [];
-    page.description = '';
   }
   return out;
 }

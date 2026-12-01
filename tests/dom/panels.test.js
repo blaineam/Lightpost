@@ -293,6 +293,11 @@ test('private pages: lock, reload, unlock and remove the password', async () => 
   await t.type('Protect with a password', PASS);
   await t.click('Lock this page');
   assert.equal(t.app.page.private, true, 'the lock was applied');
+  // Undo cannot walk back past the lock and publish the page in the clear.
+  t.app.undo();
+  await t.idle();
+  assert.equal(t.app.page.private, true);
+  assert.ok(!t.panel().textContent.includes('Title for search results'), 'search wording would be stored readably');
   await t.app.flush();
   const stored = JSON.stringify(await db.get('project'));
   assert.ok(!stored.includes('Secret plans') && !stored.includes(PASS));
@@ -654,7 +659,17 @@ test('the local save endpoint only obeys the editor on this computer', async () 
   const good = { 'x-porchlight': '1', 'content-type': 'application/json' };
   const read = async () => JSON.parse(await readFile(join(root, 'content/site.json'), 'utf8')).meta.name;
   try {
-    assert.deepEqual(await send({}, '', 'GET'), [200, { local: true }]);
+    const [status, hello] = await send({}, '', 'GET');
+    assert.deepEqual([status, hello.local, hello.site.meta.name], [200, true, 'Original']);
+    // The preview itself also answers only to this machine's own name.
+    const rebound = await new Promise((resolve) => httpRequest({ host: '127.0.0.1', port, path: '/', headers: { host: 'evil.example.net' } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).end());
+    assert.equal(rebound, 403);
+    await writeFile(join(root, 'content/site.json'), '{ broken');
+    assert.deepEqual(await send({}, '', 'GET'), [200, { local: true, site: null }]);
+    await writeFile(join(root, 'content/site.json'), JSON.stringify(original));
     const next = createStarter('blank', 'Saved');
     next.media = { a: { kind: 'image', name: 'a', files: [{ path: 'media/a.webp', width: 1 }] } };
     const payload = JSON.stringify({ site: next, files: [{ path: 'media/a.webp', data: Buffer.from('img').toString('base64') }] });
@@ -738,4 +753,27 @@ test('the translation and search-ping scripts run as programs', async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('the folder on this computer opens in the editor', async () => {
+  const site = createStarter('shop', 'In The Folder');
+  const t = await boot({ local: async () => new Response(JSON.stringify({ local: true, site })) });
+  assert.match(t.window.document.body.textContent, /folder on this computer/);
+  await t.click('Edit this website');
+  assert.equal(t.app.site.meta.name, 'In The Folder');
+});
+
+test('nothing readable can be added to a page that is still locked', async () => {
+  const t = await boot();
+  await t.create();
+  t.app.update((d) => {
+    d.pages[0].sections = [];
+    d.pages[0].private = true;
+    d.pages[0].protected = { salt: 's', data: 'd', html: 'h', media: [], frames: [], forms: [] };
+  }, { rerender: true });
+  await t.idle();
+  t.app.addFunnel('signup');
+  await t.idle();
+  assert.equal(t.app.page.sections.length, 0);
+  assert.match(t.window.document.body.textContent, /Unlock that page first/);
 });

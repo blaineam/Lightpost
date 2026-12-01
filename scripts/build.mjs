@@ -78,7 +78,6 @@ export async function build({ root = ENGINE_ROOT, out = join(root, 'dist'), env 
     }
     // Lets "Download my website" include the editor too.
     result.files.set('studio/manifest.json', JSON.stringify(manifest));
-    result.files.set('studio/project.json', `${JSON.stringify(result.site)}\n`);
     result.files.set('studio/config.json', `${JSON.stringify({ repo: host.repo, branch: host.branch, siteUrl: publicUrl(result.site, host.siteUrl) })}\n`);
   }
 

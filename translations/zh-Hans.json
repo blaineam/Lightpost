@@ -1359,5 +1359,14 @@
  "Your phone, email, address and opening hours.": "你的电话、邮箱、地址和营业时间。",
  "Your release, videos, tour dates, merch and a mailing list.": "你的新作、视频、巡演日期、周边商品和邮件订阅。",
  "Your sample site is ready. The checklist will help you make it yours.": "你的示例网站已准备就绪。清单会帮你把它打造成专属网站。",
- "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "这个编辑器托管在公开位置，供大家试用。网站上线后，请改在您自己的网址上编辑（在网址末尾加上 studio/）。"
+ "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "这个编辑器托管在公开位置，供大家试用。网站上线后，请改在您自己的网址上编辑（在网址末尾加上 studio/）。",
+ "“{0}” is locked but has new, unencrypted sections. Unlock it to edit, then save again.": "“{0}”已锁定，但包含未加密的新版块。请解锁后编辑，然后重新保存。",
+ "JavaScript on your site could read your saved GitHub token and take over your site. If someone else gave you this backup, leave the code out.": "网站上的 JavaScript 可能读取您保存的 GitHub 令牌并接管您的网站。如果这份备份来自他人，请不要保留其中的代码。",
+ "Keep the code": "保留代码",
+ "Restore without the code": "恢复但不含代码",
+ "The code in that backup was left out.": "已忽略该备份中的代码。",
+ "This backup contains code": "此备份包含代码",
+ "This is the website in the folder on this computer.": "这是本机文件夹中的网站。",
+ "Unlock that page first.": "请先解锁该页面。",
+ "Words and links are encrypted. Photos and their descriptions are not, page names stay readable, and anything you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文字和链接会被加密。照片及其说明不会加密，页面名称仍可读取，之前发布过的内容可能保留在仓库历史中。私密页面不会包含自定义 HTML 嵌入。锁定会清除撤销记录。"
 }

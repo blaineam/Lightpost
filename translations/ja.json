@@ -1359,5 +1359,14 @@
  "Your phone, email, address and opening hours.": "電話番号、メールアドレス、住所、営業時間。",
  "Your release, videos, tour dates, merch and a mailing list.": "新作、動画、ツアー日程、グッズ、メーリングリスト。",
  "Your sample site is ready. The checklist will help you make it yours.": "サンプルサイトの準備ができました。チェックリストに沿って、自分らしく仕上げましょう。",
- "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "このエディターは、どなたでも試せるように公開されているものです。ウェブサイトを公開したら、ご自分のアドレス（末尾に studio/ を追加）で編集してください。"
+ "This copy of the editor is hosted for everyone to try. Once your website is online, edit it at your own address instead (add studio/ to the end).": "このエディターは、どなたでも試せるように公開されているものです。ウェブサイトを公開したら、ご自分のアドレス（末尾に studio/ を追加）で編集してください。",
+ "“{0}” is locked but has new, unencrypted sections. Unlock it to edit, then save again.": "「{0}」はロックされていますが、暗号化されていない新しいセクションがあります。ロックを解除して編集し、もう一度保存してください。",
+ "JavaScript on your site could read your saved GitHub token and take over your site. If someone else gave you this backup, leave the code out.": "サイト上のJavaScriptは、保存したGitHubトークンを読み取ってサイトを乗っ取る可能性があります。このバックアップが他人から受け取ったものなら、コードは除外してください。",
+ "Keep the code": "コードを残す",
+ "Restore without the code": "コードを除いて復元",
+ "The code in that backup was left out.": "バックアップ内のコードは除外しました。",
+ "This backup contains code": "このバックアップにはコードが含まれています",
+ "This is the website in the folder on this computer.": "このパソコンのフォルダーにあるウェブサイトです。",
+ "Unlock that page first.": "先にそのページのロックを解除してください。",
+ "Words and links are encrypted. Photos and their descriptions are not, page names stay readable, and anything you published earlier may remain in your repository’s history. Custom HTML embeds are left off private pages. Locking clears your undo history.": "文章とリンクは暗号化されます。写真とその説明は暗号化されず、ページ名は読める状態のままです。以前公開した内容はリポジトリの履歴に残る場合があります。非公開ページにはカスタムHTML埋め込みは含まれません。ロックすると元に戻す履歴は消去されます。"
 }

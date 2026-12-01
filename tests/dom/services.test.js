@@ -442,7 +442,7 @@ test('a network failure while fetching published files is not fatal', async () =
 test('published site and config are discovered', async () => {
   const { project } = makeProject({ files: { 'studio/project.json': JSON.stringify(createStarter('shop', 'Pub')), 'studio/config.json': '{"repo":"rosa/site"}' } });
   const found = await project.published();
-  assert.equal(found.site.meta.name, 'Pub');
+  assert.equal(found.site, null, 'a published copy of the document is ignored');
   assert.equal(found.config.repo, 'rosa/site');
 });
 
@@ -513,7 +513,17 @@ test('backup and restore round-trip the whole project', async () => {
 test('website download includes the editor when it is available', async () => {
   const published = { 'studio/manifest.json': JSON.stringify(['studio/index.html', 'engine/qr.js']), 'studio/index.html': 'editor', 'engine/qr.js': 'qr' };
   const withStudio = await readZip((await makeProject({ files: published }).project.website(createStarter('blank', 'Z'))).zip);
-  assert.ok(withStudio.has('index.html') && withStudio.has('studio/index.html') && withStudio.has('studio/project.json'));
+  assert.ok(withStudio.has('index.html') && withStudio.has('studio/index.html'));
+  assert.ok(!withStudio.has('studio/project.json'), 'the whole document is never published');
+  // A versioned host is asked for the current files, not an old cached copy.
+  const asked = [];
+  const host = staticFetch({ ...published, 'studio/config.json': '{"version":"abc"}' }, STUDIO);
+  const versionedProject = createProject({ db: memoryDb(), studioBase: STUDIO, fetch: (url, init) => {
+    asked.push(String(url));
+    return host(String(url).split('?')[0], init);
+  } });
+  assert.ok((await readZip((await versionedProject.website(createStarter('blank', 'Z'))).zip)).has('studio/index.html'));
+  assert.ok(asked.some((url) => url.endsWith('engine/qr.js?v=abc')));
   const partial = { ...published };
   delete partial['engine/qr.js'];
   const broken = await readZip((await makeProject({ files: partial }).project.website(createStarter('blank', 'Z'))).zip);
