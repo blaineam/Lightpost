@@ -2,7 +2,7 @@
 # owner's own domain. Run it by pushing a tag like helper-v1.0.0 (or from the Actions tab).
 # The two Mac programs are signed and notarized when the signing secrets are set (see
 # docs/DEVELOPING.md), and the Windows program is signed by SignPath when it is set up
-# (see docs/code-signing.md); without them they are released unsigned.
+# (see CODE_SIGNING.md); without them they are released unsigned.
 name: Build Helper
 
 on:
@@ -91,7 +91,7 @@ jobs:
           path: helper/lightpost-helper-mac-*
 
   # Windows programs are signed by SignPath (free for open source) when it is set up
-  # (see docs/code-signing.md); without it they are released unsigned.
+  # (see CODE_SIGNING.md); without it they are released unsigned.
   sign-windows:
     needs: build
     runs-on: ubuntu-latest

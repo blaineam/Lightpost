@@ -16,8 +16,8 @@ Only the Windows Helper program (`lightpost-helper-windows-x64.exe`), and only w
 
 ## Privacy
 
-The Helper runs only on the computer it is opened on. It sends your GitHub, Cloudflare and domain details only to GitHub, Cloudflare and public DNS, only when you press a button, and it saves none of them. It has no analytics and sends nothing to the project or to SignPath. See [your own domain](05-your-own-domain.md).
+The Helper runs only on the computer it is opened on. It sends your GitHub, Cloudflare and domain details only to GitHub, Cloudflare and public DNS, only when you press a button, and it saves none of them. It has no analytics and sends nothing to the project or to SignPath. See [your own domain](docs/05-your-own-domain.md).
 
 ## Reporting a problem
 
-If you think a signed file is malicious or was not built from this repository, open an issue or follow [SECURITY.md](../SECURITY.md).
+If you think a signed file is malicious or was not built from this repository, open an issue or follow [SECURITY.md](SECURITY.md).

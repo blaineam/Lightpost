@@ -114,4 +114,4 @@ SIL Open Font License.
 
 ## Code signing
 
-The Windows Lightpost Helper is signed when released. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](docs/code-signing.md).
+The Windows Lightpost Helper is signed when released. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](CODE_SIGNING.md).

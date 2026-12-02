@@ -18,7 +18,7 @@ Apply at https://signpath.org/apply.html (check the form for the current questio
 
 **Build process:** fully automated in GitHub Actions; the signing job uploads the program as a workflow artifact and submits it with the official `signpath/github-action-submit-signing-request` action. Reruns and self-hosted runners are refused by the SignPath policy (`.signpath/policy.yml`).
 
-**Code signing policy page:** https://github.com/blaineam/lightpost/blob/main/docs/code-signing.md (includes the required attribution and a privacy statement).
+**Code signing policy page:** https://github.com/blaineam/lightpost/blob/main/CODE_SIGNING.md (includes the required attribution and a privacy statement).
 
 **Team and roles:** sole maintainer, Blaine Miller (author, committer, reviewer and approver). Multi-factor authentication is on for GitHub and will be on for SignPath.
 
