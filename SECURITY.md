@@ -36,7 +36,7 @@ this repository. Do not include real tokens, passwords or seller keys.
 
 - **The editor and your website share a web address** when the editor is
   published with your site. Any script on that address can read the editor's
-  stored token. Pathlight's own pages run no third-party code unless you turn on
+  stored token. Lightpost's own pages run no third-party code unless you turn on
   analytics (whose script then runs on that address), or add **custom
   JavaScript**. If you do either, consider not storing your token ("Remember me"
   off), or switch off "Keep the editor on my site" and edit from elsewhere.
@@ -48,6 +48,6 @@ this repository. Do not include real tokens, passwords or seller keys.
   unlisted pages, anything also used on a public page, and history from before you locked a page.
 - Password pages can be attacked offline; use long passphrases.
 - Paid content cannot be protected from the people who are given the key.
-- "Update Pathlight" runs code from the main repository inside your
+- "Update Lightpost" runs code from the main repository inside your
   repository's workflow. Only use it if you trust that source.
-- Pathlight has not had an independent security audit.
+- Lightpost has not had an independent security audit.

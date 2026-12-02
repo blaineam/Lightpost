@@ -1,4 +1,4 @@
-# Tests for Pathlight itself. Copies made from the template skip this, so
+# Tests for Lightpost itself. Copies made from the template skip this, so
 # publishing your own website never spends minutes on tests.
 name: Tests
 
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   test:
-    if: github.repository == 'blaineam/pathlight' || github.event_name == 'pull_request'
+    if: github.repository == 'blaineam/lightpost' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     # Microsoft's image already holds the browsers, so there is no download to
     # stall. Keep its version the same as @playwright/test in package-lock.json.

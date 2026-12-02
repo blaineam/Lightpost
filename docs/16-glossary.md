@@ -10,7 +10,7 @@
 
 **Content folder.** `content/`: your site file and media. The only folder you change.
 
-**Contrast.** The difference in brightness between text and its background. Pathlight keeps it high enough for everyone to read.
+**Contrast.** The difference in brightness between text and its background. Lightpost keeps it high enough for everyone to read.
 
 **Domain.** An address such as `www.example.com`. See [your own domain](publish/your-own-domain.md).
 

@@ -57,7 +57,7 @@ middle. (GitHub's documentation does not cover Cloudflare's proxy.)
 Compare these numbers with GitHub's current "custom domain" documentation before
 you rely on them.
 
-## 3. Tell Pathlight
+## 3. Tell Lightpost
 
 In the editor: **Settings** → **Publishing** → **Your own domain**, type it (for
 example `www.rosasbakery.com`), and **Publish**. This makes link previews, your

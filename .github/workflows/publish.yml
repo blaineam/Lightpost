@@ -16,8 +16,8 @@ permissions:
 
 jobs:
   build:
-    # The main Pathlight repository is the program, not somebody's website.
-    if: github.repository != 'blaineam/pathlight'
+    # The main Lightpost repository is the program, not somebody's website.
+    if: github.repository != 'blaineam/lightpost'
     runs-on: ubuntu-latest
     permissions:
       contents: read

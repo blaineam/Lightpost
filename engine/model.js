@@ -212,7 +212,7 @@ export function cleanMedia(raw) {
       name: str(e.name),
       alt: str(e.alt),
       decorative: e.decorative === true,
-      // One of the example photos that ship with Pathlight.
+      // One of the example photos that ship with Lightpost.
       ...(e.sample === true && { sample: true }),
       width: Math.max(0, Math.round(Number(e.width) || 0)),
       height: Math.max(0, Math.round(Number(e.height) || 0)),
@@ -228,7 +228,7 @@ export function cleanMedia(raw) {
 export function normalizeSite(input) {
   const s = obj(input);
   if (Number(s.version) > SCHEMA_VERSION) {
-    throw new Error('This site was saved by a newer version of Pathlight. Update Pathlight, then try again.');
+    throw new Error('This site was saved by a newer version of Lightpost. Update Lightpost, then try again.');
   }
   const meta = obj(s.meta);
   const brand = obj(s.brand);

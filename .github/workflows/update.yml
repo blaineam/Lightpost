@@ -1,6 +1,6 @@
-# Brings the newest Pathlight into your copy. Your website (the content folder)
+# Brings the newest Lightpost into your copy. Your website (the content folder)
 # is never touched. Run it from the Actions tab when you want new features.
-name: Update Pathlight
+name: Update Lightpost
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   update:
-    if: github.repository != 'blaineam/pathlight'
+    if: github.repository != 'blaineam/lightpost'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,15 +22,15 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: Fetch the newest version
-        run: git clone --depth 1 https://github.com/blaineam/pathlight.git "$RUNNER_TEMP/pathlight"
+        run: git clone --depth 1 https://github.com/blaineam/lightpost.git "$RUNNER_TEMP/lightpost"
       - name: Copy the program (never your content)
         run: |
           set -euo pipefail
           for folder in engine studio scripts translations docs tests; do
-            rsync -a --delete "$RUNNER_TEMP/pathlight/$folder/" "$folder/"
+            rsync -a --delete "$RUNNER_TEMP/lightpost/$folder/" "$folder/"
           done
           for file in AGENTS.md CLAUDE.md LICENSE LICENSING.md SECURITY.md CHANGELOG.md package.json package-lock.json playwright.config.js; do
-            cp "$RUNNER_TEMP/pathlight/$file" "$file"
+            cp "$RUNNER_TEMP/lightpost/$file" "$file"
           done
       - name: Make sure your website still builds
         run: node scripts/build.mjs
@@ -45,7 +45,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "You already have the newest version."
           else
-            git commit -m "Update Pathlight"
+            git commit -m "Update Lightpost"
             gh auth setup-git
             git push origin "HEAD:$GITHUB_REF_NAME"
             gh workflow run publish.yml --ref main

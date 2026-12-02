@@ -38,5 +38,5 @@ service's own spam folder.
 restore an earlier version, then publish.
 
 Still stuck? Open an issue at
-<https://github.com/blaineam/pathlight/issues>. **Never include a token, a
+<https://github.com/blaineam/lightpost/issues>. **Never include a token, a
 password or your seller key.**

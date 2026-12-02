@@ -1,6 +1,6 @@
 {
-  "name": "Pathlight website editor",
-  "short_name": "Pathlight",
+  "name": "Lightpost website editor",
+  "short_name": "Lightpost",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

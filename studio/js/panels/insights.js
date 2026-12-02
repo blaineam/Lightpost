@@ -65,7 +65,7 @@ export function scoresPanel(app) {
 
   return [
     h('h2', {}, 'Scores'),
-    h('p', { class: 'help' }, 'Pathlight’s own estimates, in the spirit of Google Lighthouse. After publishing, use the Grow tab to run Google’s real test.'),
+    h('p', { class: 'help' }, 'Lightpost’s own estimates, in the spirit of Google Lighthouse. After publishing, use the Grow tab to run Google’s real test.'),
     button('Fill in missing titles and descriptions', () => fixAllSeo(app), { class: 'wide' }),
     result,
   ];

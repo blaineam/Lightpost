@@ -43,7 +43,7 @@ test('a visitor whose device speaks another language is offered it, in that lang
   // Staying remembers that, so nobody is asked again.
   bar.querySelector('button').click();
   assert.equal(window.document.querySelector('.lang-notice'), null);
-  assert.equal(window.localStorage.getItem('pathlight-lang'), 'en');
+  assert.equal(window.localStorage.getItem('lightpost-lang'), 'en');
   window.sessionStorage.clear();
   initLanguage(window);
   assert.equal(window.document.querySelector('.lang-notice'), null, 'an earlier choice wins over the device');
@@ -56,19 +56,19 @@ test('taking the offer remembers the choice, and the notice shows once a visit',
   assert.equal(window.document.querySelectorAll('.lang-notice').length, 1, 'once for the visit');
   window.document.querySelector('.lang-notice a').addEventListener('click', (e) => e.preventDefault());
   window.document.querySelector('.lang-notice a').click();
-  assert.equal(window.localStorage.getItem('pathlight-lang'), 'es');
+  assert.equal(window.localStorage.getItem('lightpost-lang'), 'es');
   // Choosing from the header menu is remembered too.
   const menu = (await visit(site(), { languages: ['en'] }));
   initLanguage(menu);
   const link = menu.document.querySelector('.langs a[hreflang="pt-BR"]');
   link.addEventListener('click', (e) => e.preventDefault());
   link.click();
-  assert.equal(menu.localStorage.getItem('pathlight-lang'), 'pt-BR');
+  assert.equal(menu.localStorage.getItem('lightpost-lang'), 'pt-BR');
 });
 
 test('a remembered choice is offered even when the device says otherwise', async () => {
   const window = await visit(site(), { languages: ['en-US'] });
-  window.localStorage.setItem('pathlight-lang', 'pt-BR');
+  window.localStorage.setItem('lightpost-lang', 'pt-BR');
   initLanguage(window);
   assert.equal(window.document.querySelector('.lang-notice a').getAttribute('hreflang'), 'pt-BR');
 });

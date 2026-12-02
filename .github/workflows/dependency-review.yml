@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   review:
-    if: github.repository == 'blaineam/pathlight'
+    if: github.repository == 'blaineam/lightpost'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

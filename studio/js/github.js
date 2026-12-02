@@ -1,5 +1,5 @@
 // Publishing straight from the browser to the owner's own repository using the
-// GitHub REST API. There is no Pathlight server in the middle.
+// GitHub REST API. There is no Lightpost server in the middle.
 
 import { MEDIA_PATH } from '../../engine/model.js';
 
@@ -42,8 +42,8 @@ export function guessRepo(location) {
 /** GitHub's new-token page, pre-filled with the least access publishing needs. */
 export function tokenUrl() {
   const query = new URLSearchParams({
-    name: 'Pathlight website editor',
-    description: 'Lets the Pathlight editor publish my website. Choose "Only select repositories" and pick the website repository.',
+    name: 'Lightpost website editor',
+    description: 'Lets the Lightpost editor publish my website. Choose "Only select repositories" and pick the website repository.',
     expires_in: '366',
     contents: 'write',
     actions: 'read',
@@ -130,7 +130,7 @@ export function createGitHub({ token, repo, branch = '', fetch = globalThis.fetc
     async load(ref) {
       const snap = await snapshot(ref);
       const sha = snap.blobs.get(SITE);
-      if (!sha) throw new GitHubError('This repository does not look like a Pathlight website (content/site.json is missing). Create it from the Pathlight template.', { code: 'not-pathlight' });
+      if (!sha) throw new GitHubError('This repository does not look like a Lightpost website (content/site.json is missing). Create it from the Lightpost template.', { code: 'not-lightpost' });
       let site;
       try {
         site = JSON.parse(new TextDecoder().decode(await blobBytes(sha)));

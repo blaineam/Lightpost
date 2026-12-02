@@ -146,7 +146,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
       return localMode;
     },
     async detectLocal() {
-      const found = await fetchOptional('../__pathlight');
+      const found = await fetchOptional('../__lightpost');
       localMode = found?.local === true;
       localSite = localMode ? (found.site ?? null) : null;
       return localMode;
@@ -158,7 +158,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
         const bytes = await read(path);
         if (bytes) files.push({ path, data: toBase64(bytes) });
       }
-      const response = await fetch(local('../__pathlight'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pathlight': '1' }, body: JSON.stringify({ site: clean, files }) });
+      const response = await fetch(local('../__lightpost'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lightpost': '1' }, body: JSON.stringify({ site: clean, files }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'The folder could not be saved.');
       status.dirty = false;
@@ -260,7 +260,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
     async restoreBackup(bytes) {
       const files = await readZip(bytes);
       const document = files.get('content/site.json') ?? files.get('site.json');
-      if (!document) throw new Error('That ZIP is not a Pathlight backup (it has no site.json).');
+      if (!document) throw new Error('That ZIP is not a Lightpost backup (it has no site.json).');
       let site;
       try {
         site = normalizeSite(JSON.parse(new TextDecoder().decode(document)));

@@ -1,4 +1,4 @@
-# Pathlight Pro: architecture plan
+# Lightpost Pro: architecture plan
 
 Status: plan, nothing built. Pro is a paid, hosted service around the open-source
 editor and engine: design a site, pay a subscription, and it is live, with a
@@ -95,9 +95,9 @@ part that has to be built in from day one.
 ## Email
 
 We do **not** host or resell mailboxes. The customer buys mail from the provider
-they choose and pays that provider. Pathlight's job is the DNS.
+they choose and pays that provider. Lightpost's job is the DNS.
 
-| Provider | What Pathlight sets up |
+| Provider | What Lightpost sets up |
 |---|---|
 | Google Workspace | MX, SPF, DKIM (customer copies the key from the Admin console), DMARC, domain verification TXT |
 | Microsoft 365 | MX, SPF, autodiscover CNAMEs, DKIM CNAMEs, verification TXT |
@@ -164,7 +164,7 @@ event(tenant, kind, at, detail)        // audit trail: billing, domain, takedown
 
 ## Legal and licence
 
-- Pathlight is **AGPL-3.0**. The copyright holder may run a hosted service. The
+- Lightpost is **AGPL-3.0**. The copyright holder may run a hosted service. The
   Pro control plane (billing, tenants, registrar, forms backend) is a separate
   program and need not be AGPL. Anything in `engine/` and `studio/` that Pro
   changes stays open source; the plan is to keep Pro-only code out of those folders.
@@ -196,8 +196,8 @@ event(tenant, kind, at, detail)        // audit trail: billing, domain, takedown
 - **Merchant of record:** Stripe plus our own tax setup, or Paddle.
 - **Allowances and prices:** requests, bandwidth, form submissions per plan.
 - **Grace period** before content is deleted after a lapse.
-- **Name:** keep Pathlight for the open-source project and call the service
-  Pathlight Pro, or choose a new brand (check trademarks first).
+- **Name:** keep Lightpost for the open-source project and call the service
+  Lightpost Pro, or choose a new brand (check trademarks first).
 - **Support:** who answers email, and the hours promised.
 
 ## Risks

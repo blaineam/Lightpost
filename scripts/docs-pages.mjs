@@ -48,12 +48,12 @@ export const GUIDES = [
   ['docs/08-funnels-and-growth.md', 'build/funnels-and-growth', 'build', 'Email sign-ups, countdowns, search engines and getting found.'],
   ['docs/09-private-offline-advanced.md', 'build/private-and-offline', 'build', 'Password pages, offline sites and advanced options.'],
   ['docs/10-resume-and-cards.md', 'build/resume-and-cards', 'build', 'Résumés, business cards and QR codes.'],
-  ['AGENTS.md', 'ai/build-with-ai', 'ai', 'The instructions an AI assistant follows to build a site with Pathlight.'],
+  ['AGENTS.md', 'ai/build-with-ai', 'ai', 'The instructions an AI assistant follows to build a site with Lightpost.'],
   ['docs/15-faq.md', 'help/faq', 'help', 'Short answers to the questions people ask most.'],
   ['docs/11-troubleshooting.md', 'help/troubleshooting', 'help', 'When something goes wrong.'],
-  ['docs/16-glossary.md', 'help/glossary', 'help', 'The words Pathlight uses, in plain language.'],
+  ['docs/16-glossary.md', 'help/glossary', 'help', 'The words Lightpost uses, in plain language.'],
   ['CHANGELOG.md', 'help/changelog', 'help', 'What changed, newest first.'],
-  ['docs/DEVELOPING.md', 'develop/developing', 'develop', 'Run, test and change Pathlight itself.'],
+  ['docs/DEVELOPING.md', 'develop/developing', 'develop', 'Run, test and change Lightpost itself.'],
 ];
 
 const code = (value) => `\`${value === '' ? '""' : value}\``;
@@ -141,7 +141,7 @@ function stylesPage() {
     summary: `${STYLES.length} ready-made styles: ${families.length} families, each in the palettes that suit it.`,
     md: `# Styles
 
-Pathlight has ${STYLES.length} ready-made styles. A style is a **family** (the structure and feel: lettering, shapes, headers, cards) joined to a **palette** (the colours), written \`family--palette\`, for example \`broadsheet--ink\`. Set it in \`design.theme\`.
+Lightpost has ${STYLES.length} ready-made styles. A style is a **family** (the structure and feel: lettering, shapes, headers, cards) joined to a **palette** (the colours), written \`family--palette\`, for example \`broadsheet--ink\`. Set it in \`design.theme\`.
 
 Colours are checked so text is always readable, whatever you pick. To search the library, use \`node scripts/ai.mjs styles dark food\`, or the **Styles** tab in the editor.
 
@@ -310,7 +310,7 @@ function siteFilePage() {
     summary: 'Everything in content/site.json: meta, brand, design, header, footer, pages and media.',
     md: `# The site file
 
-A Pathlight site is one file, \`content/site.json\`, and the pictures in \`content/media/\`. The editor writes it; you can also write it by hand or have an AI assistant write it. \`node scripts/ai.mjs check\` tells you about any setting Pathlight would ignore.
+A Lightpost site is one file, \`content/site.json\`, and the pictures in \`content/media/\`. The editor writes it; you can also write it by hand or have an AI assistant write it. \`node scripts/ai.mjs check\` tells you about any setting Lightpost would ignore.
 
 ${siteFile.replace(/^```\n/, '```json\n').replace(/^# /gm, '## ')}
 
@@ -419,13 +419,13 @@ function languagesPage() {
     summary: 'The editor and the words on your published site are available in nine languages.',
     md: `# Languages
 
-The editor, and the small pieces of wording Pathlight puts on a published site (search, buttons, greetings), are available in:
+The editor, and the small pieces of wording Lightpost puts on a published site (search, buttons, greetings), are available in:
 
 | Code | Language |
 |---|---|
 ${LANGUAGES.map(([c, n]) => `| ${code(c)} | ${n} |`).join('\n')}
 
-Sites can also be published in 28 more languages, including right to left ones (Arabic, Hebrew, Persian, Urdu): set the site's language in \`meta.language\`, and add more with [more than one language](build/more-than-one-language.md). Your own words are yours to write in any language; Pathlight does not translate them. To correct or add a translation, edit \`translations/<code>.json\` and run \`node scripts/build-locales.mjs\`.
+Sites can also be published in 28 more languages, including right to left ones (Arabic, Hebrew, Persian, Urdu): set the site's language in \`meta.language\`, and add more with [more than one language](build/more-than-one-language.md). Your own words are yours to write in any language; Lightpost does not translate them. To correct or add a translation, edit \`translations/<code>.json\` and run \`node scripts/build-locales.mjs\`.
 `,
   };
 }
@@ -459,7 +459,7 @@ Needs only Node.js 20 or newer. Nothing to install.
 
 ## check
 
-\`check\` lists **errors**, which you must fix, and **warnings**, which you should fix or knowingly keep. It catches settings Pathlight would silently ignore, so run it after every edit. \`npm run build\` still succeeds when content has mistakes, so \`check\` is the gate before publishing.
+\`check\` lists **errors**, which you must fix, and **warnings**, which you should fix or knowingly keep. It catches settings Lightpost would silently ignore, so run it after every edit. \`npm run build\` still succeeds when content has mistakes, so \`check\` is the gate before publishing.
 
 ## photo
 
@@ -474,9 +474,9 @@ Needs only Node.js 20 or newer. Nothing to install.
 }
 
 function home(pages) {
-  return `# Pathlight documentation
+  return `# Lightpost documentation
 
-Pathlight is a free, open-source website builder. You point, click and type; it publishes a fast, accessible website to GitHub Pages, Cloudflare or Amazon S3. No code, no subscriptions, no tracking.
+Lightpost is a free, open-source website builder. You point, click and type; it publishes a fast, accessible website to GitHub Pages, Cloudflare or Amazon S3. No code, no subscriptions, no tracking.
 
 This documentation is for people who have never made a website, for people who like to see the settings, and for AI assistants asked to build a site for someone.
 
@@ -485,7 +485,7 @@ This documentation is for people who have never made a website, for people who l
 | I want to… | Start with |
 |---|---|
 | Make a website today | [Quick start](start/quick-start.md) |
-| Understand how it all fits | [How Pathlight works](start/how-it-works.md) |
+| Understand how it all fits | [How Lightpost works](start/how-it-works.md) |
 | Have an AI build my site | [Build with AI](ai/build-with-ai.md) |
 | Look up a setting | [The site file](reference/site-file.md) or [Sections](reference/sections.md) |
 | Pick a style | [Styles](reference/styles.md) |
@@ -522,6 +522,6 @@ export async function pages(root = ENGINE_ROOT) {
   const referenceOrder = ['reference/site-file', 'reference/sections', 'reference/common-settings', 'reference/page-style-and-menu', 'reference/styles', 'reference/layouts', 'reference/icons-and-backgrounds', 'reference/goals-and-starters', 'reference/holiday-occasions', 'reference/languages', 'reference/command-line'];
   const rank = (p) => (p.group === 'reference' ? (p.parent ? 1000 + Object.keys(SECTIONS).indexOf(p.path.split('/').pop()) : referenceOrder.indexOf(p.path)) : guideOrder.get(p.path) ?? 0);
   all.sort((a, b) => order.get(a.group) - order.get(b.group) || rank(a) - rank(b));
-  const index = { path: '', title: 'Pathlight documentation', group: 'start', summary: 'Everything about building a website with Pathlight, for people and for AI assistants.', md: home(all), home: true };
+  const index = { path: '', title: 'Lightpost documentation', group: 'start', summary: 'Everything about building a website with Lightpost, for people and for AI assistants.', md: home(all), home: true };
   return [index, ...all];
 }

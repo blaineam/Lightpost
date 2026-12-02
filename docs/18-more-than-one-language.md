@@ -9,7 +9,7 @@ In the editor, open **Settings → Languages**, choose **Add a language**, then 
 - Your site's own language is set under **About your site**. It stays at the usual addresses.
 - Each added language gets its own folder: `/es/`, `/fr/about/`, `/pt-BR/`. Every page is published in every language.
 - A menu with the languages' own names (Español, Français, 日本語) appears in the header. It works without scripts.
-- The small words Pathlight adds itself (search, buttons, directions, greetings) switch language too, in [nine languages](reference/languages.md); other languages show them in English.
+- The small words Lightpost adds itself (search, buttons, directions, greetings) switch language too, in [nine languages](reference/languages.md); other languages show them in English.
 
 ## What gets translated
 
@@ -32,7 +32,7 @@ Or write or paste each text in the **Translate** view. It lists the texts in the
 
 ## Right to left languages
 
-Arabic (`ar`), Hebrew (`he`), Persian (`fa`) and Urdu (`ur`) are written from right to left. Add one like any other language, or write your whole site in one (**Settings → About your site**). Pathlight then:
+Arabic (`ar`), Hebrew (`he`), Persian (`fa`) and Urdu (`ur`) are written from right to left. Add one like any other language, or write your whole site in one (**Settings → About your site**). Lightpost then:
 
 - sets `dir="rtl"` on the page and loads a small extra stylesheet that mirrors what has to change: spacing, borders, rounded corners, positions, shadows and arrows (a button's → becomes ←). Left-to-right pages never load it.
 - keeps letters joined: spacing between letters is switched off for Arabic, Persian and Urdu, and slanted text is shown upright, because neither suits those scripts.
@@ -44,7 +44,7 @@ Mixed text works: English names and numbers inside Arabic sentences sit in the r
 
 ## Choosing the visitor's language
 
-When a visitor's device is set to a language you offer, Pathlight can help them find it. Choose under **Settings → Languages → When a visitor's device uses another language**:
+When a visitor's device is set to a language you offer, Lightpost can help them find it. Choose under **Settings → Languages → When a visitor's device uses another language**:
 
 - **Offer it with a small notice** (the default). A small bar, written in their language, says the page is also available there, with a button to go and a button to stay. It shows once a visit and does not move anyone by itself, so it is kind to search engines.
 - **Switch them automatically.** A first-time visitor arriving from elsewhere goes straight to their language, once. Someone already browsing your site is never moved.

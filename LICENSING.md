@@ -1,10 +1,10 @@
 # Licensing
 
-Pathlight is © 2026 Blaine Miller and licensed under the
+Lightpost is © 2026 Blaine Miller and licensed under the
 **GNU Affero General Public License, version 3 or later** (`AGPL-3.0-or-later`).
 The full, unmodified text is in [LICENSE](LICENSE).
 
-In short: you may use, study, change and share Pathlight. If you share a changed
+In short: you may use, study, change and share Lightpost. If you share a changed
 version, or let people use a changed version over a network, you must offer them
 its source code under the same licence. This summary is not a substitute for the
 licence.
@@ -13,7 +13,7 @@ licence.
 
 *Additional permission under section 7 of the GNU AGPL version 3:*
 
-Building a website with Pathlight places a small amount of Pathlight's own
+Building a website with Lightpost places a small amount of Lightpost's own
 material into the result: generated HTML and CSS, the visitor script, generated
 artwork, icons and built-in wording (together, **"Output"**). As an additional
 permission, you may use, copy, change, publish, sell and distribute the Output
@@ -21,12 +21,12 @@ that forms part of a website you build, **under any terms you choose, without th
 conditions of the AGPL applying to your website or its content.**
 
 This permission covers websites, print files, QR codes and documents produced by
-Pathlight. It does **not** cover redistributing Pathlight itself, its editor or
+Lightpost. It does **not** cover redistributing Lightpost itself, its editor or
 its engine as a tool (including the copy of the editor that can be published
 alongside your website), which remain under the AGPL.
 
 Your own words, photographs, logos, files and custom code are always yours.
-Pathlight claims no rights in them.
+Lightpost claims no rights in them.
 
 ## Bundled typefaces
 

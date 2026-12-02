@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-## Is Pathlight really free?
+## Is Lightpost really free?
 
 Yes. It is open source under the AGPL-3.0 licence. Hosting on GitHub Pages or Cloudflare Pages is free. A custom domain name costs what your registrar charges, usually about ten to twenty dollars a year.
 
@@ -10,7 +10,7 @@ No. You click on words and type, and add sections from a menu. The command line 
 
 ## Where is my website stored?
 
-In **your** GitHub repository, in your Cloudflare project or Amazon account, or on your own computer. Pathlight has no server holding your data.
+In **your** GitHub repository, in your Cloudflare project or Amazon account, or on your own computer. Lightpost has no server holding your data.
 
 ## Can I edit from my phone?
 
@@ -26,7 +26,7 @@ No. A site has no analytics or third-party scripts unless you add them. Search, 
 
 ## Can I sell things?
 
-Yes. Add a shop section with products and link each to a checkout from your own Stripe, PayPal or similar account. See [selling](build/selling.md). Pathlight never touches the money.
+Yes. Add a shop section with products and link each to a checkout from your own Stripe, PayPal or similar account. See [selling](build/selling.md). Lightpost never touches the money.
 
 ## Can I protect a page with a password?
 
@@ -34,7 +34,7 @@ Yes. The page is encrypted before it is published, so the words are not in the f
 
 ## Is the site accessible?
 
-Pathlight is tested against accessibility rules on every change: contrast, keyboard use, screen readers and reduced motion. You still need to describe your pictures and write clear words; `check` and the **Scores** tab remind you.
+Lightpost is tested against accessibility rules on every change: contrast, keyboard use, screen readers and reduced motion. You still need to describe your pictures and write clear words; `check` and the **Scores** tab remind you.
 
 ## Which languages are supported?
 
@@ -50,4 +50,4 @@ Use the **Update** action in your repository, or pull the latest `engine/`, `stu
 
 ## Where do I report a problem?
 
-On the [issue tracker](https://github.com/blaineam/pathlight/issues). For something that is not working yet, see [troubleshooting](help/troubleshooting.md) first.
+On the [issue tracker](https://github.com/blaineam/lightpost/issues). For something that is not working yet, see [troubleshooting](help/troubleshooting.md) first.

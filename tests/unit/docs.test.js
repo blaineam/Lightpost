@@ -103,7 +103,7 @@ test('links resolve by page path, by guide file name, to repository files, and a
   assert.equal(resolve('../AGENTS.md', 'help/faq').url, '../../ai/build-with-ai/');
   assert.equal(resolve('docs/ai/reference.md', '').url, 'reference/site-file/');
   assert.equal(resolve('reference/styles', 'a/b').url, '../../reference/styles/');
-  assert.equal(resolve('package.json', 'a').url, 'https://github.com/blaineam/pathlight/blob/main/package.json');
+  assert.equal(resolve('package.json', 'a').url, 'https://github.com/blaineam/lightpost/blob/main/package.json');
   assert.equal(resolve('llms.txt', 'a/b').url, '../../llms.txt');
   assert.equal(resolve('llms.txt', 'a', 'md').url, 'llms.txt');
   assert.equal(resolve('nope.md', '').missing, true);
@@ -142,7 +142,7 @@ test('the documentation builds with no broken links, and every page is complete'
     assert.match(hero, /class="pager"/);
     // Plain-text copies for AI assistants use absolute addresses.
     const llms = await readFile(join(out, 'llms.txt'), 'utf8');
-    assert.match(llms, /^# Pathlight\n\n> /);
+    assert.match(llms, /^# Lightpost\n\n> /);
     assert.match(llms, /\[Welcome banner \(hero\)\]\(https:\/\/example.net\/docs\/reference\/sections\/hero\.md\)/);
     const everything = await readFile(join(out, 'llms-full.txt'), 'utf8');
     assert.ok(everything.length > 100000);
@@ -165,7 +165,7 @@ test('the documentation builds with no broken links, and every page is complete'
 test('the reference pages follow the program, not a copy of it', async () => {
   const list = await pages(ROOT);
   const text = (path) => list.find((p) => p.path === path).md;
-  assert.match(text('reference/styles'), /Pathlight has 960 ready-made styles/);
+  assert.match(text('reference/styles'), /Lightpost has 960 ready-made styles/);
   assert.match(text('reference/layouts'), /`opening`/);
   assert.match(text('reference/holiday-occasions'), /`halloween`/);
   assert.match(text('reference/languages'), /`pt-BR`/);
@@ -199,7 +199,7 @@ test('the docs script runs as a program, and a broken link is reported, and --ch
     assert.match(lenient.stderr, /Broken link on help\/troubleshooting: nowhere\.md/);
     assert.equal(run('--out', out, '--root', copy, '--check').status, 1);
     await rm(copy, { recursive: true, force: true });
-    assert.equal(DEFAULT_BASE, 'https://wemiller.com/tools/pathlight/docs/');
+    assert.equal(DEFAULT_BASE, 'https://wemiller.com/tools/lightpost/docs/');
   } finally {
     await rm(out, { recursive: true, force: true });
   }

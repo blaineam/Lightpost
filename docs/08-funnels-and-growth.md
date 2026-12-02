@@ -14,7 +14,7 @@ Start from the **Free-download funnel** or **Sales page** starters, or in the
 Also available: a countdown to a **real** date (it says so when the date passes;
 it never restarts), pricing packages, a comparison table, customer quotes,
 questions and answers, an announcement bar and a button that follows visitors.
-Pathlight deliberately has no pop-ups or fake urgency.
+Lightpost deliberately has no pop-ups or fake urgency.
 
 ## Forms and email lists
 
@@ -55,7 +55,7 @@ visitors came from. Sign-up forms pass those tags to your service.
    your own words.
 2. Publish.
 3. **Grow** tab: add your site to Google Search Console and Bing Webmaster Tools.
-   Paste their verification codes into Pathlight, publish, press Verify there,
+   Paste their verification codes into Lightpost, publish, press Verify there,
    then submit your `sitemap.xml`.
 4. A local business should also claim Google Business Profile, Apple Business
    Connect and Bing Places.
@@ -66,6 +66,6 @@ No tool can promise a search ranking. Useful, honest pages matter most.
 
 ## Scores
 
-The four scores are Pathlight's own estimates. After publishing, use **Grow** →
+The four scores are Lightpost's own estimates. After publishing, use **Grow** →
 **Google PageSpeed Insights** for Google's real Lighthouse test. Automatic checks
 cannot find every accessibility problem: also try your site with a keyboard only.

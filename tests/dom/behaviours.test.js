@@ -229,7 +229,7 @@ test('catalog search, category buttons and campaign tags', () => {
 
 test('the visitor script speaks the site’s language', () => {
   const t = visitor(slider('data-transition="slide"', true));
-  t.window.pathlightText = { 'Show slide {0}': 'Folie {0}', 'Play slideshow': 'Abspielen' };
+  t.window.lightpostText = { 'Show slide {0}': 'Folie {0}', 'Play slideshow': 'Abspielen' };
   t.run();
   assert.equal(t.document.querySelector('.slider__dots button').getAttribute('aria-label'), 'Folie 1');
   assert.equal(t.document.querySelector('.slider__play').getAttribute('aria-label'), 'Abspielen');

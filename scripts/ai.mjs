@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The command line an AI assistant (or anyone) uses to build a site with
-// Pathlight. See AGENTS.md. No packages to install: only Node.js is needed.
+// Lightpost. See AGENTS.md. No packages to install: only Node.js is needed.
 
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
@@ -19,7 +19,7 @@ import { addDrafts, translatableStrings } from '../engine/translate.js';
 import { reference } from './reference.mjs';
 import { ENGINE_ROOT, isMain } from './build.mjs';
 
-const HELP = `Build a website with Pathlight (read AGENTS.md first).
+const HELP = `Build a website with Lightpost (read AGENTS.md first).
 
   node scripts/ai.mjs goals                      goals and their sample designs
   node scripts/ai.mjs start --goal ID --design ID --name "Name"
@@ -169,7 +169,7 @@ export async function tidy(root) {
 export async function translateProject(root, code, flags = {}) {
   const raw = await readSite(root);
   const site = normalizeSite(structuredClone(raw));
-  if (!isSiteLanguage(code)) throw new Error(`“${code}” is not a language Pathlight can publish in. See docs/ai/reference.md for the list.`);
+  if (!isSiteLanguage(code)) throw new Error(`“${code}” is not a language Lightpost can publish in. See docs/ai/reference.md for the list.`);
   if (code === site.meta.language) throw new Error(`The site is already written in ${languageName(code)}. Set meta.language for the language the owner wrote it in.`);
   if (!flags.apply) {
     const done = site.translations[code] ?? {};

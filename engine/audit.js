@@ -1,4 +1,4 @@
-// Pathlight's own scores for accessibility, search, speed and safety, in the
+// Lightpost's own scores for accessibility, search, speed and safety, in the
 // spirit of Lighthouse. They are estimates computed from the finished pages; the
 // Grow tab links to Google's real test for the published site.
 

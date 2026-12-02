@@ -41,7 +41,7 @@ financial or legally protected information.
 Undo has no limit and survives closing the browser. **Drafts** (Publish tab) are
 named copies. Only what is on screen gets published.
 
-## Using Pathlight without the internet
+## Using Lightpost without the internet
 
 **In your browser:** after you have opened the editor once from your website, it
 works offline in that browser, and you can install it like an app if your browser
@@ -68,7 +68,7 @@ from a web address (`localhost` or `https`).
 ## Editing the file by hand
 
 Your whole site is `content/site.json` plus `content/media/`. It is safe to edit;
-Pathlight cleans up anything it does not recognise.
+Lightpost cleans up anything it does not recognise.
 
 ## Custom HTML embeds
 

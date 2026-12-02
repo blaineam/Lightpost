@@ -45,7 +45,7 @@ async function boot({ files = {}, db = memoryDb(), server, local } = {}) {
   const base = staticFetch(files, STUDIO, server?.fetch);
   const env = {
     window, db, codecs: fakeCodecs(), studioBase: STUDIO,
-    fetch: local ? async (url, init) => (String(url).endsWith('__pathlight') ? local(init) : base(url, init)) : base,
+    fetch: local ? async (url, init) => (String(url).endsWith('__lightpost') ? local(init) : base(url, init)) : base,
     URL: { createObjectURL: () => `blob:${Math.random()}`, revokeObjectURL() {} },
     frameReady: async () => {},
     pickFiles: async () => queue.shift() ?? [],
@@ -644,7 +644,7 @@ test('publishing from a connected repository still seals private pages', async (
 /* ---------- the local save endpoint ---------- */
 
 test('the local save endpoint only obeys the editor on this computer', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pathlight-local-'));
+  const root = await mkdtemp(join(tmpdir(), 'lightpost-local-'));
   await mkdir(join(root, 'content'), { recursive: true });
   const original = createStarter('blank', 'Original');
   original.publish.includeStudio = false;
@@ -652,14 +652,14 @@ test('the local save endpoint only obeys the editor on this computer', async () 
   const server = await serve({ root, port: 0, watchFiles: false, log: () => {} });
   const { port } = server.address();
   const send = (headers = {}, body = '', method = 'POST') => new Promise((resolve) => {
-    const req = httpRequest({ host: '127.0.0.1', port, path: '/__pathlight', method, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
+    const req = httpRequest({ host: '127.0.0.1', port, path: '/__lightpost', method, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
       let text = '';
       res.on('data', (c) => (text += c));
       res.on('end', () => resolve([res.statusCode, JSON.parse(text)]));
     });
     req.end(body);
   });
-  const good = { 'x-pathlight': '1', 'content-type': 'application/json' };
+  const good = { 'x-lightpost': '1', 'content-type': 'application/json' };
   const read = async () => JSON.parse(await readFile(join(root, 'content/site.json'), 'utf8')).meta.name;
   try {
     const [status, hello] = await send({}, '', 'GET');
@@ -721,7 +721,7 @@ test('every language is complete and keeps its placeholders', async () => {
 });
 
 test('language files are written, and damaged translations are reported', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pathlight-lang-'));
+  const root = await mkdtemp(join(tmpdir(), 'lightpost-lang-'));
   try {
     for (const folder of ['engine', 'studio', 'translations']) await mkdir(join(root, folder), { recursive: true });
     const { SOURCES } = await import('../../scripts/extract-strings.mjs');
@@ -745,7 +745,7 @@ test('the translation and search-ping scripts run as programs', async () => {
   const env = { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE ?? '' };
   const listed = await run(process.execPath, [join(ENGINE_ROOT, 'scripts/extract-strings.mjs')], { env, maxBuffer: 1e7 });
   assert.ok(JSON.parse(listed.stdout).includes('Publish my website'));
-  const root = await mkdtemp(join(tmpdir(), 'pathlight-cli-'));
+  const root = await mkdtemp(join(tmpdir(), 'lightpost-cli-'));
   try {
     await mkdir(join(root, 'content'), { recursive: true });
     await writeFile(join(root, 'content/site.json'), '{}');

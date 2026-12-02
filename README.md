@@ -1,4 +1,4 @@
-# Pathlight
+# Lightpost
 
 **A free, open-source website builder that publishes fast, accessible, private
 static websites. No server to run, no subscription.**
@@ -7,17 +7,17 @@ Pick what you want your website to do, choose a finished sample design, and make
 it yours by clicking on the page and typing. Publish to GitHub Pages, Cloudflare,
 Amazon S3, a USB stick or your own folder.
 
-[**Try the editor**](https://wemiller.com/tools/pathlight/studio/) ·
+[**Try the editor**](https://wemiller.com/tools/lightpost/studio/) ·
 [**Start here (no technical knowledge needed)**](docs/01-start-here.md) ·
-[**Documentation**](https://wemiller.com/tools/pathlight/docs/) ·
-[About](https://wemiller.com/tools/pathlight/)
+[**Documentation**](https://wemiller.com/tools/lightpost/docs/) ·
+[About](https://wemiller.com/tools/lightpost/)
 
 ## Build it with your AI
 
 Already use an AI assistant that can work with files and run commands? Paste this:
 
 ```text
-Clone https://github.com/blaineam/pathlight and follow AGENTS.md to build my website. Ask me your questions first.
+Clone https://github.com/blaineam/lightpost and follow AGENTS.md to build my website. Ask me your questions first.
 ```
 
 It will interview you, build the site, check it for mistakes and show it to you.
@@ -76,7 +76,7 @@ scripts/build.mjs                    the same engine, run by GitHub or Cloudflar
 
 The editor's preview and your published site come from the same code. Publishing
 from the browser uses GitHub's API with a token you create and limit to one
-repository. There is no Pathlight server.
+repository. There is no Lightpost server.
 
 ## Honest limits
 
@@ -86,7 +86,7 @@ repository. There is no Pathlight server.
   buyer or guest sharing what they unlocked. See
   [Selling](docs/07-selling.md) and [Private pages](docs/09-private-offline-advanced.md).
 - Free GitHub Pages needs a public repository.
-- Score numbers are Pathlight's own estimates, not Google Lighthouse. Automatic
+- Score numbers are Lightpost's own estimates, not Google Lighthouse. Automatic
   checks cannot prove a site is fully accessible.
 - Published sites are in one language each; there is no multi-language site
   feature. Sample website text and these guides are in English. Translations of

@@ -11,8 +11,8 @@ import { createUnlocker } from './lock.js';
  *  content added later (an unlocked page). */
 export function enhance(window, scope) {
   const { document } = window;
-  // Pathlight's own wording, in the site's language when one is set.
-  const say = (text, ...values) => (window.pathlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  // Lightpost's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.lightpostText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const root = document.body;
   const calm = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const all = (selector) => [...scope.querySelectorAll(selector)];
@@ -561,8 +561,8 @@ export function enhance(window, scope) {
 
 export function initSite(window, enhanceScope = enhance) {
   const { document } = window;
-  // Pathlight's own wording, in the site's language when one is set.
-  const say = (text, ...values) => (window.pathlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  // Lightpost's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.lightpostText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const root = document.body;
   enhanceScope(window, document);
 
@@ -704,8 +704,8 @@ export function initSite(window, enhanceScope = enhance) {
 /** Password pages and locked downloads. */
 export function initLocks(window, unlock, enhanceScope = enhance) {
   const { document } = window;
-  // Pathlight's own wording, in the site's language when one is set.
-  const say = (text, ...values) => (window.pathlightText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  // Lightpost's own wording, in the site's language when one is set.
+  const say = (text, ...values) => (window.lightpostText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const insecure = !window.crypto?.subtle;
   const explain = (error) => say(insecure ? 'This only works over a secure (https) address.' : error.message);
 
@@ -814,7 +814,7 @@ export function initLanguage(window) {
     }
     return '';
   };
-  const keep = (code) => store('localStorage', 'pathlight-lang', code);
+  const keep = (code) => store('localStorage', 'lightpost-lang', code);
   links.forEach((a) => a.addEventListener('click', () => keep(a.hreflang)));
   const aliases = { 'zh-tw': 'zh-hant', 'zh-hk': 'zh-hant', 'zh-mo': 'zh-hant', 'zh-cn': 'zh-hans', 'zh-sg': 'zh-hans', zh: 'zh-hans', nn: 'nb', no: 'nb' };
   const find = (tag) => {
@@ -825,7 +825,7 @@ export function initLanguage(window) {
     // Simplified and Traditional Chinese are different writing, so one is never offered for the other.
     return links.find((a) => same(a) === wanted) || links.find((a) => same(a) === (aliases[primary] || primary)) || (primary !== 'zh' && links.find((a) => same(a).split('-')[0] === primary));
   };
-  const saved = store('localStorage', 'pathlight-lang');
+  const saved = store('localStorage', 'lightpost-lang');
   const asked = saved ? [saved] : Array.from(window.navigator.languages && window.navigator.languages.length ? window.navigator.languages : [window.navigator.language]);
   let target;
   for (const tag of asked) {
@@ -836,14 +836,14 @@ export function initLanguage(window) {
   const within = document.referrer && new URL(document.referrer, window.location.href).origin === window.location.origin;
   if (menu.dataset.auto === 'switch') {
     // Only a visitor arriving from outside, and only once, so nobody is bounced back and forth.
-    if (!within && !store('sessionStorage', 'pathlight-lang-sent')) {
-      store('sessionStorage', 'pathlight-lang-sent', '1');
+    if (!within && !store('sessionStorage', 'lightpost-lang-sent')) {
+      store('sessionStorage', 'lightpost-lang-sent', '1');
       window.location.replace(target.href);
     }
     return;
   }
-  if (store('sessionStorage', 'pathlight-lang-asked')) return;
-  store('sessionStorage', 'pathlight-lang-asked', '1');
+  if (store('sessionStorage', 'lightpost-lang-asked')) return;
+  store('sessionStorage', 'lightpost-lang-asked', '1');
   const bar = document.createElement('div');
   bar.className = 'lang-notice';
   bar.setAttribute('role', 'region');
@@ -870,7 +870,7 @@ export function initLanguage(window) {
 }
 
 export function runtimeScript({ locks = false, strings = null, cheer = null, languages = false } = {}) {
-  const words = strings ? `window.pathlightText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
+  const words = strings ? `window.lightpostText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
   const parts = [words, enhance.toString(), initSite.toString()].filter(Boolean);
   let run = 'initSite(window, enhance);';
   if (locks) {

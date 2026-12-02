@@ -34,7 +34,7 @@ export const TOOLBOX = [
     items: [
       { name: 'Monkr', note: 'Free device mockups and promo graphics, in your browser.', url: 'https://wemiller.com/tools/monkr/' },
       { name: 'Tom', note: 'Free royalty-free music for your videos, made in your browser.', url: 'https://wemiller.com/tools/tom/' },
-      { name: 'More tools from the maker of Pathlight', note: 'See what else is available.', url: 'https://wemiller.com/tools/' },
+      { name: 'More tools from the maker of Lightpost', note: 'See what else is available.', url: 'https://wemiller.com/tools/' },
     ],
   },
 ];
