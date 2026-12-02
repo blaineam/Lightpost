@@ -72,6 +72,10 @@ run, and saves nothing. It shows itself in your browser's language (Chinese,
 Japanese, German, French, Spanish, Korean, Portuguese or Italian) and in English
 for any other.
 
+The Helper is useful after setup too. **Open the editor** runs the full editor on your own
+computer, and **Build and publish from a folder** builds a folder of files (for example one an
+assistant wrote for you), shows it to you, and publishes it to your repository once you confirm.
+
 1. Download the file for your system from the Lightpost
    [releases page](https://github.com/blaineam/lightpost/releases) (names start
    with `lightpost-helper`) and open it. Your browser shows a page.

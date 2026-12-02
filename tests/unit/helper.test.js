@@ -455,3 +455,121 @@ test('asking for a registrant detail names one missing thing in the visitor’s 
   assert.equal(error.code, 'contact');
   assert.equal(say(error.message), 'ドメインの登録には名が必要です。');
 });
+
+async function folderWith(site, extra = {}) {
+  const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'lightpost-folder-'));
+  await mkdir(join(dir, 'content/media'), { recursive: true });
+  await writeFile(join(dir, 'content/site.json'), JSON.stringify(site));
+  for (const [name, text] of Object.entries(extra)) await writeFile(join(dir, 'content', name), text);
+  return dir;
+}
+
+test('a folder is read, checked and published as one commit', async () => {
+  const { rm } = await import('node:fs/promises');
+  const { homedir } = await import('node:os');
+  const { normalizeSite } = await import('../../engine/model.js');
+  const { folderPath, problemsIn, publishFolder, readFolder } = await import('../../scripts/helper-folder.mjs');
+  assert.equal(folderPath('~/site'), `${homedir()}/site`);
+  assert.equal(folderPath(' /a/b '), '/a/b');
+  await assert.rejects(readFolder(''), { code: 'folder' });
+  await assert.rejects(readFolder('/definitely/not/here'), { code: 'folder' });
+  const secret = await folderWith({ pages: [], note: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789' });
+  await assert.rejects(readFolder(secret), { code: 'secret' });
+
+  const good = await folderWith({ meta: { name: 'Rosa’s Bakery', description: 'Bread.' } });
+  const { site, read } = await readFolder(good);
+  assert.equal(site.meta.name, 'Rosa’s Bakery');
+  assert.equal(await read('nothing.webp'), null);
+  assert.ok(Array.isArray(problemsIn(site)));
+
+  const fake = fakeGitHub({ site: normalizeSite({}), repo: 'rosa/site' });
+  const { createGitHub } = await import('../../studio/js/github.js');
+  const github = createGitHub({ token: 'x', repo: 'rosa/site', fetch: fake.fetch });
+  const messages = [];
+  await assert.rejects(publishFolder({ github, folder: good }), { code: 'confirm' });
+  const result = await publishFolder({ github, folder: good, confirm: true, report: (m) => messages.push(m) });
+  assert.equal(result.unchanged, false);
+  assert.ok(messages.includes('Checking your GitHub repository…'));
+  const again = await publishFolder({ github, folder: good, confirm: true });
+  assert.ok(again.commit);
+
+  const broken = await folderWith({ header: { ctaLabel: 'Go', ctaHref: 'page:gone' } });
+  await assert.rejects(publishFolder({ github, folder: broken, confirm: true }), /Fix this first/);
+  await Promise.all([good, secret, broken].map((d) => rm(d, { recursive: true, force: true })));
+});
+
+test('Helper server: the editor and a folder preview are websites of their own', async () => {
+  const { rm } = await import('node:fs/promises');
+  const { helper, base } = await started();
+  const folder = await folderWith({ meta: { name: 'Rosa’s Bakery', description: 'Bread.' } });
+  try {
+    const secret = await secretOf(base);
+    const page = await (await fetch(base)).text();
+    const editor = /href="(http:\/\/127\.0\.0\.1:\d+\/studio\/)"/.exec(page)?.[1];
+    assert.ok(editor, 'the page links to the editor');
+    assert.notEqual(new URL(editor).port, new URL(base).port, 'its own address');
+    assert.equal((await fetch(editor)).status, 200);
+    assert.match(await (await fetch(editor)).text(), /<title>/);
+    assert.equal((await fetch(`${new URL(editor).origin}/`, { redirect: 'manual' })).status, 302);
+    const config = await (await fetch(`${editor}config.json`)).json();
+    assert.ok(config.version && !config.shared);
+    const { request } = await import('node:http');
+    const refused = await new Promise((resolve) => request({ host: '127.0.0.1', port: new URL(editor).port, path: '/studio/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end());
+    assert.equal(refused, 403);
+
+    const post = (path, body, headers = { 'x-helper': secret }) => fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    assert.equal((await post('api/folder/build', {}, {})).status, 403);
+    assert.equal((await post('api/folder/publish', {}, {})).status, 403);
+    assert.equal((await fetch(`${base}api/folder/build`, { method: 'POST', headers: { 'x-helper': secret }, body: '{nope' })).status, 400);
+    assert.equal((await fetch(`${base}api/folder/publish`, { method: 'POST', headers: { 'x-helper': secret }, body: '{nope' })).status, 400);
+
+    assert.match((await (await post('api/folder/build', { folder: '/nope', lang: 'de' })).json()).error, /content\/site\.json/);
+    const built = await (await post('api/folder/build', { folder })).json();
+    assert.ok(Array.isArray(built.issues));
+    assert.notEqual(new URL(built.url).port, new URL(base).port);
+    assert.match(await (await fetch(built.url)).text(), /Rosa’s Bakery/);
+    const again = await (await post('api/folder/build', { folder })).json();
+    assert.equal(again.url, built.url, 'the same preview address is reused');
+    const refusedPreview = await new Promise((resolve) => request({ host: '127.0.0.1', port: new URL(built.url).port, path: '/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end());
+    assert.equal(refusedPreview, 403);
+
+    const lines = async (body) => (await (await post('api/folder/publish', body)).text()).trim().split('\n').map((l) => JSON.parse(l));
+    assert.match((await lines({ folder, repo: 'rosa/site', githubToken: 'x', lang: 'de' }))[0].error, /Setze den Haken/);
+    assert.ok((await lines({ folder, repo: 'rosa/site', githubToken: 'x', confirm: true })).some((l) => l.error), 'a refused token stops it with a message');
+  } finally {
+    await helper.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('Helper server: publishing a folder through the page, and living without the editor', async () => {
+  const { rm } = await import('node:fs/promises');
+  const { createServer } = await import('node:net');
+  const { normalizeSite } = await import('../../engine/model.js');
+  const fake = fakeGitHub({ site: normalizeSite({}), repo: 'rosa/site' });
+  const folder = await folderWith({ meta: { name: 'Rosa’s Bakery', description: 'Bread.' } });
+  // Someone else is using the editor's usual port, and the editor files cannot be copied.
+  const taken = createServer();
+  await new Promise((resolve) => taken.listen(47831, '127.0.0.1', resolve).on('error', resolve));
+  const { helper, base } = await started({ fetch: fake.fetch, copyEditor: async () => { throw new Error('no files'); } });
+  try {
+    const secret = await secretOf(base);
+    assert.ok(!/studio\//.test(await (await fetch(base)).text()), 'no editor link without an editor');
+    const text = await (await fetch(`${base}api/folder/publish`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ folder, repo: 'rosa/site', githubToken: 'x', confirm: true }) })).text();
+    assert.equal(JSON.parse(text.trim().split('\n').at(-1)).result.unchanged, false);
+    // With the usual port busy, a working editor takes another one.
+    const second = await started();
+    try {
+      assert.ok(/href="http:\/\/127\.0\.0\.1:\d+\/studio\/"/.test(await (await fetch(second.base)).text()));
+    } finally {
+      await second.helper.close();
+    }
+  } finally {
+    await helper.close();
+    taken.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});

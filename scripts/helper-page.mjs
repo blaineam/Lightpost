@@ -30,6 +30,14 @@ export const CLIENT_TEXT = [
   'Your website',
   'Edit it any time, from anywhere',
   'To edit, open the second address and paste your GitHub token. You can close the Helper now.',
+  'Building…',
+  'Built. Look at it here:',
+  'Open the preview',
+  'Publishing…',
+  'Published. GitHub is building your website now; it is live in a minute or two.',
+  'Nothing changed: what is online already matches this folder.',
+  'Worth a look',
+  'Fix this first',
 ];
 
 export function helperPage({ secret, nonce, links, say = (text) => text, lang = 'en' }) {
@@ -55,7 +63,7 @@ label.choice{display:flex;gap:.5rem;align-items:center;font-weight:400;margin:.3
 input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:.6rem;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit;font:inherit}
 button{margin-top:1.2rem;padding:.7rem 1.2rem;border:0;border-radius:.4rem;background:var(--accent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
 button.quiet{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-top:.6rem}
-button:disabled{opacity:.5}a{color:var(--accent)}
+button:disabled{opacity:.5}a{color:var(--accent)}a.open{display:inline-block;padding:.7rem 1.2rem;border-radius:.4rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
 #log p{margin:.3rem 0}.bad{color:var(--bad)}.good{color:var(--good)}
 table{border-collapse:collapse;width:100%;margin:.6rem 0}th,td{border:1px solid var(--line);padding:.35rem .5rem;text-align:left;font-size:.9rem}
 td button{margin:0;padding:.2rem .6rem;font-size:.85rem}.box{border:1px solid var(--line);border-radius:.5rem;padding:.2rem 1rem;margin:1rem 0}
@@ -104,6 +112,15 @@ ${field('domain', 'Your domain, like rosasbakery.com', OFF)}
 <button id="go" type="submit">${words('Set it up')}</button>
 </form>
 <div id="log" role="status" aria-live="polite"></div>
+<h2>${words('After it is online')}</h2>
+${links.editor ? `<p>${words('Edit your website on this computer, with a live preview. Use the same GitHub token to open your site, then press Publish in the editor.')}</p><p><a class="open" href="${esc(links.editor)}" target="_blank" rel="noopener">${words('Open the editor')}</a></p>` : ''}
+<h2>${words('Build and publish from a folder')}</h2>
+<p class="soft">${words('For a website you or an assistant wrote as files. Build it to look at it, then publish it to the GitHub repository above. This needs your repository and GitHub token from the top of this page.')}</p>
+${field('folder', 'The folder that contains your content folder, like ~/my-website', OFF)}
+<button id="folderBuild" type="button" class="quiet">${words('Build and preview')}</button>
+<label class="choice"><input id="confirm" type="checkbox"> ${words('This folder should replace what is online now')}</label>
+<button id="folderPublish" type="button">${words('Publish this folder')}</button>
+<div id="folderLog" role="status" aria-live="polite"></div>
 </main>
 <script nonce="${nonce}">
 const $ = (id) => document.getElementById(id);
@@ -217,6 +234,37 @@ function show(result) {
   }
   line(tr('To edit, open the second address and paste your GitHub token. You can close the Helper now.'));
 }
+const folderLog = $('folderLog');
+const folderLine = (text, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; p.textContent = text; folderLog.append(p); return p; };
+$('folderBuild').addEventListener('click', async () => {
+  folderLog.replaceChildren(); folderLine(tr('Building…'));
+  try {
+    const data = await (await post('/api/folder/build', { folder: value('folder') })).json();
+    folderLog.replaceChildren();
+    if (data.error) return folderLine(data.error, 'bad');
+    const p = folderLine(tr('Built. Look at it here:') + ' ', 'good'); const a = document.createElement('a'); a.href = data.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = tr('Open the preview'); p.append(a);
+    for (const issue of data.issues) folderLine((issue.level === 'error' ? tr('Fix this first') : tr('Worth a look')) + ': ' + issue.message, issue.level === 'error' ? 'bad' : '');
+  } catch { folderLog.replaceChildren(); folderLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
+});
+$('folderPublish').addEventListener('click', async () => {
+  folderLog.replaceChildren(); folderLine(tr('Publishing…'));
+  try {
+    const response = await post('/api/folder/publish', { folder: value('folder'), repo: value('repo'), githubToken: value('gh'), confirm: $('confirm').checked });
+    const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+    for (;;) {
+      const { done, value: chunk } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(chunk, { stream: true });
+      let at;
+      while ((at = buffer.indexOf('\\n')) >= 0) {
+        const message = JSON.parse(buffer.slice(0, at)); buffer = buffer.slice(at + 1);
+        if (message.report) folderLine(message.report);
+        if (message.error) folderLine(message.error, 'bad');
+        if (message.result) folderLine(message.result.unchanged ? tr('Nothing changed: what is online already matches this folder.') : tr('Published. GitHub is building your website now; it is live in a minute or two.'), 'good');
+      }
+    }
+  } catch { folderLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
+});
 refresh();
 </script></body></html>
 `;

@@ -1,5 +1,17 @@
 # Changes
 
+## The Helper also edits and builds your site
+
+- **Open the editor** from the Helper: the full Lightpost editor runs on your computer with a
+  live preview, tied to your own GitHub repository. It keeps its own address, so it can
+  remember your settings like your website's own editor does.
+- **Build and publish from a folder**: point the Helper at a folder that holds `content/`
+  (for example one written by an assistant). It builds the site to look at, lists anything worth
+  fixing, and publishes it to your repository as one commit; GitHub then builds the website.
+  Publishing replaces what is online, so it asks you to confirm first.
+- The editor and the folder preview are separate websites on separate addresses, so nothing
+  they run can reach the Helper page or its key. The new words are translated like the rest.
+
 ## The Helper speaks your language
 
 - The Lightpost Helper's page, its progress messages, its errors and the DNS steps it shows

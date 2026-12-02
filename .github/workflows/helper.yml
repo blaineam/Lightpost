@@ -23,7 +23,8 @@ jobs:
         run: |
           mkdir -p helper
           for target in x86_64-pc-windows-msvc:windows-x64.exe x86_64-apple-darwin:mac-intel aarch64-apple-darwin:mac-apple-silicon x86_64-unknown-linux-gnu:linux-x64 aarch64-unknown-linux-gnu:linux-arm64; do
-            npx --yes deno@2 compile --no-check --allow-net --allow-run --allow-env \
+            npx --yes deno@2 compile --no-check --allow-net --allow-run --allow-env --allow-read --allow-write \
+              --include studio --include engine \
               --target "${target%%:*}" --output "helper/lightpost-helper-${target##*:}" scripts/helper-app.mjs
           done
           cd helper && sha256sum * > SHA256SUMS.txt
@@ -32,7 +33,11 @@ jobs:
           chmod +x helper/lightpost-helper-linux-x64
           helper/lightpost-helper-linux-x64 --no-open > out.txt &
           sleep 3
-          curl --fail --silent "$(grep -o 'http://127.0.0.1:[0-9]*/' out.txt | head -1)" | grep -q "Lightpost Helper"
+          page="$(curl --fail --silent "$(grep -o 'http://127.0.0.1:[0-9]*/' out.txt | head -1)")"
+          echo "$page" | grep -q "Lightpost Helper"
+          # The editor is carried inside the program and served on its own address.
+          editor="$(echo "$page" | grep -o 'http://127.0.0.1:[0-9]*/studio/' | head -1)"
+          curl --fail --silent "$editor" | grep -q "<title>"
           kill %1
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/')
