@@ -1,5 +1,12 @@
 # Changes
 
+## Browser tests on three engines
+
+- CI now runs every browser test (accessibility, layout, security, offline, the editor) on
+  Chromium (Chrome), WebKit (Safari) and Firefox, as three parallel jobs. All 192 tests pass on
+  each; only the editor's full accessibility audit stays Chromium-only.
+- Three tests were tightened for engines that differ from Chromium (see `docs/DEVELOPING.md`).
+
 ## Store submission script hardening
 
 - `ms-submit.mjs` reads the package and the upload zip through one open file (no check-then-read gap)

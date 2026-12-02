@@ -9,7 +9,8 @@ the browser and in Node.
 npm ci                              # test tools only
 npm start                           # build, serve and watch
 npm run coverage                    # unit + editor tests; fails under 100% lines/functions, 95% branches
-npm run test:e2e                    # real browsers: accessibility, layout, security, offline
+npm run test:e2e                    # real browsers (Chromium, WebKit, Firefox): accessibility, layout, security, offline
+npx playwright test --project=firefox   # one engine only (chromium, webkit or firefox)
 node scripts/build-locales.mjs      # rebuild language files after editing translations/
 node scripts/extract-strings.mjs    # list every translatable string
 node scripts/docs.mjs --check       # build the documentation site into docs-site/ and fail on a broken link
@@ -77,6 +78,16 @@ file in `translations/`, then run `build-locales.mjs`. A test fails if any
 language is incomplete.
 
 ## Test notes
+
+- CI runs the whole browser suite on Chromium (Chrome), WebKit (Safari) and Firefox, one job per
+  engine (`browsers (chromium)` and so on in `ci.yml`), so a change that only works in one engine
+  fails. Make those three checks required in the repository's branch protection if you want them
+  to block merging. Firefox needs `HOME=/root` in Microsoft's container.
+- Three checks look different on engines that cannot do what Chromium does: Playwright's WebKit
+  and Firefox cannot make a PDF from a page (the résumé's one-page check is Chromium-only; the
+  print layout is checked everywhere), and Playwright's WebKit cannot reload while offline (it
+  checks the saved editor's contents instead). The editor's full accessibility audit runs on
+  Chromium only; the page-level audits run on all three.
 
 - Playwright's WebKit build can stall loading many ES modules (a bare page of 40
   empty modules does too). The WebKit project therefore fetches through
