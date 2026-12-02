@@ -1539,7 +1539,7 @@ test('put my website online: hosting, own domain, records check, secure address'
   const original = t.env.fetch;
   const dns = { A: [], CNAME: [], NS: ['ns17.domaincontrol.com.'], fail: false };
   t.env.fetch = async (url, init) => {
-    if (!String(url).startsWith('https://cloudflare-dns.com')) return original(url, init);
+    if (new URL(String(url), 'https://example.invalid').hostname !== 'cloudflare-dns.com') return original(url, init);
     if (dns.fail) throw new TypeError('offline');
     return dnsAnswer(dns[new URL(url).searchParams.get('type')]);
   };
