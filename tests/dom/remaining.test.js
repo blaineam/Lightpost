@@ -14,7 +14,7 @@ import { initSite } from '../../engine/runtime.js';
 import { createStarter } from '../../engine/starters.js';
 import { ENGINE_ROOT } from '../../scripts/build.mjs';
 import { exportEditor, stamp } from '../../scripts/export-editor.mjs';
-import { SOURCES } from '../../scripts/extract-strings.mjs';
+import { HELPER_SOURCES, SOURCES } from '../../scripts/extract-strings.mjs';
 import { createPreview } from '../../studio/js/preview.js';
 import { fixAllSeo } from '../../studio/js/panels/insights.js';
 import { copyRow } from '../../studio/js/panels/extras.js';
@@ -104,7 +104,7 @@ test('the language build runs as a program on a chosen folder', async () => {
   const script = join(ENGINE_ROOT, 'scripts/build-locales.mjs');
   try {
     for (const folder of ['engine', 'studio', 'translations']) await mkdir(join(root, folder), { recursive: true });
-    for (const name of SOURCES) await cp(join(ENGINE_ROOT, name), join(root, name));
+    for (const name of [...SOURCES, ...HELPER_SOURCES]) await cp(join(ENGINE_ROOT, name), join(root, name));
     await cp(join(ENGINE_ROOT, 'translations'), join(root, 'translations'), { recursive: true });
     const ok = await run(process.execPath, [script, '--root', root], { env });
     assert.match(ok.stdout, /de: \d+ translated, 0 missing, 0 broken/);

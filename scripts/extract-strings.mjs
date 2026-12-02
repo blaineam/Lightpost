@@ -123,7 +123,7 @@ export function isInterfaceText(value) {
   // Code, markup, styles, addresses, paths and identifiers.
   if (/[<>]|=>|\{[^\d}]|\$\{|^[#.[:@/\\(&|?*%-]|^https?:|^[a-z]+:\S*$|\w\/\w+\/|\.(js|json|css|svg|png|html|csv|zip|webp)\b$|^\d|;$|^[\w-]+\.[\w-]+$/.test(text)) return false;
   if (/^(application|text|image|video|audio|font)\//.test(text)) return false;
-  if (/\[type=/.test(text)) return false;
+  if (/\[type=/.test(text) || /\w="[^"]*"/.test(text)) return false;
   // Key names, link attributes and selector lists are code.
   if (/^(Escape|noopener noreferrer)$/.test(text) || /^(input|button|select), /.test(text)) return false;
   if (/\b(var\(|rgba?\(|px\b|rem\b|translate|scale\(|inset\b|solid\b)/.test(text)) return false;
@@ -176,16 +176,30 @@ export function dataStrings() {
   return out;
 }
 
-export async function extract(root = ENGINE_ROOT) {
-  const found = new Set(dataStrings().map((s) => s.trim()).filter((s) => !/\n/.test(s) && /\p{L}{2}/u.test(s)));
-  for (const file of SOURCES) {
+/** The interface text in some source files. */
+async function textIn(root, files) {
+  const found = new Set();
+  for (const file of files) {
     // Word lists the résumé coach matches against are not interface text.
     const source = (await readFile(join(root, file), 'utf8')).replace(/^const (ACTION_VERBS|CLICHES) = .*$/gm, '');
     for (const value of literals(source)) {
       if (isInterfaceText(value)) found.add(value.trim());
     }
   }
+  return found;
+}
+
+export async function extract(root = ENGINE_ROOT) {
+  const found = new Set(dataStrings().map((s) => s.trim()).filter((s) => !/\n/.test(s) && /\p{L}{2}/u.test(s)));
+  for (const value of await textIn(root, SOURCES)) found.add(value);
   return [...found].sort((a, b) => a.localeCompare(b, 'en'));
+}
+
+/** Files whose text the Helper shows (the Helper page, what it reports, and the DNS and GitHub wording it shares with the editor). */
+export const HELPER_SOURCES = ['scripts/helper-page.mjs', 'scripts/helper-setup.mjs', 'scripts/cloudflare.mjs', 'studio/js/domain.js', 'studio/js/github.js'];
+
+export async function extractHelper(root = ENGINE_ROOT) {
+  return [...await textIn(root, HELPER_SOURCES)].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 if (isMain(import.meta.url)) {

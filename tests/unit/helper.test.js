@@ -386,3 +386,72 @@ test('Helper server: searching for a domain', async () => {
     await helper.close();
   }
 });
+
+test('the Helper speaks the language of the browser, and English when it does not know one', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { CLIENT_TEXT } = await import('../../scripts/helper-page.mjs');
+  const { HELPER_LOCALES } = await import('../../scripts/locales-helper.mjs');
+  const { languageOf } = await import('../../scripts/helper.mjs');
+  assert.deepEqual(['de-DE,de;q=0.9,en;q=0.8', 'pt', 'zh-CN', 'sv', '', undefined].map(languageOf), ['de', 'pt-BR', 'zh-Hans', 'en', 'en', 'en']);
+
+  // Every word the page's script looks up is listed, so it is translated and sent along.
+  const page = await readFile(new URL('../../scripts/helper-page.mjs', import.meta.url), 'utf8');
+  const used = [...page.matchAll(/\btr\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"));
+  assert.ok(used.length > 15);
+  for (const word of used) assert.ok(CLIENT_TEXT.includes(word), `${word} is in CLIENT_TEXT`);
+  for (const code of ['de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-BR', 'zh-Hans']) {
+    for (const word of CLIENT_TEXT) assert.ok(HELPER_LOCALES[code][word], `${code}: ${word}`);
+  }
+
+  const { helper, base } = await started();
+  try {
+    const german = await (await fetch(base, { headers: { 'accept-language': 'de-DE,de;q=0.9' } })).text();
+    assert.match(german, /<html lang="de">/);
+    assert.match(german, /Ich brauche eine neue Domain/);
+    assert.match(german, /Kopiert/);
+    assert.ok(!german.includes('I need a new domain'));
+    assert.match(await (await fetch(base, { headers: { 'accept-language': 'sv' } })).text(), /I need a new domain/);
+
+    const secret = await secretOf(base);
+    const setup = async (body) => (await (await fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify(body) })).text()).trim().split('\n').map((l) => JSON.parse(l));
+    assert.match((await setup({ repo: 'rosa/site', domain: 'nope', githubToken: 't', lang: 'de' }))[0].error, /Gib eine Domain/);
+    assert.match((await setup({ repo: 'rosa/site', domain: 'nope', githubToken: 't' }))[0].error, /Type a domain/);
+    const found = await (await fetch(`${base}api/search`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ name: '!!!', lang: 'fr' }) })).json();
+    assert.match(found.error, /Saisissez le nom/);
+  } finally {
+    await helper.close();
+  }
+});
+
+test('what the Helper reports along the way is translated, including its DNS guide', async () => {
+  const github = fakeGitHub({ site: {}, repo: 'rosa/site' });
+  github.pages = { html_url: 'https://rosa.github.io/site/', build_type: 'workflow', cname: null, https_enforced: false, https_certificate: { state: 'approved' } };
+  const fetchBoth = async (url, init) => {
+    const u = new URL(url);
+    if (u.origin === 'https://api.github.com') return github.fetch(url, init);
+    const answers = { NS: ['ns17.domaincontrol.com.'], A: ['185.199.108.153'], CNAME: ['rosa.github.io.'] };
+    return json({ Answer: answers[u.searchParams.get('type')].map((data) => ({ data })) });
+  };
+  const { helper, base } = await started({ fetch: fetchBoth, wait: async () => {} });
+  try {
+    const secret = await secretOf(base);
+    const text = await (await fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ repo: 'rosa/site', githubToken: 'x', domain: 'rosasbakery.com', lang: 'es' }) })).text();
+    const lines = text.trim().split('\n').map((l) => JSON.parse(l));
+    assert.ok(lines.some((l) => l.report === 'Comprobando tu repositorio de GitHub…'));
+    const guide = lines.find((l) => l.guide).guide;
+    assert.equal(guide.provider.name, 'GoDaddy');
+    assert.notEqual(guide.steps[0], 'Open your domain’s DNS settings');
+    assert.ok(guide.steps.every((s) => typeof s === 'string' && s));
+  } finally {
+    await helper.close();
+  }
+});
+
+test('asking for a registrant detail names one missing thing in the visitor’s words', async () => {
+  const { createTranslator } = await import('../../engine/i18n.js');
+  const { HELPER_LOCALES } = await import('../../scripts/locales-helper.mjs');
+  const say = createTranslator(HELPER_LOCALES.ja);
+  const error = await setUp({ cloudflare: { accounts: async () => [] }, github: { connect: async () => {} }, repo: 'a/b', domain: 'a.com', buy: { contact: {}, expectCents: 1 } }).catch((e) => e);
+  assert.equal(error.code, 'contact');
+  assert.equal(say(error.message), 'ドメインの登録には名が必要です。');
+});

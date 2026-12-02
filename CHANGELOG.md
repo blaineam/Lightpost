@@ -1,5 +1,13 @@
 # Changes
 
+## The Helper speaks your language
+
+- The Lightpost Helper's page, its progress messages, its errors and the DNS steps it shows
+  now appear in the language of your browser: Chinese (Simplified), Japanese, German, French,
+  Spanish, Korean, Brazilian Portuguese and Italian. Anything else stays in English.
+- The same translation check that covers the editor now covers the Helper, so no new Helper
+  words can ship untranslated.
+
 ## Mega menus and a menu you arrange
 
 - **Settings, Main menu** replaces the automatic list of pages in the header with entries you

@@ -68,7 +68,9 @@ you rely on them.
 Works with a domain from any company (GoDaddy, Namecheap, Squarespace, Porkbun,
 Cloudflare and so on). It is a small program you run once on your own computer.
 It only talks to GitHub and to public DNS, with a key you paste for that one
-run, and saves nothing.
+run, and saves nothing. It shows itself in your browser's language (Chinese,
+Japanese, German, French, Spanish, Korean, Portuguese or Italian) and in English
+for any other.
 
 1. Download the file for your system from the Lightpost
    [releases page](https://github.com/blaineam/lightpost/releases) (names start

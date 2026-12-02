@@ -724,9 +724,9 @@ test('language files are written, and damaged translations are reported', async 
   const root = await mkdtemp(join(tmpdir(), 'lightpost-lang-'));
   try {
     for (const folder of ['engine', 'studio', 'translations']) await mkdir(join(root, folder), { recursive: true });
-    const { SOURCES } = await import('../../scripts/extract-strings.mjs');
+    const { SOURCES, HELPER_SOURCES } = await import('../../scripts/extract-strings.mjs');
     const { cp } = await import('node:fs/promises');
-    for (const name of SOURCES) await cp(join(ENGINE_ROOT, name), join(root, name), { recursive: true });
+    for (const name of [...SOURCES, ...HELPER_SOURCES]) await cp(join(ENGINE_ROOT, name), join(root, name), { recursive: true });
     await writeFile(join(root, 'translations/de.json'), JSON.stringify({ 'Delete {0}': 'Löschen', Menu: 'Menü' }));
     const logs = [];
     const report = await buildLocales({ root, log: (l) => logs.push(l) });

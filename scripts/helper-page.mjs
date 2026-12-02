@@ -1,12 +1,47 @@
 // The one page the Helper shows. Plain HTML and a little script, no libraries.
+// Every word is looked up in the visitor's language; English is the key.
 
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function helperPage({ secret, nonce, links }) {
-  const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
-  const text = (id, label, extra = '') => `<label for="${id}">${label}</label><input id="${id}" type="text" autocomplete="off" ${extra}>`;
+/** Words the page's script uses. Listed here so each one gets translated and sent along. */
+export const CLIENT_TEXT = [
+  'Looking…',
+  'Buy {0} for {1} a year and set it up',
+  'Set it up',
+  '{0} — {1} a year',
+  '{0} — not available',
+  'The Helper stopped. Close this window and open the Helper again.',
+  'One thing to do where you bought your domain',
+  'Your domain’s settings are at {0}.',
+  'Open {0}',
+  'Find where you bought your domain and sign in.',
+  'Type',
+  'Name',
+  'Value',
+  'Copy value',
+  'Copy {0}',
+  'Copied',
+  'Leave this window open. It checks every few seconds and finishes the rest by itself.',
+  'Almost. Your domain is not at Cloudflare yet. Where you bought it, change its name servers to:',
+  'That can take up to a day. Then run the Helper again and press Set it up.',
+  'Your records have not shown up yet. Check them once more, wait a little, then press Set it up again. Nothing is lost.',
+  'Your website is live.',
+  'Everything is set up. The security certificate can take up to an hour; the website works once it is ready.',
+  'Your website',
+  'Edit it any time, from anywhere',
+  'To edit, open the second address and paste your GitHub token. You can close the Helper now.',
+];
+
+export function helperPage({ secret, nonce, links, say = (text) => text, lang = 'en' }) {
+  // Our own wording, escaped; {0}, {1} take markup made here.
+  const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(say(text))}</a>`;
+  const words = (text, ...values) => esc(say(text)).replace(/\{(\d+)\}/g, (match, i) => values[Number(i)] ?? match);
+  const field = (id, label, extra = '') => `<label for="${id}">${esc(say(label))}</label><input id="${id}" type="text" autocomplete="off" ${extra}>`;
+  const OFF = 'autocapitalize="off" spellcheck="false"';
+  const REQUIRED = [OFF, 'required'].join(' ');
+  const client = JSON.stringify(Object.fromEntries(CLIENT_TEXT.map((key) => [key, say(key)]))).replace(/</g, '\\u003c');
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lightpost Helper</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#1c2530;--soft:#5b6673;--line:#d6dce3;--accent:#1f5fbf;--bad:#b3261e;--good:#1b7a43}
@@ -28,50 +63,52 @@ td button{margin:0;padding:.2rem .6rem;font-size:.85rem}.box{border:1px solid va
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style></head><body><main>
 <h1>Lightpost Helper</h1>
-<p class="soft">Finds, buys and sets up your own domain and puts your website on it. It runs only on this computer, and your keys are used once and never saved.</p>
+<p class="soft">${words('Finds, buys and sets up your own domain and puts your website on it. It runs only on this computer, and your keys are used once and never saved.')}</p>
 <form id="form">
 <ol>
-<li>${link(links.template, 'Make your own copy of Lightpost')} on GitHub (choose Public). Name it anything.</li>
-<li>${link(links.github, 'Make a GitHub access token')}. Pick “Only select repositories” and your new copy. Copy it.</li>
+<li>${words('{0} on GitHub (choose Public). Name it anything.', link(links.template, 'Make your own copy of Lightpost'))}</li>
+<li>${words('{0}. Pick “Only select repositories” and your new copy. Copy it.', link(links.github, 'Make a GitHub access token'))}</li>
 </ol>
-${text('repo', 'Your repository, like your-name/my-website', 'autocapitalize="off" spellcheck="false" required')}
-<label for="gh">GitHub token</label><input id="gh" type="password" autocomplete="off" required>
+${field('repo', 'Your repository, like your-name/my-website', REQUIRED)}
+<label for="gh">${words('GitHub token')}</label><input id="gh" type="password" autocomplete="off" required>
 
-<h2>Your domain</h2>
-<label class="choice"><input type="radio" name="mode" value="buy" checked> I need a new domain</label>
-<label class="choice"><input type="radio" name="mode" value="have"> I already have one</label>
+<h2>${words('Your domain')}</h2>
+<label class="choice"><input type="radio" name="mode" value="buy" checked> ${words('I need a new domain')}</label>
+<label class="choice"><input type="radio" name="mode" value="have"> ${words('I already have one')}</label>
 
 <div id="buy">
-<p class="soft">Domains are sold by Cloudflare at cost, with nothing added. You pay Cloudflare directly with the card on your own Cloudflare account, and the domain is yours. First ${link('https://dash.cloudflare.com/sign-up', 'make a free Cloudflare account')} and add a card under Billing, then ${link(links.cloudflare, 'make a Cloudflare token')}.</p>
-<label for="cf1">Cloudflare token</label><input id="cf1" type="password" autocomplete="off">
-${text('want', 'The name you want, like rosasbakery', 'autocapitalize="off" spellcheck="false"')}
-<button id="search" type="button" class="quiet">Find it</button>
+<p class="soft">${words('Domains are sold by Cloudflare at cost, with nothing added. You pay Cloudflare directly with the card on your own Cloudflare account, and the domain is yours. First {0} and add a card under Billing, then {1}.', link('https://dash.cloudflare.com/sign-up', 'make a free Cloudflare account'), link(links.cloudflare, 'make a Cloudflare token'))}</p>
+<label for="cf1">${words('Cloudflare token')}</label><input id="cf1" type="password" autocomplete="off">
+${field('want', 'The name you want, like rosasbakery', OFF)}
+<button id="search" type="button" class="quiet">${words('Find it')}</button>
 <div id="results" role="status" aria-live="polite"></div>
 <div id="contact" hidden>
-<h2>Who owns it</h2>
-<p class="soft">The registry needs these details. Cloudflare can hide them from the public lookup.</p>
+<h2>${words('Who owns it')}</h2>
+<p class="soft">${words('The registry needs these details. Cloudflare can hide them from the public lookup.')}</p>
 <div class="grid">
-${text('firstName', 'First name', 'autocomplete="given-name"')}${text('lastName', 'Last name', 'autocomplete="family-name"')}
-${text('email', 'Email', 'autocomplete="email"')}${text('phone', 'Phone, like +1.5555550123', 'autocomplete="tel"')}
-${text('street', 'Street address', 'autocomplete="street-address"')}${text('city', 'City', 'autocomplete="address-level2"')}
-${text('state', 'State or region', 'autocomplete="address-level1"')}${text('postalCode', 'Postal code', 'autocomplete="postal-code"')}
-${text('country', 'Country (two letters, like US)', 'autocomplete="country" maxlength="2"')}
+${field('firstName', 'First name', 'autocomplete="given-name"')}${field('lastName', 'Last name', 'autocomplete="family-name"')}
+${field('email', 'Email', 'autocomplete="email"')}${field('phone', 'Phone, like +1.5555550123', 'autocomplete="tel"')}
+${field('street', 'Street address', 'autocomplete="street-address"')}${field('city', 'City', 'autocomplete="address-level2"')}
+${field('state', 'State or region', 'autocomplete="address-level1"')}${field('postalCode', 'Postal code', 'autocomplete="postal-code"')}
+${field('country', 'Country (two letters, like US)', 'autocomplete="country" maxlength="2"')}
 </div>
 </div>
 </div>
 
 <div id="have" hidden>
-${text('domain', 'Your domain, like rosasbakery.com', 'autocapitalize="off" spellcheck="false"')}
-<label for="cf2">Cloudflare token (only if your domain is at Cloudflare; ${link(links.cloudflare, 'make one')}. Otherwise leave empty)</label><input id="cf2" type="password" autocomplete="off">
-<label class="choice"><input id="replace" type="checkbox"> Cloudflare only: replace older records for this domain if there are any</label>
+${field('domain', 'Your domain, like rosasbakery.com', OFF)}
+<label for="cf2">${words('Cloudflare token (only if your domain is at Cloudflare; {0}. Otherwise leave empty)', link(links.cloudflare, 'make one'))}</label><input id="cf2" type="password" autocomplete="off">
+<label class="choice"><input id="replace" type="checkbox"> ${words('Cloudflare only: replace older records for this domain if there are any')}</label>
 </div>
 
-<button id="go" type="submit">Set it up</button>
+<button id="go" type="submit">${words('Set it up')}</button>
 </form>
 <div id="log" role="status" aria-live="polite"></div>
 </main>
 <script nonce="${nonce}">
 const $ = (id) => document.getElementById(id);
+const WORDS = ${client};
+const tr = (key, ...values) => (WORDS[key] ?? key).replace(/\\{(\\d+)\\}/g, (match, i) => values[Number(i)] ?? match);
 const log = $('log');
 const line = (text, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; p.textContent = text; log.append(p); return p; };
 const value = (id) => $(id).value.trim();
@@ -79,12 +116,12 @@ const mode = () => document.querySelector('input[name=mode]:checked').value;
 const dollars = (cents) => '$' + (cents / 100).toFixed(2);
 let chosen = null;
 
-const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': ${JSON.stringify(secret)} }, body: JSON.stringify(body) });
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': ${JSON.stringify(secret)} }, body: JSON.stringify({ ...body, lang: ${JSON.stringify(lang)} }) });
 
 function refresh() {
   $('buy').hidden = mode() !== 'buy';
   $('have').hidden = mode() !== 'have';
-  $('go').textContent = mode() === 'buy' && chosen ? 'Buy ' + chosen.domain + ' for ' + dollars(chosen.cents) + ' a year and set it up' : 'Set it up';
+  $('go').textContent = mode() === 'buy' && chosen ? tr('Buy {0} for {1} a year and set it up', chosen.domain, dollars(chosen.cents)) : tr('Set it up');
   $('go').disabled = mode() === 'buy' && !chosen;
 }
 for (const radio of document.querySelectorAll('input[name=mode]')) radio.addEventListener('change', refresh);
@@ -92,7 +129,7 @@ for (const radio of document.querySelectorAll('input[name=mode]')) radio.addEven
 $('search').addEventListener('click', async () => {
   const out = $('results'); out.replaceChildren(); chosen = null; refresh();
   const say = (text, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; p.textContent = text; out.append(p); };
-  say('Looking…');
+  say(tr('Looking…'));
   try {
     const data = await (await post('/api/search', { cloudflareToken: value('cf1'), name: value('want') })).json();
     out.replaceChildren();
@@ -101,10 +138,10 @@ $('search').addEventListener('click', async () => {
       const label = document.createElement('label'); label.className = 'choice';
       const radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'pick'; radio.disabled = !r.available;
       radio.addEventListener('change', () => { chosen = r; $('contact').hidden = false; refresh(); });
-      label.append(radio, r.domain + (r.available ? ' — ' + dollars(r.cents) + ' a year' : ' — not available'));
+      label.append(radio, r.available ? tr('{0} — {1} a year', r.domain, dollars(r.cents)) : tr('{0} — not available', r.domain));
       out.append(label);
     }
-  } catch { out.replaceChildren(); say('The Helper stopped. Close this window and open the Helper again.', 'bad'); }
+  } catch { out.replaceChildren(); say(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
 });
 
 $('form').addEventListener('submit', async (event) => {
@@ -136,49 +173,49 @@ $('form').addEventListener('submit', async (event) => {
         if (message.result) show(message.result);
       }
     }
-  } catch { line('The Helper stopped. Close this window and open the Helper again.', 'bad'); }
+  } catch { line(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
   refresh();
 });
 
 function guide({ provider, records, steps }) {
   const box = document.createElement('div'); box.className = 'box';
   const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; box.append(el); return el; };
-  add('h2', 'One thing to do where you bought your domain');
+  add('h2', tr('One thing to do where you bought your domain'));
   if (provider.name) {
-    const p = add('p', 'Your domain’s settings are at ' + provider.name + '. ');
-    if (provider.url) { const a = document.createElement('a'); a.href = provider.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open ' + provider.name; p.append(a); }
+    const p = add('p', tr('Your domain’s settings are at {0}.', provider.name) + ' ');
+    if (provider.url) { const a = document.createElement('a'); a.href = provider.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = tr('Open {0}', provider.name); p.append(a); }
     if (provider.where) add('p', provider.where);
-  } else add('p', 'Find where you bought your domain and sign in.');
+  } else add('p', tr('Find where you bought your domain and sign in.'));
   const ol = document.createElement('ol'); for (const step of steps) ol.append(Object.assign(document.createElement('li'), { textContent: step })); box.append(ol);
   const table = document.createElement('table');
-  const head = table.insertRow(); for (const t of ['Type', 'Name', 'Value', '']) head.append(Object.assign(document.createElement('th'), { textContent: t }));
+  const head = table.insertRow(); for (const t of [tr('Type'), tr('Name'), tr('Value'), '']) head.append(Object.assign(document.createElement('th'), { textContent: t }));
   for (const r of records) {
     const row = table.insertRow();
     for (const v of [r.type, r.name, r.value]) row.insertCell().textContent = v;
-    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy value'; copy.setAttribute('aria-label', 'Copy ' + r.value);
-    copy.addEventListener('click', () => navigator.clipboard.writeText(r.value).then(() => { copy.textContent = 'Copied'; }));
+    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = tr('Copy value'); copy.setAttribute('aria-label', tr('Copy {0}', r.value));
+    copy.addEventListener('click', () => navigator.clipboard.writeText(r.value).then(() => { copy.textContent = tr('Copied'); }));
     row.insertCell().append(copy);
   }
   box.append(table);
-  add('p', 'Leave this window open. It checks every few seconds and finishes the rest by itself.').className = 'soft';
+  add('p', tr('Leave this window open. It checks every few seconds and finishes the rest by itself.')).className = 'soft';
   log.append(box);
 }
 function show(result) {
   if (result.status === 'waiting-nameservers') {
-    line('Almost. Your domain is not at Cloudflare yet. Where you bought it, change its name servers to:');
+    line(tr('Almost. Your domain is not at Cloudflare yet. Where you bought it, change its name servers to:'));
     for (const ns of result.nameservers) line(ns, 'good');
-    line('That can take up to a day. Then run the Helper again and press Set it up.');
+    line(tr('That can take up to a day. Then run the Helper again and press Set it up.'));
     return;
   }
   if (result.status === 'waiting-dns') {
-    line('Your records have not shown up yet. Check them once more, wait a little, then press Set it up again. Nothing is lost.', 'bad');
+    line(tr('Your records have not shown up yet. Check them once more, wait a little, then press Set it up again. Nothing is lost.'), 'bad');
     return;
   }
-  line(result.status === 'live' ? 'Your website is live.' : 'Everything is set up. The security certificate can take up to an hour; the website works once it is ready.', 'good');
-  for (const [label, href] of [['Your website', result.url], ['Edit it any time, from anywhere', result.editUrl]]) {
+  line(result.status === 'live' ? tr('Your website is live.') : tr('Everything is set up. The security certificate can take up to an hour; the website works once it is ready.'), 'good');
+  for (const [label, href] of [[tr('Your website'), result.url], [tr('Edit it any time, from anywhere'), result.editUrl]]) {
     const p = line(label + ': '); const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = href; p.append(a);
   }
-  line('To edit, open the second address and paste your GitHub token. You can close the Helper now.');
+  line(tr('To edit, open the second address and paste your GitHub token. You can close the Helper now.'));
 }
 refresh();
 </script></body></html>

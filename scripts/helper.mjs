@@ -7,12 +7,18 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
+import { createTranslator, matchLanguage } from '../engine/i18n.js';
 import { checkDomain, detectProvider } from '../studio/js/domain.js';
 import { createGitHub, parseRepo, tokenUrl as githubTokenUrl } from '../studio/js/github.js';
 import { createCloudflare, tokenUrl as cloudflareTokenUrl } from './cloudflare.mjs';
 import { isMain } from './build.mjs';
 import { helperPage } from './helper-page.mjs';
 import { searchDomains, setUp } from './helper-setup.mjs';
+import { HELPER_LOCALES } from './locales-helper.mjs';
+
+/** The words the person's browser asks for, as far as the Helper speaks them. */
+export const languageOf = (header) => matchLanguage(String(header ?? '').split(',')[0].split(';')[0].trim());
+const speak = (code) => createTranslator(HELPER_LOCALES[code] ?? {});
 
 const LINKS = { template: 'https://github.com/blaineam/lightpost/generate', github: githubTokenUrl(), cloudflare: cloudflareTokenUrl() };
 
@@ -46,7 +52,8 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
         'cache-control': 'no-store',
         'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
       });
-      return response.end(helperPage({ secret, nonce, links: LINKS }));
+      const lang = languageOf(request.headers['accept-language']);
+      return response.end(helperPage({ secret, nonce, links: LINKS, say: speak(lang), lang }));
     }
     if (request.method === 'POST' && path === '/api/search') {
       if (request.headers['x-helper'] !== secret) return deny(403, 'Not allowed');
@@ -60,7 +67,7 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
       try {
         response.end(JSON.stringify({ results: await searchDomains(createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }), body.name) }));
       } catch (error) {
-        response.end(JSON.stringify({ error: error.message }));
+        response.end(JSON.stringify({ error: speak(matchLanguage(body.lang))(error.message) }));
       }
       return;
     }
@@ -73,6 +80,7 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
         return deny(400, 'Bad request');
       }
       response.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
+      const say = speak(matchLanguage(body.lang));
       const send = (message) => response.write(`${JSON.stringify(message)}\n`);
       try {
         const repo = parseRepo(body.repo);
@@ -83,8 +91,8 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
           domain: body.domain,
           buy: body.buy ? { contact: body.buy.contact, expectCents: body.buy.expectCents } : null,
           replace: body.replace === true,
-          report: (report) => send({ report }),
-          guide: (guide) => send({ guide }),
+          report: (report) => send({ report: say(report) }),
+          guide: (guide) => send({ guide: { ...guide, provider: { ...guide.provider, where: guide.provider.where ? say(guide.provider.where) : guide.provider.where }, steps: guide.steps.map((step) => say(step)) } }),
           detect: (host) => detectProvider(host, fetch),
           check: (host, owner) => checkDomain(host, owner, fetch),
           wait,
@@ -93,7 +101,7 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
         });
         send({ result });
       } catch (error) {
-        send({ error: error.message });
+        send({ error: say(error.message) });
       }
       return response.end();
     }

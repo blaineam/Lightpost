@@ -44,7 +44,7 @@ export function cleanContact(input) {
   contact.state = String(input?.state ?? '').trim().slice(0, 60);
   contact.organization = String(input?.organization ?? '').trim().slice(0, 120);
   const missing = CONTACT_FIELDS.filter((f) => !contact[f]);
-  if (missing.length) throw new SetupError(`Domain registration needs your ${missing.map((f) => FIELD_WORDS[f]).join(', ')}.`, 'contact');
+  if (missing.length) throw new SetupError(`Domain registration needs your ${FIELD_WORDS[missing[0]]}.`, 'contact');
   if (!/^[A-Za-z]{2}$/.test(contact.country)) throw new SetupError('Use a two-letter country code, like US.', 'contact');
   contact.country = contact.country.toUpperCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) throw new SetupError('Domain registration needs a working email address.', 'contact');

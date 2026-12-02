@@ -35,7 +35,7 @@ jobs:
       - name: Every translation is complete
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js
+          node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js scripts/locales-helper.mjs
       - name: Browser, accessibility and security tests
         run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
