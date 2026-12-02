@@ -36,11 +36,33 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js scripts/locales-helper.mjs
-      - name: Browser, accessibility and security tests
-        run: npm run test:e2e
+
+  # The same browser tests on each engine people use: Chrome (Chromium), Safari (WebKit) and
+  # Firefox. One job per engine, so they run side by side and a failure names its browser.
+  browsers:
+    if: github.repository == 'blaineam/lightpost' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Browser, accessibility and security tests on ${{ matrix.browser }}
+        run: npx playwright test --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
-          name: browser-test-results
+          name: browser-test-results-${{ matrix.browser }}
           path: test-results
           retention-days: 7
