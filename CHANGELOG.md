@@ -1,5 +1,11 @@
 # Changes
 
+## The Mac Helper is notarized
+
+- The two Mac programs (Apple silicon and Intel) are signed with a Developer ID certificate
+  and notarized by Apple, so they open without a warning. `scripts/notarize-helper.sh` does it
+  for a release; the checksums are regenerated to match.
+
 ## The Helper also edits and builds your site
 
 - **Open the editor** from the Helper: the full Lightpost editor runs on your computer with a

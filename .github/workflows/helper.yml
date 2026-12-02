@@ -46,7 +46,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" helper/* --repo "$GITHUB_REPOSITORY" \
             --title "Lightpost Helper ${GITHUB_REF_NAME#helper-v}" \
-            --notes "Open the file for your system. These are not signed with a paid certificate, so your computer may warn you once. See docs/05-your-own-domain.md."
+            --notes "Open the file for your system. The Mac programs are notarized by Apple. The Windows program is not signed with a paid certificate, so Windows may warn you once. See docs/05-your-own-domain.md."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:

@@ -101,9 +101,9 @@ Cloudflare's domain buying is still in beta and sells only some endings
 (.com, .org, .dev and others; not every country ending). If a name is not offered,
 buy it anywhere and use the second choice.
 
-The program is not signed with a paid certificate, so the first time your
-computer may warn you. On Windows choose **More info** then **Run anyway**. On a
-Mac, open **System Settings → Privacy & Security** and press **Open Anyway**.
+The Mac programs are signed and notarized by Apple, so they open without a warning.
+The Windows and Linux programs are not signed with a paid certificate, so on Windows
+your computer may warn you the first time: choose **More info** then **Run anyway**.
 The checksum file on the releases page lets you confirm the download.
 
 After that, edit your website from anywhere at `https://your-domain/edit/`.

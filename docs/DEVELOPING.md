@@ -15,6 +15,16 @@ node scripts/extract-strings.mjs    # list every translatable string
 node scripts/docs.mjs --check       # build the documentation site into docs-site/ and fail on a broken link
 ```
 
+## Releasing the Helper
+
+Push a tag like `helper-v0.2.0`; the `Build Helper` workflow builds the five programs and creates the release. Then, on a Mac with a Developer ID certificate and an App Store Connect API key, notarize the two Mac programs (this signs them, waits for Apple, and replaces them and the checksums on the release):
+
+```bash
+SIGN_IDENTITY=<certificate hash> scripts/notarize-helper.sh helper-v0.2.0
+```
+
+The Mac programs cannot be signed on the Linux build machine, so this step is run by hand after each release.
+
 ## Layout
 
 | Path | Contents |
