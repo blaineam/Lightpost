@@ -131,6 +131,46 @@ jobs:
           name: programs-windows
           path: helper/lightpost-helper-windows-x64.exe
 
+  # The Microsoft Store package (see helper-msix/). Unsigned: the Store signs what it publishes.
+  # It is an artifact to upload in Partner Center, not a download for people.
+  msix:
+    needs: sign-windows
+    runs-on: windows-latest
+    env:
+      LIGHTPOST_MSIX_NAME: ${{ vars.LIGHTPOST_MSIX_NAME }}
+      LIGHTPOST_MSIX_PUBLISHER: ${{ vars.LIGHTPOST_MSIX_PUBLISHER }}
+      LIGHTPOST_MSIX_PUBLISHER_DISPLAY: ${{ vars.LIGHTPOST_MSIX_PUBLISHER_DISPLAY }}
+      LIGHTPOST_MSIX_DISPLAY_NAME: ${{ vars.LIGHTPOST_MSIX_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: programs-windows
+          path: helper
+      - name: Check the Windows program starts and answers
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'helper.txt'
+          $process = Start-Process -FilePath helper/lightpost-helper-windows-x64.exe -ArgumentList '--no-open' -RedirectStandardOutput $log -PassThru -NoNewWindow
+          Start-Sleep -Seconds 5
+          $url = [regex]::Match((Get-Content -Raw $log), 'http://127\.0\.0\.1:\d+/').Value
+          $page = (Invoke-WebRequest -UseBasicParsing $url).Content
+          if ($page -notmatch 'Lightpost Helper') { throw 'The Helper page did not answer.' }
+          $editor = [regex]::Match($page, 'http://127\.0\.0\.1:\d+/studio/').Value
+          if ((Invoke-WebRequest -UseBasicParsing $editor).Content -notmatch '<title>') { throw 'The editor did not answer.' }
+          Stop-Process -Id $process.Id
+      - name: Pack the Store package
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_NAME -match '^helper-v(\d+\.\d+\.\d+)$') { $Matches[1] } else { '0.0.1' }
+          helper-msix/pack.ps1 -Program helper/lightpost-helper-windows-x64.exe -OutDir msix-out -Version $version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Helper-msix
+          path: msix-out/*.msix
+
   release:
     needs: [build, notarize, sign-windows]
     if: startsWith(github.ref, 'refs/tags/')
