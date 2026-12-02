@@ -1,5 +1,15 @@
 # Changes
 
+## Lightpost Pro, the subscription service (first slice)
+
+- New `pro/` program: subscribe, design, publish, and the site is live at
+  `name.<your domain>`. One Cloudflare Worker serves every customer site from R2;
+  a lapsed subscription shows a "paused" page, keeps everything, and resumes on renewal.
+- Email sign-in links (no passwords), Stripe Checkout and the billing portal, a signed
+  and replay-safe webhook, plan limits, publish with a version kept for rollback.
+- Runs with pretend KV, R2 and Stripe in `npm run test:pro`. Going live steps are in
+  `pro/README.md`. Not built yet: the hosted editor, custom domains, forms backend.
+
 ## Right to left
 
 - Sites can be written in, or add, Arabic, Hebrew, Persian and Urdu. Pages get

@@ -1,0 +1,33 @@
+# Lightpost Pro on Cloudflare Workers. Fill in the ids from `wrangler kv namespace create`
+# and your own domains, then follow pro/README.md. Secrets are never written here.
+name = "lightpost-pro"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Customer sites are served from *.SITES_DOMAIN. Add the wildcard route in the dashboard
+# (or here) once the zone is on Cloudflare; custom domains arrive with Cloudflare for SaaS.
+routes = [
+  { pattern = "app.example.com", custom_domain = true },
+  { pattern = "*.example.site/*", zone_name = "example.site" },
+]
+
+[vars]
+APP_HOST = "app.example.com"
+SITES_DOMAIN = "example.site"
+MAIL_FROM = "Lightpost <hello@example.com>"
+# Stripe price ids by plan and interval. Plans are starter, plus and studio.
+PRICES = '{"starter_month":"price_xxx","plus_month":"price_xxx","plus_year":"price_xxx","studio_month":"price_xxx"}'
+
+[[kv_namespaces]]
+binding = "META"
+id = "replace-with-kv-namespace-id"
+
+[[r2_buckets]]
+binding = "SITES"
+bucket_name = "lightpost-sites"
+
+# Secrets, set with `wrangler secret put <NAME>`:
+#   SECRET                 a long random string; signs sign-in links and sessions
+#   STRIPE_SECRET          Stripe restricted key (Checkout, Billing portal)
+#   STRIPE_WEBHOOK_SECRET  signing secret of the webhook endpoint
+#   MAIL_KEY               Resend API key

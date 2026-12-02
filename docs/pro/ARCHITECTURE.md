@@ -1,6 +1,8 @@
 # Lightpost Pro: architecture plan
 
-Status: plan, nothing built. Pro is a paid, hosted service around the open-source
+Status: phase 1 and the server half of phase 2 are built in [`pro/`](../../pro/README.md)
+(serving, publish and rollback, sign-in, Stripe subscriptions, pause and resume).
+The hosted editor, metering, custom domains, forms and email setup are still plan. Pro is a paid, hosted service around the open-source
 editor and engine: design a site, pay a subscription, and it is live, with a
 domain, email records and a contact form already working. Stop paying and the
 site is paused until you pay again.
