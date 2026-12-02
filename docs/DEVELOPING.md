@@ -36,6 +36,8 @@ The Windows program is signed by [SignPath](https://signpath.org) (free for open
 
 The Windows program is also packed as a Microsoft Store package (`helper-msix/`, artifact `Helper-msix` of each run). It is unsigned, since the Store signs what it publishes, and it takes its identity from the repository variables `LIGHTPOST_MSIX_NAME`, `LIGHTPOST_MSIX_PUBLISHER`, `LIGHTPOST_MSIX_PUBLISHER_DISPLAY` and `LIGHTPOST_MSIX_DISPLAY_NAME` (Partner Center, Product identity). Reserve the app name there first, set the variables, run the workflow on the release tag, and upload the artifact in a new submission.
 
+The release workflow can also send the Store package to Microsoft. Set the repository variable `STORE_SUBMIT` to `draft` (prepare the submission, then press Submit in Partner Center) or `commit` (send it to certification), and add the Partner Center API secrets `STORE_TENANT_ID`, `STORE_SELLER_ID`, `STORE_CLIENT_ID` and `STORE_CLIENT_SECRET` (the Microsoft Entra app you use with the `msstore` tool; `msstore info` shows the ids on a configured Mac). Leave the variable unset to do nothing. The very first submission of an app needs its Partner Center pages (Properties, Pricing, Age ratings) filled by hand once; later submissions copy them from the last published one. Run it by hand with `node helper-msix/store/ms-submit.mjs <package.msix> [--commit]`.
+
 The fallback is to notarize by hand on a Mac after an unsigned release, which replaces the Mac programs and the checksums on it:
 
 ```bash

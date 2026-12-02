@@ -200,3 +200,44 @@ jobs:
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
             --title "Lightpost Helper ${GITHUB_REF_NAME#helper-v}" \
             --notes "Open the file for your system. The Mac programs are notarized by Apple. The Windows program is signed through SignPath Foundation (free for open source); Windows may still warn you until it becomes well known. See docs/05-your-own-domain.md."
+
+  # Sends the Store package to Microsoft. Off until the repository variable STORE_SUBMIT is
+  # "draft" (prepare the submission, finish it in Partner Center) or "commit" (send it to
+  # certification). It needs the Partner Center API secrets (see docs/DEVELOPING.md).
+  store:
+    needs: [msix, release]
+    if: ${{ startsWith(github.ref, 'refs/tags/') && vars.STORE_SUBMIT != '' }}
+    runs-on: ubuntu-latest
+    env:
+      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+      STORE_APP_ID: 9PMPBWLH4X17
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Helper-msix
+          path: msix
+      - name: Install Microsoft's Store command-line tool
+        run: |
+          if [ -z "$STORE_TENANT_ID" ] || [ -z "$STORE_SELLER_ID" ] || [ -z "$STORE_CLIENT_ID" ] || [ -z "$STORE_CLIENT_SECRET" ]; then
+            echo "::error::STORE_SUBMIT is set but the Partner Center secrets are not."
+            exit 1
+          fi
+          curl --fail --silent --location --output msstore.tar.gz https://github.com/microsoft/msstore-cli/releases/download/v0.4.4/MSStoreCLI-linux-x64.tar.gz
+          echo "8c1283643530afede36d935c532e252dd69240d30432775794ad1598bce3c162  msstore.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/msstore" && tar -xzf msstore.tar.gz -C "$RUNNER_TEMP/msstore"
+          chmod +x "$RUNNER_TEMP/msstore/msstore"
+          echo "$RUNNER_TEMP/msstore" >> "$GITHUB_PATH"
+      - name: Prepare the submission${{ vars.STORE_SUBMIT == 'commit' && ' and send it to certification' || '' }}
+        env:
+          MODE: ${{ vars.STORE_SUBMIT }}
+        run: |
+          msstore reconfigure --tenantId "$STORE_TENANT_ID" --sellerId "$STORE_SELLER_ID" --clientId "$STORE_CLIENT_ID" --clientSecret "$STORE_CLIENT_SECRET"
+          flag=""
+          [ "$MODE" = "commit" ] && flag="--commit"
+          node helper-msix/store/ms-submit.mjs msix/*.msix $flag
