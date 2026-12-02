@@ -139,6 +139,9 @@ export function fakeGitHub({ site, files = {}, repo = 'rosa/site', canPush = tru
     /** Map of "METHOD path-prefix" -> {status, message} to inject failures. */
     failures: new Map(),
     runs: [],
+    /** null until hosting is turned on; then what GET /pages returns. */
+    pages: null,
+    dispatched: [],
     offline: false,
     tree: () => trees.get(commits.get(state.head).tree).entries,
     read: (path) => blobs.get(state.tree().get(path))?.toString(),
@@ -197,6 +200,25 @@ export function fakeGitHub({ site, files = {}, repo = 'rosa/site', canPush = tru
         list.push({ sha, commit: { message: `${c.message}\n\ndetails`, author: { date: c.date } } });
       }
       return reply(200, list);
+    }
+    if (path === '/pages') {
+      if (method === 'GET') return state.pages ? reply(200, state.pages) : reply(404, { message: 'Not Found' });
+      if (method === 'POST') {
+        if (state.pages) return reply(409, { message: 'already' });
+        state.pages = { html_url: `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}/`, build_type: body.build_type, cname: null, https_enforced: false };
+        return reply(201, state.pages);
+      }
+      if (method === 'PUT') {
+        if (!state.pages) return reply(404, { message: 'Not Found' });
+        if ('cname' in body) state.pages.cname = body.cname;
+        if ('https_enforced' in body) state.pages.https_enforced = body.https_enforced;
+        if (body.build_type) state.pages.build_type = body.build_type;
+        return reply(204);
+      }
+    }
+    if (path === '/actions/workflows/publish.yml/dispatches') {
+      state.dispatched.push(body.ref);
+      return reply(204);
     }
     if (path === '/actions/runs') return reply(200, { workflow_runs: state.runs.length > 1 ? state.runs.shift() : (state.runs[0] ?? []) });
     return reply(404, { message: 'Not Found' });

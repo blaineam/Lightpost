@@ -24,6 +24,12 @@ both to work.
 
 ## 2B. If your website is on GitHub Pages
 
+The quick way: in the editor open **Publish**, find **Put my website online**,
+type your domain, and press **Use this domain**. It tells GitHub for you, lists
+the records to add where you bought the domain, checks them, and switches on the
+secure address when GitHub is ready. The manual steps below are the same thing
+by hand.
+
 **Tell GitHub first** (this prevents someone else claiming your domain):
 
 1. Verify it: your GitHub picture → **Settings** → **Pages** → **Add a domain**.

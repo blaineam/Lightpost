@@ -258,7 +258,7 @@ test('repository names and token links', () => {
   assert.equal(guessRepo({ hostname: 'rosa.github.io', pathname: '/' }), 'rosa/rosa.github.io');
   assert.equal(guessRepo({ hostname: 'localhost', pathname: '/' }), '');
   const url = new URL(tokenUrl());
-  assert.deepEqual([url.searchParams.get('contents'), url.searchParams.get('actions'), url.searchParams.get('expires_in')], ['write', 'read', '366']);
+  assert.deepEqual([url.searchParams.get('contents'), url.searchParams.get('actions'), url.searchParams.get('expires_in')], ['write', 'write', '366']);
   assert.ok(url.searchParams.get('name').length <= 40);
   const bytes = Uint8Array.from({ length: 70000 }, (_, i) => i % 256);
   assert.deepEqual(fromBase64(toBase64(bytes)), bytes);
@@ -549,4 +549,50 @@ test('GitHub hiccups while fetching media or syncing are survivable', async () =
   await fresh.connect({ repo: 'rosa/site', token: TOKEN });
   fresh.status.baseSha = await fresh.github.siteSha();
   assert.deepEqual(await fresh.sync(), { action: 'none' });
+});
+
+test('domains: clean input, the records to add, and what DNS says', async () => {
+  const { cleanHost, isApex, dnsRecords, checkDomain, PAGES_IPV4 } = await import('../../studio/js/domain.js');
+  assert.equal(cleanHost(' https://Rosasbakery.com/menu?x=1 '), 'rosasbakery.com');
+  assert.equal(cleanHost('rosasbakery.com.'), 'rosasbakery.com');
+  for (const bad of ['', 'nope', 'a b.com', '-x.com', 'x.c0m', undefined]) assert.equal(cleanHost(bad), '', String(bad));
+  assert.deepEqual([isApex('a.com'), isApex('a.co.uk'), isApex('shop.a.com'), isApex('www.a.co.uk')], [true, true, false, false]);
+  assert.equal(dnsRecords('a.com', 'Rosa').length, 9);
+  assert.deepEqual(dnsRecords('shop.a.com', 'Rosa'), [{ type: 'CNAME', name: 'shop', value: 'rosa.github.io' }]);
+
+  const dns = (answers) => async (url) => {
+    const type = new URL(url).searchParams.get('type');
+    const value = answers[type];
+    if (value === 'down') throw new TypeError('offline');
+    if (value === 'bad') return new Response('', { status: 500 });
+    return new Response(JSON.stringify(value === undefined ? {} : { Answer: value.map((data) => ({ data })) }));
+  };
+  assert.deepEqual(await checkDomain('shop.a.com', 'rosa', dns({ CNAME: 'down' })), { state: 'unknown' });
+  assert.deepEqual(await checkDomain('shop.a.com', 'rosa', dns({})), { state: 'missing' });
+  assert.equal((await checkDomain('shop.a.com', 'rosa', dns({ CNAME: ['other.example.'] }))).state, 'wrong');
+  assert.equal((await checkDomain('shop.a.com', 'rosa', dns({ CNAME: ['Rosa.github.io.'] }))).state, 'ready');
+  assert.equal((await checkDomain('a.com', 'rosa', dns({ A: 'bad', CNAME: [] }))).state, 'unknown');
+  assert.equal((await checkDomain('a.com', 'rosa', dns({ A: [PAGES_IPV4[0]] }))).www, false);
+});
+
+test('hosting calls: status, switching an old setup, domain, secure address', async () => {
+  const server = fakeGitHub({ site: {} });
+  const gh = client(server, { branch: 'main' });
+  assert.deepEqual(await gh.hosting(), { enabled: false });
+  await gh.enableHosting();
+  assert.equal(server.pages.build_type, 'workflow');
+  server.pages.build_type = 'legacy';
+  await gh.enableHosting();
+  assert.equal(server.pages.build_type, 'workflow');
+  await gh.setDomain('a.com');
+  await gh.enforceHttps();
+  await gh.buildNow();
+  assert.deepEqual(await gh.hosting(), { enabled: true, url: 'https://rosa.github.io/site/', domain: 'a.com', httpsEnforced: true, certificate: '', workflow: true });
+  await gh.setDomain('');
+  assert.equal(server.pages.cname, null);
+  server.failures.set('POST /pages', { status: 403, message: 'no' });
+  server.pages = null;
+  await assert.rejects(gh.enableHosting(), { code: 'permission' });
+  server.failures.set('GET /pages', { status: 401, message: 'no' });
+  await assert.rejects(gh.hosting(), { code: 'auth' });
 });

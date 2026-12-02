@@ -30,15 +30,8 @@ GitHub offers it.
 
 ## 3. Switch on free hosting
 
-1. In your new repository, open **Settings**.
-2. In the left column, under "Code, planning, and automation", press **Pages**.
-3. Under "Build and deployment", set **Source** to **GitHub Actions**.
-4. Open the **Actions** tab, choose **Publish website**, press **Run workflow**.
-   (If GitHub asks you to enable workflows first, agree.)
-
-After a minute or two your starter page is live. Add `studio/` to the end of its
-address to open **your** editor, for example
-`https://yourname.github.io/my-website/studio/`. Bookmark it.
+You do this from the editor in step 5: after you connect, press **Turn on free
+hosting**. It does the Pages settings and starts the first build for you.
 
 ## 4. Make an access token
 
@@ -50,7 +43,7 @@ nothing else.
 2. Under **Repository access**, choose **Only select repositories** and pick
    your website repository. This step matters: it limits what the token can
    touch.
-3. Check that **Contents** is "Read and write" and **Actions** is "Read-only".
+3. Check that **Contents**, **Pages** and **Actions** are "Read and write".
 4. Choose how long it lasts. When it expires, you make a new one the same way.
 5. Press **Generate token** and copy it. GitHub shows it only once.
 
@@ -59,7 +52,8 @@ nothing else.
 1. Back in the editor, type your repository as `yourname/my-website`.
 2. Paste the token.
 3. On a shared computer, **untick** "Remember me on this device".
-4. Press **Connect**, then **Publish my website**.
+4. Press **Connect**, then **Turn on free hosting** under **Put my website online**.
+5. Press **Publish my website** whenever you change something.
 
 The editor tells you when the new version is live.
 

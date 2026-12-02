@@ -5,6 +5,7 @@ import { raw, tr } from '../i18n.js';
 import { canPublish, checkSite } from '../../../engine/health.js';
 import { button, check, field, h, input } from '../dom.js';
 import { guessRepo, tokenUrl } from '../github.js';
+import { onlineBox } from './online.js';
 
 export const GUIDES = 'https://github.com/blaineam/lightpost/blob/main/docs';
 
@@ -80,7 +81,6 @@ export function connectSteps(app, options) {
       { class: 'steps' },
       h('li', {}, external('https://github.com/signup', 'Create a free GitHub account'), ' if you do not have one.'),
       h('li', {}, external('https://github.com/blaineam/lightpost/generate', 'Make your own copy of Lightpost'), ' (“Create a new repository”). Choose Public: free hosting needs it.'),
-      h('li', {}, 'In your new repository open Settings → Pages and set “Source” to “GitHub Actions”.'),
       h('li', {}, external(tokenUrl(), 'Create your access token'), '. Under “Repository access” pick “Only select repositories” and choose your website. Press “Generate token” and copy it.'),
       h('li', {}, 'Paste the two things below.'),
     ),
@@ -175,6 +175,7 @@ export function publishPanel(app) {
       button(app.busy ? 'Publishing…' : 'Publish my website', () => app.publish(), { class: 'primary wide', disabled: !ready || app.busy }),
       ready ? null : h('p', { class: 'problem' }, 'Fix the items marked “Must fix” first.'),
       statusBox(app),
+      onlineBox(app),
       h(
         'div',
         { class: 'row' },

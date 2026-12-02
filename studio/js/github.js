@@ -46,7 +46,8 @@ export function tokenUrl() {
     description: 'Lets the Lightpost editor publish my website. Choose "Only select repositories" and pick the website repository.',
     expires_in: '366',
     contents: 'write',
-    actions: 'read',
+    pages: 'write',
+    actions: 'write',
   });
   return `https://github.com/settings/personal-access-tokens/new?${query}`;
 }
@@ -201,6 +202,51 @@ export function createGitHub({ token, repo, branch = '', fetch = globalThis.fetc
     async history(limit = 15) {
       const list = await call(`/commits?sha=${encodeURIComponent(targetBranch)}&path=${encodeURIComponent(SITE)}&per_page=${limit}`);
       return list.map((c) => ({ sha: c.sha, message: c.commit.message.split('\n')[0], date: c.commit.author.date }));
+    },
+
+    /** Is free hosting on, and on what address? Never throws for a repository without it. */
+    async hosting() {
+      let data;
+      try {
+        data = await call('/pages');
+      } catch (error) {
+        if (error.code === 'missing') return { enabled: false };
+        throw error;
+      }
+      return {
+        enabled: true,
+        url: data.html_url ?? '',
+        domain: data.cname ?? '',
+        httpsEnforced: Boolean(data.https_enforced),
+        certificate: data.https_certificate?.state ?? '',
+        workflow: data.build_type === 'workflow',
+      };
+    },
+
+    /** Turn on free hosting, built by the repository's own Publish workflow. */
+    async enableHosting() {
+      try {
+        await call('/pages', { method: 'POST', body: { build_type: 'workflow' } });
+      } catch (error) {
+        // Already on, perhaps the older way: switch it to the workflow.
+        if (error.status !== 409 && error.status !== 422) throw error;
+        await call('/pages', { method: 'PUT', body: { build_type: 'workflow' } });
+      }
+    },
+
+    /** Run the Publish workflow now (the first time, nothing has been pushed to start it). */
+    async buildNow() {
+      await call('/actions/workflows/publish.yml/dispatches', { method: 'POST', body: { ref: targetBranch } });
+    },
+
+    /** Point the website at the owner's own domain, or back at the free address with ''. */
+    async setDomain(domain) {
+      await call('/pages', { method: 'PUT', body: { cname: domain || null } });
+    },
+
+    /** Once the certificate exists, make every visit use the secure address. */
+    async enforceHttps() {
+      await call('/pages', { method: 'PUT', body: { https_enforced: true } });
     },
 
     /** Progress of the build GitHub runs after a publish. */

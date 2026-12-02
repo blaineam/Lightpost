@@ -1511,3 +1511,83 @@ test('languages: choose what happens when a visitor’s device uses another lang
   await t.type('When a visitor’s device uses another language', 'off');
   assert.equal(t.app.site.languageAuto, 'off');
 });
+
+const dnsAnswer = (data) => new Response(JSON.stringify({ Answer: data.map((d) => ({ data: d })) }));
+
+test('put my website online: hosting, own domain, records check, secure address', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Rosa') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  const online = () => t.$('.online');
+  await until(() => t.findButton('Turn on free hosting', online()), 'hosting button');
+  await t.click('Turn on free hosting', online());
+  await until(() => /Hosting is on/.test(online().textContent), 'hosting on');
+  assert.deepEqual(server.dispatched, ['main']);
+  assert.match(online().textContent, /Free address/);
+
+  // A bad domain is explained; a good one is saved to GitHub.
+  await t.type('Your domain', 'nope', online());
+  await t.click('Use this domain', online());
+  assert.match(online().textContent, /like rosasbakery\.com/);
+  await t.type('Your domain', 'https://Rosasbakery.com/', online());
+  await t.click('Use this domain', online());
+  await until(() => /Domain:/.test(online().textContent), 'domain saved');
+  assert.equal(server.pages.cname, 'rosasbakery.com');
+  assert.equal(t.$$('tbody tr', online()).length, 9);
+
+  const original = t.env.fetch;
+  const dns = { A: [], CNAME: [], fail: false };
+  t.env.fetch = async (url, init) => {
+    if (!String(url).startsWith('https://cloudflare-dns.com')) return original(url, init);
+    if (dns.fail) throw new TypeError('offline');
+    return dnsAnswer(dns[new URL(url).searchParams.get('type')]);
+  };
+  const check = async (expected) => {
+    await t.click('Check my records', online());
+    await until(() => expected.test(online().textContent), String(expected));
+  };
+  dns.fail = true;
+  await check(/Could not look/);
+  dns.fail = false;
+  await check(/cannot see your records/);
+  dns.A = ['104.21.1.1'];
+  await check(/orange cloud/);
+  dns.A = ['9.9.9.9'];
+  await check(/points somewhere else/);
+  dns.A = ['185.199.108.153'];
+  dns.CNAME = ['rosa.github.io.'];
+  await check(/making the security certificate/);
+  server.pages.https_certificate = { state: 'approved' };
+  await check(/uses the secure address/);
+  assert.equal(server.pages.https_enforced, true);
+  await t.tab('publish');
+  await until(() => /secure address on/.test(online().textContent), 'secure');
+  await t.click('Check my records', online());
+  await until(() => /Your domain is live/.test(online().textContent), 'live');
+
+  await t.click('Use the free address instead', online());
+  await until(() => !server.pages.cname, 'back to free address');
+  assert.match(online().textContent, /Your own domain/);
+});
+
+test('put my website online: errors from GitHub are shown, an old setup is switched over', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Rosa') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  const online = () => t.$('.online');
+  await until(() => t.findButton('Turn on free hosting', online()), 'hosting button');
+  server.pages = { html_url: 'https://rosa.github.io/site/', build_type: 'legacy' };
+  server.failures.set('POST /actions/workflows', { status: 403, message: 'no' });
+  await t.click('Turn on free hosting', online());
+  await until(() => /Hosting is on/.test(online().textContent), 'hosting on');
+  assert.equal(server.pages.build_type, 'workflow');
+  server.failures.set('PUT /pages', { status: 403, message: 'Resource not accessible' });
+  await t.type('Your domain', 'rosasbakery.com', online());
+  await t.click('Use this domain', online());
+  await until(() => /not allowed to do that/.test(online().textContent), 'permission message');
+  server.failures.set('GET /pages', { status: 401, message: 'Bad credentials' });
+  await t.tab('publish');
+  await until(() => /did not accept/.test(online().textContent), 'auth message');
+});

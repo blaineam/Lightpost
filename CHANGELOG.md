@@ -1,17 +1,17 @@
 # Changes
 
-## Lightpost Pro, the subscription service (first slice)
+## Put my website online (guided, no server of ours)
 
-- New `pro/` program: subscribe, design, publish, and the site is live at
-  `name.<your domain>`. One Cloudflare Worker serves every customer site from R2;
-  a lapsed subscription shows a "paused" page, keeps everything, and resumes on renewal.
-- Email sign-in links (no passwords), Stripe Checkout and the billing portal, a signed
-  and replay-safe webhook, plan limits, publish with a version kept for rollback.
-- Every site gets its own domain, bought for the customer at Cloudflare (their name, our margin),
-  connected with its certificate, with `www` redirecting. Renewals are charged ahead, and
-  switched off when a subscription lapses.
-- Runs with pretend KV, R2, Cloudflare and Stripe in `npm run test:pro`. Going live steps are in
-  `pro/README.md`. Not built yet: the hosted editor, custom domains, forms backend.
+- The Publish tab now has **Put my website online**. After connecting, one press turns on
+  free GitHub Pages hosting (switching an older setup over) and starts the first build.
+- Your own domain: type it, and the editor tells GitHub, shows the exact records to add where
+  you bought it, checks them against public DNS (and spots a hidden "orange cloud" proxy),
+  then switches on the secure address once GitHub's certificate is ready.
+- Everything runs from your browser with your own token. Lightpost never hosts, stores or
+  sees a site, and never holds a domain. The access-token link now also asks for Pages and
+  Actions write.
+- The hosted-subscription program (`pro/`) is removed from the main line. It was never run
+  against live accounts and is kept in history at commit `e3452c4` if it is ever wanted.
 
 ## Right to left
 
