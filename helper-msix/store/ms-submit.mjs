@@ -13,9 +13,9 @@
 // submission of an app also needs its Partner Center pages (Properties, Pricing, Age ratings) filled
 // by hand once; later submissions copy them from the last published one.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const APP = process.env.STORE_APP_ID || '9PMPBWLH4X17';
@@ -23,7 +23,29 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const [bundle] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const dryRun = process.argv.includes('--dry-run');
 const commit = process.argv.includes('--commit');
-if (!bundle || !statSync(bundle).isFile()) throw new Error('use: ms-submit.mjs <package.msix> [--dry-run] [--commit]');
+const usage = 'use: ms-submit.mjs <package.msix> [--dry-run] [--commit]';
+if (!bundle) throw new Error(usage);
+
+/** Reads a regular file through one open descriptor: the type check and the read cannot be split by a swap. */
+function readRegularFile(path) {
+  const fd = openSync(path, 'r');
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile()) throw new Error(usage);
+    return { bytes: readFileSync(fd), size: info.size };
+  } finally {
+    closeSync(fd);
+  }
+}
+const bundleBytes = readRegularFile(bundle).bytes;
+
+/** The draft's upload address must be Microsoft's Azure blob storage, over https, before anything is sent. */
+function uploadUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error('the draft upload address is not a URL'); }
+  if (url.protocol !== 'https:' || !url.hostname.endsWith('.blob.core.windows.net')) throw new Error(`the draft upload address is not Microsoft's blob storage (${url.hostname})`);
+  return url;
+}
 
 // Listing language → the Store API's language code.
 const API = { 'en-us': 'en-us', 'de-de': 'de', 'es-es': 'es', 'fr-fr': 'fr', 'it-it': 'it', 'ja-jp': 'ja', 'ko-kr': 'ko', 'pt-br': 'pt-br', 'zh-hans': 'zh-cn' };
@@ -55,7 +77,7 @@ const draft = () => { const t = ms(['submission', 'get', APP]); return JSON.pars
 const work = mkdtempSync(join(tmpdir(), 'lightpost-helper-ms-'));
 const stage = join(work, 'zip');
 mkdirSync(stage);
-copyFileSync(bundle, join(stage, basename(bundle)));
+writeFileSync(join(stage, basename(bundle)), bundleBytes);
 const listings = {};
 for (const [language, code] of Object.entries(API)) {
   const text = JSON.parse(readFileSync(join(here, 'listings', `${language}.json`), 'utf8'));
@@ -76,7 +98,8 @@ for (const [language, code] of Object.entries(API)) {
 const zip = join(work, 'package.zip');
 const z = spawnSync('zip', ['-q', '-r', zip, '.'], { cwd: stage, encoding: 'utf8' });
 if (z.status !== 0) throw new Error(`zip failed: ${z.stderr}`);
-console.log(`ready: ${Object.keys(listings).length} languages, ${(statSync(zip).size / 1e6).toFixed(1)} MB to upload`);
+const upload = readRegularFile(zip);
+console.log(`ready: ${Object.keys(listings).length} languages, ${(upload.size / 1e6).toFixed(1)} MB to upload`);
 if (dryRun) process.exit(0);
 
 let sub;
@@ -103,7 +126,7 @@ ms(['submission', 'update', APP, JSON.stringify(sub)]);
 console.log('draft updated');
 
 // The zip goes to the draft's blob address (a short-lived signed URL: never printed).
-const response = await fetch(sub.FileUploadUrl, { method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob' }, body: readFileSync(zip) });
+const response = await fetch(uploadUrl(sub.FileUploadUrl), { method: 'PUT', headers: { 'x-ms-blob-type': 'BlockBlob' }, body: upload.bytes });
 if (!response.ok) throw new Error(`upload failed: ${response.status} ${await response.text().then((t) => t.slice(0, 300))}`);
 console.log('uploaded');
 const after = draft();
