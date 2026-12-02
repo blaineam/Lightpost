@@ -1,0 +1,24 @@
+{
+  "title": "Lightpost Helper",
+  "short": "Metti il tuo sito Lightpost sul tuo dominio: trovane e acquistane uno, o collega quello che hai, con ogni passaggio DNS spiegato. Poi modifica e pubblica dal PC. Gratuito e open source.",
+  "description": "Lightpost Helper mette online il tuo sito sul tuo dominio e continua ad aiutarti dopo. Funziona solo su questo PC, apre la sua pagina nel browser e usa le tue chiavi una sola volta, senza salvarle.\n\nMETTITI ONLINE\n• Trova e acquista un nuovo dominio a prezzo di costo con il tuo account Cloudflare, e fallo configurare\n• Oppure usa un dominio che hai già su GoDaddy, Namecheap, Squarespace, Porkbun o un’altra azienda: l’Helper mostra esattamente dove fare clic e quali record aggiungere, li controlla dal vivo e conclude il resto\n• Attiva per te l’hosting gratuito di GitHub Pages e l’indirizzo sicuro (HTTPS)\n\nVAI AVANTI\n• Apri l’editor completo di Lightpost sul tuo PC, con anteprima dal vivo, e pubblica nel tuo repository GitHub\n• Oppure compila una cartella di file del sito (per esempio scritta da un assistente), guardala e pubblicala dopo una conferma\n\nTUO, NON NOSTRO\n• Il tuo sito vive nel tuo account GitHub e sul tuo dominio. Non c’è nessun server Lightpost, account, abbonamento o tracciamento\n• Le tue chiavi GitHub e Cloudflare sono usate per la durata di una richiesta e mai salvate\n• Gratuito e open source, in nove lingue\n\nCOSA TI SERVE\nUn account GitHub gratuito. Per acquistare un dominio qui, un account Cloudflare gratuito con una carta aggiunta. L’acquisto di domini di Cloudflare è in beta e offre solo alcune estensioni; per qualsiasi altro nome, acquistalo dove vuoi e collegalo con l’Helper.",
+  "features": [
+    "Trova e acquista un dominio a prezzo di costo, già configurato",
+    "Collega un dominio di qualsiasi azienda, con ogni passaggio DNS spiegato",
+    "Controlla i record dal vivo, poi attiva hosting gratuito e HTTPS",
+    "Apri l’editor completo di Lightpost sul PC, con anteprima dal vivo",
+    "Compila una cartella di file del sito e pubblicala sul tuo GitHub",
+    "Le tue chiavi sono usate una volta e mai salvate",
+    "Nessun account, nessun abbonamento, nessun tracciamento",
+    "Gratuito e open source, in nove lingue"
+  ],
+  "terms": [
+    "creazione siti web",
+    "dominio",
+    "dns",
+    "github pages",
+    "https",
+    "cloudflare",
+    "pubblicare"
+  ]
+}

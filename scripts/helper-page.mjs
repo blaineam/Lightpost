@@ -44,7 +44,7 @@ export function helperPage({ secret, nonce, links, say = (text) => text, lang = 
   // Our own wording, escaped; {0}, {1} take markup made here.
   const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(say(text))}</a>`;
   const words = (text, ...values) => esc(say(text)).replace(/\{(\d+)\}/g, (match, i) => values[Number(i)] ?? match);
-  const field = (id, label, extra = '') => `<label for="${id}">${esc(say(label))}</label><input id="${id}" type="text" autocomplete="off" ${extra}>`;
+  const field = (id, label, extra = '') => `<div><label for="${id}">${esc(say(label))}</label><input id="${id}" type="text" autocomplete="off" ${extra}></div>`;
   const OFF = 'autocapitalize="off" spellcheck="false"';
   const REQUIRED = [OFF, 'required'].join(' ');
   const client = JSON.stringify(Object.fromEntries(CLIENT_TEXT.map((key) => [key, say(key)]))).replace(/</g, '\\u003c');

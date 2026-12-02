@@ -1,0 +1,24 @@
+{
+  "title": "Lightpost Helper",
+  "short": "Coloque seu site Lightpost no seu próprio domínio: encontre e compre um, ou conecte o que você tem, com cada passo de DNS explicado. Depois edite e publique pelo PC. Grátis e de código aberto.",
+  "description": "O Lightpost Helper coloca seu site no ar no seu próprio domínio e continua ajudando depois. Ele roda só neste PC, abre a página dele no seu navegador e usa suas chaves uma única vez, sem guardá-las.\n\nCOLOQUE NO AR\n• Encontre e compre um domínio novo a preço de custo pela sua própria conta Cloudflare, e deixe tudo configurado\n• Ou use um domínio que você já tem na GoDaddy, Namecheap, Squarespace, Porkbun ou outra empresa: o Helper mostra exatamente onde clicar e quais registros adicionar, confere ao vivo e termina o resto\n• Ativa para você a hospedagem grátis do GitHub Pages e o endereço seguro (HTTPS)\n\nCONTINUE\n• Abra o editor completo do Lightpost no seu PC, com visualização ao vivo, e publique no seu próprio repositório do GitHub\n• Ou compile uma pasta de arquivos do site (por exemplo, uma que um assistente escreveu para você), confira e publique depois de uma confirmação\n\nSEU, NÃO NOSSO\n• Seu site vive na sua conta do GitHub e no seu domínio. Não há servidor do Lightpost, conta, assinatura nem rastreamento\n• Suas chaves do GitHub e da Cloudflare são usadas só durante uma solicitação e nunca guardadas\n• Grátis e de código aberto, em nove idiomas\n\nDO QUE VOCÊ PRECISA\nDe uma conta grátis do GitHub. Para comprar um domínio aqui, uma conta grátis da Cloudflare com um cartão adicionado. A compra de domínios da Cloudflare está em beta e oferece só algumas terminações; para qualquer outro nome, compre onde quiser e conecte com o Helper.",
+  "features": [
+    "Encontre e compre um domínio a preço de custo, já configurado",
+    "Conecte um domínio de qualquer empresa, com cada passo de DNS explicado",
+    "Confere seus registros ao vivo e ativa hospedagem grátis e HTTPS",
+    "Abra o editor completo do Lightpost no PC, com visualização ao vivo",
+    "Compile uma pasta de arquivos do site e publique no seu GitHub",
+    "Suas chaves são usadas uma vez e nunca guardadas",
+    "Sem conta, sem assinatura, sem rastreamento",
+    "Grátis e de código aberto, em nove idiomas"
+  ],
+  "terms": [
+    "criador de sites",
+    "domínio",
+    "dns",
+    "github pages",
+    "https",
+    "cloudflare",
+    "publicar"
+  ]
+}
