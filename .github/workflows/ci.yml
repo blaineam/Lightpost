@@ -59,6 +59,9 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: Browser, accessibility and security tests on ${{ matrix.browser }}
+        env:
+          # Firefox will not start in this image unless HOME is the user that owns it.
+          HOME: /root
         run: npx playwright test --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()

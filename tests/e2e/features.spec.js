@@ -97,7 +97,7 @@ test('a paid download opens from its unlock link and leaves no trace in the addr
   expect(problems).toEqual([]);
 });
 
-test('the résumé prints as a clean page with the private phone number', async ({ page }) => {
+test('the résumé prints as a clean page with the private phone number', async ({ page, browserName }) => {
   // Check contrast on the settled page, not halfway through a fade-in.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/features/resume/');
@@ -108,6 +108,8 @@ test('the résumé prints as a clean page with the private phone number', async 
   await expect(page.locator('li.print-only').first()).toBeVisible();
   await expect(page.locator('.site-header')).toBeHidden();
   await expect(page.locator('.site-footer')).toBeHidden();
+  // Only Chromium can make a PDF from a page; the print layout above is checked on every engine.
+  if (browserName !== 'chromium') return;
   const pdf = await page.pdf({ preferCSSPageSize: true });
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
 });
@@ -124,10 +126,23 @@ test('the offline copy works straight from a folder', async ({ page, request }) 
   expect(requests.every((url) => url.startsWith('file:') || url.startsWith('data:'))).toBe(true);
 });
 
-test('the editor reopens with no connection once it has been visited', async ({ page, context }) => {
+test('the editor reopens with no connection once it has been visited', async ({ page, context, browserName }) => {
   await page.goto('/app/studio/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  if (browserName === 'webkit') {
+    // Playwright's WebKit cannot reload a page while offline (it stops with an internal error), so
+    // check what the offline copy is made of: the saved editor must hold its page and its scripts.
+    const saved = await page.evaluate(async () => {
+      const names = await caches.keys();
+      const cache = await caches.open(names.find((n) => n.startsWith('lightpost-editor')));
+      const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
+      return { page: keys.some((k) => k.endsWith('/studio/') || k.endsWith('/studio/index.html')), scripts: keys.filter((k) => k.endsWith('.js')).length };
+    });
+    expect(saved.page).toBe(true);
+    expect(saved.scripts).toBeGreaterThan(20);
+    return;
+  }
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -153,7 +168,9 @@ test('business card artwork renders with embedded fonts and exports at print siz
   await page.locator('[data-starter="restaurant"]').click();
   await page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name: 'Cards' }).click();
   const front = page.getByRole('img', { name: 'Front of the card' });
-  await expect.poll(() => front.evaluate((img) => img.naturalWidth)).toBeGreaterThan(900);
+  // The artwork is drawn at print size (the picture's own width), whatever size the page shows it at.
+  await expect.poll(() => front.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(await front.evaluate((img) => Number(/ width="(\d+)"/.exec(decodeURIComponent(img.src))[1]))).toBeGreaterThan(900);
   const wait = page.waitForEvent('download', { timeout: 60000 });
   await page.getByRole('button', { name: 'Download print PDF' }).click();
   const pdf = (await readFile(await (await wait).path())).toString('latin1');
