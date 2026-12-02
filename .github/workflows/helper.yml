@@ -1,5 +1,7 @@
 # Builds the Lightpost Helper: one small program per system that puts a website on its
 # owner's own domain. Run it by pushing a tag like helper-v1.0.0 (or from the Actions tab).
+# The two Mac programs are signed and notarized when the signing secrets are set (see
+# docs/DEVELOPING.md); without them they are released unsigned.
 name: Build Helper
 
 on:
@@ -13,8 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -27,7 +27,6 @@ jobs:
               --include studio --include engine \
               --target "${target%%:*}" --output "helper/lightpost-helper-${target##*:}" scripts/helper-app.mjs
           done
-          cd helper && sha256sum * > SHA256SUMS.txt
       - name: Check the Linux program starts and answers
         run: |
           chmod +x helper/lightpost-helper-linux-x64
@@ -39,16 +38,79 @@ jobs:
           editor="$(echo "$page" | grep -o 'http://127.0.0.1:[0-9]*/studio/' | head -1)"
           curl --fail --silent "$editor" | grep -q "<title>"
           kill %1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: programs
+          path: helper/*
+
+  # Apple only accepts signed programs, and signing needs a Mac.
+  notarize:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: programs
+          path: helper
+      - name: Sign and notarize the Mac programs
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE" ] || [ -z "$MACOS_CERTIFICATE_PASSWORD" ] || [ -z "$ASC_API_KEY_P8" ] || [ -z "$ASC_API_KEY_ID" ] || [ -z "$ASC_API_ISSUER_ID" ]; then
+            echo "::warning::The signing secrets are not set, so the Mac programs are released unsigned."
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          identity="$(security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application" | head -1 | awk '{print $2}')"
+          [ -n "$identity" ] || { echo "::error::No Developer ID Application certificate in the secret."; exit 1; }
+          IDENTITY="$identity" ASC_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" \
+            scripts/sign-mac.sh helper/lightpost-helper-mac-apple-silicon helper/lightpost-helper-mac-intel
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+          security delete-keychain "$keychain"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: programs-mac
+          path: helper/lightpost-helper-mac-*
+
+  release:
+    needs: [build, notarize]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: programs
+          path: helper
+      # The Mac programs come back from the Mac job, signed when it could.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: programs-mac
+          path: helper
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" helper/* --repo "$GITHUB_REPOSITORY" \
+          cd helper
+          sha256sum lightpost-helper-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
             --title "Lightpost Helper ${GITHUB_REF_NAME#helper-v}" \
             --notes "Open the file for your system. The Mac programs are notarized by Apple. The Windows program is not signed with a paid certificate, so Windows may warn you once. See docs/05-your-own-domain.md."
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        with:
-          name: lightpost-helper
-          path: helper/*

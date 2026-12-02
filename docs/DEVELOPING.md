@@ -17,13 +17,26 @@ node scripts/docs.mjs --check       # build the documentation site into docs-sit
 
 ## Releasing the Helper
 
-Push a tag like `helper-v0.2.0`; the `Build Helper` workflow builds the five programs and creates the release. Then, on a Mac with a Developer ID certificate and an App Store Connect API key, notarize the two Mac programs (this signs them, waits for Apple, and replaces them and the checksums on the release):
+Push a tag like `helper-v0.2.0`. The `Build Helper` workflow builds the five programs, signs and notarizes the two Mac ones on a Mac runner, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
+
+- `MACOS_CERTIFICATE`: your "Developer ID Application" certificate with its private key, exported from Keychain Access as a `.p12`, then base64 encoded.
+- `MACOS_CERTIFICATE_PASSWORD`: the password you gave that export.
+- `ASC_API_KEY_P8`: the contents of an App Store Connect API key file (`AuthKey_XXXX.p8`).
+- `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID`: that key's id and your issuer id.
+
+```bash
+base64 -i DeveloperID.p12 | gh secret set MACOS_CERTIFICATE --repo OWNER/REPO
+gh secret set MACOS_CERTIFICATE_PASSWORD --repo OWNER/REPO
+gh secret set ASC_API_KEY_P8 --repo OWNER/REPO < AuthKey_XXXX.p8
+gh secret set ASC_API_KEY_ID --repo OWNER/REPO
+gh secret set ASC_API_ISSUER_ID --repo OWNER/REPO
+```
+
+The fallback is to notarize by hand on a Mac after an unsigned release, which replaces the Mac programs and the checksums on it:
 
 ```bash
 SIGN_IDENTITY=<certificate hash> scripts/notarize-helper.sh helper-v0.2.0
 ```
-
-The Mac programs cannot be signed on the Linux build machine, so this step is run by hand after each release.
 
 ## Layout
 

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Signs and notarizes the two Mac programs of a Helper release, then replaces them
-# (and the checksums) on that release. Run on a Mac that has a "Developer ID
+# By hand: signs and notarizes the two Mac programs of a Helper release, then replaces
+# them (and the checksums) on that release. The release workflow does this itself when
+# its signing secrets are set; this is the fallback. Run on a Mac that has a "Developer ID
 # Application" certificate and an App Store Connect API key:
 #
 #   ASC_API_KEY_ID=... ASC_API_ISSUER_ID=... scripts/notarize-helper.sh helper-v0.2.0
@@ -23,16 +24,8 @@ trap 'rm -rf "$WORK"' EXIT
 gh release download "$TAG" --repo "$REPO" --dir "$WORK" --pattern 'lightpost-helper-*'
 cd "$WORK"
 
-for name in lightpost-helper-mac-apple-silicon lightpost-helper-mac-intel; do
-  chmod +x "$name"
-  # Cross-built programs carry no usable signature; start clean, then sign with the hardened runtime.
-  codesign --remove-signature "$name" 2>/dev/null || true
-  codesign --force --timestamp --options runtime --entitlements "$HERE/helper-entitlements.plist" --sign "$IDENTITY" "$name"
-  codesign --verify --strict --verbose=2 "$name"
-  ditto -c -k --keepParent "$name" "$name.zip"
-  xcrun notarytool submit "$name.zip" --key "$KEY_PATH" --key-id "$KEY_ID" --issuer "$ISSUER" --wait
-  rm "$name.zip"
-done
+IDENTITY="$IDENTITY" ASC_API_KEY_ID="$KEY_ID" ASC_API_ISSUER_ID="$ISSUER" ASC_API_KEY_PATH="$KEY_PATH" \
+  "$HERE/sign-mac.sh" lightpost-helper-mac-apple-silicon lightpost-helper-mac-intel
 
 # The checksums cover every program, so rebuild them from what is on the release.
 gh release download "$TAG" --repo "$REPO" --dir "$WORK" --pattern 'lightpost-helper-linux-*' --pattern 'lightpost-helper-windows-*' --clobber
