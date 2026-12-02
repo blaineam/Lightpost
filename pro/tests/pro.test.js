@@ -3,51 +3,16 @@ import { test } from 'node:test';
 
 import { handle } from '../src/api.js';
 import { randomId, same, sign, verify } from '../src/crypto.js';
-import { PLANS, cleanSubdomain, isServing, planForPrice, statusFromStripe } from '../src/plans.js';
+import { PLANS, cleanDomain, isServing, planForPrice, statusFromStripe } from '../src/plans.js';
 import { LIMITS, cleanPath, contentType } from '../src/publish.js';
 import { serve } from '../src/serve.js';
 import { checkoutUrl, verifyWebhook } from '../src/stripe.js';
 import worker from '../src/worker.js';
-import { ENV, fakeBucket, fakeNetwork, stripeEvent } from './fakes.js';
+import { CONTACT, ENV, fakeBucket, fakeNetwork, stripeEvent } from './fakes.js';
+import { person } from './person.js';
 
 const APP = 'https://app.lightpost.test';
 const SITE = { meta: { name: 'Juniper', language: 'en' }, pages: [{ id: 'home', title: 'Home', sections: [{ id: 'h1', type: 'hero', heading: 'Hello from *Juniper*' }] }] };
-
-/** A person using the service: keeps the sign-in cookie between calls. */
-function person(env, net, email = 'ada@example.com') {
-  let cookie = '';
-  const api = {
-    env,
-    net,
-    now: Date.now(),
-    async call(method, path, body, headers = {}) {
-      const init = { method, headers: { cookie, ...(method === 'GET' ? {} : { 'x-lightpost': '1' }), ...headers } };
-      if (body !== undefined) init.body = typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body);
-      const response = await handle(new Request(`${APP}${path}`, init), env, { fetch: net.fetcher, now: api.now });
-      const set = response.headers.get('set-cookie');
-      if (set) cookie = set.split(';')[0];
-      return response;
-    },
-    async signIn() {
-      await api.call('POST', '/api/auth/start', { email });
-      const mail = JSON.parse(net.calls.filter((c) => c.url.includes('resend')).at(-1).init.body);
-      const link = mail.text.match(/https:\/\/\S+/)[0];
-      return handle(new Request(link), env, { fetch: net.fetcher, now: api.now }).then((r) => {
-        cookie = r.headers.get('set-cookie')?.split(';')[0] ?? '';
-        return r;
-      });
-    },
-    async subscribe(plan = 'plus', status = 'active') {
-      const me = await (await api.call('GET', '/api/me')).json();
-      const id = me.tenant.id;
-      const price = JSON.parse(env.PRICES)[`${plan}_month`];
-      await handle(await stripeEvent(env, { id: `evt_${randomId()}`, type: 'checkout.session.completed', data: { object: { client_reference_id: id, customer: 'cus_1', subscription: 'sub_1', payment_status: 'paid' } } }), env, { now: api.now });
-      await handle(await stripeEvent(env, { id: `evt_${randomId()}`, type: 'customer.subscription.updated', data: { object: { id: 'sub_1', customer: 'cus_1', status, metadata: { tenant: id }, items: { data: [{ price: { id: price } }] } } } }), env, { now: api.now });
-      return id;
-    },
-  };
-  return api;
-}
 
 const live = async (host, path = '/', init = {}, env) => serve(new Request(`https://${host}${path}`, init), env);
 
@@ -68,7 +33,7 @@ test('signed tokens carry a payload until they expire and cannot be changed', as
   assert.notEqual(randomId(), randomId());
 });
 
-test('plans: limits, status mapping, price lookup and subdomain names', () => {
+test('plans: limits, status mapping, price lookup and domain names', () => {
   assert.equal(statusFromStripe('active'), 'active');
   assert.equal(statusFromStripe('trialing'), 'active');
   assert.equal(statusFromStripe('past_due'), 'past_due');
@@ -80,9 +45,10 @@ test('plans: limits, status mapping, price lookup and subdomain names', () => {
   assert.equal(planForPrice({ bogus_month: 'b1' }, 'b1'), null);
   assert.equal(planForPrice({ plus_month: 'p1' }, 'zzz'), null);
   assert.equal(planForPrice(undefined, 'p1'), null);
-  assert.equal(cleanSubdomain(' Juniper-Bakery '), 'juniper-bakery');
-  for (const bad of ['ab', 'www', 'a--b', '-start', 'end-', 'has space', 'x'.repeat(41), '', null, 'under_score']) assert.equal(cleanSubdomain(bad), '', String(bad));
-  assert.equal(PLANS.starter.customDomain, false);
+  assert.equal(cleanDomain(' https://WWW.Juniper-Bakery.com/menu '), 'juniper-bakery.com');
+  assert.equal(cleanDomain('shop.co.uk'), 'shop.co.uk');
+  for (const bad of ['juniper', 'a.b.c.com', 'shop.co.uk.x', '-a.com', 'a-.com', 'a--b.com', 'has space.com', 'x.c', 'x.123', '', null, 'under_score.com', `${'x'.repeat(64)}.com`, 'www.com']) assert.equal(cleanDomain(bad), '', String(bad));
+  assert.equal(PLANS.starter.sites, 1);
   assert.equal(cleanPath('media/a.jpg'), 'media/a.jpg');
   for (const bad of ['', '../x', 'a/../b', 'a//b', '/abs', 'a\\b', null]) assert.equal(cleanPath(bad), '', String(bad));
   assert.equal(contentType('a/b.PNG'), 'image/png');
@@ -145,7 +111,7 @@ test('only requests with the custom header can change things', async () => {
   const ada = person(env, net);
   await ada.signIn();
   await ada.subscribe('plus');
-  const plain = await ada.call('POST', '/api/sites', { subdomain: 'sneaky' }, { 'x-lightpost': '' });
+  const plain = await ada.call('POST', '/api/sites', { domain: 'sneaky.com', contact: CONTACT }, { 'x-lightpost': '' });
   assert.equal(plain.status, 403, 'a form on another website cannot send it');
   assert.equal((await ada.call('GET', '/api/me')).status, 200, 'reading needs no header');
   const stranger = await handle(new Request(`${APP}/api/sites`, { method: 'POST', body: '{}', headers: { cookie: 'lp_session=x', 'x-lightpost': '1' } }), env);
@@ -157,7 +123,7 @@ test('subscribing: checkout and portal links, and the webhook turns the site on 
   const net = fakeNetwork();
   const ada = person(env, net);
   await ada.signIn();
-  assert.equal((await ada.call('POST', '/api/sites', { subdomain: 'juniper' })).status, 402, 'subscribe first');
+  assert.equal((await ada.call('POST', '/api/sites', { domain: 'juniper.com', contact: CONTACT })).status, 402, 'subscribe first');
   assert.equal((await ada.call('POST', '/api/billing/portal')).status, 400, 'nothing to manage yet');
   assert.equal((await ada.call('POST', '/api/billing/checkout', { plan: 'nope' })).status, 400);
   const checkout = await (await ada.call('POST', '/api/billing/checkout', { plan: 'plus', interval: 'year' })).json();
@@ -203,7 +169,7 @@ test('past due keeps the site up, a failed payment later pauses it', async () =>
   await ada.signIn();
   await ada.subscribe('plus', 'past_due');
   assert.equal((await (await ada.call('GET', '/api/me')).json()).tenant.status, 'past_due');
-  assert.equal((await ada.call('POST', '/api/sites', { subdomain: 'okay' })).status, 201);
+  assert.equal((await ada.call('POST', '/api/sites', { domain: 'okay.com', contact: CONTACT })).status, 201);
 });
 
 test('stripe errors are passed on as a friendly failure', async () => {
@@ -224,22 +190,22 @@ test('creating sites: plan limit, names, and who owns what', async () => {
   const ada = person(env, net);
   await ada.signIn();
   await ada.subscribe('plus');
-  assert.equal((await ada.call('POST', '/api/sites', { subdomain: 'www' })).status, 400);
-  const made = await ada.call('POST', '/api/sites', { subdomain: 'Juniper', name: 'Juniper Bakery' });
+  assert.equal((await ada.call('POST', '/api/sites', { domain: 'www.com', contact: CONTACT })).status, 400);
+  const made = await ada.call('POST', '/api/sites', { domain: 'Juniper.com', name: 'Juniper Bakery', contact: CONTACT });
   assert.equal(made.status, 201);
   const { site } = await made.json();
-  assert.equal(site.subdomain, 'juniper');
-  assert.equal((await ada.call('POST', '/api/sites', { subdomain: 'second' })).status, 402, 'Plus has one site');
+  assert.equal(site.domain, 'juniper.com');
+  assert.equal((await ada.call('POST', '/api/sites', { domain: 'second.com', contact: CONTACT })).status, 402, 'Plus has one site');
   const bob = person(env, net, 'bob@example.com');
   await bob.signIn();
   await bob.subscribe('studio');
-  assert.equal((await bob.call('POST', '/api/sites', { subdomain: 'juniper' })).status, 409, 'taken');
+  assert.equal((await bob.call('POST', '/api/sites', { domain: 'juniper.com', contact: CONTACT })).status, 409, 'taken');
   assert.equal((await bob.call('PUT', `/api/sites/${site.id}/draft`, SITE)).status, 404, 'not his site');
   assert.equal((await bob.call('POST', `/api/sites/${site.id}/publish`)).status, 404);
   assert.equal((await bob.call('GET', '/api/nothing')).status, 404);
   assert.equal((await bob.call('GET', '/other')).status, 404);
-  for (const name of ['one', 'two', 'three', 'four', 'five']) assert.equal((await bob.call('POST', '/api/sites', { subdomain: name })).status, 201);
-  assert.equal((await bob.call('POST', '/api/sites', { subdomain: 'six' })).status, 402, 'Studio has five');
+  for (const name of ['one', 'two', 'three', 'four', 'five']) assert.equal((await bob.call('POST', '/api/sites', { domain: `${name}.com`, contact: CONTACT })).status, 201);
+  assert.equal((await bob.call('POST', '/api/sites', { domain: 'six.com', contact: CONTACT })).status, 402, 'Studio has five');
   assert.equal((await (await bob.call('GET', '/api/me')).json()).sites.length, 5);
 });
 
@@ -248,8 +214,8 @@ test('save, publish and visit a site, then pause and resume it', async () => {
   const ada = person(env, fakeNetwork());
   await ada.signIn();
   await ada.subscribe('plus');
-  const { site } = await (await ada.call('POST', '/api/sites', { subdomain: 'juniper' })).json();
-  const host = 'juniper.lightpost.site';
+  const { site } = await (await ada.call('POST', '/api/sites', { domain: 'juniper.com', contact: CONTACT })).json();
+  const host = 'juniper.com';
   assert.equal((await live(host, '/', {}, env)).status, 404, 'nothing is live before the first publish');
   assert.equal((await ada.call('POST', `/api/sites/${site.id}/publish`)).status, 422, 'nothing saved yet');
   assert.equal((await ada.call('GET', `/api/sites/${site.id}/draft`)).status, 404);
@@ -263,7 +229,7 @@ test('save, publish and visit a site, then pause and resume it', async () => {
   const published = await ada.call('POST', `/api/sites/${site.id}/publish`);
   assert.equal(published.status, 200, JSON.stringify(await published.clone().json()));
   const result = await published.json();
-  assert.equal(result.url, 'https://juniper.lightpost.site/');
+  assert.equal(result.url, 'https://juniper.com/');
 
   const home = await live(host, '/', {}, env);
   assert.equal(home.status, 200);
@@ -281,7 +247,7 @@ test('save, publish and visit a site, then pause and resume it', async () => {
   assert.equal((await live(host, '/', { method: 'POST' }, env)).status, 405);
   assert.equal((await live(host, '/%E0%A4%A', {}, env)).status, 400);
   assert.equal((await live(host, '/a/..%2F..%2Fx', {}, env)).status, 400, 'no way out of the site folder');
-  assert.equal((await live('nobody.lightpost.site', '/', {}, env)).status, 404);
+  assert.equal((await live('nobody.com', '/', {}, env)).status, 404);
 
   // The subscription lapses: paused, nothing deleted, back when renewed.
   await handle(await stripeEvent(env, { id: 'evt_lapse', type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', customer: 'cus_1', status: 'canceled' } } }), env, { now: ada.now });
@@ -319,7 +285,7 @@ test('rollback, kept versions, and what refuses to publish', async () => {
   const ada = person(env, fakeNetwork());
   await ada.signIn();
   await ada.subscribe('plus');
-  const { site } = await (await ada.call('POST', '/api/sites', { subdomain: 'juniper' })).json();
+  const { site } = await (await ada.call('POST', '/api/sites', { domain: 'juniper.com', contact: CONTACT })).json();
   const versions = [];
   for (let i = 0; i < LIMITS.versionsKept + 2; i++) {
     ada.now += 1000;
@@ -332,7 +298,7 @@ test('rollback, kept versions, and what refuses to publish', async () => {
   assert.ok(![...env.SITES.map.keys()].some((k) => k.startsWith(`sites/${site.id}/${versions[0]}/`)), 'the oldest is removed');
   const previous = kept.at(-2);
   assert.equal((await ada.call('POST', `/api/sites/${site.id}/rollback`, { version: previous })).status, 200);
-  assert.match(await (await live('juniper.lightpost.site', '/', {}, env)).text(), new RegExp(`Juniper ${LIMITS.versionsKept}\\b`));
+  assert.match(await (await live('juniper.com', '/', {}, env)).text(), new RegExp(`Juniper ${LIMITS.versionsKept}\\b`));
   assert.equal((await ada.call('POST', `/api/sites/${site.id}/rollback`, { version: versions[0] })).status, 404);
   assert.equal((await ada.call('POST', `/api/sites/${site.id}/rollback`, 'junk')).status, 404);
 
@@ -374,7 +340,7 @@ test('pictures the owner uploaded are used by the build, and a failing store is 
   const ada = person(env, fakeNetwork());
   await ada.signIn();
   await ada.subscribe('plus');
-  const { site } = await (await ada.call('POST', '/api/sites', { subdomain: 'juniper' })).json();
+  const { site } = await (await ada.call('POST', '/api/sites', { domain: 'juniper.com', contact: CONTACT })).json();
   const media = { kind: 'image', alt: 'A loaf', width: 1, height: 1, files: [{ path: 'media/loaf.webp', width: 1 }] };
   const document = { ...SITE, media: { loaf: media, lost: { ...media, files: [{ path: 'media/lost.webp', width: 1 }] } }, pages: [{ id: 'home', title: 'Home', sections: [{ id: 't', type: 'text', heading: 'loaf', text: 'lost' }] }] };
   await ada.call('PUT', `/api/sites/${site.id}/draft`, document);
@@ -398,7 +364,7 @@ test('a known site address with the wrong method is simply not found', async () 
   const ada = person(env, fakeNetwork());
   await ada.signIn();
   await ada.subscribe('plus');
-  const { site } = await (await ada.call('POST', '/api/sites', { subdomain: 'juniper' })).json();
+  const { site } = await (await ada.call('POST', '/api/sites', { domain: 'juniper.com', contact: CONTACT })).json();
   assert.equal((await ada.call('GET', `/api/sites/${site.id}/publish`)).status, 404);
 });
 

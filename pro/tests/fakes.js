@@ -64,7 +64,9 @@ export const ENV = () => ({
   SITES: fakeBucket(),
   SECRET: 'test-secret-test-secret',
   APP_HOST: 'app.lightpost.test',
-  SITES_DOMAIN: 'lightpost.site',
+  CF_ACCOUNT_ID: 'acct',
+  CF_TOKEN: 'cf_test',
+  WORKER_NAME: 'lightpost-pro',
   STRIPE_SECRET: 'sk_test_x',
   STRIPE_WEBHOOK_SECRET: 'whsec_test',
   PRICES: JSON.stringify({ starter_month: 'price_s_m', plus_month: 'price_p_m', plus_year: 'price_p_y', studio_month: 'price_x_m' }),
@@ -92,3 +94,54 @@ export async function stripeEvent(env, event, { now = Date.now(), secret = env.S
   const v1 = await hmacHex(secret, `${t}.${body}`);
   return new Request('https://app.lightpost.test/webhooks/stripe', { method: 'POST', body, headers: { 'stripe-signature': `t=${t},v1=${v1}` } });
 }
+
+/** Pretend registrar, Cloudflare edge and card, with switches to make each fail. */
+export function fakeServices() {
+  const log = { registered: [], charges: [], refunds: [], hostnames: [], autoRenew: [] };
+  const state = { taken: new Set(), price: 1099, chargeFails: false, registerFails: false, zoneReady: true, active: new Set(), expires: '2027-12-01T00:00:00Z', info: null };
+  return {
+    log,
+    state,
+    registrar: {
+      async check(domain) {
+        if (state.taken.has(domain) || domain.endsWith('.io')) return { available: false, reason: 'domain_unavailable' };
+        return { available: true, cost: state.price, renewal: state.price + 100, currency: 'usd' };
+      },
+      async register(domain, contact) {
+        if (state.registerFails) throw new Error('registry said no');
+        log.registered.push({ domain, contact });
+        return { ref: domain, expires: state.expires };
+      },
+      async info() {
+        return state.info ?? { status: 'active', expires: state.expires, autoRenew: true };
+      },
+      async setAutoRenew(domain, on) {
+        log.autoRenew.push([domain, on]);
+      },
+      async authCode() {
+        return null;
+      },
+    },
+    edge: {
+      async addHostnames(domain) {
+        if (!state.zoneReady) throw new Error('zone pending');
+        log.hostnames.push(domain);
+      },
+      async status(hostname) {
+        return state.active.has(hostname) ? 'active' : 'pending';
+      },
+    },
+    payments: {
+      async charge(tenant, details) {
+        if (state.chargeFails) throw new Error('card declined');
+        log.charges.push({ tenant: tenant.id, ...details });
+        return { id: `pi_${log.charges.length}` };
+      },
+      async refund(id) {
+        log.refunds.push(id);
+      },
+    },
+  };
+}
+
+export const CONTACT = { firstName: 'Ada', lastName: 'Lovelace', phone: '+1.5551234567', street: '1 Main St', city: 'Austin', state: 'TX', postalCode: '78701', country: 'us' };

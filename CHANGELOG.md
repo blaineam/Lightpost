@@ -7,7 +7,10 @@
   a lapsed subscription shows a "paused" page, keeps everything, and resumes on renewal.
 - Email sign-in links (no passwords), Stripe Checkout and the billing portal, a signed
   and replay-safe webhook, plan limits, publish with a version kept for rollback.
-- Runs with pretend KV, R2 and Stripe in `npm run test:pro`. Going live steps are in
+- Every site gets its own domain, bought for the customer at Cloudflare (their name, our margin),
+  connected with its certificate, with `www` redirecting. Renewals are charged ahead, and
+  switched off when a subscription lapses.
+- Runs with pretend KV, R2, Cloudflare and Stripe in `npm run test:pro`. Going live steps are in
   `pro/README.md`. Not built yet: the hosted editor, custom domains, forms backend.
 
 ## Right to left

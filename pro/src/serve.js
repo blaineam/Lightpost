@@ -26,6 +26,8 @@ export async function serve(request, env) {
   const url = new URL(request.url);
   const entry = await getJson(env.META, `host:${url.hostname.toLowerCase()}`, 30);
   if (!entry) return page(404, 'No site here', 'Nothing is published at this address.');
+  // The www address goes to the plain one, so a site has a single home.
+  if (entry.redirect) return new Response(null, { status: 301, headers: { location: `https://${entry.redirect}${url.pathname}${url.search}`, ...SECURITY } });
   const [site, tenant] = await Promise.all([getJson(env.META, `site:${entry.site}`, 30), getJson(env.META, `tenant:${entry.tenant}`, 30)]);
   if (!site?.current) return page(404, 'No site here', 'Nothing is published at this address.');
   if (site.status === 'suspended') return page(451, 'Site unavailable', 'This site has been taken down after a report. The owner has been told.');

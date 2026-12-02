@@ -75,23 +75,25 @@ warnings at 50%, 80% and 100%), per-IP rate limits at the edge, and bot rules
 against scraping and hotlinking. Without a cap, one viral post or one attack is
 the customer's surprise bill and our support problem.
 
-Plans (draft): **Starter** (one site, our subdomain, 1 form), **Plus** (custom
-domain, email records, forms, more allowance), **Studio** (several sites, team
+Plans (draft): **Starter** (one site on a domain we buy for you, 1 form), **Plus** (email records, forms, more allowance), **Studio** (several sites, team
 members, priority support). Prices are decided later; the metering above is the
 part that has to be built in from day one.
 
 ## Domains
 
-- Use a reseller registrar with an API (OpenSRS/Tucows, Namecheap, Gandi). Cloudflare
-  Registrar cannot be resold.
-- The **customer is the registrant** and the domain is in their name. On
-  cancellation the site is paused, never the domain. They can request the transfer
-  code (EPP) at any time, unlocked after the registrar's required waiting period.
-- Search, buy and attach: search names, charge the card, register, create a DNS
-  zone on Cloudflare, add the custom hostname, and show progress until live.
-- Bring your own domain: show the two records to add, or use **Domain Connect**
-  where the registrar supports it. A domain whose DNS is elsewhere keeps working
-  with a CNAME to us.
+Every site has its own domain; there are no shared subdomains. Built around Cloudflare
+(see [pro/README.md](../../pro/README.md) for how it works and what is still open):
+
+- **Cloudflare Registrar API** (public beta) searches, prices and registers at cost. We add a
+  margin and charge the customer's card first. The **customer is the registrant**.
+- The registered domain is a **zone in our Cloudflare account**. The serving Worker is attached to
+  the apex and `www` as **Workers Custom Domains**, which also create the DNS records and certificates.
+  Cloudflare for SaaS is not needed because we own the zones.
+- Renewal rides on auto-renew (there is no renew call), charged to the owner about 30 days ahead; a
+  lapsed owner's auto-renew is switched off and the domain stays theirs until it expires.
+- Transfer-out is a manual step until Cloudflare adds an API for the code.
+- A reseller registrar (Gandi, with Cloudflare for SaaS) fits behind the same adapter if Cloudflare's
+  terms or beta limits get in the way. Bring-your-own-domain is a later addition.
 - Always keep a verified owner email on the registration. ICANN sends notices there.
 
 ## Email
@@ -143,7 +145,7 @@ A new `form` section (and the existing `contact` section can embed one).
 ```
 tenant(id, email, stripe_customer, status, created)
 member(tenant, user, role)
-site(id, tenant, name, subdomain, status, current_version, plan, spend_cap)
+site(id, tenant, name, domain, status, current_version, plan, spend_cap)
 version(id, site, r2_prefix, built_at, size, source_commit?)
 domain(id, site, name, registrar_id, expires, auto_renew, dns_mode)
 form(id, site, fields_json, notify_to)
@@ -180,7 +182,7 @@ event(tenant, kind, at, detail)        // audit trail: billing, domain, takedown
 ## Phases
 
 1. **Hosting core.** Serving Worker, R2 layout, KV pointers, build job, publish and
-   rollback, our subdomains, paused page. A hand-made test tenant.
+   rollback, paused page. A hand-made test tenant.
 2. **Accounts and billing.** Sign-in, Stripe subscription, plan limits, pause and
    resume from webhooks, usage metering and spend caps.
 3. **Hosted editor.** The Pro storage adapter and a publish button with live
@@ -194,7 +196,7 @@ event(tenant, kind, at, detail)        // audit trail: billing, domain, takedown
 
 ## Decisions for the owner
 
-- **Registrar:** which reseller (cost, API quality, ICANN handling).
+- **Registrar:** Cloudflare is built in; confirm with Cloudflare that a platform may register customers' domains, or switch to a reseller.
 - **Merchant of record:** Stripe plus our own tax setup, or Paddle.
 - **Allowances and prices:** requests, bandwidth, form submissions per plan.
 - **Grace period** before content is deleted after a lapse.

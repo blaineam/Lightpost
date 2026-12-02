@@ -50,7 +50,7 @@ export async function publish(env, site, tenant, { now = Date.now() } = {}) {
   if (!plan.customHtml && (document.pages ?? []).some((p) => (p.sections ?? []).some((s) => s?.type === 'html'))) {
     throw new PublishError('Custom HTML embeds are not available on your plan. Remove that section to publish.');
   }
-  const siteUrl = `https://${site.subdomain}.${env.SITES_DOMAIN}/`;
+  const siteUrl = `https://${site.domain}/`;
   const read = async (path) => {
     const clean = cleanPath(path);
     const object = clean ? await env.SITES.get(`drafts/${site.id}/content/${clean}`) : null;
@@ -79,7 +79,8 @@ export async function publish(env, site, tenant, { now = Date.now() } = {}) {
   const dropped = versions.splice(0, Math.max(0, versions.length - LIMITS.versionsKept));
   const next = { ...site, current: version, versions, published: now };
   await putJson(env.META, `site:${site.id}`, next);
-  await putJson(env.META, `host:${site.subdomain}.${env.SITES_DOMAIN}`, { site: site.id, tenant: site.tenant });
+  await putJson(env.META, `host:${site.domain}`, { site: site.id, tenant: site.tenant });
+  await putJson(env.META, `host:www.${site.domain}`, { site: site.id, tenant: site.tenant, redirect: site.domain });
   for (const old of dropped) await Promise.all((await listAll(env.SITES, `sites/${site.id}/${old}/`)).map((key) => env.SITES.delete(key)));
   await audit(env, tenant.id, 'publish', { site: site.id, version, files: files.length });
   return { version, site: next, missing: built.missing };

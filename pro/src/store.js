@@ -4,7 +4,8 @@
 //   user:<email>            { tenant }
 //   tenant:<id>             { id, email, status, plan, stripeCustomer, stripeSub }
 //   cust:<stripe customer>  tenant id
-//   site:<id>               { id, tenant, name, subdomain, status, current, versions }
+//   site:<id>               { id, tenant, name, domain, status, current, versions, published }
+//   domain:<name>           { site, tenant, status, expires, hostname, registrarRef }
 //   tsites:<tenant id>      [site ids]
 //   host:<hostname>         { site, tenant }
 //   evt:<stripe event id>   "1"   (so a repeated webhook is ignored)

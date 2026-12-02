@@ -4,8 +4,10 @@
 
 import { randomId, sign, verify } from './crypto.js';
 import { sendMail } from './mail.js';
-import { PLANS, cleanSubdomain, isServing, planForPrice, statusFromStripe } from './plans.js';
+import { DomainError, connect, createSite, refresh, searchDomains, transferCode } from './domains.js';
+import { PLANS, isServing, planForPrice, statusFromStripe } from './plans.js';
 import { PublishError, cleanPath, publish, rollback } from './publish.js';
+import { services } from './services.js';
 import { audit, getJson, putJson, saveTenant, sitesOf, tenantForEmail } from './store.js';
 import { checkoutUrl, portalUrl, verifyWebhook } from './stripe.js';
 
@@ -57,25 +59,6 @@ async function signInFinish(request, env, { now }) {
     status: 302,
     headers: { location: '/', 'set-cookie': `${COOKIE}=${cookie}; Max-Age=${30 * 86400}; Path=/; HttpOnly; Secure; SameSite=Lax`, 'cache-control': 'no-store' },
   });
-}
-
-async function createSite(request, env, { tenant, now }) {
-  if (!isServing(tenant)) return fail(402, 'Subscribe to create a site.');
-  const body = await request.json().catch(() => ({}));
-  const subdomain = cleanSubdomain(body.subdomain);
-  if (!subdomain) return fail(400, 'Choose a name of 3 to 40 letters, numbers or single dashes.');
-  const plan = PLANS[tenant.plan] ?? PLANS.starter;
-  const ids = (await getJson(env.META, `tsites:${tenant.id}`)) ?? [];
-  if (ids.length >= plan.sites) return fail(402, `Your ${plan.label} plan includes ${plan.sites} site${plan.sites === 1 ? '' : 's'}.`);
-  const host = `${subdomain}.${env.SITES_DOMAIN}`;
-  const claim = `claim:${host}`;
-  if ((await env.META.get(claim)) || (await env.META.get(`host:${host}`))) return fail(409, 'That address is taken.');
-  await env.META.put(claim, tenant.id);
-  const site = { id: `s_${randomId()}`, tenant: tenant.id, name: String(body.name ?? subdomain).slice(0, 80), subdomain, status: 'active', current: '', versions: [], created: now };
-  await putJson(env.META, `site:${site.id}`, site);
-  await putJson(env.META, `tsites:${tenant.id}`, [...ids, site.id]);
-  await audit(env, tenant.id, 'site-created', { site: site.id, subdomain });
-  return json({ site }, 201);
 }
 
 async function billing(request, env, kind, { tenant, fetcher }) {
@@ -153,6 +136,7 @@ async function saveContent(request, env, site, path) {
 /** Route one request. `deps` lets tests supply a pretend clock and network. */
 export async function handle(request, env, deps = {}) {
   const ctx = { fetcher: deps.fetch ?? fetch, now: deps.now ?? Date.now() };
+  const svc = deps.services ?? services(env, ctx.fetcher);
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
@@ -174,11 +158,20 @@ export async function handle(request, env, deps = {}) {
       const { stripeCustomer, stripeSub, ...safe } = tenant;
       return json({ tenant: { ...safe, plan: PLANS[tenant.plan]?.label ?? '', subscribed: Boolean(stripeCustomer) }, sites: await sitesOf(env, tenant.id) });
     }
-    if (method === 'POST' && path === '/api/sites') return await createSite(request, env, { ...ctx, tenant });
+    if (method === 'POST' && path === '/api/domains/search') {
+      const body = await request.json().catch(() => ({}));
+      return json({ results: await searchDomains(env, svc, body.name) });
+    }
+    if (method === 'POST' && path === '/api/sites') {
+      if (!isServing(tenant)) return fail(402, 'Subscribe to create a site.');
+      const body = await request.json().catch(() => ({}));
+      const made = await createSite(env, svc, tenant, body, ctx.now);
+      return json(made, 201);
+    }
     if (method === 'POST' && path === '/api/billing/checkout') return await billing(request, env, 'checkout', { ...ctx, tenant });
     if (method === 'POST' && path === '/api/billing/portal') return await billing(request, env, 'portal', { ...ctx, tenant });
 
-    const match = /^\/api\/sites\/(s_[\w-]+)\/(draft|publish|rollback|content\/.+)$/.exec(path);
+    const match = /^\/api\/sites\/(s_[\w-]+)\/(draft|publish|rollback|domain|domain\/retry|domain\/transfer-code|content\/.+)$/.exec(path);
     if (!match) return fail(404, 'Not found.');
     const site = await ownSite(env, tenant, match[1]);
     if (!site) return fail(404, 'Not found.');
@@ -187,12 +180,15 @@ export async function handle(request, env, deps = {}) {
       const draft = await env.SITES.get(`drafts/${site.id}/site.json`);
       return draft ? new Response(draft.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }) : fail(404, 'Nothing saved yet.');
     }
+    if (method === 'GET' && action === 'domain') return json({ domain: site.domain, status: (await refresh(env, svc, site)).domainStatus });
+    if (method === 'POST' && action === 'domain/retry') return json({ status: (await connect(env, svc, site)).domainStatus });
+    if (method === 'POST' && action === 'domain/transfer-code') return json(await transferCode(env, svc, site, tenant, ctx.now));
     if (method === 'PUT' && action === 'draft') return await saveDraft(request, env, site);
     if (method === 'PUT' && action.startsWith('content/')) return await saveContent(request, env, site, decodeURIComponent(action.slice(8)));
     if (method === 'POST' && action === 'publish') {
       if (!isServing(tenant)) return fail(402, 'Your subscription is not active. Renew it to publish.');
       const done = await publish(env, site, tenant, { now: ctx.now });
-      return json({ version: done.version, url: `https://${site.subdomain}.${env.SITES_DOMAIN}/`, missing: done.missing });
+      return json({ version: done.version, url: `https://${site.domain}/`, missing: done.missing });
     }
     if (method === 'POST' && action === 'rollback') {
       const body = await request.json().catch(() => ({}));
@@ -201,7 +197,7 @@ export async function handle(request, env, deps = {}) {
     }
     return fail(404, 'Not found.');
   } catch (error) {
-    if (error instanceof PublishError) return fail(error.status, error.message);
+    if (error instanceof PublishError || error instanceof DomainError) return fail(error.status, error.message);
     return fail(500, 'Something went wrong on our side. Try again in a moment.');
   }
 }

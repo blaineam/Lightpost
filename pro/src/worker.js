@@ -2,6 +2,8 @@
 // editor from the static assets binding); every other host is a customer site.
 
 import { handle } from './api.js';
+import { renewDue, syncExpiry } from './domains.js';
+import { services } from './services.js';
 import { serve } from './serve.js';
 
 export default {
@@ -11,5 +13,12 @@ export default {
     const path = new URL(request.url).pathname;
     if (path.startsWith('/api/') || path.startsWith('/webhooks/')) return handle(request, env);
     return env.ASSETS ? env.ASSETS.fetch(request) : handle(request, env);
+  },
+
+  /** Daily: charge for domains that renew soon, and note the ones that did. */
+  async scheduled(event, env) {
+    const svc = services(env);
+    await syncExpiry(env, svc);
+    await renewDue(env, svc);
   },
 };
