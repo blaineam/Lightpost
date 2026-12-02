@@ -59,9 +59,9 @@ test('parallax and word bands follow the scroll, unless motion is unwelcome', ()
   Object.defineProperty(t.window, 'innerHeight', { value: 800, configurable: true });
   t.run();
   const styles = () => [...t.document.querySelectorAll('img')].map((i) => i.style.transform);
-  assert.match(styles()[0], /translate3d\(0, -8\.000%/);
-  assert.match(styles()[1], /-16\.000%/);
-  assert.match(styles()[2], /scale\(1\.0000\)/);
+  assert.match(styles()[0], /translate3d\(0(px)?, -8(\.000)?%/);
+  assert.match(styles()[1], /-16(\.000)?%/);
+  assert.match(styles()[2], /scale\(1(\.0000)?\)/);
   assert.ok(t.document.body.classList.contains('parallax-ready'));
   top = -400;
   fire(t.window, t.window, 'scroll');

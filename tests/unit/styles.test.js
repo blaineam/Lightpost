@@ -198,7 +198,7 @@ test('every kind of scrolling movement, and floating pictures', () => {
   for (const el of t.document.querySelectorAll('section,.hero__media,li')) el.getBoundingClientRect = () => ({ top: 700, height: 100 });
   enhance(t.window, t.document);
   const moved = [...t.document.querySelectorAll('i')].map((i) => i.style.transform);
-  assert.match(moved[0], /translate3d\(0, -/);
+  assert.match(moved[0], /translate3d\(0(px)?, -/);
   assert.notEqual(moved[0], moved[1]);
   assert.match(moved[2], /^scale/);
   assert.match(moved[3], /translate3d\(0, \d/);

@@ -808,7 +808,9 @@ test('formatting on the page: toolbar, links, shortcuts and paste', async () => 
   const range = doc.createRange();
   range.setStart(rich.querySelector('p').firstChild, 0);
   range.setEnd(rich.querySelector('p').firstChild, 5);
-  doc.getSelection = () => ({ rangeCount: 1, getRangeAt: () => range, selectAllChildren() {}, collapseToEnd() {} });
+  const fakeSelection = () => ({ rangeCount: 1, getRangeAt: () => range, selectAllChildren() {}, collapseToEnd() {} });
+  doc.getSelection = fakeSelection;
+  doc.defaultView.getSelection = fakeSelection;
   assert.ok(fire(rich, 'keydown', { key: 'b', metaKey: true }).defaultPrevented);
   await t.idle();
   assert.equal(value(), '**Hello** world');
