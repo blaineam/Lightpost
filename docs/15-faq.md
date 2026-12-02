@@ -14,7 +14,7 @@ In **your** GitHub repository, in your Cloudflare project or Amazon account, or 
 
 ## Can I edit from my phone?
 
-Yes, if you [publish with GitHub](publish/github-pages.md). The editor is published with your site at `/studio/`, so any device you sign in on can edit it.
+Yes, if you [publish with GitHub](publish/github-pages.md). The editor is published with your site (open `/edit/`), so any device you sign in on can edit it.
 
 ## Will it work without internet?
 

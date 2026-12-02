@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { test } from 'node:test';
+
+import { CloudflareError, createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
+import { createHelper, openBrowser } from '../../scripts/helper.mjs';
+import { helperPage } from '../../scripts/helper-page.mjs';
+import { SetupError, setUp, wantedRecords } from '../../scripts/helper-setup.mjs';
+import { fakeGitHub } from '../helpers.js';
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
+
+test('the Cloudflare token link asks for exactly zone and DNS edit', () => {
+  const url = new URL(tokenUrl());
+  assert.deepEqual(JSON.parse(url.searchParams.get('permissionGroupKeys')), [{ key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }]);
+});
+
+test('Cloudflare client: every call, and plain-words errors', async () => {
+  const seen = [];
+  const cf = createCloudflare({
+    token: 'T',
+    fetch: async (url, init) => {
+      seen.push([init.method, url.replace('https://api.cloudflare.com/client/v4', ''), init.headers.authorization, init.body]);
+      if (url.includes('/zones?name=none')) return json({ success: true, result: [] });
+      return json({ success: true, result: url.includes('/accounts') ? [{ id: 'a1' }] : url.includes('dns_records') && init.method === 'GET' ? [{ id: 'r1' }] : [{ id: 'z1' }] });
+    },
+  });
+  assert.equal(await cf.zone('none.com'), null);
+  assert.equal((await cf.zone('a.com')).id, 'z1');
+  assert.equal((await cf.accounts())[0].id, 'a1');
+  assert.equal((await cf.records('z1'))[0].id, 'r1');
+  await cf.addRecord('z1', { type: 'A', name: 'a.com', content: '1.1.1.1' });
+  await cf.removeRecord('z1', 'r1');
+  await cf.createZone('a.com', 'a1');
+  assert.equal(seen.every((s) => s[2] === 'Bearer T'), true);
+  assert.deepEqual(JSON.parse(seen.find((s) => s[0] === 'POST' && s[1].includes('dns_records'))[3]), { type: 'A', name: 'a.com', content: '1.1.1.1', ttl: 1, proxied: false });
+  assert.deepEqual(JSON.parse(seen.at(-1)[3]), { account: { id: 'a1' }, name: 'a.com', type: 'full' });
+
+  const failing = (status, body) => createCloudflare({ token: 'T', fetch: async () => (body === undefined ? new Response('<html>', { status }) : json(body, status)) });
+  await assert.rejects(failing(401, { errors: [{ message: 'x' }] }).accounts(), { code: 'auth' });
+  await assert.rejects(failing(400, { errors: [{ message: 'Invalid API Token' }] }).accounts(), { code: 'auth' });
+  await assert.rejects(failing(403, { errors: [] }).accounts(), { code: 'permission' });
+  await assert.rejects(failing(500, { errors: [{ message: 'boom' }] }).accounts(), /Cloudflare said: boom/);
+  await assert.rejects(failing(502).accounts(), /Cloudflare said: 502/);
+  await assert.rejects(failing(200, { success: false, errors: [{ message: 'nope' }] }).accounts(), /nope/);
+  await assert.rejects(createCloudflare({ token: 'T', fetch: async () => {
+    throw new TypeError('down');
+  } }).accounts(), (error) => error instanceof CloudflareError && error.code === 'offline');
+});
+
+/** A scripted Cloudflare and GitHub, enough to follow the whole setup. */
+function world({ zone = { id: 'z1', status: 'active' }, accounts = [{ id: 'a1' }], records = [], hosting = [{}], build = true } = {}) {
+  const log = [];
+  const hostings = [...hosting];
+  const cloudflare = {
+    zone: async () => zone,
+    accounts: async () => accounts,
+    createZone: async (name) => {
+      log.push(['createZone', name]);
+      return { id: 'z2', status: 'pending', name_servers: ['a.ns.cloudflare.com', 'b.ns.cloudflare.com'] };
+    },
+    records: async () => records,
+    addRecord: async (_zone, record) => log.push(['add', record.type, record.name, record.content]),
+    removeRecord: async (_zone, id) => log.push(['remove', id]),
+  };
+  const github = {
+    connect: async () => log.push(['connect']),
+    enableHosting: async () => log.push(['enable']),
+    setDomain: async (d) => log.push(['domain', d]),
+    buildNow: async () => {
+      if (!build) throw new Error('no');
+      log.push(['build']);
+    },
+    hosting: async () => (hostings.length > 1 ? hostings.shift() : hostings[0]),
+    enforceHttps: async () => log.push(['https']),
+  };
+  return { cloudflare, github, log };
+}
+const run = (w, extra = {}) => setUp({ ...w, repo: 'rosa/site', domain: 'rosasbakery.com', wait: async () => {}, tries: 3, ...extra });
+
+test('setup: records are the GitHub Pages ones, with full names', () => {
+  const apex = wantedRecords('a.com', 'Rosa');
+  assert.equal(apex.length, 9);
+  assert.deepEqual(apex.at(-1), { type: 'CNAME', name: 'www.a.com', content: 'rosa.github.io' });
+  assert.deepEqual(wantedRecords('shop.a.com', 'Rosa'), [{ type: 'CNAME', name: 'shop.a.com', content: 'rosa.github.io' }]);
+});
+
+test('setup: a domain not yet at Cloudflare is added and the name servers are given', async () => {
+  const w = world({ zone: null });
+  const result = await run(w);
+  assert.deepEqual([result.status, result.nameservers.length, result.editUrl], ['waiting-nameservers', 2, 'https://rosasbakery.com/edit/']);
+  assert.deepEqual(w.log, [['connect'], ['createZone', 'rosasbakery.com']]);
+  const none = world({ zone: { id: 'z', status: 'pending' } });
+  assert.deepEqual((await run(none)).nameservers, []);
+  await assert.rejects(run(world({ zone: null, accounts: [] })), { code: 'account' });
+});
+
+test('setup: validation comes first', async () => {
+  const w = world();
+  await assert.rejects(run(w, { domain: 'nope' }), (e) => e instanceof SetupError && e.code === 'domain');
+  await assert.rejects(run(w, { repo: 'rosa' }), { code: 'repo' });
+  await assert.rejects(run(w, { repo: '' }), { code: 'repo' });
+  assert.deepEqual(w.log, []);
+});
+
+test('setup: a clean domain goes live once the certificate is ready', async () => {
+  const messages = [];
+  const w = world({ hosting: [{ certificate: '' }, { certificate: 'approved' }] });
+  const result = await run(w, { report: (m) => messages.push(m) });
+  assert.equal(result.status, 'live');
+  assert.equal(w.log.filter((l) => l[0] === 'add').length, 9);
+  assert.deepEqual(w.log.filter((l) => ['enable', 'domain', 'build', 'https'].includes(l[0])).map((l) => l[0]), ['enable', 'domain', 'build', 'https']);
+  assert.ok(messages.length >= 4);
+  const quiet = await setUp({ ...world({ hosting: [{ httpsEnforced: true }] }), repo: 'rosa/site', domain: 'a.com', wait: async () => {} });
+  assert.equal(quiet.status, 'live');
+});
+
+test('setup: older clashing records stop it unless the owner agrees; matching ones are kept', async () => {
+  const records = [
+    { id: 'old', type: 'A', name: 'rosasbakery.com', content: '9.9.9.9' },
+    { id: 'keep', type: 'A', name: 'rosasbakery.com', content: '185.199.108.153' },
+    { id: 'mail', type: 'MX', name: 'rosasbakery.com', content: 'mx.example.com' },
+    { id: 'other', type: 'A', name: 'blog.rosasbakery.com', content: '8.8.8.8' },
+  ];
+  await assert.rejects(run(world({ records })), (e) => e.code === 'conflict' && /9\.9\.9\.9/.test(e.message));
+  const w = world({ records, build: false, hosting: [{}] });
+  const result = await run(w, { replace: true });
+  assert.equal(result.status, 'waiting-certificate');
+  assert.deepEqual(w.log.filter((l) => l[0] === 'remove'), [['remove', 'old']]);
+  assert.equal(w.log.filter((l) => l[0] === 'add').length, 8);
+  assert.ok(!w.log.some((l) => l[0] === 'build'));
+  const sub = world({ zone: { id: 'z', status: 'active' } });
+  assert.equal((await setUp({ ...sub, repo: 'rosa/site', domain: 'shop.rosasbakery.com', wait: async () => {}, tries: 1 })).status, 'waiting-certificate');
+  assert.deepEqual(sub.log.find((l) => l[0] === 'add'), ['add', 'CNAME', 'shop.rosasbakery.com', 'rosa.github.io']);
+});
+
+test('setup: the default waiting uses real timers only when asked', async () => {
+  const w = world({ hosting: [{ httpsEnforced: true }] });
+  const started = Date.now();
+  const result = await setUp({ ...w, repo: 'rosa/site', domain: 'a.com', tries: 1, wait: undefined });
+  assert.equal(result.status, 'live');
+  assert.ok(Date.now() - started >= 4000);
+});
+
+test('the page shows the links and the per-run secret', () => {
+  const html = helperPage({ secret: 'S3CRET', nonce: 'N', links: { template: 'https://x/<>', github: 'https://g', cloudflare: 'https://c' } });
+  assert.match(html, /nonce="N"/);
+  assert.match(html, /"S3CRET"/);
+  assert.ok(!html.includes('https://x/<>'));
+});
+
+async function started(options) {
+  const helper = createHelper(options);
+  const base = await helper.listen();
+  return { helper, base, post: (body, headers = {}) => fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body }) };
+}
+const secretOf = async (base) => /"x-helper": "([0-9a-f]+)"|'x-helper': "([0-9a-f]+)"/.exec(await (await fetch(base)).text()).slice(1).find(Boolean);
+
+test('Helper server: only this computer, only with its secret', async () => {
+  const { helper, base, post } = await started();
+  try {
+    const page = await fetch(base);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-security-policy'), /script-src 'nonce-/);
+    assert.match(await page.text(), /Lightpost Helper/);
+    // Another name for this machine (a DNS rebinding attempt) is refused.
+    const { request } = await import('node:http');
+    const status = await new Promise((resolve) => {
+      request({ host: '127.0.0.1', port: new URL(base).port, path: '/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end();
+    });
+    assert.equal(status, 403);
+    assert.equal((await post('{}')).status, 403);
+    assert.equal((await post('{}', { 'x-helper': 'wrong' })).status, 403);
+    const secret = await secretOf(base);
+    assert.equal((await post('{nope', { 'x-helper': secret })).status, 400);
+    assert.equal((await post(JSON.stringify({ pad: 'x'.repeat(30_000) }), { 'x-helper': secret })).status, 400);
+    assert.equal((await fetch(`${base}elsewhere`)).status, 404);
+    const bad = await (await post(JSON.stringify({ repo: 'rosa/site', domain: 'nope', githubToken: 't', cloudflareToken: 't' }), { 'x-helper': secret })).text();
+    assert.match(bad, /Type a domain/);
+    const noRepo = await (await post(JSON.stringify({ domain: 'a.com' }), { 'x-helper': secret })).text();
+    assert.match(noRepo, /your-name\/my-website/);
+  } finally {
+    await helper.close();
+  }
+});
+
+test('Helper server: a whole setup, streamed', async () => {
+  const github = fakeGitHub({ site: {}, repo: 'rosa/site' });
+  github.pages = { html_url: 'https://rosa.github.io/site/', build_type: 'workflow', cname: null, https_enforced: false, https_certificate: { state: 'approved' } };
+  const seen = [];
+  const fetchBoth = async (url, init) => {
+    const u = new URL(url);
+    if (u.origin === 'https://api.github.com') return github.fetch(url, init);
+    seen.push(`${init.method} ${u.pathname}`);
+    if (u.pathname === '/client/v4/zones') return json({ success: true, result: [{ id: 'z1', status: 'active' }] });
+    return json({ success: true, result: [] });
+  };
+  const { helper, base, post } = await started({ fetch: fetchBoth, wait: async () => {} });
+  try {
+    const secret = await secretOf(base);
+    const text = await (await post(JSON.stringify({ repo: 'https://github.com/rosa/site', githubToken: 'github_pat_X', cloudflareToken: 'cf', domain: 'rosasbakery.com' }), { 'x-helper': secret })).text();
+    const lines = text.trim().split('\n').map((l) => JSON.parse(l));
+    assert.equal(lines.at(-1).result.status, 'live');
+    assert.equal(github.pages.cname, 'rosasbakery.com');
+    assert.equal(github.pages.https_enforced, true);
+    assert.equal(seen.filter((s) => s.startsWith('POST')).length, 9);
+  } finally {
+    await helper.close();
+  }
+});
+
+test('opening the browser picks the right command and never throws', () => {
+  const calls = [];
+  const run = (command, args) => {
+    calls.push([command, args.at(-1)]);
+    return { on: (_event, handler) => {
+      handler(new Error('no such program'));
+      return { unref() {} };
+    } };
+  };
+  openBrowser('http://x/', 'darwin', run);
+  openBrowser('http://x/', 'win32', run);
+  openBrowser('http://x/', 'linux', run);
+  assert.deepEqual(calls.map((c) => c[0]), ['open', 'cmd', 'xdg-open']);
+  openBrowser('http://x/', 'linux', () => {
+    throw new Error('no such command');
+  });
+});
+
+test('the Helper runs as a program and stops when asked', async () => {
+  const child = spawn(process.execPath, ['scripts/helper.mjs', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const url = await new Promise((resolve) => {
+    child.stdout.on('data', (chunk) => {
+      const m = /open at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(String(chunk));
+      if (m) resolve(m[1]);
+    });
+  });
+  assert.equal((await fetch(url)).status, 200);
+  const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
+  child.kill('SIGINT');
+  assert.equal(await exited, 0);
+  const again = spawn(process.execPath, ['scripts/helper-app.mjs', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((resolve) => again.stdout.once('data', resolve));
+  const done = new Promise((resolve) => again.on('exit', (code) => resolve(code)));
+  again.kill('SIGTERM');
+  assert.equal(await done, 0);
+});

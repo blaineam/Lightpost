@@ -59,7 +59,7 @@ The editor tells you when the new version is live.
 
 ## Editing later, from anywhere
 
-Open your `…/studio/` address on any device. Choose **Open my website from
+Open your `…/edit/` address on any device. Choose **Open my website from
 GitHub** and paste a token (you can make one per device). If you changed your
 site on two devices, Lightpost asks which version to keep. The other one stays
 under **Earlier versions**.

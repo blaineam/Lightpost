@@ -10,6 +10,14 @@
 - Everything runs from your browser with your own token. Lightpost never hosts, stores or
   sees a site, and never holds a domain. The access-token link now also asks for Pages and
   Actions write.
+- **Lightpost Helper**: a small program per system (Windows, Mac, Linux; built by the
+  `Build Helper` workflow) run once on the owner's own computer. It opens a page, takes the
+  owner's GitHub and Cloudflare tokens for that one run, adds the domain to Cloudflare, writes
+  the DNS records (never silently replacing records that clash), turns on hosting, and switches
+  on the secure address when GitHub's certificate is ready. Listens on 127.0.0.1 only, checks
+  the host name and a per-run secret, saves nothing. A domain bought elsewhere gets its name servers.
+- Every site now has `/edit/`, a tiny page that opens the one copy of the editor, so editing from
+  anywhere is `your-domain/edit/` plus the owner's token.
 - The hosted-subscription program (`pro/`) is removed from the main line. It was never run
   against live accounts and is kept in history at commit `e3452c4` if it is ever wanted.
 

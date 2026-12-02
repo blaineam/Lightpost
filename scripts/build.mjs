@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildSite, publicUrl } from '../engine/build.js';
+import { EDIT_PAGE } from '../engine/editpage.js';
 import { checkSite } from '../engine/health.js';
 import { findSecrets } from '../engine/secrets.js';
 
@@ -75,6 +76,8 @@ export async function build({ root = ENGINE_ROOT, out = join(root, 'dist'), env 
         result.files.set(`${folder}/${file}`, new Uint8Array(await readFile(join(ENGINE_ROOT, folder, file))));
       }
     }
+    // The address people remember: /edit/ opens the editor. One copy of the editor, so it cannot drift.
+    result.files.set('edit/index.html', EDIT_PAGE);
     // Lets "Download my website" include the editor too.
     result.files.set('studio/manifest.json', JSON.stringify(manifest));
     result.files.set('studio/config.json', `${JSON.stringify({ repo: host.repo, branch: host.branch, siteUrl: publicUrl(result.site, host.siteUrl) })}\n`);

@@ -39,7 +39,7 @@ test('build writes the site, the editor and its manifest', async () => {
   const out = join(root, 'dist');
   await build({ root, out, env: { GITHUB_REPOSITORY: 'rosa/site', PAGES_URL: 'https://rosa.github.io/site' }, log: (l) => lines.push(l) });
   const files = await listFiles(out);
-  for (const expected of ['index.html', 'studio/index.html', 'studio/preview.html', 'studio/js/app.js', 'engine/render.js', 'studio/config.json', 'studio/manifest.json', 'media/photo-480.webp']) {
+  for (const expected of ['index.html', 'studio/index.html', 'studio/preview.html', 'studio/js/app.js', 'engine/render.js', 'studio/config.json', 'studio/manifest.json', 'edit/index.html', 'media/photo-480.webp']) {
     assert.ok(files.includes(expected), expected);
   }
   assert.ok(!files.includes('studio/project.json'), 'hidden and unlisted content must not be published as data');

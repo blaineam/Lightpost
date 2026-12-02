@@ -42,7 +42,7 @@ The editor and the build share the same engine (`engine/`), so what you see in t
 
 ## What gets published
 
-The finished site is **static**: ordinary files that any host can serve. There is no database to break and no server to patch. A published site has no tracking and loads no third-party scripts unless you add one. Optionally the editor itself is published at `/studio/` so you can edit from any device; it holds none of your private data.
+The finished site is **static**: ordinary files that any host can serve. There is no database to break and no server to patch. A published site has no tracking and loads no third-party scripts unless you add one. Optionally the editor itself is published at `/edit/` so you can edit from any device; it holds none of your private data.
 
 ## Where it can live
 

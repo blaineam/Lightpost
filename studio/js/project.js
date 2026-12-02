@@ -7,6 +7,7 @@ import { unlocker } from '../../engine/lock.js';
 import { sealSite } from '../../engine/private.js';
 import { createZip, readZip } from '../../engine/zip.js';
 import { createGitHub, parseRepo, toBase64 } from './github.js';
+import { EDIT_PAGE } from '../../engine/editpage.js';
 
 const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', pdf: 'application/pdf' };
 export const mimeOf = (path) => TYPES[path.split('.').pop()] ?? 'application/octet-stream';
@@ -287,6 +288,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
           if (copies.every(([, bytes]) => bytes)) {
             for (const [name, bytes] of copies) result.files.set(name, bytes);
             result.files.set('studio/manifest.json', JSON.stringify(manifest));
+            result.files.set('edit/index.html', EDIT_PAGE);
           }
         }
       }

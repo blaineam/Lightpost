@@ -63,6 +63,32 @@ middle. (GitHub's documentation does not cover Cloudflare's proxy.)
 Compare these numbers with GitHub's current "custom domain" documentation before
 you rely on them.
 
+## The hands-off way: Lightpost Helper
+
+If your domain is at Cloudflare, the Helper does all of the above for you. It
+is a small program you run once on your own computer. It only talks to GitHub
+and Cloudflare, with keys you paste for that one run, and saves nothing.
+
+1. Download the file for your system from the Lightpost
+   [releases page](https://github.com/blaineam/lightpost/releases) (names start
+   with `lightpost-helper`) and open it. Your browser shows a page.
+2. Follow the three links: make your copy of Lightpost, then a GitHub token,
+   then a Cloudflare token. Paste them with your repository and domain.
+3. Press **Set it up**. It turns on hosting, adds the DNS records and secure
+   address, and gives you your website's address.
+
+If the domain was bought somewhere else, the Helper adds it to Cloudflare and
+tells you the two name servers to set where you bought it. Run it again after
+that.
+
+The program is not signed with a paid certificate, so the first time your
+computer may warn you. On Windows choose **More info** then **Run anyway**. On a
+Mac, open **System Settings → Privacy & Security** and press **Open Anyway**.
+The checksum file on the releases page lets you confirm the download.
+
+After that, edit your website from anywhere at `https://your-domain/edit/`.
+Paste your GitHub token there; nothing can be changed without it.
+
 ## 3. Tell Lightpost
 
 In the editor: **Settings** → **Publishing** → **Your own domain**, type it (for

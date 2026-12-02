@@ -47,7 +47,7 @@ everything yourself in the editor.
 1. Press **Use this template** → **Create a new repository** (Public).
 2. In it: **Settings → Pages → Source: GitHub Actions**.
 3. **Actions → Publish website → Run workflow**.
-4. Add `studio/` to your site's address to open your editor.
+4. Add `edit/` to your site's address to open your editor.
 
 Full walkthroughs: [GitHub](docs/02-publish-with-github.md) ·
 [Cloudflare](docs/03-publish-with-cloudflare.md) ·
