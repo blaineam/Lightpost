@@ -68,8 +68,8 @@ test('parallax and word bands follow the scroll, unless motion is unwelcome', ()
   fire(t.window, t.window, 'scroll');
   assert.equal(t.frames.length, 1, 'one repaint per frame');
   t.frames.shift()();
-  assert.match(styles()[0], /8\.000%/);
-  assert.match(styles()[2], /scale\(1\.1800\)/);
+  assert.match(styles()[0], /translate3d\(0(px)?, 8(\.000)?%/);
+  assert.match(styles()[2], /scale\(1\.18(00)?\)/);
   const bands = [...t.document.querySelectorAll('[data-drift] > div')].map((d) => d.style.transform);
   assert.notEqual(bands[0], bands[1], 'alternate bands glide opposite ways');
   fire(t.window, t.window, 'resize');

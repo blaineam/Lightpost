@@ -201,8 +201,8 @@ test('every kind of scrolling movement, and floating pictures', () => {
   assert.match(moved[0], /translate3d\(0(px)?, -/);
   assert.notEqual(moved[0], moved[1]);
   assert.match(moved[2], /^scale/);
-  assert.match(moved[3], /translate3d\(0, \d/);
-  assert.match(moved[4], /translate3d\(-[\d.]+%, 0, 0\)/);
+  assert.match(moved[3], /translate3d\(0(px)?, \d/);
+  assert.match(moved[4], /translate3d\(-[\d.]+%, 0(px)?, 0(px)?\)/);
   assert.match(moved[5], /^rotate/);
   const floats = [...t.document.querySelectorAll('.hero__media,li')].map((el) => el.style.transform);
   assert.equal(new Set(floats).size, 3, 'neighbours move at different speeds');
