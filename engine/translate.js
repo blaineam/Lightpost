@@ -40,6 +40,19 @@ export function translatableStrings(site) {
   };
   const top = add('Whole site');
   top('site.header.ctaLabel', 'Header button', site.header.ctaLabel);
+  site.menu.items.forEach((x, i) => {
+    top(`site.menu.items.${i}.label`, 'Menu entry', x.label);
+    top(`site.menu.items.${i}.featureTitle`, 'Menu featured heading', x.featureTitle);
+    top(`site.menu.items.${i}.featureText`, 'Menu featured words', x.featureText, true);
+    top(`site.menu.items.${i}.featureLabel`, 'Menu featured button', x.featureLabel);
+    x.groups.forEach((g, n) => {
+      top(`site.menu.items.${i}.groups.${n}.title`, 'Menu column heading', g.title);
+      g.links.forEach((l, k) => {
+        top(`site.menu.items.${i}.groups.${n}.links.${k}.label`, 'Menu link', l.label);
+        top(`site.menu.items.${i}.groups.${n}.links.${k}.description`, 'Menu link description', l.description);
+      });
+    });
+  });
   top('site.banner.text', 'Welcome banner', site.banner.text);
   top('site.actionBar.text', 'Bottom bar text', site.actionBar.text);
   top('site.actionBar.label', 'Bottom bar button', site.actionBar.label);

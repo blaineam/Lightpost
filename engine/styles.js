@@ -118,6 +118,41 @@ ul.t-center,ol.t-center{list-style-position:inside;padding-left:0!important}
 .nav a,.menu-toggle a{display:block;padding:.65rem .85rem;color:var(--text);text-decoration:none;font-weight:600;font-size:.9em;border-radius:var(--radius-btn)}
 .nav a:hover{background:var(--surface)}
 .nav a[aria-current],.menu-toggle a[aria-current]{color:var(--link);text-decoration:underline;text-underline-offset:.45em;text-decoration-thickness:2px}
+.nav__list{align-items:center}
+.mega>summary{display:flex;align-items:center;gap:.4rem;padding:.65rem .85rem;color:var(--text);font-weight:600;font-size:.9em;border-radius:var(--radius-btn);cursor:pointer;list-style:none;min-height:2.75rem;box-sizing:border-box}
+.mega>summary::-webkit-details-marker{display:none}
+.mega>summary:hover,.mega[open]>summary{background:var(--surface)}
+.mega>summary.is-here{color:var(--link)}
+.mega__chevron{width:.45rem;height:.45rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;rotate:45deg;translate:0 -.15rem;transition:rotate .15s}
+.mega[open] .mega__chevron{rotate:225deg;translate:0 .1rem}
+.nav .mega__panel{position:absolute;top:calc(100% + .35rem);left:0;z-index:40;box-sizing:border-box;display:flex;gap:1.5rem;padding:1.25rem;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-large);box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
+.site-header .wrap{position:relative}
+.nav .mega-item--list{position:relative}
+.nav .mega-item--mega .mega__panel{left:1rem}
+.nav .mega-item--center .mega__panel{left:50%;translate:-50% 0}
+.nav .mega-item--mega.mega-item--end .mega__panel{left:auto;right:1rem}
+.nav .mega-item--list.mega-item--end .mega__panel{left:auto;right:0}
+.nav .mega__panel--list{min-width:15rem;max-width:calc(100vw - 2rem)}
+.nav .mega__panel--wide{width:max-content;min-width:min(34rem,100%);max-width:100%}
+.nav .mega-item .mega__panel--full{left:1rem;right:1rem;translate:none;width:auto}
+.mega__cols{display:flex;flex:1 1 auto;gap:1.75rem;flex-wrap:wrap}
+.mega__col{flex:1 1 11rem;min-width:0}
+.mega__panel ul{display:block;margin:0;padding:0;list-style:none}
+.mega__title{margin:0 0 .5rem;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mega__feature{align-self:flex-start;flex:0 0 14rem;max-width:100%;display:flex;flex-direction:column;gap:.5rem;padding:1rem;background:var(--surface);border-radius:var(--radius)}
+.mega__feature p{margin:0;font-size:.9rem}.mega__feature .mega__title{color:var(--text);font-size:.8rem}
+.mega__picture{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:calc(var(--radius) / 2)}
+.site-header.site-header .mega__panel a.mega__link{display:block;padding:.55rem .7rem;color:var(--text);font-size:.92rem;font-weight:600;font-family:var(--font-body);text-transform:none;letter-spacing:normal;border:0;margin:0;border-radius:calc(var(--radius) / 2);text-decoration:none;background:transparent}
+.site-header.site-header .mega__panel a.mega__link::before{content:none}
+.site-header.site-header .mega__panel a.mega__link:hover,.site-header.site-header .mega__panel a.mega__link:focus-visible{background:var(--surface);color:var(--text)}
+.site-header.site-header .mega__panel a.mega__link[aria-current]{color:var(--link);text-decoration:none;background:var(--surface)}
+.mega__label{display:block}.mega__desc{display:block;margin-top:.1rem;font-weight:400;font-size:.85em;color:var(--muted)}
+.site-header.site-header .mega__panel a.btn{display:inline-flex;align-self:flex-start;color:var(--btn-text);background:var(--btn-bg);text-transform:none;letter-spacing:normal}
+.menu-toggle .mega>summary{font-family:var(--font-heading);font-size:1.4rem;padding:.7rem 1rem;border:0;justify-content:space-between;min-height:0;font-weight:inherit}
+.menu-toggle .mega__panel{position:static;display:block;translate:none;min-width:0;max-width:none;margin:0 0 .5rem;padding:.25rem .5rem .75rem 1rem;border:0;box-shadow:none;border-left:2px solid var(--line);border-radius:0;background:transparent}
+.menu-toggle .mega__cols{display:block}.menu-toggle .mega__col{margin-bottom:.75rem}
+.menu-toggle .mega__feature{margin-top:.5rem;max-width:none}
+.site-header.site-header .menu-toggle .mega__panel a.mega__link{font-size:1rem}
 .menu-toggle{display:none;flex:none}
 .menu-toggle summary{display:flex;align-items:center;gap:.55rem;min-height:2.75rem;padding:0 1rem;border:1px solid var(--control);border-radius:var(--radius-btn);cursor:pointer;list-style:none;font-weight:700;font-size:.9em}
 .menu-toggle summary::-webkit-details-marker{display:none}

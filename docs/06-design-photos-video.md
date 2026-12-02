@@ -27,6 +27,20 @@ icon, links, a button and a footer of its own. Visitors still get a way back to
 your home page. Password pages can have their own style but not their own menu,
 because a menu could not be kept secret.
 
+## A menu with dropdowns and mega menus
+
+By default the top of your site lists your pages. To arrange it yourself, open **Settings**, then **Main menu**, and add an entry for each thing you want in the menu (up to eight).
+
+Each entry is one of three kinds:
+
+- **A plain link** goes straight to a page or website.
+- **A simple dropdown list** opens a short list of links.
+- **A mega menu** opens a wide panel of columns. Give each column a heading and up to twelve links, each with a few words under it if you like. Add a featured picture, a few words and a button on the side to promote something.
+
+Links can go to pages of your site or to any other website. Use the arrows to move entries, columns and links; the order you see is the order visitors see. For a mega menu you can also choose whether it is as wide as its columns or the whole width of the page, and whether it lines up with the left, the centre or the right.
+
+On a phone the same menu becomes a list that opens section by section. The footer shows the same links without the panels. Remove every entry to go back to the automatic list of pages. A page with its own menu (see above) keeps using that.
+
 ## Finer touches
 
 - **Design → Fine-tune** (or a page’s own style): headline size, the small line

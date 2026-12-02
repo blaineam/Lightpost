@@ -1,6 +1,7 @@
 // Site-wide settings, rendered with the same form builder as sections.
 
 import { describeLink } from '../../../engine/icons.js';
+import { MENU_FIELDS } from '../../../engine/schema.js';
 import { cleanUrl } from '../../../engine/safe.js';
 import { button, h } from '../dom.js';
 import { renderFields } from '../forms.js';
@@ -31,6 +32,7 @@ export const SETTINGS_GROUPS = [
     f('ctaLabel', 'text', 'Header button text'),
     f('ctaHref', 'link', 'Header button goes to'),
   ]],
+  ['Main menu', 'menu', MENU_FIELDS],
   ['Announcement bar', 'banner', [
     f('text', 'text', 'Announcement', { placeholder: 'Closed for the holidays until January 2' }),
     f('href', 'link', 'Announcement links to (optional)'),

@@ -13,8 +13,8 @@ const PAGE = `<!doctype html><body>
 <a data-lightbox="g2" href="https://s/other.jpg"><img alt="Other"></a>
 </body>`;
 
-function setup({ observe = true, dialogs = true } = {}) {
-  const dom = setupDom(PAGE);
+function setup({ observe = true, dialogs = true, page = PAGE } = {}) {
+  const dom = setupDom(page);
   const { window } = dom;
   const observed = [];
   let notify;
@@ -150,4 +150,29 @@ test('the shipped script is self-contained', () => {
   assert.doesNotMatch(runtimeScript(), /createUnlocker/, 'unlock code ships only when a site needs it');
   const withLocks = setupDom(PAGE);
   new Function('window', runtimeScript({ locks: true }))(withLocks.window);
+});
+
+test('mega menus open one at a time and close with Escape, outside taps and link taps', () => {
+  const panel = (name) => `<li><details class="mega"><summary>${name}</summary><div class="mega__panel"><a href="#${name}">Go</a></div></details></li>`;
+  const { document, click, key } = setup({ page: `<!doctype html><body><nav class="nav"><ul>${panel('a')}${panel('b')}</ul></nav><p id="out">x</p></body>` });
+  const [a, b] = document.querySelectorAll('.mega');
+  key(document.body, 'Escape');
+  a.open = true;
+  a.dispatchEvent(new document.defaultView.Event('toggle'));
+  b.open = true;
+  b.dispatchEvent(new document.defaultView.Event('toggle'));
+  assert.ok(!a.open && b.open, 'opening one closes the other');
+  b.dispatchEvent(new document.defaultView.Event('toggle'));
+  click(b.querySelector('.mega__panel'));
+  assert.ok(b.open, 'a tap inside keeps it open');
+  key(document.body, 'x');
+  assert.ok(b.open);
+  key(document.body, 'Escape');
+  assert.ok(!b.open);
+  a.open = true;
+  click(document.getElementById('out'));
+  assert.ok(!a.open);
+  a.open = true;
+  click(a.querySelector('a'));
+  assert.ok(!a.open);
 });

@@ -811,12 +811,54 @@ function brandMark(h) {
   return `${logo}${name}`;
 }
 
+/** Entries of the owner's menu that have something to show, or none. */
+function menuEntries(h) {
+  return h.site.menu.items.filter((x) => x.label.trim() && (x.panel === 'none' ? h.href(x.href) : x.groups.some((g) => g.links.some((l) => l.label.trim() && h.href(l.href)))));
+}
+
+/** One link inside a panel. */
+function panelLink(h, l) {
+  const current = l.href === `page:${h.page.id}` ? ' aria-current="page"' : '';
+  const words = `<span class="mega__label">${esc(l.label)}</span>${l.description.trim() ? `<span class="mega__desc">${esc(l.description)}</span>` : ''}`;
+  return `<li>${h.anchorTag(l.href, 'mega__link', words, current)}</li>`;
+}
+
+/** A dropdown or mega menu. A <details>, so it opens with a tap or the keyboard even before scripts run. */
+function megaEntry(h, x) {
+  const groups = x.groups.map((g) => ({ ...g, links: g.links.filter((l) => l.label.trim() && h.href(l.href)) })).filter((g) => g.links.length);
+  const here = groups.some((g) => g.links.some((l) => l.href === `page:${h.page.id}`));
+  const mega = x.panel === 'mega';
+  const columns = groups.map((g) => `<div class="mega__col">${g.title.trim() ? `<p class="mega__title">${esc(g.title)}</p>` : ''}<ul>${g.links.map((l) => panelLink(h, l)).join('')}</ul></div>`).join('');
+  const picture = mega && x.image ? h.image(x.image, { cls: 'mega__picture', sizes: '360px' }) : '';
+  const words = mega && (x.featureTitle.trim() || x.featureText.trim() || picture)
+    ? `<div class="mega__feature">${picture}${x.featureTitle.trim() ? `<p class="mega__title">${esc(x.featureTitle)}</p>` : ''}${x.featureText.trim() ? `<p>${esc(x.featureText)}</p>` : ''}${x.featureLabel.trim() && h.href(x.featureHref) ? h.anchorTag(x.featureHref, 'btn btn--small', esc(x.featureLabel)) : ''}</div>`
+    : '';
+  const shape = mega ? `mega__panel--${x.width === 'full' ? 'full' : 'wide'}` : 'mega__panel--list';
+  return `<li class="mega-item mega-item--${mega ? 'mega' : 'list'} mega-item--${esc(x.align)}"><details class="mega"><summary${here ? ' class="is-here"' : ''}>${esc(x.label)}<span class="mega__chevron" aria-hidden="true"></span></summary><div class="mega__panel ${shape}"><div class="mega__cols">${columns}</div>${words}</div></details></li>`;
+}
+
 function navList(h) {
   const { site, page, ctx } = h;
+  const entries = menuEntries(h);
+  if (entries.length) {
+    return `<ul class="nav__list">${entries.map((x) => (x.panel === 'none'
+      ? `<li>${h.anchorTag(x.href, '', esc(x.label), x.href === `page:${page.id}` ? ' aria-current="page"' : '')}</li>`
+      : megaEntry(h, x))).join('')}</ul>`;
+  }
   const items = site.pages.filter((p) => p.inNav && !p.unlisted);
   return items.length > 1
     ? `<ul>${items.map((p) => `<li><a href="${esc(ctx.page(p))}"${p.id === page.id ? ' aria-current="page"' : ''}>${esc(p.title)}</a></li>`).join('')}</ul>`
     : '';
+}
+
+/** The footer's version of the menu: every link, without the panels. */
+function footerList(h) {
+  const entries = menuEntries(h);
+  if (!entries.length) return navList(h);
+  const rows = entries.flatMap((x) => (x.panel === 'none'
+    ? [{ label: x.label, href: x.href }]
+    : x.groups.flatMap((g) => g.links).filter((l) => l.label.trim() && h.href(l.href))));
+  return `<ul>${rows.map((l) => `<li>${h.anchorTag(l.href, '', esc(l.label), l.href === `page:${h.page.id}` ? ' aria-current="page"' : '')}</li>`).join('')}</ul>`;
 }
 
 /** The links a page's own menu points to, or the site's pages. */
@@ -889,7 +931,7 @@ function footer(h) {
   const own = page.menu ?? blankPageMenu();
   const line = own.footerText || site.footer.text || `© ${new Date().getFullYear()} ${site.meta.name}`;
   const credit = site.footer.showCredit ? `<p class="credit">${esc(h.t('Made with Lightpost'))}</p>` : '';
-  const links = page.focus || own.footerLinks.length ? '' : navList(h);
+  const links = page.focus || own.footerLinks.length ? '' : footerList(h);
   // The site's name, writ large: a signature to end each page on.
   const wordmark = page.focus || page.sections[0]?.type === 'links' ? '' : `<p class="wordmark" aria-hidden="true">${esc(site.meta.name)}</p>`;
   const extra = page.focus ? '' : (own.footerLinks.length ? own.footerLinks : site.footer.links).filter((x) => x.label && h.href(x.href)).map((x) => `<li>${h.anchorTag(x.href, '', esc(x.label))}</li>`).join('');

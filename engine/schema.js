@@ -50,6 +50,35 @@ export const PAGE_MENU_FIELDS = [
   list('footerLinks', 'Footer links on this page', 'link', [text('label', 'Words'), link('href', 'Goes to')], { max: 40 }),
 ];
 
+/**
+ * The site's main menu, when the page list is not enough. Each entry is a plain
+ * link, a simple dropdown, or a mega menu: a wide panel of columns, each with a
+ * heading and links (to pages of this site or to any other website), and an
+ * optional featured picture. Order is the order of the lists.
+ */
+export const MENU_FIELDS = [
+  list('items', 'Menu entries', 'menu entry', [
+    text('label', 'Name in the menu'),
+    select('panel', 'What it opens', [['none', 'Nothing: it is a plain link'], ['list', 'A simple dropdown list'], ['mega', 'A mega menu with columns']], { help: 'Pick a plain link to send visitors straight to a page, or a panel to show more links.' }),
+    link('href', 'Plain link goes to', { help: 'Only used when the entry is a plain link.' }),
+    select('width', 'Mega menu width', [['wide', 'As wide as its columns'], ['full', 'The whole width of the page']]),
+    select('align', 'Where it opens', [['start', 'Lined up with the left'], ['center', 'Centred'], ['end', 'Lined up with the right']]),
+    list('groups', 'Columns', 'column', [
+      text('title', 'Column heading (optional)'),
+      list('links', 'Links', 'link', [
+        text('label', 'Words'),
+        link('href', 'Goes to'),
+        text('description', 'A few words under it (optional)'),
+      ], { max: 12 }),
+    ], { max: 6 }),
+    image('image', 'Featured picture (mega menu only)'),
+    text('featureTitle', 'Featured heading'),
+    text('featureText', 'Featured words'),
+    text('featureLabel', 'Featured button text'),
+    link('featureHref', 'Featured button goes to'),
+  ], { max: 8 }),
+];
+
 export const SECTIONS = {
   hero: {
     label: 'Welcome banner', icon: 'sparkle', description: 'The big first thing visitors see.',

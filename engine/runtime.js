@@ -604,6 +604,23 @@ export function initSite(window, enhanceScope = enhance) {
     frame.focus();
   });
 
+  // Mega menus: one open at a time, closed by Escape, a tap outside or choosing a link.
+  const panels = Array.from(document.querySelectorAll('.nav .mega'));
+  if (panels.length) {
+    const closeAll = (except) => { for (const p of panels) if (p !== except) p.open = false; };
+    for (const p of panels) p.addEventListener('toggle', () => { if (p.open) closeAll(p); });
+    document.addEventListener('keydown', (event) => {
+      const open = panels.find((p) => p.open);
+      if (event.key === 'Escape' && open) {
+        open.open = false;
+        open.querySelector('summary').focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      for (const p of panels) if (p.open && (!p.contains(event.target) || event.target.closest('a'))) p.open = false;
+    });
+  }
+
   // Close the phone menu with Escape or a tap outside.
   const menu = document.querySelector('.menu-toggle');
   if (menu) {

@@ -1,5 +1,20 @@
 # Changes
 
+## Mega menus and a menu you arrange
+
+- **Settings, Main menu** replaces the automatic list of pages in the header with entries you
+  arrange. Each entry is a plain link, a simple dropdown, or a **mega menu**: a wide panel of
+  columns (each with a heading, and links with a few words under them) and an optional featured
+  picture with a button.
+- Links go to pages of your site or to any other website. Move entries, columns and links with
+  the arrows; choose whether a mega menu is as wide as its columns or the whole width, and
+  whether it lines up left, centred or right.
+- Works without scripts (tap or keyboard), closes with Escape or a tap outside, opens one at a
+  time, and becomes an accordion in the phone menu. The footer lists the same links without
+  the panels. Leave it empty to keep the automatic page list. A page's own menu still wins.
+- Words in the menu are translated with the rest of the site; the checker flags broken menu
+  links and empty panels. The editor's new labels are translated into all eight languages.
+
 ## Put my website online (guided, no server of ours)
 
 - The Publish tab now has **Put my website online**. After connecting, one press turns on

@@ -77,6 +77,12 @@ export function checkSite(site, { sizes = new Map() } = {}) {
   };
 
   checkLink(site.header.ctaHref, {}, 'Header button');
+  site.menu.items.forEach((x) => {
+    checkLink(x.panel === 'none' ? x.href : '', {}, `Menu “${x.label}”`);
+    checkLink(x.panel === 'mega' ? x.featureHref : '', {}, `Menu “${x.label}” featured button`);
+    for (const g of x.groups) for (const l of g.links) checkLink(x.panel === 'none' ? '' : l.href, {}, `Menu “${x.label}” → ${l.label || 'link'}`);
+    if (x.panel !== 'none' && !x.groups.some((g) => g.links.some((l) => l.label && l.href))) add('warning', `Menu “${x.label}” opens a panel but has no links in it.`);
+  });
   checkLink(site.banner.href, {}, 'Announcement bar');
   site.social.forEach((s, i) => checkLink(s.url, {}, `Social link ${i + 1}`));
 

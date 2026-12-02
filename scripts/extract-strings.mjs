@@ -11,7 +11,7 @@ import { CARD_LAYOUTS, CARD_PRESETS, CARD_TONES, SHEETS } from '../engine/cards.
 import { FONT_PAIRS } from '../engine/fonts.js';
 import { GOALS } from '../engine/goals.js';
 import { PROOF_ADVICE } from '../engine/proofread.js';
-import { PAGE_MENU_FIELDS, SECTIONS, STYLE_FIELDS } from '../engine/schema.js';
+import { MENU_FIELDS, PAGE_MENU_FIELDS, SECTIONS, STYLE_FIELDS } from '../engine/schema.js';
 import { STARTERS } from '../engine/starters.js';
 import { BACKGROUND_CHOICES, BACKGROUND_ICONS } from '../engine/backdrops.js';
 import { FAMILIES, PALETTES, TAGS } from '../engine/catalog.js';
@@ -151,6 +151,7 @@ export function dataStrings() {
   }
   STYLE_FIELDS.forEach(field);
   PAGE_MENU_FIELDS.forEach(field);
+  MENU_FIELDS.forEach(field);
   add(...Object.values(EYEBROWS), ...Object.values(HEADLINE_SIZES));
   for (const item of Object.values(OCCASIONS)) add(item.label, item.when);
   add(...Object.values(CHEER_EFFECTS));
