@@ -1,0 +1,5 @@
+# Paste this into the SignPath project's pipeline policy for the "release-signing" policy.
+# It makes SignPath refuse anything not built by GitHub itself, from this repository.
+github-build-policies:
+  disallow_reruns: false
+  require_github_hosted: true

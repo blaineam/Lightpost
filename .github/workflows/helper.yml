@@ -1,7 +1,8 @@
 # Builds the Lightpost Helper: one small program per system that puts a website on its
 # owner's own domain. Run it by pushing a tag like helper-v1.0.0 (or from the Actions tab).
 # The two Mac programs are signed and notarized when the signing secrets are set (see
-# docs/DEVELOPING.md); without them they are released unsigned.
+# docs/DEVELOPING.md), and the Windows program is signed by SignPath when it is set up
+# (see docs/code-signing.md); without them they are released unsigned.
 name: Build Helper
 
 on:
@@ -89,8 +90,49 @@ jobs:
           name: programs-mac
           path: helper/lightpost-helper-mac-*
 
+  # Windows programs are signed by SignPath (free for open source) when it is set up
+  # (see docs/code-signing.md); without it they are released unsigned.
+  sign-windows:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: programs
+          path: helper
+      - name: Say what will happen
+        if: ${{ env.SIGNPATH_API_TOKEN == '' || env.SIGNPATH_ORGANIZATION_ID == '' }}
+        run: echo "::warning::SignPath is not set up, so the Windows program is released unsigned."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: unsigned
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != '' }}
+        with:
+          name: windows-unsigned
+          path: helper/lightpost-helper-windows-x64.exe
+      - uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != '' }}
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: lightpost-helper
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: default
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Use the signed program
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != '' }}
+        run: cp signed/lightpost-helper-windows-x64.exe helper/lightpost-helper-windows-x64.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: programs-windows
+          path: helper/lightpost-helper-windows-x64.exe
+
   release:
-    needs: [build, notarize]
+    needs: [build, notarize, sign-windows]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
@@ -105,6 +147,10 @@ jobs:
         with:
           name: programs-mac
           path: helper
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: programs-windows
+          path: helper
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,4 +159,4 @@ jobs:
           sha256sum lightpost-helper-* > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
             --title "Lightpost Helper ${GITHUB_REF_NAME#helper-v}" \
-            --notes "Open the file for your system. The Mac programs are notarized by Apple. The Windows program is not signed with a paid certificate, so Windows may warn you once. See docs/05-your-own-domain.md."
+            --notes "Open the file for your system. The Mac programs are notarized by Apple. The Windows program is signed through SignPath Foundation (free for open source); Windows may still warn you until it becomes well known. See docs/05-your-own-domain.md."

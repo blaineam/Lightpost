@@ -111,3 +111,7 @@ repository. There is no Lightpost server.
 [AGPL-3.0-or-later](LICENSE), with an additional permission so that
 **[the websites you build are yours](LICENSING.md)**. Bundled fonts are under the
 SIL Open Font License.
+
+## Code signing
+
+The Windows Lightpost Helper is signed when released. Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](docs/code-signing.md).
