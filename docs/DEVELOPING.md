@@ -34,6 +34,8 @@ gh secret set ASC_API_ISSUER_ID --repo OWNER/REPO
 
 The Windows program is signed by [SignPath](https://signpath.org) (free for open source) once the project is approved. To turn it on: apply with the answers in `.signpath/APPLICATION.md`; in SignPath create the project `lightpost-helper`, paste `.signpath/artifact-configuration.xml` as its artifact configuration (slug `default`), create the signing policy `release-signing` with the pipeline policy in `.signpath/policy.yml`, and link the GitHub repository as the trusted build system. Then add the repository secret `SIGNPATH_API_TOKEN` and the repository variable `SIGNPATH_ORGANIZATION_ID`. Until both exist the workflow releases the Windows program unsigned and says so.
 
+The Windows program is also packed as a Microsoft Store package (`helper-msix/`, artifact `Helper-msix` of each run). It is unsigned, since the Store signs what it publishes, and it takes its identity from the repository variables `LIGHTPOST_MSIX_NAME`, `LIGHTPOST_MSIX_PUBLISHER`, `LIGHTPOST_MSIX_PUBLISHER_DISPLAY` and `LIGHTPOST_MSIX_DISPLAY_NAME` (Partner Center, Product identity). Reserve the app name there first, set the variables, run the workflow on the release tag, and upload the artifact in a new submission.
+
 The fallback is to notarize by hand on a Mac after an unsigned release, which replaces the Mac programs and the checksums on it:
 
 ```bash
