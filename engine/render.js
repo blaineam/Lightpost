@@ -12,6 +12,8 @@ import { blankPageMenu, customDomains, hasPageMenu, pageView, productPages, used
 import { pageDescription, pageTitle, plainMarkdown } from './seo.js';
 import { inline, markdown } from './markdown.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
+import { isRtl } from './languages.js';
+import { rtlCss } from './rtl.js';
 import { siteText } from './site-text.js';
 import { buildPalette, resolveDesign } from './theme.js';
 
@@ -1038,7 +1040,8 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     !page.slug && site.publish.bingVerification && `<meta name="msvalidate.01" content="${esc(site.publish.bingVerification)}">`,
     themeColors,
     `<link rel="icon" href="${esc(favicon)}">`,
-    ctx.inlineCss ? `<style>${ctx.inlineCss}</style>` : `<link rel="stylesheet" href="${esc(ctx.cssHref)}">`,
+    ctx.inlineCss ? `<style>${ctx.inlineCss}${isRtl(site.meta.language) ? rtlCss(ctx.inlineCss) : ''}</style>` : `<link rel="stylesheet" href="${esc(ctx.cssHref)}">`,
+    !ctx.inlineCss && ctx.rtlHref && isRtl(site.meta.language) && `<link rel="stylesheet" href="${esc(ctx.rtlHref)}">`,
     ctx.customCssHref && `<link rel="stylesheet" href="${esc(ctx.customCssHref)}">`,
     // Runs before the page is drawn, so a chosen theme never flashes the other.
     site.header.themeSwitch && ctx.themeHref && `<script src="${esc(ctx.themeHref)}"></script>`,
@@ -1055,7 +1058,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     `backdrop-${design.backdrop}`, `shape-${design.shape}`, `eyebrow-${design.eyebrow}`, ...layoutClasses(design.layout), bar && 'has-actionbar', page.focus && 'is-focused', design.type && `type-${design.type}`, design.buttonSize && 'bsize-compact', design.social && `social-${design.social}`, design.titles && 'titles-accent', page.noCheer && 'no-cheer',
   ].filter(Boolean).join(' ');
   return `<!doctype html>
-<html lang="${esc(site.meta.language)}">
+<html lang="${esc(site.meta.language)}"${isRtl(site.meta.language) ? ' dir="rtl"' : ''}>
 <head>
 ${head}
 </head>
@@ -1122,7 +1125,7 @@ export function renderProduct(whole, entry, ctx) {
     }).join('')
     : `<li><div class="frame">${h.art(`${entry.section.id}-${entry.index}`)}</div></li>`;
   const price = formatPrice(item.price, site.commerce.currency, site.meta.language);
-  const main = `<article class="section tone-plain detail"><div class="wrap wrap--wide"><p class="detail__back"><a href="${esc(ctx.page(home))}">&larr; ${esc(h.t('Back to {0}', plainText(entry.section.heading) || home.title))}</a></p><div class="detail__grid"><ul class="detail__photos">${gallery}</ul><div class="detail__info">${item.badge ? `<p class="badge">${esc(item.badge)}</p>` : ''}<h1 class="detail__title">${esc(item.name)}</h1>${price ? `<p class="plan__price"><span>${esc(price)}</span></p>` : ''}${item.description ? `<p class="detail__lead">${esc(item.description)}</p>` : ''}${buyControls(h, item)}${item.details ? `<div class="rich">${markdown(item.details, (u) => h.href(u) || '#')}</div>` : ''}${entry.section.note ? `<p class="smallprint">${esc(entry.section.note)}</p>` : ''}</div></div></div></article>`;
+  const main = `<article class="section tone-plain detail"><div class="wrap wrap--wide"><p class="detail__back"><a href="${esc(ctx.page(home))}"><span class="arrow" aria-hidden="true">&larr;</span> ${esc(h.t('Back to {0}', plainText(entry.section.heading) || home.title))}</a></p><div class="detail__grid"><ul class="detail__photos">${gallery}</ul><div class="detail__info">${item.badge ? `<p class="badge">${esc(item.badge)}</p>` : ''}<h1 class="detail__title">${esc(item.name)}</h1>${price ? `<p class="plan__price"><span>${esc(price)}</span></p>` : ''}${item.description ? `<p class="detail__lead">${esc(item.description)}</p>` : ''}${buyControls(h, item)}${item.details ? `<div class="rich">${markdown(item.details, (u) => h.href(u) || '#')}</div>` : ''}${entry.section.note ? `<p class="smallprint">${esc(entry.section.note)}</p>` : ''}</div></div></div></article>`;
   const description = item.description || site.meta.description;
   return shell(h, {
     title: `${item.name} · ${site.meta.name}`,

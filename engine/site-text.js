@@ -26,10 +26,13 @@ export const SITE_STRINGS = [
   'Summary', 'Experience', 'Projects', 'Education', 'Skills', 'Certificates and awards', 'Save as PDF',
 ];
 
+/** The built-in wording for a language: one of the editor's languages, or a site-only one like Arabic. */
+const wordingFor = (language) => SITE_LOCALES[matchLanguage(language)] ?? SITE_LOCALES[String(language ?? '').toLowerCase().split('-')[0]] ?? null;
+
 /** The translator for a site's own language (English when unsupported). */
 export function siteText(language) {
-  return createTranslator(SITE_LOCALES[matchLanguage(language)] ?? {});
+  return createTranslator(wordingFor(language) ?? {});
 }
 
 /** What the visitor script needs, or null for English. */
-export const siteDictionary = (language) => SITE_LOCALES[matchLanguage(language)] ?? null;
+export const siteDictionary = (language) => wordingFor(language);

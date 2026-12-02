@@ -1,7 +1,7 @@
 // More than one language: add a language, then write each text in it.
 
 import { translationsFromCsv, translationsToCsv } from '../../../engine/csv.js';
-import { SITE_LANGUAGES, languageName, machineCode } from '../../../engine/languages.js';
+import { SITE_LANGUAGES, isRtl, languageName, machineCode } from '../../../engine/languages.js';
 import { slugify } from '../../../engine/safe.js';
 import { addDrafts, draftLines, joinDraft, translatableStrings, translationStatus } from '../../../engine/translate.js';
 import { button, field, h, select, textarea } from '../dom.js';
@@ -96,14 +96,14 @@ function translator(app, code) {
           'div',
           { class: 'translator__row' },
           h('p', { class: 'translator__label' }, x.label, x.where ? [' · ', raw(x.where)] : null, badge ? ' ' : null, badge),
-          h('p', { class: 'translator__original', lang: app.site.meta.language }, raw(x.value)),
+          h('p', { class: 'translator__original', lang: app.site.meta.language, dir: isRtl(app.site.meta.language) ? 'rtl' : 'ltr' }, raw(x.value)),
           field('Your translation', textarea(given[x.key] ?? '', (value) => {
             badge?.remove();
             app.update((d) => {
               d.translations[code][x.key] = value;
               d.drafts[code] = (d.drafts[code] ?? []).filter((key) => key !== x.key);
             }, { key: `translation.${code}.${x.key}` });
-          }, { rows: x.multiline ? 4 : 2, lang: code })),
+          }, { rows: x.multiline ? 4 : 2, lang: code, dir: isRtl(code) ? 'rtl' : 'ltr' })),
         );
       }),
     )),

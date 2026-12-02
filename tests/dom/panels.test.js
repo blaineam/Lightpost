@@ -715,7 +715,7 @@ test('every language is complete and keeps its placeholders', async () => {
   const strings = await extract();
   assert.ok(strings.length > 900);
   const report = await buildLocales({ write: false, log: () => {} });
-  assert.equal(report.length, 8);
+  assert.equal(report.length, 10, 'eight editor languages and the visitor wording of Arabic and Hebrew');
   for (const { code, missing, broken } of report) assert.deepEqual({ code, missing, broken }, { code, missing: [], broken: [] });
   assert.equal(placeholders('a {1} {0}'), '0,1');
 });

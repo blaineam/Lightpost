@@ -13,7 +13,8 @@ import { THEME_SCRIPT } from './runtime.js';
 import { siteDictionary, siteText } from './site-text.js';
 import { cheerConfig } from './cheer.js';
 import { esc } from './safe.js';
-import { languageName } from './languages.js';
+import { isRtl, languageName } from './languages.js';
+import { rtlCss } from './rtl.js';
 import { localizeSite } from './translate.js';
 import { buildPalette, resolveDesign } from './theme.js';
 
@@ -117,11 +118,20 @@ export async function buildSite(input, { read, readFont = async () => null, base
   }
   // Pages that share a style share a stylesheet.
   const sheets = new Map();
+  // Right to left languages get a second sheet that only mirrors what must change.
+  const mirrored = new Map();
+  const needsRtl = variants.some((v) => isRtl(v.code || site.meta.language));
   for (const page of site.pages) {
     const css = buildCss(pageView(site, page));
     const path = `assets/site.${await shortHash(css)}.css`;
     sheets.set(page, path);
     files.set(path, css);
+    if (needsRtl) {
+      const flipped = rtlCss(css);
+      const rtlPath = `assets/site.${await shortHash(flipped)}.rtl.css`;
+      mirrored.set(path, rtlPath);
+      files.set(rtlPath, flipped);
+    }
   }
   const cssPath = sheets.get(site.pages[0]) ?? '';
   files.set(jsPath, js);
@@ -148,6 +158,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
     product: (slug) => `${prefix}${v.code ? `${v.code}/` : ''}product/${slug}/${index}`,
     offline,
     cssHref: prefix + sheet,
+    ...(mirrored.has(sheet) && { rtlHref: prefix + mirrored.get(sheet) }),
     ...(extras.css && { customCssHref: prefix + extras.css }),
     ...(extras.js && { customJsHref: prefix + extras.js }),
     jsHref: prefix + v.jsPath,

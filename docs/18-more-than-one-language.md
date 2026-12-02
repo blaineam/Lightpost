@@ -30,6 +30,18 @@ In the **Translate** view, **Download spreadsheet** saves a `.csv` file with one
 
 Or write or paste each text in the **Translate** view. It lists the texts in the order they appear on the site, with your original beside each box. Keep words in `*stars*`: they are highlighted. If you use a translator or a machine translation, read it over before you publish; the check marks languages that are still partly empty.
 
+## Right to left languages
+
+Arabic (`ar`), Hebrew (`he`), Persian (`fa`) and Urdu (`ur`) are written from right to left. Add one like any other language, or write your whole site in one (**Settings → About your site**). Pathlight then:
+
+- sets `dir="rtl"` on the page and loads a small extra stylesheet that mirrors what has to change: spacing, borders, rounded corners, positions, shadows and arrows (a button's → becomes ←). Left-to-right pages never load it.
+- keeps letters joined: spacing between letters is switched off for Arabic, Persian and Urdu, and slanted text is shown upright, because neither suits those scripts.
+- keeps slideshows, the before-and-after slider and the moving word band working in one direction, with their words still reading right to left.
+- reverses the arrow keys for tabs and the photo viewer.
+- shows the built-in words (search, menu, buttons, greetings) in **Arabic and Hebrew**. Persian and Urdu show them in English until someone adds them.
+
+Mixed text works: English names and numbers inside Arabic sentences sit in the right order, as in any browser. Check how a line that mixes the two ends, since a full stop can land on the wrong side when a sentence ends in English.
+
 ## Choosing the visitor's language
 
 When a visitor's device is set to a language you offer, Pathlight can help them find it. Choose under **Settings → Languages → When a visitor's device uses another language**:
@@ -79,3 +91,4 @@ A key is where the text lives: a section id and its setting (`<section id>.items
 - Languages written right to left (Arabic, Hebrew) are not offered: they need their own layout.
 - Translating the answers in comparison tables, and the words inside a custom HTML section.
 - Machine drafts in browsers that have no built-in translator.
+- The built-in words in Persian and Urdu (English until then).

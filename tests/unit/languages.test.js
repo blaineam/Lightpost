@@ -35,7 +35,7 @@ const build = (input, options = {}) => buildSite(input, { read: async () => null
 
 test('the language list: own names, validity, and the folder a language lives in', () => {
   assert.ok(SITE_LANGUAGES.length >= 25);
-  assert.ok(isSiteLanguage('pt-BR') && !isSiteLanguage('xx') && !isSiteLanguage('ar'), 'right to left is not offered yet');
+  assert.ok(isSiteLanguage('pt-BR') && isSiteLanguage('ar') && isSiteLanguage('he') && !isSiteLanguage('xx'));
   assert.equal(languageName('es'), 'Español');
   assert.equal(languageName('xx'), 'xx');
 });

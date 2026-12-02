@@ -1,5 +1,12 @@
 # Changes
 
+## Right to left
+
+- Sites can be written in, or add, Arabic, Hebrew, Persian and Urdu. Pages get
+  `dir="rtl"` and a small mirrored stylesheet (only on those pages); arrows,
+  corners, spacing and positions flip, letters stay joined, and sliders keep
+  working. Built-in wording is available in Arabic and Hebrew.
+
 ## More than one language
 
 - Publish a site in several languages: **Settings → Languages**. Each language
