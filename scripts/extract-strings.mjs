@@ -130,7 +130,7 @@ export function isInterfaceText(value) {
   // One lowercase or camelCase token is an identifier, not a sentence.
   if (!/\s/.test(text) && !/^\p{Lu}\p{Ll}+[.:…!?]?$/u.test(text)) return false;
   // Lists of class names.
-  if (/^[a-z][\w-]*( [a-z][\w-]*(--[\w-]+)?)+$/.test(text) && /--|__|btn|quiet|primary|wide/.test(text)) return false;
+  if (/^[a-z][\w-]*( [a-z][\w-]*)+$/.test(text) && /--|__|btn|quiet|primary|wide/.test(text)) return false;
   return true;
 }
 

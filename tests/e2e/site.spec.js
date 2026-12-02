@@ -97,7 +97,7 @@ test('a page with every section: no third-party requests until play is pressed',
   expect(await page.locator('iframe').count()).toBe(0);
   await page.route(/youtube-nocookie/, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }));
   await page.locator('.embed__play').first().click();
-  await expect(page.locator('iframe[title="Our film"]')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  await expect(page.locator('iframe[title="Our film"]')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
   expect(seen.outside.every((u) => u.startsWith('https://www.youtube-nocookie.com/'))).toBe(true);
   expect(seen.problems).toEqual([]);
 });
@@ -140,7 +140,7 @@ test('without JavaScript everything is readable and linked', async ({ browser, b
   const page = await context.newPage();
   await page.goto('/sink/');
   await expect(page.locator('.faq [data-reveal]').last()).toHaveCSS('opacity', '1');
-  await expect(page.locator('.embed__play').first()).toHaveAttribute('href', /youtube\.com\/watch/);
+  await expect(page.locator('.embed__play').first()).toHaveAttribute('href', /^https:\/\/(www\.)?youtube\.com\/watch/);
   await expect(page.locator('a.zoom').first()).toHaveAttribute('href', /media\/photo-1600/);
   await context.close();
 });

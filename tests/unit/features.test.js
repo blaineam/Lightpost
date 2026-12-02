@@ -213,7 +213,7 @@ test('analytics is off unless chosen, and never on pages that take secrets', asy
   assert.match(goat, /data-goatcounter-click="home: Buy now"/);
   assert.match(goat, /connect-src https:\/\/rosa\.goatcounter\.com/);
   const cloud = (await html(withButton, { analytics: { provider: 'cloudflare', code: 'abc123' } })).get('index.html');
-  assert.match(cloud, /static\.cloudflareinsights\.com\/beacon\.min\.js/);
+  assert.match(cloud, /src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js"/);
   const lock = (await html(section('unlock', { good: 'x' }), { analytics: { provider: 'cloudflare', code: 'abc123' }, media: { x: { kind: 'locked', name: 'Guide', salt: 'a'.repeat(22), files: [{ path: 'media/x.lock' }] } } })).get('index.html');
   assert.doesNotMatch(lock, /cloudflareinsights/);
   assert.match(parse(lock).querySelector('meta[http-equiv]').content, /connect-src 'self'/);
@@ -510,6 +510,10 @@ test('search engines are told only when it is switched on, and failures are harm
     assert.deepEqual(await run(), { sent: 2 });
     assert.equal(calls[0][1].keyLocation, `https://a.example.net/s/${key}.txt`);
     assert.equal(calls[0][1].urlList[1], 'https://a.example.net/s/x?a=1&b=2');
+    await writeFile(join(root, 'dist/sitemap.xml'), '<loc>https://a.example.net/s/</loc><loc>https://evil.example.org/x</loc><loc>http://a.example.net/y</loc><loc>not a url</loc>');
+    calls.length = 0;
+    assert.deepEqual(await run(), { sent: 1 });
+    assert.deepEqual(calls[0][1].urlList, ['https://a.example.net/s/'], 'other hosts and plain http are never sent');
     assert.deepEqual(await run(), { sent: 0 });
     assert.match(logs.at(-1), /429; your website is still published/);
     assert.ok((await readFile(join(root, 'content/site.json'), 'utf8')).includes(key));

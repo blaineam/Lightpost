@@ -90,7 +90,7 @@ test('the password brings the photos back, for editing and for visitors', async 
   const made = [];
   window.URL.createObjectURL = (blob) => `blob:opened-${made.push(blob)}`;
   window.fetch = async (url) => {
-    const found = disk.get(url.replace('../', ''));
+    const found = disk.get(url.replace(/^(\.\.\/)+/, ''));
     return found ? new Response(found) : new Response('', { status: 404 });
   };
   initLocks(window, unlocker, () => {});

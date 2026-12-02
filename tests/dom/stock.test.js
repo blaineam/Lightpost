@@ -4,7 +4,6 @@ import { test } from 'node:test';
 
 import { createSection, normalizeSite } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
-import { createStarter } from '../../engine/starters.js';
 import { createApp } from '../../studio/js/app.js';
 import { setLanguage } from '../../studio/js/i18n.js';
 import { createStock } from '../../studio/js/stock.js';
@@ -100,7 +99,7 @@ async function boot(server, { config } = {}) {
   const db = memoryDb();
   const app = createApp({ root: window.document.getElementById('app'), env: {
     window, db, codecs: fakeCodecs(), studioBase: STUDIO,
-    fetch: (url, init) => (/pexels\.com/.test(String(url)) ? server.fetch(url, init) : base(url, init)),
+    fetch: (url, init) => (new URL(String(url)).hostname.endsWith('pexels.com') ? server.fetch(url, init) : base(url, init)),
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, frameReady: async () => {}, pickFiles: async () => [], download() {},
   } });
   await app.start();

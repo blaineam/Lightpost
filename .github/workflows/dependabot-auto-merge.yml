@@ -8,11 +8,13 @@ on:
     types: [completed]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   merge:
+    permissions:
+      contents: write
+      pull-requests: write
     if: >-
       github.repository == 'blaineam/lightpost'
       && github.event.workflow_run.conclusion == 'success'

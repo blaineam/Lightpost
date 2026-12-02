@@ -1,6 +1,6 @@
 // Pages, the sections on the current page, and the selected section's form.
 
-import { raw, tr } from '../i18n.js';
+import { raw } from '../i18n.js';
 import { createPage, createSection, newId, uniqueSlug } from '../../../engine/model.js';
 import { PAGE_MENU_FIELDS, SECTIONS, STYLE_FIELDS } from '../../../engine/schema.js';
 import { EYEBROWS, FONT_PAIRS, HEADLINE_SIZES, findTheme } from '../../../engine/theme.js';

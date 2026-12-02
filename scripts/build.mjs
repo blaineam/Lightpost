@@ -9,7 +9,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildSite, publicUrl } from '../engine/build.js';
 import { checkSite } from '../engine/health.js';
-import { normalizeSite } from '../engine/model.js';
 import { findSecrets } from '../engine/secrets.js';
 
 export const ENGINE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');

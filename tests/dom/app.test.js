@@ -1055,7 +1055,7 @@ test('code in a restored backup is left out unless knowingly kept', async () => 
   await t.click('Choose backup .zip');
   await until(() => t.dialog(), 'code question');
   assert.match(t.dialog().textContent, /steal\(\)/);
-  assert.match(t.dialog().textContent, /evil\.example\.net/);
+  assert.ok([...t.dialog().querySelectorAll('*')].some((el) => el.children.length === 0 && el.textContent === 'https://evil.example.net'));
   await t.click('Restore without the code', t.dialog());
   await until(() => t.$('.studio'), 'editor');
   await t.idle();

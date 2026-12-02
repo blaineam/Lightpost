@@ -366,7 +366,10 @@ export function richEditor({ value, onChange, ask, label }) {
   const links = new Map();
 
   const show = (text) => {
-    area.innerHTML = markdown(text) || '<p><br></p>';
+    // Parsed in an inert document, so nothing runs before it is adopted.
+    const parsed = area.ownerDocument.implementation.createHTMLDocument('');
+    parsed.body.innerHTML = markdown(text) || '<p><br></p>';
+    area.replaceChildren(...parsed.body.childNodes);
     typedLinks(area, text, links);
   };
   const read = () => toMarkdown(area, links);

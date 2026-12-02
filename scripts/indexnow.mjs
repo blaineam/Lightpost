@@ -16,7 +16,11 @@ export async function notify({ root = ENGINE_ROOT, dist = join(root, 'dist'), fe
   } catch {
     sitemap = '';
   }
-  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replaceAll('&amp;', '&'));
+  const found = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replaceAll('&amp;', '&'));
+  // Only https addresses on the first page's own host are ever sent.
+  const host = URL.canParse(found[0] ?? '') ? new URL(found[0]).host : '';
+  const urls = found.filter((u) => URL.canParse(u) && new URL(u).protocol === 'https:' && new URL(u).host === host);
+
   if (!/^[a-f0-9]{32}$/.test(key ?? '') || !urls.length) {
     log('IndexNow is off (no key, or no public address). Skipping.');
     return { sent: 0 };

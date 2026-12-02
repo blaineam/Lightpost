@@ -27,7 +27,7 @@ test('the build produces a complete website', async () => {
   assert.ok(names.some((n) => /^assets\/site\.[0-9a-f]{12}\.js$/.test(n)));
   assert.ok(!names.includes('CNAME'));
   assert.equal(files.get('_headers'), HEADERS_FILE);
-  assert.match(files.get('sitemap.xml'), /https:\/\/rosa\.example\.net\/about\//);
+  assert.match(files.get('sitemap.xml'), /<loc>https:\/\/rosa\.example\.net\/about\/<\/loc>/);
 });
 
 test('every page has sound structure and no unsafe markup', async () => {
@@ -107,7 +107,7 @@ test('404 uses absolute paths so it works at any depth', async () => {
   const domain = await buildSite(kitchenSink({ publish: { domain: 'rosa.com' } }), { read, basePath: '/my-repo' });
   assert.match(domain.files.get('404.html'), /href="\/assets\/site/);
   assert.equal(domain.files.get('CNAME'), 'rosa.com\n');
-  assert.match(domain.files.get('sitemap.xml'), /https:\/\/rosa\.com\//);
+  assert.match(domain.files.get('sitemap.xml'), /<loc>https:\/\/rosa\.com\/<\/loc>/);
 });
 
 test('hidden-from-search sites and sites without an address', async () => {

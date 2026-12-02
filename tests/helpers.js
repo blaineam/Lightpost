@@ -207,7 +207,7 @@ export function fakeGitHub({ site, files = {}, repo = 'rosa/site', canPush = tru
 /** A static host: map of URL path suffix -> string|bytes. */
 export function staticFetch(files, base, fallback) {
   return async (url, init) => {
-    if (String(url).startsWith('https://api.github.com') && fallback) return fallback(url, init);
+    if (new URL(String(url)).origin === 'https://api.github.com' && fallback) return fallback(url, init);
     const key = String(url).replace(new URL('../', base).href, '');
     if (!(key in files)) return new Response('', { status: 404 });
     return new Response(files[key]);

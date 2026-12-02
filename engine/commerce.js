@@ -23,7 +23,7 @@ export function checkoutInfo(value) {
     info.problem = 'This is a Stripe TEST link. Customers cannot pay with it. Switch Stripe to live mode and copy the link again.';
   } else if (u.hostname === 'dashboard.stripe.com' || (info.provider === 'paypal' && /^\/(myaccount|signin|buttons)/.test(u.pathname))) {
     info.problem = 'This is your private dashboard page. Copy the shareable payment link instead.';
-  } else if (u.hostname.endsWith('sandbox.paypal.com')) {
+  } else if ((u.hostname === 'sandbox.paypal.com' || u.hostname.endsWith('.sandbox.paypal.com'))) {
     info.problem = 'This is a PayPal sandbox (test) link.';
   }
   return info;

@@ -572,7 +572,7 @@ test('a contact form can open the visitor’s email app, and the page allows onl
   assert.ok(!page1([createSection('contact', { email: 'hi@example.net', mailForm: true, layout: 'buttons' })]).includes('data-mailto'));
   assert.ok(!page1([createSection('contact', { mailForm: true })]).includes('data-mailto'));
   const service = page1([createSection('contact', { email: 'hi@example.net', mailForm: true, formAction: 'https://forms.example.net/x' })]);
-  assert.ok(!service.includes('data-mailto') && service.includes('forms.example.net'));
+  assert.ok(!service.includes('data-mailto') && service.includes('action="https://forms.example.net/x"'));
 });
 
 test('the email form hands the message to the mail app', () => {

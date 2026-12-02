@@ -58,7 +58,7 @@ export const GUIDES = [
 
 const code = (value) => `\`${value === '' ? '""' : value}\``;
 const keys = (object) => Object.keys(object).map(code).join(' ');
-const escapeCell = (text) => String(text ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const escapeCell = (text) => String(text ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 const KINDS = { text: 'text', textarea: 'text', markdown: 'Markdown', toggle: 'true or false', color: 'colour', link: 'link', image: 'picture id', video: 'video id', audio: 'audio id', select: 'choice', list: 'list', code: 'code', good: 'locked download' };
 

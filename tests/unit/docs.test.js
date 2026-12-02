@@ -187,7 +187,7 @@ test('the docs script runs as a program, and a broken link is reported, and --ch
     const done = run('--out', out, '--base', 'https://example.net/docs', '--check');
     assert.equal(done.status, 0, done.stderr);
     assert.match(done.stdout, /pages, \d+ files written/);
-    assert.match(await readFile(join(out, 'llms.txt'), 'utf8'), /https:\/\/example.net\/docs\/start\/quick-start\.md/);
+    assert.match(await readFile(join(out, 'llms.txt'), 'utf8'), /\]\(https:\/\/example\.net\/docs\/start\/quick-start\.md\)/);
     // A copy of the guides with one bad link.
     const copy = await mkdtemp(join(tmpdir(), 'docs-root-'));
     await cp(join(ROOT, 'docs'), join(copy, 'docs'), { recursive: true });

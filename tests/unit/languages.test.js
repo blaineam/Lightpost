@@ -125,7 +125,7 @@ test('a build writes each language to its own folder, with its own links, words 
   assert.equal(es.querySelector('h1').textContent, 'Hola mundo');
   assert.equal(es.querySelector('a[href="../es/about/"]').closest('nav').getAttribute('aria-label'), 'Principal');
   assert.match(es.querySelector('script[src]').src, /assets\/site\./);
-  assert.notEqual(es.querySelector('script[src]').getAttribute('src').replace('../', ''), get('index.html').querySelector('script[src]').getAttribute('src'));
+  assert.notEqual(es.querySelector('script[src]').getAttribute('src').replace(/^(\.\.\/)+/, ''), get('index.html').querySelector('script[src]').getAttribute('src'));
   // Product pages exist in every language, at one address each; translated pages link to their own.
   assert.ok(files.has('product/mug/index.html') && files.has('es/product/mug/index.html') && files.has('fr/product/mug/index.html'));
   assert.ok([...get('es/shop/index.html').querySelectorAll('a')].some((a) => a.getAttribute('href') === '../../es/product/mug/'));
