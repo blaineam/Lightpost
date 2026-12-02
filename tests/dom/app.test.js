@@ -1537,7 +1537,7 @@ test('put my website online: hosting, own domain, records check, secure address'
   assert.equal(t.$$('tbody tr', online()).length, 9);
 
   const original = t.env.fetch;
-  const dns = { A: [], CNAME: [], fail: false };
+  const dns = { A: [], CNAME: [], NS: ['ns17.domaincontrol.com.'], fail: false };
   t.env.fetch = async (url, init) => {
     if (!String(url).startsWith('https://cloudflare-dns.com')) return original(url, init);
     if (dns.fail) throw new TypeError('offline');
@@ -1547,14 +1547,17 @@ test('put my website online: hosting, own domain, records check, secure address'
     await t.click('Check my records', online());
     await until(() => expected.test(online().textContent), String(expected));
   };
+  await t.tab('publish');
+  await until(() => /Open GoDaddy/.test(online().textContent), 'provider found');
+  assert.equal(t.$$('.steps li', online()).length, 4);
   dns.fail = true;
   await check(/Could not look/);
   dns.fail = false;
-  await check(/cannot see your records/);
+  await check(/cannot be seen yet/);
   dns.A = ['104.21.1.1'];
   await check(/orange cloud/);
   dns.A = ['9.9.9.9'];
-  await check(/points somewhere else/);
+  await check(/still points somewhere else/);
   dns.A = ['185.199.108.153'];
   dns.CNAME = ['rosa.github.io.'];
   await check(/making the security certificate/);

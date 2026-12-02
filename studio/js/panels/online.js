@@ -3,17 +3,10 @@
 // GitHub with the owner's own token, so Lightpost never sees or stores the site.
 
 import { button, field, h, input } from '../dom.js';
-import { checkDomain, cleanHost, dnsRecords } from '../domain.js';
+import { DNS_PROBLEMS as WORDS, DNS_STEPS, checkDomain, cleanHost, detectProvider, dnsRecords } from '../domain.js';
 import { tr } from '../i18n.js';
 
 const external = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
-
-const WORDS = {
-  missing: 'GitHub cannot see your records yet. They can take a few minutes, sometimes an hour, to spread. Check again soon.',
-  wrong: 'The domain points somewhere else. Remove the old records for it, then add the ones above.',
-  proxied: 'Your records are hidden behind a proxy (an orange cloud). Click it so it turns grey, “DNS only”, then check again.',
-  unknown: 'Could not look your records up just now. Check your internet connection and try again.',
-};
 
 function recordsTable(records) {
   return h(
@@ -94,9 +87,14 @@ export function onlineBox(app) {
     }
     const records = dnsRecords(hosting.domain, owner);
     const result = h('div', {});
+    const where = h('div', {});
+    detectProvider(hosting.domain, app.env.fetch).then((provider) => {
+      if (provider.name) where.replaceChildren(h('p', {}, `Your domain’s settings are at ${provider.name}. `, provider.url ? external(provider.url, `Open ${provider.name}`) : null), provider.where ? h('p', { class: 'help' }, provider.where) : null);
+    });
     steps.push(
       h('p', {}, 'Domain: ', h('strong', {}, hosting.domain), hosting.httpsEnforced ? ' · secure address on' : ''),
-      h('p', { class: 'help' }, 'Add these records where you bought the domain (its DNS settings). Remove any older A, AAAA or CNAME records for the same names.'),
+      where,
+      h('ol', { class: 'steps' }, DNS_STEPS.map((step) => h('li', {}, step))),
       recordsTable(records),
       result,
       h(

@@ -142,6 +142,30 @@ test('setup: the default waiting uses real timers only when asked', async () => 
   assert.ok(Date.now() - started >= 4000);
 });
 
+test('setup without Cloudflare: shows the records and provider, waits, then finishes', async () => {
+  const w = world({ hosting: [{ certificate: 'approved' }] });
+  const guides = [];
+  const messages = [];
+  const states = [{ state: 'missing' }, { state: 'missing' }, { state: 'proxied' }, { state: 'ready' }];
+  const result = await setUp({
+    github: w.github, repo: 'rosa/site', domain: 'rosasbakery.com', wait: async () => {}, tries: 3,
+    detect: async () => ({ id: 'godaddy', name: 'GoDaddy', url: 'https://dcc.godaddy.com/', where: 'x' }),
+    check: async () => states.shift(),
+    guide: (g) => guides.push(g), report: (m) => messages.push(m),
+  });
+  assert.equal(result.status, 'live');
+  assert.equal(guides.length, 1);
+  assert.deepEqual([guides[0].provider.name, guides[0].records.length, guides[0].steps.length], ['GoDaddy', 9, 4]);
+  assert.equal(messages.filter((m) => /cannot be seen/.test(m)).length, 1, 'the same problem is not repeated');
+  assert.ok(messages.some((m) => /proxy/.test(m)));
+  assert.deepEqual(w.log.map((l) => l[0]), ['connect', 'enable', 'domain', 'build', 'https']);
+  const never = world();
+  const late = await setUp({ github: never.github, repo: 'rosa/site', domain: 'a.com', wait: async () => {}, dnsTries: 2, detect: async () => ({}), check: async () => ({ state: 'weird' }), report: (m) => messages.push(m) });
+  assert.equal(late.status, 'waiting-dns');
+  assert.ok(messages.includes('Your records cannot be seen yet. They can take a few minutes, sometimes an hour, to spread.'));
+  assert.ok(!never.log.some((l) => l[0] === 'build'));
+});
+
 test('the page shows the links and the per-run secret', () => {
   const html = helperPage({ secret: 'S3CRET', nonce: 'N', links: { template: 'https://x/<>', github: 'https://g', cloudflare: 'https://c' } });
   assert.match(html, /nonce="N"/);
@@ -177,6 +201,8 @@ test('Helper server: only this computer, only with its secret', async () => {
     assert.equal((await fetch(`${base}elsewhere`)).status, 404);
     const bad = await (await post(JSON.stringify({ repo: 'rosa/site', domain: 'nope', githubToken: 't', cloudflareToken: 't' }), { 'x-helper': secret })).text();
     assert.match(bad, /Type a domain/);
+    const guided = (await (await post(JSON.stringify({ repo: 'https://github.com/rosa/site', githubToken: 'x', domain: 'rosasbakery.com' }), { 'x-helper': secret })).text()).trim().split('\n').map((l) => JSON.parse(l));
+    assert.ok(guided.some((l) => l.error), 'a refused token stops it with a message');
     const noRepo = await (await post(JSON.stringify({ domain: 'a.com' }), { 'x-helper': secret })).text();
     assert.match(noRepo, /your-name\/my-website/);
   } finally {
@@ -191,6 +217,10 @@ test('Helper server: a whole setup, streamed', async () => {
   const fetchBoth = async (url, init) => {
     const u = new URL(url);
     if (u.origin === 'https://api.github.com') return github.fetch(url, init);
+    if (u.origin === 'https://cloudflare-dns.com') {
+      const answers = { NS: ['ns17.domaincontrol.com.'], A: ['185.199.108.153'], CNAME: ['rosa.github.io.'] };
+      return json({ Answer: answers[u.searchParams.get('type')].map((data) => ({ data })) });
+    }
     seen.push(`${init.method} ${u.pathname}`);
     if (u.pathname === '/client/v4/zones') return json({ success: true, result: [{ id: 'z1', status: 'active' }] });
     return json({ success: true, result: [] });
@@ -204,6 +234,11 @@ test('Helper server: a whole setup, streamed', async () => {
     assert.equal(github.pages.cname, 'rosasbakery.com');
     assert.equal(github.pages.https_enforced, true);
     assert.equal(seen.filter((s) => s.startsWith('POST')).length, 9);
+    github.pages.cname = null;
+    github.pages.https_enforced = false;
+    const guided = (await (await post(JSON.stringify({ repo: 'rosa/site', githubToken: 'github_pat_X', domain: 'rosasbakery.com' }), { 'x-helper': secret })).text()).trim().split('\n').map((l) => JSON.parse(l));
+    assert.equal(guided.find((l) => l.guide).guide.provider.name, 'GoDaddy');
+    assert.equal(guided.at(-1).result.status, 'live');
   } finally {
     await helper.close();
   }

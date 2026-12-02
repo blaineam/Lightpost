@@ -19,6 +19,8 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:.
 button{margin-top:1.2rem;padding:.7rem 1.2rem;border:0;border-radius:.4rem;background:var(--accent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
 button:disabled{opacity:.5}a{color:var(--accent)}
 #log p{margin:.3rem 0}.bad{color:var(--bad)}.good{color:var(--good)}
+table{border-collapse:collapse;width:100%;margin:.6rem 0}th,td{border:1px solid var(--line);padding:.35rem .5rem;text-align:left;font-size:.9rem}
+td button{margin:0;padding:.2rem .6rem;font-size:.85rem}.box{border:1px solid var(--line);border-radius:.5rem;padding:.2rem 1rem;margin:1rem 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style></head><body><main>
 <h1>Lightpost Helper</h1>
@@ -27,13 +29,13 @@ button:disabled{opacity:.5}a{color:var(--accent)}
 <ol>
 <li>${link(links.template, 'Make your own copy of Lightpost')} on GitHub (choose Public). Name it anything.</li>
 <li>${link(links.github, 'Make a GitHub access token')}. Pick “Only select repositories” and your new copy. Copy it.</li>
-<li>${link(links.cloudflare, 'Make a Cloudflare token')}. It is for the domain you own there. Copy it.</li>
 </ol>
+<p class="soft">Your domain can be anywhere (GoDaddy, Namecheap, Squarespace, Cloudflare…). The Helper finds where, and walks you through the one screen you need there.</p>
 <label for="repo">Your repository, like your-name/my-website</label><input id="repo" type="text" autocapitalize="off" spellcheck="false" required>
 <label for="gh">GitHub token</label><input id="gh" type="password" autocomplete="off" required>
-<label for="cf">Cloudflare token</label><input id="cf" type="password" autocomplete="off" required>
+<label for="cf">Cloudflare token (only if your domain is at Cloudflare; ${link(links.cloudflare, 'make one')}. Otherwise leave empty)</label><input id="cf" type="password" autocomplete="off">
 <label for="domain">Your domain, like rosasbakery.com</label><input id="domain" type="text" autocapitalize="off" spellcheck="false" required>
-<label><input id="replace" type="checkbox"> Replace older records for this domain if there are any</label>
+<label><input id="replace" type="checkbox"> Cloudflare only: replace older records for this domain if there are any</label>
 <button id="go" type="submit">Set it up</button>
 </form>
 <div id="log" role="status" aria-live="polite"></div>
@@ -61,6 +63,7 @@ document.getElementById('form').addEventListener('submit', async (event) => {
       while ((at = buffer.indexOf('\\n')) >= 0) {
         const message = JSON.parse(buffer.slice(0, at)); buffer = buffer.slice(at + 1);
         if (message.report) line(message.report);
+        if (message.guide) guide(message.guide);
         if (message.error) line(message.error, 'bad');
         if (message.result) show(message.result);
       }
@@ -68,11 +71,38 @@ document.getElementById('form').addEventListener('submit', async (event) => {
   } catch { line('The Helper stopped. Close this window and open the Helper again.', 'bad'); }
   go.disabled = false;
 });
+function guide({ provider, records, steps }) {
+  const box = document.createElement('div'); box.className = 'box';
+  const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; box.append(el); return el; };
+  add('h2', 'One thing to do where you bought your domain');
+  if (provider.name) {
+    const p = add('p', 'Your domain’s settings are at ' + provider.name + '. ');
+    if (provider.url) { const a = document.createElement('a'); a.href = provider.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open ' + provider.name; p.append(a); }
+    if (provider.where) add('p', provider.where);
+  } else add('p', 'Find where you bought your domain and sign in.');
+  const ol = document.createElement('ol'); for (const step of steps) ol.append(Object.assign(document.createElement('li'), { textContent: step })); box.append(ol);
+  const table = document.createElement('table');
+  const head = table.insertRow(); for (const t of ['Type', 'Name', 'Value', '']) head.append(Object.assign(document.createElement('th'), { textContent: t }));
+  for (const r of records) {
+    const row = table.insertRow();
+    for (const v of [r.type, r.name, r.value]) row.insertCell().textContent = v;
+    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy value'; copy.setAttribute('aria-label', 'Copy ' + r.value);
+    copy.addEventListener('click', () => navigator.clipboard.writeText(r.value).then(() => { copy.textContent = 'Copied'; }));
+    row.insertCell().append(copy);
+  }
+  box.append(table);
+  add('p', 'Leave this window open. It checks every few seconds and finishes the rest by itself.').className = 'soft';
+  log.append(box);
+}
 function show(result) {
   if (result.status === 'waiting-nameservers') {
     line('Almost. Your domain is not at Cloudflare yet. Where you bought it, change its name servers to:');
     for (const ns of result.nameservers) line(ns, 'good');
     line('That can take up to a day. Then run the Helper again and press Set it up.');
+    return;
+  }
+  if (result.status === 'waiting-dns') {
+    line('Your records have not shown up yet. Check them once more, wait a little, then press Set it up again. Nothing is lost.', 'bad');
     return;
   }
   line(result.status === 'live' ? 'Your website is live.' : 'Everything is set up. The security certificate can take up to an hour; the website works once it is ready.', 'good');

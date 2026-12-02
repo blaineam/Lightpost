@@ -596,3 +596,22 @@ test('hosting calls: status, switching an old setup, domain, secure address', as
   server.failures.set('GET /pages', { status: 401, message: 'no' });
   await assert.rejects(gh.hosting(), { code: 'auth' });
 });
+
+test('domains: who runs the DNS, and what to do there', async () => {
+  const { detectProvider, PROVIDERS, DNS_STEPS } = await import('../../studio/js/domain.js');
+  const ns = (names) => async () => new Response(JSON.stringify({ Answer: names.map((data) => ({ data })) }));
+  const cases = [
+    ['a.com', ['ns17.domaincontrol.com.'], 'godaddy'], ['a.com', ['dns1.registrar-servers.com.'], 'namecheap'],
+    ['a.com', ['bob.ns.cloudflare.com.'], 'cloudflare'], ['a.com', ['ns-cloud-a1.googledomains.com.'], 'squarespace'],
+    ['a.com', ['curitiba.ns.porkbun.com.'], 'porkbun'], ['a.com', ['ns1020.ui-dns.com.'], 'ionos'],
+    ['shop.a.com', ['ns1.wixdns.net.'], 'wix'], ['a.com', ['ns1.hover.com.'], 'hover'],
+    ['a.com', ['ns-1.awsdns-01.org.'], 'route53'], ['a.com', ['ns1.gandi.net.'], 'gandi'],
+  ];
+  for (const [host, names, id] of cases) assert.equal((await detectProvider(host, ns(names))).id, id, id);
+  assert.deepEqual(await detectProvider('a.com', ns(['ns1.smallhost.example.'])), { id: 'other', name: 'smallhost.example', url: '', where: '' });
+  assert.equal((await detectProvider('a.com', ns([]))).name, '');
+  assert.equal((await detectProvider('a.com', async () => {
+    throw new TypeError('down');
+  })).id, 'unknown');
+  assert.ok(PROVIDERS.every((p) => p.url.startsWith('https://') && p.where) && DNS_STEPS.length === 4);
+});

@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
+import { checkDomain, detectProvider } from '../studio/js/domain.js';
 import { createGitHub, parseRepo, tokenUrl as githubTokenUrl } from '../studio/js/github.js';
 import { createCloudflare, tokenUrl as cloudflareTokenUrl } from './cloudflare.mjs';
 import { isMain } from './build.mjs';
@@ -29,7 +30,7 @@ async function readJson(request, limit = 20_000) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, tries } = {}) {
+export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, tries, dnsTries } = {}) {
   const secret = randomBytes(24).toString('hex');
   const server = createServer(async (request, response) => {
     const deny = (status, text) => {
@@ -60,14 +61,18 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
       try {
         const repo = parseRepo(body.repo);
         const result = await setUp({
-          cloudflare: createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }),
+          cloudflare: body.cloudflareToken ? createCloudflare({ token: String(body.cloudflareToken), fetch }) : null,
           github: createGitHub({ token: String(body.githubToken ?? ''), repo: repo || 'x/x', fetch }),
           repo,
           domain: body.domain,
           replace: body.replace === true,
           report: (report) => send({ report }),
+          guide: (guide) => send({ guide }),
+          detect: (host) => detectProvider(host, fetch),
+          check: (host, owner) => checkDomain(host, owner, fetch),
           wait,
           tries,
+          dnsTries,
         });
         send({ result });
       } catch (error) {

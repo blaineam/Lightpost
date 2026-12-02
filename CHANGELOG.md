@@ -12,8 +12,10 @@
   Actions write.
 - **Lightpost Helper**: a small program per system (Windows, Mac, Linux; built by the
   `Build Helper` workflow) run once on the owner's own computer. It opens a page, takes the
-  owner's GitHub and Cloudflare tokens for that one run, adds the domain to Cloudflare, writes
-  the DNS records (never silently replacing records that clash), turns on hosting, and switches
+  owner's GitHub token (and a Cloudflare token only if their domain is there). For any other
+  company it finds who runs the domain's DNS from the name servers, shows that company's sign-in
+  link and the records with Copy buttons, and keeps checking until they are right. With Cloudflare it
+  adds the domain and writes the DNS records (never silently replacing records that clash), turns on hosting, and switches
   on the secure address when GitHub's certificate is ready. Listens on 127.0.0.1 only, checks
   the host name and a per-run secret, saves nothing. A domain bought elsewhere gets its name servers.
 - Every site now has `/edit/`, a tiny page that opens the one copy of the editor, so editing from
