@@ -99,7 +99,7 @@ async function boot(server, { config } = {}) {
   const db = memoryDb();
   const app = createApp({ root: window.document.getElementById('app'), env: {
     window, db, codecs: fakeCodecs(), studioBase: STUDIO,
-    fetch: (url, init) => (new URL(String(url)).hostname.endsWith('pexels.com') ? server.fetch(url, init) : base(url, init)),
+    fetch: (url, init) => (new URL(String(url)).hostname.split('.').slice(-2).join('.') === 'pexels.com' ? server.fetch(url, init) : base(url, init)),
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, frameReady: async () => {}, pickFiles: async () => [], download() {},
   } });
   await app.start();

@@ -12,13 +12,23 @@ export function slugify(text) {
 
 /** Words and symbols with no markup, for the search index and the plain-text copy. */
 export function plain(text) {
-  return String(text)
+  return stripTags(String(text)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[`*_]/g, '')
-    .replace(/<[^>]*>/g, '').replace(/[<>]/g, '')
+    .replace(/[`*_]/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Removes tags until none are left, so nested fragments cannot rebuild one. */
+function stripTags(text) {
+  let out = text;
+  let before;
+  do {
+    before = out;
+    out = out.replace(/<[^>]*>/g, '');
+  } while (out !== before);
+  return out.replace(/[<>]/g, '');
 }
 
 /** Inline text: code, bold, italic, links, images and a few escapes. */

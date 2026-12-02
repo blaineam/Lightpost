@@ -33,6 +33,7 @@ test('inline text: code, bold, italic, links, images and bare addresses', () => 
   assert.match(inline('see https://example.net/x.'), /<a href="https:\/\/example.net\/x" rel="noopener">https:\/\/example.net\/x<\/a>\./);
   assert.equal(inline('a * b * c'), 'a * b * c');
   assert.equal(plain('**Hi** [there](x) ![pic](y) `code` <b>'), 'Hi there pic code');
+  assert.doesNotMatch(plain('a <<b>script>x <scr<b>ipt>'), /[<>]/, 'no tag is ever rebuilt');
 });
 
 test('lists nest, number, wrap and hold tasks', () => {
