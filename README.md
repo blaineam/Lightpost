@@ -44,6 +44,12 @@ everything yourself in the editor.
 
 ## Make your own website
 
+New to domains and hosting? Use the **Lightpost Helper**: a small free program for your computer that
+buys your domain, turns on free hosting and sets up the technical settings for you, step by step.
+Download it from the editor's Publish tab or the
+[releases page](https://github.com/blaineam/lightpost/releases/latest), and see
+[your own domain](docs/05-your-own-domain.md). Or do it by hand:
+
 1. Press **Use this template** → **Create a new repository** (Public).
 2. In it: **Settings → Pages → Source: GitHub Actions**.
 3. **Actions → Publish website → Run workflow**.

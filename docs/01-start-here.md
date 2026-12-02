@@ -52,7 +52,14 @@ Your work saves automatically **in that browser, on that device**.
 
 ## Step 4: Put it online
 
-Choose one:
+**The easiest way: the Lightpost Helper.** If domains, hosting and "DNS" are new to you, start
+here. The Helper is a small free program you run once on your own computer. It finds and buys your
+own domain (or connects one you already have), turns on free hosting and sets up the technical
+settings, showing you each step and checking it for you. Download it from the Publish tab of the
+editor, or from the [releases page](https://github.com/blaineam/lightpost/releases/latest). See
+[your own domain](05-your-own-domain.md) for how it works.
+
+Or choose one of these:
 
 | If you want… | Follow |
 |---|---|

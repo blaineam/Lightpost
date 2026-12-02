@@ -1594,3 +1594,62 @@ test('put my website online: errors from GitHub are shown, an old setup is switc
   await t.tab('publish');
   await until(() => /did not accept/.test(online().textContent), 'auth message');
 });
+
+test('the Publish tab leads newcomers to the Lightpost Helper, for their own computer', async () => {
+  const { detectSystem, HELPER_FILES } = await import('../../studio/js/panels/helper.js');
+  assert.equal(detectSystem({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32' }), 'windows');
+  assert.equal(detectSystem({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X)', platform: 'MacIntel' }), 'mac');
+  assert.equal(detectSystem({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', platform: 'Linux x86_64' }), 'linux');
+  assert.equal(detectSystem({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17)', platform: 'iPhone' }), 'phone');
+  assert.equal(detectSystem({ userAgent: 'Mozilla/5.0 (Linux; Android 14)', platform: 'Linux armv8l' }), 'phone');
+  assert.equal(detectSystem({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 }), 'phone', 'an iPad that asks for the desktop site');
+  assert.equal(detectSystem({ userAgent: 'something else' }), '');
+  assert.equal(detectSystem(undefined), '');
+  assert.deepEqual(HELPER_FILES.map((f) => f[0]), ['windows', 'mac', 'mac-intel', 'linux']);
+
+  const on = async (userAgent, platform) => {
+    const t = await boot();
+    Object.defineProperty(t.window.navigator, 'userAgent', { value: userAgent, configurable: true });
+    Object.defineProperty(t.window.navigator, 'platform', { value: platform, configurable: true });
+    await create(t);
+    await t.tab('publish');
+    return t;
+  };
+  const card = (t) => t.$('.helper-card');
+  const hrefs = (t) => [...card(t).querySelectorAll('a')].map((a) => a.getAttribute('href'));
+
+  const windows = await on('Mozilla/5.0 (Windows NT 10.0)', 'Win32');
+  assert.match(card(windows).textContent, /The easy way: Lightpost Helper/);
+  assert.equal(card(windows).querySelector('a.primary').getAttribute('href'), 'https://github.com/blaineam/lightpost/releases/latest/download/lightpost-helper-windows-x64.exe');
+  assert.match(card(windows).textContent, /Download for Windows/);
+  assert.match(card(windows).textContent, /Run anyway/);
+  assert.equal(hrefs(windows).length, 5, 'its own download, three more systems, and how it works');
+  assert.ok(windows.panel().textContent.indexOf('The easy way') < windows.panel().textContent.indexOf('Or set it up yourself'), 'the easy way comes first');
+
+  const mac = await on('Mozilla/5.0 (Macintosh; Intel Mac OS X)', 'MacIntel');
+  assert.match(card(mac).querySelector('a.primary').getAttribute('href'), /mac-apple-silicon$/);
+  assert.ok(!/Run anyway/.test(card(mac).textContent));
+
+  const unknown = await on('something else', '');
+  assert.equal(card(unknown).querySelector('a.primary'), null);
+  assert.match(card(unknown).textContent, /Download for:/);
+
+  const phone = await on('Mozilla/5.0 (iPhone; CPU iPhone OS 17)', 'iPhone');
+  assert.match(card(phone).textContent, /runs on a computer/);
+  assert.equal(card(phone).querySelector('a.linkbutton'), null);
+});
+
+test('the Helper is offered again where the owner is about to choose a domain', async () => {
+  const server = fakeGitHub({ site: createStarter('business', 'Rosa') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  const online = () => t.$('.online');
+  await until(() => t.findButton('Turn on free hosting', online()), 'hosting button');
+  assert.equal(t.$('.helper-card'), null, 'connected owners do not get the big card');
+  await t.click('Turn on free hosting', online());
+  await until(() => /Free address/.test(online().textContent), 'hosting on');
+  const nudge = online().querySelector('.helper-card--compact');
+  assert.match(nudge.textContent, /Want it easier\?[\s\S]*buys your domain and sets up all the technical settings/);
+  assert.ok(nudge.querySelector('a[href$="05-your-own-domain.md"]'));
+});

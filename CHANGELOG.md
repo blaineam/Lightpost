@@ -5,6 +5,17 @@
 - `ms-submit.mjs` reads the package and the upload zip through one open file (no check-then-read gap)
   and only uploads to an https Azure blob address. No change for the Helper itself.
 
+## The editor points newcomers to the Helper
+
+- The **Publish** tab now leads, until you connect GitHub, with **The easy way: Lightpost
+  Helper**: what it does in plain words, a download button for your own system (Windows, Mac or
+  Linux, found automatically), the other systems, and a link to how it works. On a phone it says
+  to open the page on a computer.
+- When you reach "Your own domain" after turning on hosting, a short "Want it easier?" nudge
+  offers the Helper again. The do-it-yourself steps stay below.
+- The guides and README start with the Helper too. All of it is translated into the eight
+  editor languages.
+
 ## The Mac Helper is notarized
 
 - The two Mac programs (Apple silicon and Intel) are signed with a Developer ID certificate

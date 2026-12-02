@@ -5,6 +5,7 @@
 import { button, field, h, input } from '../dom.js';
 import { DNS_PROBLEMS as WORDS, DNS_STEPS, checkDomain, cleanHost, detectProvider, dnsRecords } from '../domain.js';
 import { tr } from '../i18n.js';
+import { helperCard } from './helper.js';
 
 const external = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 
@@ -65,6 +66,7 @@ export function onlineBox(app) {
     const steps = [h('h4', {}, 'Your own domain (optional)')];
     if (!hosting.domain) {
       steps.push(
+        helperCard(app, { compact: true }),
         h(
           'ol',
           { class: 'steps' },

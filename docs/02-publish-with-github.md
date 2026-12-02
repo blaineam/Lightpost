@@ -3,6 +3,11 @@
 You will end up with a free website and an editor you can open on any computer,
 tablet or phone. You only set this up once. Allow about 15 minutes.
 
+> **Prefer not to do this by hand?** The **Lightpost Helper** does the technical part for you
+> (it buys your domain, turns on hosting and sets up the settings, with every step explained).
+> Find it on the Publish tab of the editor, and read how it works in
+> [your own domain](05-your-own-domain.md). The steps below are the same thing done by hand.
+
 Button names on other companies' websites change now and then. If one is not
 where this says, look nearby for similar words.
 

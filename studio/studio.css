@@ -410,3 +410,12 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .translator__label { margin: 0; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 .translator__original { margin: 0.25rem 0 0.4rem; padding: 0.5rem 0.65rem; border-radius: var(--r-s, 8px); background: var(--soft); white-space: pre-wrap; }
 .translator__draft { margin-left: 0.3rem; padding: 0.05rem 0.45rem; border-radius: 99px; background: var(--soft); color: var(--accent); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+
+/* The card that points to the Lightpost Helper. */
+.helper-card { border: 1px solid var(--line); border-left: 4px solid var(--lamp); border-radius: var(--r-m); padding: 0.2rem 0.95rem 0.5rem; margin: 0 0 1rem; background: var(--card); box-shadow: var(--lift); }
+.helper-card h3 { margin-top: 0.7rem; }
+.helper-card--compact { padding-top: 0.7rem; margin-bottom: 0.8rem; }
+.helper-card ul { padding-left: 1.2rem; }
+a.linkbutton { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.4rem 0.95rem; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); box-shadow: var(--lift); font-weight: 560; color: inherit; text-decoration: none; }
+a.linkbutton.primary { background: linear-gradient(180deg, var(--lamp-hi), var(--lamp)); border-color: #2fa9a5; color: var(--lamp-ink); font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 6px 16px -8px rgb(20 140 140 / 0.85); }
+a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
