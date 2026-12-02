@@ -12,7 +12,7 @@ import { createGitHub, parseRepo, tokenUrl as githubTokenUrl } from '../studio/j
 import { createCloudflare, tokenUrl as cloudflareTokenUrl } from './cloudflare.mjs';
 import { isMain } from './build.mjs';
 import { helperPage } from './helper-page.mjs';
-import { setUp } from './helper-setup.mjs';
+import { searchDomains, setUp } from './helper-setup.mjs';
 
 const LINKS = { template: 'https://github.com/blaineam/lightpost/generate', github: githubTokenUrl(), cloudflare: cloudflareTokenUrl() };
 
@@ -48,6 +48,22 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
       });
       return response.end(helperPage({ secret, nonce, links: LINKS }));
     }
+    if (request.method === 'POST' && path === '/api/search') {
+      if (request.headers['x-helper'] !== secret) return deny(403, 'Not allowed');
+      let body;
+      try {
+        body = await readJson(request);
+      } catch {
+        return deny(400, 'Bad request');
+      }
+      response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      try {
+        response.end(JSON.stringify({ results: await searchDomains(createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }), body.name) }));
+      } catch (error) {
+        response.end(JSON.stringify({ error: error.message }));
+      }
+      return;
+    }
     if (request.method === 'POST' && path === '/api/setup') {
       if (request.headers['x-helper'] !== secret) return deny(403, 'Not allowed');
       let body;
@@ -65,6 +81,7 @@ export function createHelper({ fetch = globalThis.fetch.bind(globalThis), wait, 
           github: createGitHub({ token: String(body.githubToken ?? ''), repo: repo || 'x/x', fetch }),
           repo,
           domain: body.domain,
+          buy: body.buy ? { contact: body.buy.contact, expectCents: body.buy.expectCents } : null,
           replace: body.replace === true,
           report: (report) => send({ report }),
           guide: (guide) => send({ guide }),

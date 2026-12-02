@@ -14,9 +14,12 @@ export class CloudflareError extends Error {
 
 /** Cloudflare's token page with the two permissions the Helper needs already ticked. */
 export function tokenUrl() {
-  const groups = JSON.stringify([{ key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }]);
+  const groups = JSON.stringify([{ key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }, { key: 'registrar_domains', type: 'edit' }]);
   return `https://dash.cloudflare.com/profile/api-tokens?${new URLSearchParams({ permissionGroupKeys: groups, name: 'Lightpost Helper' })}`;
 }
+
+const cents = (dollars) => Math.round(Number.parseFloat(dollars) * 100);
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalThis) }) {
   async function call(method, path, body) {
@@ -39,7 +42,7 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
       message = 'Cloudflare did not accept the token. Make a new one with the button and paste it again.';
       code = 'auth';
     } else if (response.status === 403) {
-      message = 'The token is not allowed to do that. It needs “Zone: Edit” and “DNS: Edit”.';
+      message = 'The token is not allowed to do that. It needs “Zone: Edit”, “DNS: Edit” and “Registrar Domains: Edit”.';
       code = 'permission';
     }
     throw new CloudflareError(message, { status: response.status, code });
@@ -67,6 +70,50 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
 
     addRecord(zoneId, { type, name, content }) {
       return call('POST', `/zones/${zoneId}/dns_records`, { type, name, content, ttl: 1, proxied: false });
+    },
+
+    /**
+     * Availability and the price of a year, in cents, for each name. Cloudflare sells
+     * at what the registry charges, with nothing added. Premium names are left out.
+     */
+    async check(accountId, domains) {
+      const result = await call('POST', `/accounts/${accountId}/registrar/domain-check`, { domains });
+      return domains.map((domain) => {
+        const found = result.domains?.find((d) => d.name === domain);
+        if (!found?.registrable || found.tier === 'premium') return { domain, available: false };
+        return { domain, available: true, cents: cents(found.pricing.registration_cost), currency: String(found.pricing.currency).toLowerCase() };
+      });
+    },
+
+    /**
+     * Buy a year in the owner's own name, with auto-renew on, charged to the card on
+     * their Cloudflare account. A registration that needs a moment is followed for
+     * about 20 seconds.
+     */
+    async register(accountId, domain, contact, wait = pause) {
+      const base = `/accounts/${accountId}/registrar`;
+      let work = await call('POST', `${base}/registrations`, {
+        domain_name: domain,
+        auto_renew: true,
+        contacts: {
+          registrant: {
+            email: contact.email,
+            phone: contact.phone,
+            postal_info: {
+              name: `${contact.firstName} ${contact.lastName}`.trim(),
+              organization: contact.organization || undefined,
+              address: { street: contact.street, city: contact.city, state: contact.state || undefined, postal_code: contact.postalCode, country_code: contact.country },
+            },
+          },
+        },
+      });
+      for (let i = 0; i < 10 && work.state !== 'succeeded'; i++) {
+        if (work.state === 'failed') throw new CloudflareError(work.error?.message ?? 'Cloudflare could not register the domain.', { code: 'failed' });
+        if (work.state === 'action_required') throw new CloudflareError('Cloudflare needs more information to register this domain. Finish it in the Cloudflare dashboard.', { code: 'action' });
+        await wait(2000);
+        work = await call('GET', `${base}/registrations/${domain}/registration-status`);
+      }
+      return { pending: work.state !== 'succeeded' };
     },
 
     async removeRecord(zoneId, id) {

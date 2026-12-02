@@ -74,15 +74,26 @@ run, and saves nothing.
    [releases page](https://github.com/blaineam/lightpost/releases) (names start
    with `lightpost-helper`) and open it. Your browser shows a page.
 2. Make your copy of Lightpost and a GitHub token with the two links, then paste
-   them with your repository and domain.
-3. Press **Set it up**. It turns on hosting, finds who runs your domain's
-   settings, and shows a short list of records to add there, with a **Copy**
-   button for each and a link straight to that company's sign-in. You paste
-   them in and leave the window open: it checks every few seconds and switches
-   on the secure address by itself when they are right.
+   them with your repository.
+3. **Need a new domain?** Make a free Cloudflare account, add a card under
+   Billing, make the Cloudflare token with the button, type the name you want
+   and press **Find it**. It shows what is free and the price for a year (Cloudflare
+   sells at cost, nothing added). Pick one, fill in who owns it, and press the
+   button, which says exactly what you will be charged. The Helper buys it in
+   your own name with auto-renew on, adds the DNS records, turns on hosting and
+   the secure address, and gives you the address. Nothing to copy or paste.
+4. **Already have a domain?** Choose that, type it, and press **Set it up**. It
+   finds who runs your domain's settings and shows a short list of records to
+   add there, with a **Copy** button for each and a link straight to that
+   company's sign-in. You paste them in and leave the window open: it checks every
+   few seconds and switches on the secure address by itself when they are right.
 
-If your domain is at Cloudflare you can paste a Cloudflare token as well. Then
-the records are added for you and there is nothing to copy.
+If your existing domain is at Cloudflare you can paste a Cloudflare token as well.
+Then the records are added for you and there is nothing to copy.
+
+Cloudflare's domain buying is still in beta and sells only some endings
+(.com, .org, .dev and others; not every country ending). If a name is not offered,
+buy it anywhere and use the second choice.
 
 The program is not signed with a paid certificate, so the first time your
 computer may warn you. On Windows choose **More info** then **Run anyway**. On a

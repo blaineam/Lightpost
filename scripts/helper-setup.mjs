@@ -22,6 +22,35 @@ export function wantedRecords(host, owner) {
   }));
 }
 
+const SUGGEST = ['com', 'net', 'org', 'co', 'io'];
+const CONTACT_FIELDS = ['firstName', 'lastName', 'email', 'phone', 'street', 'city', 'postalCode', 'country'];
+const FIELD_WORDS = { firstName: 'first name', lastName: 'last name', email: 'email', phone: 'phone', street: 'street address', city: 'city', postalCode: 'postal code', country: 'country' };
+
+/** The name typed and a few other endings for it, with whether each is free and its price for a year. */
+export async function searchDomains(cloudflare, input) {
+  const first = cleanHost(input);
+  const label = (first || String(input ?? '').toLowerCase().replace(/^www\./, '').split('.')[0]).replace(/[^a-z0-9-]/g, '');
+  const names = [...new Set([first, ...SUGGEST.map((t) => cleanHost(`${label}.${t}`))].filter(Boolean))].slice(0, 6);
+  if (!names.length) throw new SetupError('Type the name you want, like rosasbakery.com.', 'search');
+  const [account] = await cloudflare.accounts();
+  if (!account) throw new SetupError('The token cannot see a Cloudflare account. Make a new one with the button.', 'account');
+  return cloudflare.check(account.id, names);
+}
+
+/** The registrant details the registry requires, trimmed, or an error naming what is missing. */
+export function cleanContact(input) {
+  const contact = {};
+  for (const field of CONTACT_FIELDS) contact[field] = String(input?.[field] ?? '').trim().slice(0, 120);
+  contact.state = String(input?.state ?? '').trim().slice(0, 60);
+  contact.organization = String(input?.organization ?? '').trim().slice(0, 120);
+  const missing = CONTACT_FIELDS.filter((f) => !contact[f]);
+  if (missing.length) throw new SetupError(`Domain registration needs your ${missing.map((f) => FIELD_WORDS[f]).join(', ')}.`, 'contact');
+  if (!/^[A-Za-z]{2}$/.test(contact.country)) throw new SetupError('Use a two-letter country code, like US.', 'contact');
+  contact.country = contact.country.toUpperCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) throw new SetupError('Domain registration needs a working email address.', 'contact');
+  return contact;
+}
+
 /**
  * Put a GitHub Pages website on the owner's own domain.
  *
@@ -35,7 +64,7 @@ export function wantedRecords(host, owner) {
  * state can simply be finished by running the Helper again.
  */
 export async function setUp({
-  cloudflare = null, github, repo, domain, replace = false, report = () => {}, guide = () => {},
+  cloudflare = null, github, repo, domain, buy = null, replace = false, report = () => {}, guide = () => {},
   wait = (ms) => new Promise((r) => setTimeout(r, ms)), tries = 20, dnsTries = 240, detect = detectProvider, check = checkDomain,
 }) {
   const host = cleanHost(domain);
@@ -44,8 +73,23 @@ export async function setUp({
   if (!owner || !String(repo).includes('/')) throw new SetupError('Type your repository like your-name/my-website.', 'repo');
   const done = { url: `https://${host}/`, editUrl: `https://${host}/edit/` };
 
+  if (buy && !cloudflare) throw new SetupError('Buying a domain needs your Cloudflare token.', 'buy');
+  const contact = buy ? cleanContact(buy.contact) : null;
   report('Checking your GitHub repository…');
   await github.connect();
+
+  if (buy) {
+    const [account] = await cloudflare.accounts();
+    if (!account) throw new SetupError('The token cannot see a Cloudflare account. Make a new one with the button.', 'account');
+    const [quote] = await cloudflare.check(account.id, [host]);
+    if (!quote.available) throw new SetupError('That domain is no longer available. Search again.', 'taken');
+    if (quote.cents !== Number(buy.expectCents)) throw new SetupError(`The price is now $${(quote.cents / 100).toFixed(2)} a year, not what you were shown. Check it and try again.`, 'price');
+    report(`Buying ${host} for $${(quote.cents / 100).toFixed(2)}, charged by Cloudflare to the card on your Cloudflare account…`);
+    await cloudflare.register(account.id, host, contact);
+    report('It is yours. Setting it up…');
+    // Cloudflare makes the domain's zone itself; give it a moment before adding one by hand.
+    for (let i = 0; i < 6 && !(await cloudflare.zone(isApex(host) ? host : host.split('.').slice(1).join('.'))); i++) await wait(5_000);
+  }
 
   if (cloudflare) {
     const zoneName = isApex(host) ? host : host.split('.').slice(1).join('.');

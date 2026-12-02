@@ -18,6 +18,10 @@
   adds the domain and writes the DNS records (never silently replacing records that clash), turns on hosting, and switches
   on the secure address when GitHub's certificate is ready. Listens on 127.0.0.1 only, checks
   the host name and a per-run secret, saves nothing. A domain bought elsewhere gets its name servers.
+- New domains: the Helper searches Cloudflare Registrar (a name plus .net, .org, .co, .io), shows the
+  price for a year with nothing added, and on one explicit button buys it in the owner's own name
+  with auto-renew on, charged by Cloudflare to the card on their own account. The price must still
+  match what was shown, the details are checked before anything is bought, and GitHub is checked first.
 - Every site now has `/edit/`, a tiny page that opens the one copy of the editor, so editing from
   anywhere is `your-domain/edit/` plus the owner's token.
 - The hosted-subscription program (`pro/`) is removed from the main line. It was never run

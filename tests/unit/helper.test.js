@@ -5,14 +5,14 @@ import { test } from 'node:test';
 import { CloudflareError, createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
 import { createHelper, openBrowser } from '../../scripts/helper.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
-import { SetupError, setUp, wantedRecords } from '../../scripts/helper-setup.mjs';
+import { SetupError, searchDomains, setUp, wantedRecords } from '../../scripts/helper-setup.mjs';
 import { fakeGitHub } from '../helpers.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
 
-test('the Cloudflare token link asks for exactly zone and DNS edit', () => {
+test('the Cloudflare token link asks for zone, DNS and registrar edit', () => {
   const url = new URL(tokenUrl());
-  assert.deepEqual(JSON.parse(url.searchParams.get('permissionGroupKeys')), [{ key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }]);
+  assert.deepEqual(JSON.parse(url.searchParams.get('permissionGroupKeys')), [{ key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }, { key: 'registrar_domains', type: 'edit' }]);
 });
 
 test('Cloudflare client: every call, and plain-words errors', async () => {
@@ -279,4 +279,110 @@ test('the Helper runs as a program and stops when asked', async () => {
   const done = new Promise((resolve) => again.on('exit', (code) => resolve(code)));
   again.kill('SIGTERM');
   assert.equal(await done, 0);
+});
+
+const CONTACT = { firstName: 'Rosa', lastName: 'Diaz', email: 'rosa@example.com', phone: '+1.5555550123', street: '1 Main St', city: 'Austin', postalCode: '78701', country: 'us' };
+
+test('Cloudflare Registrar: price check and purchase, in the owner’s name', async () => {
+  const sent = [];
+  const states = [{ state: 'in_progress' }, { state: 'succeeded' }];
+  const cf = createCloudflare({
+    token: 'T',
+    fetch: async (url, init) => {
+      sent.push([init.method, url.replace('https://api.cloudflare.com/client/v4', ''), init.body && JSON.parse(init.body)]);
+      if (url.endsWith('/domain-check')) {
+        return json({ success: true, result: { domains: [
+          { name: 'rosasbakery.com', registrable: true, pricing: { registration_cost: '10.44', renewal_cost: '10.44', currency: 'USD' } },
+          { name: 'rosasbakery.net', registrable: false },
+          { name: 'rosasbakery.io', registrable: true, tier: 'premium', pricing: { registration_cost: '999', currency: 'USD' } },
+        ] } });
+      }
+      return json({ success: true, result: init.method === 'POST' ? states[0] : states[1] });
+    },
+  });
+  assert.deepEqual(await cf.check('a1', ['rosasbakery.com', 'rosasbakery.net', 'rosasbakery.io', 'rosasbakery.org']), [
+    { domain: 'rosasbakery.com', available: true, cents: 1044, currency: 'usd' },
+    { domain: 'rosasbakery.net', available: false }, { domain: 'rosasbakery.io', available: false }, { domain: 'rosasbakery.org', available: false },
+  ]);
+  const done = await cf.register('a1', 'rosasbakery.com', { ...CONTACT, firstName: 'Rosa', organization: 'Rosa’s', state: 'TX', country: 'US' }, async () => {});
+  assert.deepEqual(done, { pending: false });
+  const body = sent.find((s) => s[1].endsWith('/registrations'))[2];
+  assert.equal(body.auto_renew, true);
+  assert.deepEqual([body.contacts.registrant.postal_info.name, body.contacts.registrant.postal_info.address.country_code], ['Rosa Diaz', 'US']);
+
+  const outcomes = (state) => createCloudflare({ token: 'T', fetch: async () => json({ success: true, result: state }) });
+  await assert.rejects(outcomes({ state: 'failed', error: { message: 'Registry said no' } }).register('a1', 'x.com', CONTACT, async () => {}), /Registry said no/);
+  await assert.rejects(outcomes({ state: 'failed' }).register('a1', 'x.com', CONTACT, async () => {}), /could not register/);
+  await assert.rejects(outcomes({ state: 'action_required' }).register('a1', 'x.com', CONTACT, async () => {}), { code: 'action' });
+  const slow = createCloudflare({ token: 'T', fetch: async () => json({ success: true, result: { state: 'in_progress' } }) });
+  assert.deepEqual(await slow.register('a1', 'x.com', CONTACT, async () => {}), { pending: true });
+  assert.ok((await pauseCheck()) >= 1900, 'waits between status checks');
+});
+
+async function pauseCheck() {
+  const cf = createCloudflare({ token: 'T', fetch: async (_url, init) => json({ success: true, result: { state: init.method === 'POST' ? 'in_progress' : 'succeeded' } }) });
+  const started = Date.now();
+  await cf.register('a1', 'x.com', CONTACT);
+  return Date.now() - started;
+}
+
+test('buying: search, contact details, and the purchase is guarded', async () => {
+  const quote = (cents, available = true) => async (_id, names) => names.map((domain) => ({ domain, available, cents, currency: 'usd' }));
+  const withQuote = (extra) => {
+    const w = world({ hosting: [{ certificate: 'approved' }] });
+    Object.assign(w.cloudflare, { check: quote(1044), register: async (_id, domain, contact) => w.log.push(['register', domain, contact.country]), ...extra });
+    return w;
+  };
+  const buy = { contact: CONTACT, expectCents: 1044 };
+
+  const w = withQuote();
+  assert.equal((await run(w, { buy })).status, 'live');
+  assert.deepEqual(w.log.slice(0, 3).map((l) => l[0]), ['connect', 'register', 'enable']);
+  assert.deepEqual(w.log[1], ['register', 'rosasbakery.com', 'US']);
+
+  let lookups = 0;
+  const late = withQuote({ zone: async () => (++lookups > 2 ? { id: 'z1', status: 'active' } : null) });
+  assert.equal((await run(late, { buy })).status, 'live');
+  assert.equal(lookups > 2, true);
+
+  await assert.rejects(run(withQuote({ check: quote(1044, false) }), { buy }), { code: 'taken' });
+  await assert.rejects(run(withQuote({ check: quote(2000) }), { buy }), (e) => e.code === 'price' && /\$20\.00/.test(e.message));
+  await assert.rejects(run(withQuote({ accounts: async () => [] }), { buy }), { code: 'account' });
+  const none = withQuote();
+  await assert.rejects(run(none, { buy, cloudflare: null }), { code: 'buy' });
+  await assert.rejects(run(none, { buy: { contact: { ...CONTACT, firstName: '' }, expectCents: 1044 } }), (e) => e.code === 'contact' && /first name/.test(e.message));
+  await assert.rejects(run(none, { buy: { contact: { ...CONTACT, country: 'USA' }, expectCents: 1044 } }), /two-letter/);
+  await assert.rejects(run(none, { buy: { contact: { ...CONTACT, email: 'nope' }, expectCents: 1044 } }), /working email/);
+  await assert.rejects(run(none, { buy: { contact: undefined, expectCents: 1044 } }), { code: 'contact' });
+  assert.ok(!none.log.some((l) => ['connect', 'register'].includes(l[0])), 'nothing is bought before the details are right');
+
+  const searched = [];
+  const cloudflare = { accounts: async () => [{ id: 'a1' }], check: async (_id, names) => (searched.push(names), names.map((domain) => ({ domain, available: true }))) };
+  await searchDomains(cloudflare, 'Rosas Bakery.com');
+  await searchDomains(cloudflare, 'rosasbakery');
+  assert.deepEqual(searched[0], ['rosasbakery.com', 'rosasbakery.net', 'rosasbakery.org', 'rosasbakery.co', 'rosasbakery.io']);
+  assert.equal(searched[1][0], 'rosasbakery.com');
+  await assert.rejects(searchDomains(cloudflare, '!!!'), { code: 'search' });
+  await assert.rejects(searchDomains({ accounts: async () => [] }, 'rosas'), { code: 'account' });
+});
+
+test('Helper server: searching for a domain', async () => {
+  const fetchCf = async (url) => {
+    if (url.endsWith('/accounts')) return json({ success: true, result: [{ id: 'a1' }] });
+    return json({ success: true, result: { domains: [{ name: 'rosasbakery.com', registrable: true, pricing: { registration_cost: '10.44', currency: 'USD' } }] } });
+  };
+  const { helper, base } = await started({ fetch: fetchCf });
+  try {
+    const secret = await secretOf(base);
+    const search = (body, headers = { 'x-helper': secret }) => fetch(`${base}api/search`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body });
+    assert.equal((await search('{}', {})).status, 403);
+    assert.equal((await search('{nope')).status, 400);
+    const found = await (await search(JSON.stringify({ cloudflareToken: 'T', name: 'rosasbakery' }))).json();
+    assert.deepEqual(found.results[0], { domain: 'rosasbakery.com', available: true, cents: 1044, currency: 'usd' });
+    assert.match((await (await search(JSON.stringify({ name: '!!!' }))).json()).error, /Type the name/);
+    const bought = await (await fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ repo: 'rosa/site', githubToken: 'x', domain: 'rosasbakery.com', buy: { expectCents: 1044, contact: CONTACT } }) })).text();
+    assert.match(bought, /needs your Cloudflare token/);
+  } finally {
+    await helper.close();
+  }
 });
