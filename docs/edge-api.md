@@ -129,6 +129,10 @@ quiz, survey, "which one are you" or game:
 - One browser cannot be told from another that has cleared its storage, so "one vote" means one for each
   browser, not one for each person.
 
+**`GET /p/<playId>/top`**: `200 { "items": [{ "nick": "Rosa", "score": 5, "max": 5 }] }`, a quiz's ten best scores
+from visitors who gave a name (`answers.nick`, plain text, up to 20 characters; anything else is dropped). A `score`
+above `max` is refused with `400`. Scores come from the visitor's browser and are not verified.
+
 **`GET /p/<playId>/results`**: `200 { "total": 12, "counts": { "0": 7, "1": 5 } }`, the running totals of a poll,
 kept in their own table so this is one small read. Anyone allowed to call the server can read them.
 

@@ -4,6 +4,13 @@
 
 - If your site uses the edge server, the weekly check-up now asks it whether it is up (`GET /`, the same health check the Helper uses). A server that does not answer is a "please fix" item, because forms, sign-ups, bookings and the help desk stop working for visitors without it. An address that answers but is not a Lightpost edge server is a "worth doing soon" item.
 
+## Timed quizzes, top scores and shared polls
+
+- **Time limit** for a quiz (30 seconds to 10 minutes). The clock starts on the first answer, is in words, is announced at 30 and 10 seconds, ends the quiz when it runs out, and has an **I need more time** box that turns it off.
+- **Top scores board** for a quiz: visitors may give a name, and the ten best scores show under their result. New `GET /p/<id>/top` on the edge; names are cleaned on the server and a score above its maximum is refused.
+- **Same name on several pages**: copies of a poll, quiz, survey or picker with the same name share answers, totals and the one vote.
+- Editor results mark the right answer in a quiz's bars, show the name given for the board and add a name column to the spreadsheet. The check-up warns when a top scores board has no server. Wording in all nine languages.
+
 ## Subscriber publications and courses
 
 - Two new starting points, **Newsletter or publication** and **Course or lessons**, built on the members area: a free and a paid

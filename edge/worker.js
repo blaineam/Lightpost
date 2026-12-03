@@ -67,6 +67,7 @@ export const SQL = {
   PLAY_TALLY_CLEAR: 'DELETE FROM play_tally WHERE play_id = ?',
   PLAY_TOTAL: "SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ? AND kind = 'poll'",
   PLAY_LIST: 'SELECT id, kind, answers, score, max, result, at FROM play_entries WHERE play_id = ? ORDER BY id DESC LIMIT ?',
+  PLAY_TOP: "SELECT json_extract(answers, '$.nick') AS nick, score, max FROM play_entries WHERE play_id = ? AND kind = 'quiz' AND score IS NOT NULL AND json_extract(answers, '$.nick') IS NOT NULL AND json_extract(answers, '$.nick') != '' ORDER BY score DESC, id ASC LIMIT 10",
   PLAY_COUNT: 'SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ?',
   PLAY_SUMMARY: 'SELECT play_id, kind, COUNT(*) AS total, MAX(at) AS last FROM play_entries GROUP BY play_id, kind ORDER BY last DESC LIMIT 200',
   PLAY_GET: 'SELECT id, kind, answers FROM play_entries WHERE id = ? AND play_id = ?',
@@ -356,6 +357,13 @@ async function postPlay({ request, env, ctx, now, fetch, params }) {
   const score = playInt(data.score);
   const max = playInt(data.max);
   const result = str(data.result, 100, { optional: true });
+  if (score !== null && max !== null && score > max) fail(400, 'bad_request');
+  if ('nick' in answers) {
+    // A name for the top scores: one short line of plain text, or nothing.
+    const nick = typeof answers.nick === 'string' ? answers.nick.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20) : '';
+    if (nick && data.kind === 'quiz') answers.nick = nick;
+    else delete answers.nick;
+  }
   if (data.kind === 'poll') {
     const choices = answers.c;
     if (!Array.isArray(choices) || !choices.length || choices.length > 12 || new Set(choices).size !== choices.length || !choices.every((c) => /^\d{1,2}$/.test(c))) fail(400, 'bad_request');
@@ -377,6 +385,12 @@ async function playResults({ env, request, now, params }) {
   const counts = {};
   for (const row of await rows(env, SQL.PLAY_TALLY_GET, params.id)) counts[row.choice] = row.n;
   return [200, { total: (await one(env, SQL.PLAY_TOTAL, params.id)).n, counts }];
+}
+
+/** A quiz's best scores, for a top-scores board: names the visitors chose to give, best first. */
+async function playTop({ env, request, now, params }) {
+  await limit(request, env, now, 'playRead');
+  return [200, { items: (await rows(env, SQL.PLAY_TOP, params.id)).map((r) => ({ nick: r.nick, score: r.score, max: r.max })) }];
 }
 
 async function getTicket({ env, params, request, now }) {
@@ -2031,6 +2045,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/t'), run: postTicket },
   { method: 'POST', path: P('/p/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postPlay },
   { method: 'GET', path: P('/p/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/results'), run: playResults },
+  { method: 'GET', path: P('/p/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/top'), run: playTop },
   { method: 'GET', path: P('/t/(?<token>[^/]+)'), run: getTicket },
   { method: 'POST', path: P('/t/(?<token>[^/]+)/reply'), run: replyTicket },
   { method: 'GET', path: P('/live'), admin: true, run: live },

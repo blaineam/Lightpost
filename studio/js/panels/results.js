@@ -39,7 +39,7 @@ function bars(rows, total) {
   return h('ul', { class: 'results__bars' }, rows.map((row) => h(
     'li',
     {},
-    h('span', { class: 'results__label' }, raw(row.label)),
+    h('span', { class: 'results__label' }, raw(row.right ? `${row.label} (${tr('the right answer')})` : row.label)),
     h('span', { class: 'results__track', 'aria-hidden': 'true' }, h('span', { class: 'results__fill', style: `width:${percent(row.share)}` })),
     h('span', { class: 'results__count' }, raw(`${row.count} · ${percent(total ? row.count / total : 0)}`)),
   )));
@@ -53,7 +53,7 @@ export function resultsPanel(app, section) {
   let keep = Boolean(key);
   const body = h('div', {});
   const problem = h('p', { class: 'problem', role: 'alert' });
-  const play = playKey(section.id);
+  const play = playKey(section.shared || section.id);
 
   async function show() {
     problem.textContent = '';
@@ -87,6 +87,7 @@ export function resultsPanel(app, section) {
         h('h5', {}, tr('Response {0} of {1}', at + 1, items.length)),
         h('p', { class: 'help' }, raw(when(item.at))),
         h('dl', {}, questionLabels(section).flatMap((label, i) => [h('dt', {}, raw(label)), h('dd', {}, raw(answerWords(section, item.answers, i) || '—'))])),
+        item.answers?.nick ? h('p', {}, raw(tr('Name on the board: {0}', item.answers.nick))) : null,
         item.max ? h('p', {}, raw(tr('Score: {0} of {1}', item.score, item.max))) : null,
         item.result ? h('p', {}, raw(tr('Result: {0}', item.result))) : null,
         h('div', { class: 'row' },

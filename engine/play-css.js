@@ -25,6 +25,7 @@ export const PLAY_CSS = `
 .play__dot input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 .play__ends{display:flex;justify-content:space-between;margin:.4rem 0 0}
 .play__nav,.play__actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.play__timer{display:grid;gap:.5rem;margin-bottom:1rem}.play__clock{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.play__name{margin:0 0 1rem}.play__name label{display:grid;gap:.4rem;font-weight:600}.play__board ol{margin:.5rem 0 0;padding-left:1.5rem}.play__board li{padding:.15rem 0}
 .play__progress{margin:0;color:var(--muted);font-size:.9em}
 .play__problem,.play__why{margin:.6rem 0 0;padding:.5rem .8rem;border-left:4px solid var(--text);background:var(--surface)}
 .play__why::before{content:"✗ ";font-weight:700}

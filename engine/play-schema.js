@@ -6,7 +6,7 @@
 /** @param {object} k the field builders schema.js already has */
 export function playSections({ text, area, toggle, select, list, image, heading, intro }) {
   const thanks = area('thanks', 'Thank-you message', { placeholder: 'Thank you! Your answers are in.' });
-  return {
+  const sections = {
     poll: {
       label: 'Poll', icon: 'message', description: 'One question, live results, one vote each. Needs your own Lightpost server (Grow tab).',
       fields: [
@@ -40,6 +40,8 @@ export function playSections({ text, area, toggle, select, list, image, heading,
           area('text', 'Words'),
         ], { max: 8, help: 'The highest one the visitor reaches is shown. Start one at 0 so everyone gets a result.' }),
         toggle('share', 'Offer a button to share the score', true),
+        select('time', 'Time limit', [['0', 'No time limit'], ['30', '30 seconds'], ['60', '1 minute'], ['120', '2 minutes'], ['300', '5 minutes'], ['600', '10 minutes']], { help: 'The clock starts when the visitor answers the first question. A tick box lets anyone who needs more time turn it off.' }),
+        toggle('board', 'Show a top scores board (needs your server; visitors choose a name)'),
         text('buttonLabel', 'Button text', { placeholder: 'Check my answers' }),
       ],
       sample: {
@@ -163,6 +165,11 @@ export function playSections({ text, area, toggle, select, list, image, heading,
       sample: { heading: 'Guess the *word*', words: 'garden | Where plants grow\nbridge | Crosses a river\nwindow | You look through it' },
     },
   };
+  // One name on several pages: the answers, the totals and "already voted" are then shared.
+  for (const type of ['poll', 'quiz', 'survey', 'picker']) {
+    sections[type].fields.push(text('shared', 'Same name on several pages (optional)', { placeholder: 'lunch', help: 'Put a poll, quiz or survey on more than one page, give each copy the same name here, and they share their answers, totals and the one vote.' }));
+  }
+  return sections;
 }
 
 export const PLAY_TYPES = ['poll', 'quiz', 'survey', 'picker', 'calculator', 'checklist', 'flashcards', 'memory', 'wordgame'];

@@ -201,6 +201,8 @@ test('the editor sums up answers: bars, averages, words, scores and results', ()
   assert.equal(scored.averageScore, 0.75);
   assert.deepEqual(scored.outcomes.map((o) => o.label).sort(), ['Ok', 'Top']);
   assert.deepEqual(scored.blocks[0].rows.map((r) => r.label).sort(), ['a', 'b']);
+  assert.deepEqual(scored.blocks[0].rows.filter((r) => r.right).map((r) => r.label), ['a']);
+  assert.equal(responsesCsv(quiz, [{ id: 1, at: 0, answers: { q1: '0', nick: 'Rosa' }, score: 1, max: 2, result: '' }, { id: 2, at: 0, answers: { q1: '1' }, score: 0, max: 2, result: '' }]).split('\r\n')[0], 'received,name,Q1,Q2,score,out of');
 
   const poll = section('poll', { question: 'Lunch?', options: 'Pizza\nTacos' });
   const votes = summarize(poll, [{ id: 1, at: 1, answers: { c: ['0', '1'] } }, { id: 2, at: 2, answers: { c: ['1'] } }, { id: 3, at: 3, answers: { c: ['7'] } }]);
@@ -241,6 +243,7 @@ test('the check-up says what to fix before publishing each kind of piece', () =>
   assert.deepEqual(problems(section('quiz', { questions: [] })), ['add at least one question.']);
   assert.match(problems(section('quiz', { questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '', explain: '' }] }))[0], /no right answer/);
   assert.deepEqual(problems(section('quiz', { questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '1', explain: '' }] })), []);
+  assert.match(problems(section('quiz', { board: true, questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '1', explain: '' }] }), '').join(' '), /top scores board needs your own/);
   assert.equal(problems(section('picker', { questions: [], results: [] })).length, 2);
   assert.deepEqual(problems(section('picker', { questions: [{ question: 'Q', answers: 'a -> 1\nb -> 2' }], results: [{ title: 'A', text: '', image: '' }, { title: 'B', text: '', image: '' }] })), []);
   assert.deepEqual(problems(section('calculator', { outputs: [] })), ['add at least one answer with a formula.']);

@@ -28,6 +28,10 @@ function mount(sections, { edge = EDGE, reply = {}, status = 201, share, clipboa
   if (share) window.navigator.share = share;
   if (clipboard) Object.defineProperty(window.navigator, 'clipboard', { value: clipboard, configurable: true });
   const timers = [];
+  const intervals = [];
+  const cleared = [];
+  window.setInterval = (fn) => { intervals.push(fn); return intervals.length; };
+  window.clearInterval = (id) => { cleared.push(id); };
   window.setTimeout = (fn) => { timers.push(fn); return timers.length; };
   window.print = () => calls.push({ printed: true });
   if (random) window.Math.random = random;
@@ -41,7 +45,7 @@ function mount(sections, { edge = EDGE, reply = {}, status = 201, share, clipboa
   const type = (el, value) => { el.value = value; el.dispatchEvent(new window.Event('input', { bubbles: true })); };
   const pick = (el) => { el.checked = true; el.dispatchEvent(new window.Event('input', { bubbles: true })); el.dispatchEvent(new window.Event('change', { bubbles: true })); };
   const live = () => $('.play__live').textContent;
-  return { window, calls, timers, $, $$, click, submit, type, pick, live, dom };
+  return { window, calls, timers, intervals, cleared, $, $$, click, submit, type, pick, live, dom };
 }
 const buttonLabelled = (m, text) => m.$$('button').find((b) => b.textContent === text);
 
@@ -395,6 +399,84 @@ test('a quiz marks typed, multiple and single answers, shows a tier and a review
   assert.equal(m.$('.play__input').value, '');
 });
 
+test('a timed quiz counts down, warns, ends on time, and lets anyone who needs more time turn it off', () => {
+  const m = mount([['quiz', { ...QUIZ, time: '60' }]]);
+  assert.equal(m.$('.play__timer').hidden, false);
+  assert.match(m.$('[data-clock]').textContent, /Time left: 1:00/);
+  assert.match(m.$('[data-clock]').textContent, /starts when you answer/);
+  assert.equal(m.intervals.length, 0);
+  m.pick(m.$$('.play__q')[2].querySelectorAll('input')[1]);
+  assert.equal(m.intervals.length, 1);
+  m.pick(m.$$('.play__q')[2].querySelectorAll('input')[0]);
+  assert.equal(m.intervals.length, 1);
+  for (let i = 0; i < 30; i++) m.intervals[0]();
+  assert.equal(m.$('[data-clock]').textContent, 'Time left: 0:30');
+  assert.equal(m.live(), 'Time left: 0:30');
+  for (let i = 0; i < 20; i++) m.intervals[0]();
+  assert.equal(m.live(), 'Time left: 0:10');
+  for (let i = 0; i < 10; i++) m.intervals[0]();
+  assert.equal(m.$('form').hidden, true);
+  assert.match(m.$('.play__score').textContent, /^Time is up\. You scored \d of 3$/);
+  assert.ok(m.cleared.length);
+  m.click(m.$('[data-again]'));
+  assert.match(m.$('[data-clock]').textContent, /Time left: 1:00/);
+  m.pick(m.$('[data-moretime]'));
+  assert.equal(m.$('[data-clock]').textContent, 'Clock off.');
+  assert.equal(m.live(), 'Clock off.');
+  m.pick(m.$$('.play__q')[2].querySelectorAll('input')[0]);
+  assert.equal(m.intervals.length, 1);
+  m.submit(m.$('form'));
+  assert.match(m.$('.play__score').textContent, /^You scored/);
+});
+
+test('a timed quiz keeps its clock to itself until a question is answered, and stops when finished early', () => {
+  const m = mount([['quiz', { ...QUIZ, time: '30', board: true }]]);
+  m.type(m.$('[name=nick]'), 'Rosa');
+  assert.equal(m.intervals.length, 0);
+  m.pick(m.$$('.play__q')[2].querySelectorAll('input')[0]);
+  assert.equal(m.intervals.length, 1);
+  m.submit(m.$('form'));
+  assert.ok(m.cleared.includes(1));
+});
+
+test('a quiz with a top scores board sends the visitor name and shows the best scores', async () => {
+  const top = { items: [{ nick: 'Ted', score: 3, max: 3 }, { nick: 'Rosa', score: 2, max: 3 }] };
+  const m = mount([['quiz', { ...QUIZ, board: true }]], { reply: { default: top } });
+  assert.ok(m.$('[name=nick]'));
+  assert.equal(m.$('[data-board]').hidden, true);
+  m.type(m.$('[name=nick]'), '  Rosa  ');
+  m.submit(m.$('form'));
+  await until(() => !m.$('[data-board]').hidden);
+  assert.equal(m.calls[0].body.answers.nick, 'Rosa');
+  assert.match(m.calls[1].url, /\/top$/);
+  assert.deepEqual(m.$$('[data-board] li').map((li) => li.textContent), ['Ted: 3 of 3', 'Rosa: 2 of 3']);
+  m.click(m.$('[data-again]'));
+  assert.equal(m.$('[data-board]').hidden, true);
+});
+
+test('a top scores board stays hidden when nothing is saved, the board is empty or the server fails', async () => {
+  const a = mount([['quiz', { ...QUIZ, board: true }]], { status: 500 });
+  a.submit(a.$('form'));
+  await until(() => a.calls.length);
+  await tick();
+  assert.equal(a.$('[data-board]').hidden, true);
+  assert.equal(a.calls.length, 1);
+  const b = mount([['quiz', { ...QUIZ, board: true }]], { reply: { default: { items: [] } } });
+  b.submit(b.$('form'));
+  await until(() => b.calls.length > 1);
+  await tick();
+  assert.equal(b.$('[data-board]').hidden, true);
+  assert.equal('nick' in b.calls[0].body.answers, false);
+  const c = mount([['quiz', { ...QUIZ, board: true }]], { reply: { badJson: true } });
+  c.submit(c.$('form'));
+  await tick();
+  await tick();
+  assert.equal(c.$('[data-board]').hidden, true);
+  const d = mount([['quiz', { ...QUIZ, board: true }]], { edge: '' });
+  assert.equal(d.$('[name=nick]'), null);
+  assert.equal(d.$('[data-board]'), null);
+});
+
 test('a quiz can be shared by copying, when the browser cannot share', async () => {
   const written = [];
   const m = mount([['quiz', QUIZ]], { clipboard: { writeText: async (t) => { written.push(t); } } });
@@ -637,4 +719,12 @@ test('an answer the server accepts without a readable reply still counts', async
   m.submit(m.$('form'));
   await until(() => !m.$('.play__thanks').hidden);
   assert.equal(m.$('.play__thanks').textContent, 'Done');
+});
+
+test('two copies of a poll with the same shared name use one set of votes', () => {
+  const m = mount([['poll', { question: 'Lunch?', options: 'a\nb', shared: 'Lunch Poll!' }], ['poll', { question: 'Lunch again?', options: 'a\nb', shared: 'Lunch Poll!' }]]);
+  const edges = m.$$('[data-play]').map((el) => JSON.parse(el.dataset.cfg));
+  assert.equal(edges[0].edge, `${EDGE}/p/Lunch-Poll-`);
+  assert.equal(edges[1].edge, edges[0].edge);
+  assert.equal(edges[1].key, edges[0].key);
 });

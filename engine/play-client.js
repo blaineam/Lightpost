@@ -297,12 +297,20 @@ export function initPlay(window) {
       for (const field of questions[i].querySelectorAll('input, select, textarea')) field.disabled = true;
       tell(app, note.textContent);
     };
-    const finish = () => {
+    const limit = Number(cfg.time) || 0;
+    const timerBox = app.querySelector('.play__timer');
+    const clock = app.querySelector('[data-clock]');
+    let left = limit;
+    let ticking = null;
+    const clockText = () => fmt(cfg, 'Time left: {0}', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+    const stopClock = () => { window.clearInterval(ticking); ticking = null; };
+    const conclude = (timedOut) => {
+      stopClock();
       const marks = questions.map((_, i) => right(i, valueAt(i)));
       const score = marks.filter(Boolean).length;
       const percent = questions.length ? (score / questions.length) * 100 : 0;
       const tier = cfg.tiers.findIndex((t) => percent >= t.from);
-      const words = fmt(cfg, 'You scored {0} of {1}', score, questions.length);
+      const words = (timedOut ? `${fmt(cfg, 'Time is up.')} ` : '') + fmt(cfg, 'You scored {0} of {1}', score, questions.length);
       const box = resultFor(app, tier, words);
       const review = box.querySelector('[data-review]');
       review.replaceChildren();
@@ -315,9 +323,53 @@ export function initPlay(window) {
         });
       }
       const answers = Object.fromEntries(questions.map((_, i) => [`q${i + 1}`, valueAt(i)]));
-      record(app, cfg, { answers, score, max: questions.length, result: tier >= 0 ? cfg.tiers[tier].title.slice(0, 100) : '' });
+      const nick = app.querySelector('[name=nick]');
+      if (nick && nick.value.trim()) answers.nick = nick.value.trim().slice(0, 20);
+      const sent = record(app, cfg, { answers, score, max: questions.length, result: tier >= 0 ? cfg.tiers[tier].title.slice(0, 100) : '' });
+      const board = app.querySelector('[data-board]');
+      if (board) {
+        sent.then((done) => (done.ok ? window.fetch(`${cfg.edge}/top`).then((r) => r.json()) : { items: [] })).catch(() => ({ items: [] })).then((top) => {
+          const items = top.items ?? [];
+          board.querySelector('ol').replaceChildren(...items.map((row) => make('li', '', fmt(cfg, '{0}: {1} of {2}', row.nick, row.score, row.max))));
+          board.hidden = !items.length;
+        });
+      }
       app.dataset.shareText = fmt(cfg, 'I scored {0} of {1} on “{2}”.', score, questions.length, cfg.title);
     };
+    const finish = () => conclude(false);
+    if (limit) {
+      const form = app.querySelector('form');
+      const more = app.querySelector('[data-moretime]');
+      const paint = () => {
+        clock.textContent = clockText();
+        if (!ticking) clock.append(make('span', 'fineprint', ` ${fmt(cfg, 'The clock starts when you answer the first question.')}`));
+      };
+      const begin = (event) => {
+        if (ticking || more.checked || (event.target.name === 'nick')) return;
+        paint();
+        ticking = window.setInterval(() => {
+          left -= 1;
+          paint();
+          if (left === 30 || left === 10) tell(app, clockText());
+          if (left <= 0) conclude(true);
+        }, 1000);
+      };
+      timerBox.hidden = false;
+      paint();
+      form.addEventListener('input', begin);
+      more.addEventListener('change', () => {
+        if (more.checked) { stopClock(); clock.textContent = fmt(cfg, 'Clock off.'); tell(app, clock.textContent); }
+      });
+      app.addEventListener('lightpost-reset', () => {
+        stopClock();
+        left = limit;
+        paint();
+      });
+    }
+    app.addEventListener('lightpost-reset', () => {
+      const board = app.querySelector('[data-board]');
+      if (board) board.hidden = true;
+    });
     asker(app, cfg, { all: cfg.mode === 'all', answerOf: valueAt, blank: empty, route: (i) => i + 1, check: cfg.mode === 'all' ? null : check, finish });
     app.querySelector('[data-again]').addEventListener('click', () => restart(app));
     const shareButton = app.querySelector('[data-share]');

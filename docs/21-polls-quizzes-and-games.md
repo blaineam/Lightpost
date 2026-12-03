@@ -30,6 +30,10 @@ Add questions. Each is answered by **picking one choice**, **picking every right
 
 Under **Results by score** add tiers ("From 80 percent: Well done"). The highest tier the visitor reaches is shown, with their score and, if you want, a review of which answers were right. The share button uses the phone's share sheet, or copies the score and the page address.
 
+**Time limit.** Choose a limit from 30 seconds to 10 minutes. The clock starts when the visitor answers the first question, is shown in words (never colour alone), is announced at 30 and 10 seconds left, and ends the quiz with whatever has been answered. Anyone who ticks **I need more time** turns the clock off for good, so the limit never shuts out someone who needs longer.
+
+**Top scores board.** Tick **Show a top scores board** (needs your server). Visitors may type a name before they start; after finishing, the ten best scores with names appear under their result. Only visitors who give a name are listed, names are plain text of up to 20 characters, and you can delete any entry in **Results and answers**. Scores come from the visitor's browser, so a determined person can post a false one: keep it for fun.
+
 The right answers are part of the page, so someone who views the page source can find them. A quiz is for fun and learning, not for exams.
 
 ## Survey
@@ -57,9 +61,13 @@ Nothing is ever run as code: formulas are read by a small safe calculator, and o
 - **Memory match**: one pair on each line, `one | other` (or one word for two identical cards), up to 12 pairs.
 - **Word guess**: one word on each line, with an optional hint after `|`. Visitors get clues after each try (a filled box for the right place, a dashed box for the right letter in another place) and every clue is also written out for screen readers. **A new word each day** picks the word by the date.
 
+## One poll on several pages
+
+A poll, quiz, survey or "which one are you" can sit on more than one page. Give each copy the same **Same name on several pages**. They share their answers, their live totals and the one vote, and Results shows them together.
+
 ## Seeing and exporting results
 
-Select a poll, quiz, survey, picker or game and open **Results and answers** at the bottom of its panel. Type your admin key (the one the Helper showed you; tick the box to remember it on that computer). You get totals, a bar for every choice, averages, the latest typed answers, one response at a time (with a button to delete it), and spreadsheets: **Download spreadsheet** has a column for each question in words, and **Download every response** reads the whole database with questions by number. Text that would run as a formula in a spreadsheet is made plain.
+Select a poll, quiz, survey, picker or game and open **Results and answers** at the bottom of its panel. Type your admin key (the one the Helper showed you; tick the box to remember it on that computer). You get totals, a bar for every choice, averages, the latest typed answers, one response at a time (with a button to delete it), the right answer marked in each quiz question's bars, the name given for the top scores board, and spreadsheets: **Download spreadsheet** has a column for each question in words, and **Download every response** reads the whole database with questions by number. Text that would run as a formula in a spreadsheet is made plain.
 
 Use **Try it** at the top of the editor to use the section like a visitor. Answers you send while trying it are kept like any others, so delete them before you publish.
 

@@ -72,6 +72,18 @@ for (const [label, makeDb] of databases) {
     assert.equal((await call('GET', '/p/x/results', { origin: 'https://evil.example' })).status, 403);
   });
 
+  test(`${label}: a quiz keeps a top-scores board of the names visitors chose`, async () => {
+    const { call } = await setup();
+    const play = (n, nick, score, extra = {}) => call('POST', '/p/quiz', { body: { kind: 'quiz', voter: `browser-${n}${n}${n}${n}${n}${n}${n}`, answers: { q1: '1', ...(nick !== undefined && { nick }) }, score, max: 5, ...extra } });
+    for (const [n, nick, score] of [[1, 'Rosa', 3], [2, 'Ted', 5], [3, undefined, 4], [4, '  Zoe  <b>x</b> ', 5], [5, '', 5], [6, ['Al'], 5]]) assert.equal((await play(n, nick, score)).status, 201);
+    assert.equal((await call('POST', '/p/quiz', { body: { kind: 'survey', voter: 'browser-77777777', answers: { q1: 'a', nick: 'Sam' } } })).status, 201);
+    const top = await (await call('GET', '/p/quiz/top')).json();
+    assert.deepEqual(top.items, [{ nick: 'Ted', score: 5, max: 5 }, { nick: 'Zoe bx/b', score: 5, max: 5 }, { nick: 'Rosa', score: 3, max: 5 }]);
+    assert.equal((await play(8, 'Cheat', 9)).status, 400);
+    assert.deepEqual(await (await call('GET', '/p/other/top')).json(), { items: [] });
+    assert.equal((await call('GET', '/p/quiz/top', { origin: 'https://evil.example' })).status, 403);
+  });
+
   test(`${label}: too many answers from one place are slowed down`, async () => {
     const { call } = await setup();
     for (let i = 0; i < LIMITS.play; i++) assert.equal((await call('POST', '/p/spam', { body: { kind: 'survey', answers: { q1: String(i) } } })).status, 201);

@@ -81,6 +81,10 @@ export function fakeD1() {
     [SQL.PLAY_TALLY_CLEAR]: ([play]) => { for (const k of t.tally.keys()) if (k.startsWith(`${play}|`)) t.tally.delete(k); return done(); },
     [SQL.PLAY_TOTAL]: ([play]) => ({ results: [{ n: t.play.filter((e) => e.play_id === play && e.kind === 'poll').length }] }),
     [SQL.PLAY_LIST]: ([play, n]) => ({ results: t.play.filter((e) => e.play_id === play).sort((a, b) => b.id - a.id).slice(0, n) }),
+    [SQL.PLAY_TOP]: ([play]) => ({
+      results: t.play.filter((e) => e.play_id === play && e.kind === 'quiz' && e.score !== null && JSON.parse(e.answers).nick)
+        .sort((a, b) => b.score - a.score || a.id - b.id).slice(0, 10).map((e) => ({ nick: JSON.parse(e.answers).nick, score: e.score, max: e.max })),
+    }),
     [SQL.PLAY_COUNT]: ([play]) => ({ results: [{ n: t.play.filter((e) => e.play_id === play).length }] }),
     [SQL.PLAY_SUMMARY]: () => {
       const groups = new Map();

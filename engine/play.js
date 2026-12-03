@@ -18,7 +18,7 @@ export const playKey = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '-').slice(
 export const PLAY_STRINGS = {
   common: ['This needs JavaScript to run. You can still read everything on this page.', 'Share', 'Copied to your clipboard.', 'Sending…', 'Something went wrong. Please try again in a moment.', 'Please answer this question.', 'Start again'],
   poll: ['Vote', 'Thank you. Your vote is in.', 'You have already voted. Here are the results.', 'Results', '1 vote', '{0} votes', 'This poll is closed.', 'Choose at least one answer.', 'Set up your Lightpost server in the Grow tab. Until then, visitors will not see this poll.'],
-  quiz: ['Check my answers', 'Next question', 'See my score', 'Previous question', 'Correct!', 'Not quite.', 'The right answer: {0}', 'You scored {0} of {1}', 'Your answers', 'I scored {0} of {1} on “{2}”.', 'Try again', 'Question {0} of {1}', 'Type your answer'],
+  quiz: ['Check my answers', 'Next question', 'See my score', 'Previous question', 'Correct!', 'Not quite.', 'The right answer: {0}', 'You scored {0} of {1}', 'Your answers', 'I scored {0} of {1} on “{2}”.', 'Try again', 'Question {0} of {1}', 'Type your answer', 'Time left: {0}', 'The clock starts when you answer the first question.', 'Time is up.', 'I need more time (turn the clock off)', 'Clock off.', 'Your name for the top scores (optional)', 'Top scores', '{0}: {1} of {2}'],
   survey: ['Send my answers', 'Next', 'Back', 'Question {0} of {1}', 'Yes', 'No', 'Choose…', 'Thank you. Your answers are in.', 'Your email app will open with your answers, ready to send.', 'Answers to “{0}”', 'Low', 'High', 'Set up your Lightpost server in the Grow tab, or add an email address. Until then, visitors will not see this survey.'],
   picker: ['Show me', 'You are: {0}', 'I got “{0}” on “{1}”.'],
   checklist: ['{0} of {1} done', 'Clear all ticks', 'Print this list'],
@@ -172,13 +172,13 @@ const text = (value) => esc(plainText(value));
 
 /** Where answers go, or '' when this site has no edge. */
 function edgeUrl(h, s) {
-  return h.edge?.url ? `${h.edge.url}/p/${playKey(s.id)}` : '';
+  return h.edge?.url ? `${h.edge.url}/p/${playKey(s.shared || s.id)}` : '';
 }
 
 function frame(h, s, head, kind, cfg, body, { edge = false, extra = '' } = {}) {
   const live = edge ? edgeUrl(h, s) : '';
   if (live && h.edge) h.edge.used = true;
-  const config = { kind, key: playKey(s.id), ...(live && { edge: live }), ui: uiFor(h, kind), ...cfg };
+  const config = { kind, key: playKey(s.shared || s.id), ...(live && { edge: live }), ui: uiFor(h, kind), ...cfg };
   const honey = live ? `<div class="hp" aria-hidden="true"><label>${esc(h.t('Leave empty'))}<input name="_hp" tabindex="-1" autocomplete="off"></label></div>` : '';
   return { cls: `play play--${kind}`, html: `<div class="wrap wrap--narrow">${head}<div class="play__app" data-play="${kind}" data-cfg="${attr(config)}">${body}${honey}<p class="play__nojs fineprint">${esc(h.t('This needs JavaScript to run. You can still read everything on this page.'))}</p><div class="play__live sr-only" role="status" aria-live="polite"></div>${extra}</div></div>` };
 }
@@ -210,8 +210,13 @@ const RENDER = {
       return `<li class="play__q" data-q="${i}"><fieldset><legend>${esc(text(q.question))}</legend>${field}</fieldset><p class="play__why" hidden></p></li>`;
     }).join('');
     const blocks = tiers.map((t, i) => `<div class="play__tier" data-tier="${i}" hidden>${t.title ? `<h3>${esc(plainText(t.title))}</h3>` : ''}${t.text ? `<p>${inline(t.text)}</p>` : ''}</div>`).join('');
-    const body = `<form class="play__form" novalidate><ol class="play__list">${list}</ol>${stepBar(h, s.buttonLabel || h.t('Check my answers'))}</form><div class="play__result" hidden tabindex="-1"><p class="play__score" data-score></p>${blocks}<ol class="play__review" data-review></ol><div class="play__actions">${s.share ? button(h.t('Share'), 'data-share') : ''}${button(h.t('Try again'), 'data-again', 'btn btn--ghost')}</div></div>`;
-    const cfg = { title: plainText(s.heading), mode: s.mode, review: s.review, share: s.share, questions: questions.map(({ type, ok, answer, explain, options }) => ({ type, ok, answer, explain, options })), tiers: tiers.map((t) => ({ from: t.from, title: plainText(t.title) })) };
+    const live = Boolean(edgeUrl(h, s));
+    const time = Number(s.time) || 0;
+    const timer = time ? `<div class="play__timer" hidden><p class="play__clock" role="timer"><span data-clock></span></p><label class="play__choice"><input type="checkbox" data-moretime><span>${esc(h.t('I need more time (turn the clock off)'))}</span></label></div>` : '';
+    const name = s.board && live ? `<p class="play__name"><label>${esc(h.t('Your name for the top scores (optional)'))}<input class="play__input" name="nick" type="text" maxlength="20" autocomplete="nickname"></label></p>` : '';
+    const board = s.board && live ? `<div class="play__board" data-board hidden><h3>${esc(h.t('Top scores'))}</h3><ol></ol></div>` : '';
+    const body = `${timer}<form class="play__form" novalidate>${name}<ol class="play__list">${list}</ol>${stepBar(h, s.buttonLabel || h.t('Check my answers'))}</form><div class="play__result" hidden tabindex="-1"><p class="play__score" data-score></p>${blocks}<ol class="play__review" data-review></ol>${board}<div class="play__actions">${s.share ? button(h.t('Share'), 'data-share') : ''}${button(h.t('Try again'), 'data-again', 'btn btn--ghost')}</div></div>`;
+    const cfg = { title: plainText(s.heading), mode: s.mode, review: s.review, share: s.share, time, board: Boolean(board), questions: questions.map(({ type, ok, answer, explain, options }) => ({ type, ok, answer, explain, options })), tiers: tiers.map((t) => ({ from: t.from, title: plainText(t.title) })) };
     return frame(h, s, head, 'quiz', cfg, body, { edge: true });
   },
 
@@ -358,7 +363,8 @@ export function summarize(s, items) {
     const counts = new Map();
     for (const value of answered) for (const word of spoken(s, index, value)) counts.set(word, (counts.get(word) ?? 0) + 1);
     const total = answered.length;
-    const rows = [...counts].sort((a, b) => b[1] - a[1]).map(([word, count]) => ({ label: word, count, share: total ? count / total : 0 }));
+    const good = s.type === 'quiz' ? new Set((quizQuestions(s)[index]?.ok ?? []).map((n) => plainText(quizQuestions(s)[index].options[n] ?? ''))) : new Set();
+    const rows = [...counts].sort((a, b) => b[1] - a[1]).map(([word, count]) => ({ label: word, count, share: total ? count / total : 0, ...(good.has(word) && { right: true }) }));
     return { label, kind: 'bars', answered: total, average: null, rows };
   });
   const scores = items.filter((i) => Number.isFinite(i.max) && i.max > 0);
@@ -372,9 +378,11 @@ export function summarize(s, items) {
 export function responsesCsv(s, items) {
   const labels = questionLabels(s);
   const scored = items.some((i) => Number.isFinite(i.max) && i.max > 0);
-  const head = ['received', ...labels, ...(scored ? ['score', 'out of'] : []), ...(items.some((i) => i.result) ? ['result'] : [])];
+  const named = items.some((i) => i.answers?.nick);
+  const head = ['received', ...(named ? ['name'] : []), ...labels, ...(scored ? ['score', 'out of'] : []), ...(items.some((i) => i.result) ? ['result'] : [])];
   const rows = items.map((item) => [
     new Date(item.at).toISOString(),
+    ...(named ? [item.answers?.nick ?? ''] : []),
     ...labels.map((_, i) => answerWords(s, item.answers, i)),
     ...(scored ? [item.score ?? '', item.max ?? ''] : []),
     ...(items.some((i) => i.result) ? [item.result ?? ''] : []),
@@ -400,6 +408,7 @@ export function playProblems(site, s) {
     const asked = s.questions.filter((q) => q.question).length;
     if (!asked) warn('add at least one question.');
     else if (quizQuestions(s).length < asked) warn('a question has no right answer, or fewer than two choices, so it is left out.');
+    if (s.board && !edge) warn('the top scores board needs your own Lightpost server (Grow tab). Until you set it up, visitors will not see it.');
   } else if (s.type === 'picker') {
     if (!pickerQuestions(s).length) warn('add questions with at least two answers each.');
     if (s.results.filter((r) => r.title).length < 2) warn('add at least two results.');

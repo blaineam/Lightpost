@@ -699,6 +699,7 @@ One question, live results, one vote each. Needs your own Lightpost server (Grow
 - `closes`: text. Last day to vote (optional).
 - `buttonLabel`: text. Button text.
 - `thanks`: text (may have new lines). Thank-you message.
+- `shared`: text. Same name on several pages (optional).
 
 ### `quiz`: Quiz
 
@@ -719,7 +720,10 @@ Scored questions with right and wrong answers, result tiers and a score to share
   - `title`: text. Title.
   - `text`: text (may have new lines). Words.
 - `share`: true or false. Offer a button to share the score.
+- `time`: one of `0` `30` `60` `120` `300` `600`. Time limit.
+- `board`: true or false. Show a top scores board (needs your server; visitors choose a name).
 - `buttonLabel`: text. Button text.
+- `shared`: text. Same name on several pages (optional).
 
 ### `survey`: Survey
 
@@ -738,6 +742,7 @@ Questions of many kinds, required answers, jumps to other questions and a thank-
 - `buttonLabel`: text. Send button text.
 - `thanks`: text (may have new lines). Thank-you message.
 - `emailTo`: text. Email address (used when there is no Lightpost server).
+- `shared`: text. Same name on several pages (optional).
 
 ### `picker`: Which one are you?
 
@@ -754,6 +759,7 @@ A short personality-style quiz that ends on one of your own results. Works witho
   - `image`: picture id. Picture (optional).
 - `share`: true or false. Offer a button to share the result.
 - `buttonLabel`: text. Button text.
+- `shared`: text. Same name on several pages (optional).
 
 ### `calculator`: Calculator
 
