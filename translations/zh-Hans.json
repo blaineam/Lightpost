@@ -3357,5 +3357,11 @@
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "对方仍有进行中的订阅，因此没有删除任何内容。请先取消订阅，然后再次删除。",
  "Also remove their member account": "同时删除其会员账户",
  "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "查看或删除此服务器按一个邮箱地址保存的内容：表单、订阅、求助请求、预约、回复、订单和礼物。只有勾选后才会删除会员账户。",
- "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "这需要你自己的小型服务器，清单稍后会帮你设置。勾选你想要的，或跳过这个问题。"
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "这需要你自己的小型服务器，清单稍后会帮你设置。勾选你想要的，或跳过这个问题。",
+ "Send myself a test member email": "给我自己发一封会员测试邮件",
+ "Your own email address, for a test member email": "你自己的电子邮件地址，用于接收会员测试邮件",
+ "Member emails are not set up yet, so nothing was sent.": "会员邮件尚未设置，所以没有发送任何内容。",
+ "A test email was sent. Look in your inbox, and your spam folder.": "已发送测试邮件。请查看收件箱和垃圾邮件文件夹。",
+ "Your mail service did not accept the test email. Check its key and the “from” address.": "你的邮件服务没有接受测试邮件。请检查它的密钥和发件人地址。",
+ "Type your own email address, to send the test to.": "请输入你自己的电子邮件地址，测试邮件将发送到那里。"
 }

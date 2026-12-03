@@ -3357,5 +3357,11 @@
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "진행 중인 구독이 있어 아무것도 삭제되지 않았습니다. 먼저 구독을 해지한 뒤 다시 삭제하세요.",
  "Also remove their member account": "회원 계정도 삭제",
  "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "이메일 주소 하나로 이 서버가 보관 중인 내용(양식, 가입, 요청, 예약, 답장, 주문, 선물)을 보거나 삭제합니다. 회원 계정은 체크한 경우에만 삭제됩니다.",
- "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "나만의 작은 서버가 필요하며, 체크리스트가 나중에 설정을 도와드립니다. 원하는 것을 선택하거나 이 질문을 건너뛰세요."
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "나만의 작은 서버가 필요하며, 체크리스트가 나중에 설정을 도와드립니다. 원하는 것을 선택하거나 이 질문을 건너뛰세요.",
+ "Send myself a test member email": "나에게 회원용 테스트 이메일 보내기",
+ "Your own email address, for a test member email": "회원용 테스트 이메일을 받을 내 이메일 주소",
+ "Member emails are not set up yet, so nothing was sent.": "회원 이메일이 아직 설정되지 않아 아무것도 보내지 않았습니다.",
+ "A test email was sent. Look in your inbox, and your spam folder.": "테스트 이메일을 보냈습니다. 받은편지함과 스팸함을 확인하세요.",
+ "Your mail service did not accept the test email. Check its key and the “from” address.": "메일 서비스가 테스트 이메일을 받아들이지 않았습니다. 키와 보내는 사람 주소를 확인하세요.",
+ "Type your own email address, to send the test to.": "테스트를 받을 내 이메일 주소를 입력하세요."
 }

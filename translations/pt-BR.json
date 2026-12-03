@@ -3357,5 +3357,11 @@
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "Ainda há uma assinatura em andamento, então nada foi apagado. Cancele-a primeiro e apague de novo.",
  "Also remove their member account": "Remover também a conta de membro",
  "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Mostra ou apaga o que este servidor guarda sobre um e-mail: formulários, inscrições, pedidos de ajuda, reservas, respostas, pedidos e presentes. Uma conta de membro só é removida se você marcar a caixa.",
- "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Isto precisa do seu próprio servidor pequeno, que a lista ajuda você a configurar depois. Marque as que quiser ou pule esta pergunta."
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Isto precisa do seu próprio servidor pequeno, que a lista ajuda você a configurar depois. Marque as que quiser ou pule esta pergunta.",
+ "Send myself a test member email": "Enviar um e-mail de teste de membros para mim",
+ "Your own email address, for a test member email": "Seu próprio endereço de e-mail, para um e-mail de teste de membros",
+ "Member emails are not set up yet, so nothing was sent.": "Os e-mails de membros ainda não estão configurados, então nada foi enviado.",
+ "A test email was sent. Look in your inbox, and your spam folder.": "Um e-mail de teste foi enviado. Olhe sua caixa de entrada e a pasta de spam.",
+ "Your mail service did not accept the test email. Check its key and the “from” address.": "Seu serviço de e-mail não aceitou o e-mail de teste. Confira a chave e o endereço do remetente.",
+ "Type your own email address, to send the test to.": "Digite o seu próprio e-mail, para onde enviar o teste."
 }

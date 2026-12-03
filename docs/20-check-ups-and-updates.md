@@ -18,7 +18,7 @@ It then opens **one** issue in your repository called "Your website check-up", w
 
 It does nothing until your site is published, and it does not run in copies that are not websites. To turn it off, add a repository variable named `HEALTHCHECK` with the value `off` (Settings, Secrets and variables, Actions, Variables). If it cannot find your address, add a variable named `SITE_URL`.
 
-The weekly check-up cannot see inside your server, because that needs your admin key and the key must never be stored on GitHub. For that, open the Helper and press **Check my server** with your admin key. Besides the database and settings, it now says whether member sign-in emails are set up (and through which service) and whether Stripe or Gumroad payments are connected. Those two lines matter only if you use a members area or paid memberships, and say so.
+The weekly check-up cannot see inside your server, because that needs your admin key and the key must never be stored on GitHub. For that, open the Helper and press **Check my server** with your admin key. Besides the database and settings, it now says whether member sign-in emails are set up (and through which service) and whether Stripe or Gumroad payments are connected. Below it, **Send myself a test member email** sends one test message, to the address you type (use your own, never a member's), through your mail service, and tells you whether it was accepted. It sends no sign-in link or code. Those two lines matter only if you use a members area or paid memberships, and say so.
 
 ## A few questions to start
 

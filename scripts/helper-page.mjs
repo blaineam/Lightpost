@@ -41,7 +41,7 @@ export const CLIENT_TEXT = [
   'Worth a look',
   'Fix this first',
   'Setting up…',
-  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Members get their sign-in emails through {0}.', 'Member emails are not set up. You only need this if you have a members area.', 'Paid memberships are connected to {0}.', 'No payment service is connected. You only need this for paid memberships.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
+  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Send myself a test member email', 'Your own email address, for a test member email', 'Member emails are not set up yet, so nothing was sent.', 'A test email was sent. Look in your inbox, and your spam folder.', 'Your mail service did not accept the test email. Check its key and the “from” address.', 'Members get their sign-in emails through {0}.', 'Member emails are not set up. You only need this if you have a members area.', 'Paid memberships are connected to {0}.', 'No payment service is connected. You only need this for paid memberships.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
   'Your Worker is ready at:', 'The editor reads your inbox at this address:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
@@ -169,6 +169,8 @@ ${field('inboxUrl', 'Your Lightpost server address', OFF)}
 <button id="inboxSubs" type="button">${words('Show sign-ups')}</button>
 <button id="inboxTickets" type="button">${words('Show help requests')}</button>
 <button id="inboxTest" type="button">${words('Check my server')}</button>
+${field('mailTo', 'Your own email address, for a test member email', OFF)}
+<button id="inboxMail" type="button">${words('Send myself a test member email')}</button>
 <div id="inboxOut" role="status" aria-live="polite"></div>
 </main>
 ${app ? '<script src="app.js"></script>\n<script>' : `<script nonce="${nonce}">`}
@@ -408,6 +410,15 @@ $('inboxTest').addEventListener('click', async () => {
     const paid = [c.stripe && 'Stripe', c.gumroad && 'Gumroad'].filter(Boolean).join(', ');
     say('p', paid ? tr('Paid memberships are connected to {0}.', paid) : tr('No payment service is connected. You only need this for paid memberships.'));
     say('p', c.keepDays ? tr('Form messages and closed help requests are deleted after {0} days.', c.keepDays) : tr('Nothing is deleted automatically.'));
+  } catch (error) { inboxOut.replaceChildren(); fail(error); }
+});
+$('inboxMail').addEventListener('click', async () => {
+  inboxOut.replaceChildren();
+  try {
+    const found = await ask('testMail', { to: value('mailTo') });
+    if (!found.configured) say('p', tr('Member emails are not set up yet, so nothing was sent.'), 'bad');
+    else if (found.sent) say('p', tr('A test email was sent. Look in your inbox, and your spam folder.'), 'good');
+    else say('p', tr('Your mail service did not accept the test email. Check its key and the “from” address.'), 'bad');
   } catch (error) { inboxOut.replaceChildren(); fail(error); }
 });
 $('inboxForms').addEventListener('click', () => showCsv('forms'));

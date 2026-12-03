@@ -1,5 +1,9 @@
 # Changes
 
+## The Helper can send a test member email
+
+- **Check my server** in the Helper now has **Send myself a test member email**: it uses the server's test-mail call to send one message to an address you type (your own), and says whether the mail service accepted it. No link or code is sent, and no member is emailed. Translated into all eight languages.
+
 ## Your bookings in your own calendar
 
 - A Booking section now has a **Calendar address** in the editor: subscribe to it from Apple Calendar, Google Calendar or Outlook and

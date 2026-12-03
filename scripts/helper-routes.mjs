@@ -83,7 +83,7 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
       report: (report) => send({ report: say(report) }),
     })),
 
-    edgeInbox: (body) => answer(body, async (say) => readInbox({ fetch: await reachEdge({ net: edgeNet, fetch, edgeUrl: body.edgeUrl, say }), edgeUrl: body.edgeUrl, key: body.adminKey, action: body.action, id: body.id, message: body.message })),
+    edgeInbox: (body) => answer(body, async (say) => readInbox({ fetch: await reachEdge({ net: edgeNet, fetch, edgeUrl: body.edgeUrl, say }), edgeUrl: body.edgeUrl, key: body.adminKey, action: body.action, id: body.id, message: body.message, to: body.to })),
 
     edgeTest: (body) => answer(body, async (say) => selfTest({ fetch: await reachEdge({ net: edgeNet, fetch, edgeUrl: body.edgeUrl, say }), edgeUrl: body.edgeUrl, key: body.adminKey })),
 

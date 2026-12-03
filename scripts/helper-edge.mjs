@@ -232,25 +232,28 @@ const ACTIONS = {
   reply: ['POST', (id) => `/admin/tickets/${id}/reply`],
   close: ['POST', (id) => `/admin/tickets/${id}/close`],
   reopen: ['POST', (id) => `/admin/tickets/${id}/reopen`],
+  testMail: ['POST', () => '/admin/members/test-mail'],
 };
 
 /**
  * Reads the owner's own server with their admin key, for the Helper's downloads and help requests.
  * Answers `{ csv }` for the two spreadsheets and the server's own JSON for everything else.
  */
-export async function readInbox({ fetch, edgeUrl, key, action, id = '', message = '' }) {
+export async function readInbox({ fetch, edgeUrl, key, action, id = '', message = '', to = '' }) {
   const origin = edgeOriginOf(edgeUrl);
   if (!origin) throw new EdgeError('Type the address of your Lightpost server, like https://lightpost-edge.you.workers.dev.', 'origin');
   if (!String(key ?? '').trim()) throw new EdgeError('Type your admin key.', 'key');
   const [method, path] = ACTIONS[action] ?? [];
+  if (action === 'testMail' && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(to).trim())) throw new EdgeError('Type your own email address, to send the test to.', 'request');
   const needsId = ['ticket', 'reply', 'close', 'reopen'].includes(action);
   if (!path || (needsId && !/^\d{1,15}$/.test(String(id)))) throw new EdgeError('That request could not be found.', 'request');
   let response;
   try {
     response = await fetch(`${origin}${path(id)}`, {
       method,
-      headers: { authorization: `Bearer ${String(key).trim()}`, ...(action === 'reply' && { 'content-type': 'application/json' }) },
+      headers: { authorization: `Bearer ${String(key).trim()}`, ...(['reply', 'testMail'].includes(action) && { 'content-type': 'application/json' }) },
       ...(action === 'reply' && { body: JSON.stringify({ message: String(message) }) }),
+      ...(action === 'testMail' && { body: JSON.stringify({ to: String(to).trim() }) }),
     });
   } catch {
     throw new EdgeError('Your server did not answer. Check the address.', 'unreachable');

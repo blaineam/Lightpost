@@ -248,6 +248,17 @@ test('reading the inbox from the Helper: spreadsheets as text, tickets as the se
   assert.equal(log[4].body, JSON.stringify({ message: 'Hi' }));
 });
 
+test('a test member email goes only to the address the owner typed, and only when it looks like one', async () => {
+  const log = [];
+  const call = (options) => readInbox({ fetch: server(log), edgeUrl: edge, key: 'lp_ok', action: 'testMail', ...options });
+  await call({ to: ' rosa@example.test ' });
+  assert.deepEqual([log[0].method, log[0].url.replace(edge, ''), log[0].body], ['POST', '/admin/members/test-mail', JSON.stringify({ to: 'rosa@example.test' })]);
+  for (const to of ['', 'rosa', 'a@b', 'a b@c.d', 'a@b.c, d@e.f', undefined]) {
+    await assert.rejects(() => call({ to }), (error) => error.code === 'request', String(to));
+  }
+  assert.equal(log.length, 1, 'nothing was sent for a bad address');
+});
+
 test('reading the inbox: every mistake is said in plain words', async () => {
   const bad = (options, code) => assert.rejects(readInbox({ fetch: server(), edgeUrl: edge, key: 'lp_ok', action: 'forms', ...options }), (e) => e.code === code);
   await bad({ edgeUrl: 'http://x.example' }, 'origin');

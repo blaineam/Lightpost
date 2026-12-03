@@ -3357,5 +3357,11 @@
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "Es läuft noch ein Abonnement, daher wurde nichts gelöscht. Beende es zuerst und lösche dann erneut.",
  "Also remove their member account": "Auch das Mitgliedskonto entfernen",
  "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Zeigt oder löscht, was dieser Server unter einer E-Mail-Adresse speichert: in Formularen, Anmeldungen, Anfragen, Buchungen, Antworten, Bestellungen und Geschenken. Ein Mitgliedskonto wird nur entfernt, wenn du das Häkchen setzt.",
- "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Dafür brauchen Sie Ihren eigenen kleinen Server, den die Checkliste Sie später einrichten lässt. Haken Sie an, was Sie möchten, oder überspringen Sie die Frage."
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Dafür brauchen Sie Ihren eigenen kleinen Server, den die Checkliste Sie später einrichten lässt. Haken Sie an, was Sie möchten, oder überspringen Sie die Frage.",
+ "Send myself a test member email": "Mir eine Test-Mitglieder-E-Mail schicken",
+ "Your own email address, for a test member email": "Ihre eigene E-Mail-Adresse für eine Test-Mitglieder-E-Mail",
+ "Member emails are not set up yet, so nothing was sent.": "Mitglieder-E-Mails sind noch nicht eingerichtet, daher wurde nichts gesendet.",
+ "A test email was sent. Look in your inbox, and your spam folder.": "Eine Test-E-Mail wurde gesendet. Schauen Sie in Ihren Posteingang und den Spam-Ordner.",
+ "Your mail service did not accept the test email. Check its key and the “from” address.": "Ihr Mail-Dienst hat die Test-E-Mail nicht angenommen. Prüfen Sie den Schlüssel und die Absenderadresse.",
+ "Type your own email address, to send the test to.": "Geben Sie Ihre eigene E-Mail-Adresse ein, an die der Test gesendet wird."
 }

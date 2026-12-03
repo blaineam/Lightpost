@@ -3357,5 +3357,11 @@
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "Un abonnement est encore en cours, donc rien n’a été effacé. Résiliez-le d’abord, puis effacez à nouveau.",
  "Also remove their member account": "Supprimer aussi son compte membre",
  "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Affiche ou efface ce que ce serveur détient pour une adresse e-mail : formulaires, inscriptions, demandes, réservations, réponses, commandes et cadeaux. Un compte membre n’est supprimé que si vous cochez la case.",
- "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Cela demande votre propre petit serveur, que la liste vous aide à installer plus tard. Cochez ce qui vous plaît, ou passez cette question."
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Cela demande votre propre petit serveur, que la liste vous aide à installer plus tard. Cochez ce qui vous plaît, ou passez cette question.",
+ "Send myself a test member email": "M’envoyer un e-mail de test aux membres",
+ "Your own email address, for a test member email": "Votre propre adresse e-mail, pour un e-mail de test aux membres",
+ "Member emails are not set up yet, so nothing was sent.": "Les e-mails aux membres ne sont pas encore configurés, rien n’a donc été envoyé.",
+ "A test email was sent. Look in your inbox, and your spam folder.": "Un e-mail de test a été envoyé. Regardez dans votre boîte de réception et dans les spams.",
+ "Your mail service did not accept the test email. Check its key and the “from” address.": "Votre service de messagerie n’a pas accepté l’e-mail de test. Vérifiez sa clé et l’adresse d’expéditeur.",
+ "Type your own email address, to send the test to.": "Saisissez votre propre adresse e-mail, pour y envoyer le test."
 }
