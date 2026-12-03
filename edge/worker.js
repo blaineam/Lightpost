@@ -2480,7 +2480,9 @@ function parseCsv(text) {
   return out;
 }
 
-async function adminImport({ request, env, now }) {
+const IMPORT_INVITES = 50;
+
+async function adminImport({ request, env, ctx, now, fetch }) {
   const data = await readBody(request, MAX.import);
   const table2 = parseCsv(str(data.csv, MAX.import));
   const head = (table2.shift() ?? []).map((x) => x.trim().toLowerCase());
@@ -2489,6 +2491,7 @@ async function adminImport({ request, env, now }) {
   if (table2.length > 2000) fail(413, 'too_large');
   const errors = [];
   const statements = [];
+  const addresses = [];
   let valid = 0;
   const before = (await one(env, SQL.MEMBER_COUNT)).n;
   table2.forEach((cells, i) => {
@@ -2504,6 +2507,7 @@ async function adminImport({ request, env, now }) {
       if (!Number.isFinite(until)) throw new Error('until');
       statements.push([SQL.MEMBER_UPSERT, address, clean(get('name')).slice(0, 100), now]);
       for (const [kind, name] of grants) statements.push([SQL.ACCESS_SET_BY_EMAIL, address, kind, name, until, 'import']);
+      addresses.push(address);
       valid += 1;
     } catch {
       errors.push({ row: i + 2 });
@@ -2511,7 +2515,21 @@ async function adminImport({ request, env, now }) {
   });
   for (let i = 0; i < statements.length; i += 80) await batch(env, statements.slice(i, i + 80));
   const added = (await one(env, SQL.MEMBER_COUNT)).n - before;
-  return [200, { ok: true, added, updated: valid - added, errors: errors.slice(0, 50), skipped: errors.length }];
+  // Asked to, invite the people who are new here (not those already members), a few at a time: each is one email sent by the owner's mail service.
+  let invited = 0;
+  let waiting = 0;
+  if (data.invite === true) {
+    const base = siteBase(request, env);
+    const fresh = [];
+    for (const address of new Set(addresses)) {
+      const member = await one(env, SQL.MEMBER_BY_EMAIL, address);
+      if (member && member.joined === now && member.status !== 'blocked') fresh.push(member);
+    }
+    waiting = Math.max(0, fresh.length - IMPORT_INVITES);
+    invited = fresh.length - waiting;
+    await later(ctx, (async () => { for (const member of fresh.slice(0, IMPORT_INVITES)) await sendSignIn(env, fetch, { member, base, path: data.next, lang: data.lang, kind: 'invite', now }); })());
+  }
+  return [200, { ok: true, added, updated: valid - added, errors: errors.slice(0, 50), skipped: errors.length, invited, notInvited: waiting }];
 }
 
 async function exportMembers({ env }) {

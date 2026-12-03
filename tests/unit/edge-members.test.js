@@ -1057,3 +1057,30 @@ test('lessons can be marked done by those who may open them, and only those', re
   await ann.me('DELETE', '/m/me', { confirm: true });
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM member_progress').first()).n, 0);
 });
+
+test('an import can invite the people it adds, and only them, a few at a time', real, async () => {
+  const { admin, mails, last, time } = await setup();
+  await admin('POST', '/admin/members', { email: 'old@example.com' });
+  time.now += DAY;
+  const rows = ['email,name,tier', 'old@example.com,Old,', 'new1@example.com,One,paid', 'NEW1@example.com,Dup,', 'blocked@example.com,,'];
+  await admin('POST', '/admin/members', { email: 'blocked@example.com' });
+  const blocked = (await (await admin('GET', '/admin/members?q=blocked')).json()).items[0].id;
+  await admin('POST', `/admin/members/${blocked}`, { status: 'blocked' });
+  time.now += DAY;
+  const none = await (await admin('POST', '/admin/members/import', { csv: rows.join('\n') })).json();
+  assert.deepEqual([none.invited, none.notInvited, mails().length], [0, 0, 0], 'nobody is mailed unless asked');
+  time.now += DAY;
+  const more = [...rows, ...Array.from({ length: 52 }, (_, i) => `bulk${i}@example.com,,`)].join('\n');
+  const done = await (await admin('POST', '/admin/members/import', { csv: more, invite: true, lang: 'fr' })).json();
+  // new1 was already added by the first import, so it is not new now; only the 52 are, and 50 get a message.
+  assert.deepEqual([done.added, done.invited, done.notInvited], [52, 50, 2]);
+  assert.equal(mails().length, 50);
+  assert.match(last().subject, /Vous êtes invité/);
+  assert.ok(mails().every((m) => /^bulk\d+@example\.com$/.test(m.to)), 'not the old members, not the blocked one');
+  assert.ok(!/#lp=[\w-]{43}\S*\?/.test(last().text));
+  // A few new ones: all invited.
+  time.now += DAY;
+  const small = await (await admin('POST', '/admin/members/import', { csv: 'email\nsolo@example.com', invite: true })).json();
+  assert.deepEqual([small.invited, small.notInvited], [1, 0]);
+  assert.equal(last().to, 'solo@example.com');
+});

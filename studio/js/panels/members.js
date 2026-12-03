@@ -265,6 +265,7 @@ export function membersPanel(app) {
     let name = '';
     let tier = '';
     let invite = true;
+    let inviteAll = false;
     return h(
       'section',
       { class: 'inbox__section' },
@@ -283,11 +284,13 @@ export function membersPanel(app) {
       })),
       h('h4', {}, 'Spreadsheets'),
       h('p', { class: 'help' }, 'Columns: email, name, tier, group, product, until. One person per row; people already here are updated, never duplicated.'),
+      check('Email an invitation to the new people in the file (up to 50 at a time)', inviteAll, (on) => { inviteAll = on; }),
       button('Import people from a spreadsheet', () => guard(async () => {
         const [file] = await app.env.pickFiles({ accept: '.csv,text/csv', multiple: false });
         if (!file) return;
-        const result = await api.post('/admin/members/import', { csv: await file.text() });
-        done.textContent = tr('{0} added, {1} updated, {2} skipped.', result.added, result.updated, result.skipped);
+        const result = await api.post('/admin/members/import', { csv: await file.text(), invite: inviteAll, lang: window.document.documentElement.lang || 'en' });
+        done.textContent = tr('{0} added, {1} updated, {2} skipped.', result.added, result.updated, result.skipped)
+          + (inviteAll ? ` ${tr('{0} invited.', result.invited)}${result.notInvited ? ` ${tr('{0} more were not invited. Invite them from the list.', result.notInvited)}` : ''}` : '');
         again();
       })),
       ' ',

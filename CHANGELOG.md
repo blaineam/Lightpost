@@ -10,6 +10,11 @@
 - The Helper release's Microsoft Store step now strips stray spaces and line breaks from the four Partner Center secrets before signing
   in, and when Microsoft still refuses it says so in plain words (usually an expired or mis-copied client secret) and that nothing was
   submitted. The release itself and every build were never affected. Documented in `docs/DEVELOPING.md`.
+## Invite people when you import them
+
+- Importing a spreadsheet of members can now **email an invitation to the new people** in it (not to those already here or blocked), up to
+  50 per file so your mail service is not flooded; the panel says how many were invited and how many were left for you to invite from
+  the list. Translated into all nine languages, with tests.
 
 ## The Helper can find and erase one person
 

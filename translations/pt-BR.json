@@ -3480,5 +3480,8 @@
  "Erased: {0} items.": "Apagados: {0} itens.",
  "Their member account was kept. Tick the box to remove it too.": "A conta de membro dela foi mantida. Marque a caixa para removê-la também.",
  "Type their email address.": "Digite o e-mail da pessoa.",
- "A subscription still bills this member, so nothing was erased. End it first.": "Uma assinatura ainda é cobrada deste membro, então nada foi apagado. Encerre-a primeiro."
+ "A subscription still bills this member, so nothing was erased. End it first.": "Uma assinatura ainda é cobrada deste membro, então nada foi apagado. Encerre-a primeiro.",
+ "Email an invitation to the new people in the file (up to 50 at a time)": "Enviar um convite por e-mail às pessoas novas do arquivo (até 50 por vez)",
+ "{0} invited.": "{0} convidadas.",
+ "{0} more were not invited. Invite them from the list.": "{0} a mais não foram convidadas. Convide-as pela lista."
 }

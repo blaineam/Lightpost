@@ -3480,5 +3480,8 @@
  "Erased: {0} items.": "已清除：{0} 项。",
  "Their member account was kept. Tick the box to remove it too.": "他们的会员账户已保留。勾选复选框可一并移除。",
  "Type their email address.": "请输入他们的电子邮箱地址。",
- "A subscription still bills this member, so nothing was erased. End it first.": "这位会员仍有订阅在扣费，所以没有清除任何内容。请先终止订阅。"
+ "A subscription still bills this member, so nothing was erased. End it first.": "这位会员仍有订阅在扣费，所以没有清除任何内容。请先终止订阅。",
+ "Email an invitation to the new people in the file (up to 50 at a time)": "给文件中的新成员发送邮件邀请（一次最多 50 人）",
+ "{0} invited.": "已邀请 {0} 人。",
+ "{0} more were not invited. Invite them from the list.": "另有 {0} 人未被邀请。请从列表中邀请他们。"
 }

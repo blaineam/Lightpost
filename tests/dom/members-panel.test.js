@@ -45,7 +45,7 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
       return got ? reply(got) : reply({ error: 'not_found' }, { status: 404 });
     }
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv' });
-    if (path === '/admin/members/import') return reply({ ok: true, added: 2, updated: 1, skipped: 0, errors: [] });
+    if (path === '/admin/members/import') return reply({ ok: true, added: 2, updated: 1, skipped: 0, errors: [], invited: 2, notInvited: state.more ?? 0 });
     if (path.endsWith('/invite')) return reply({ ok: true, sent: 1, mail: state.mailOn !== false });
     return reply({ ok: true });
   };
@@ -287,12 +287,20 @@ test('spreadsheets: people go in from a file and come out as one, and so does th
   await t.open();
   t.press('Import people from a spreadsheet');
   await until(() => /2 added, 1 updated, 0 skipped/.test(t.text()), 'imported');
-  assert.deepEqual(t.seen.find((s) => s.path === '/admin/members/import').body, { csv: 'email\na@example.com\n' });
+  assert.deepEqual(t.seen.find((s) => s.path === '/admin/members/import').body, { csv: 'email\na@example.com\n', invite: false, lang: 'en' });
   t.press('Download people as a spreadsheet');
   await until(() => t.saved.includes('members.csv'), 'members.csv');
   await tick(10);
   t.press('Download as a spreadsheet');
   await until(() => t.saved.includes('access-log.csv'), 'log csv');
+  const asked = setup({ files: [csv], answers: { more: 3 } });
+  await asked.open();
+  const box = [...asked.panel.querySelectorAll('label.check')].find((l) => /^Email an invitation to the new people/.test(l.textContent)).querySelector('input');
+  box.checked = true;
+  box.dispatchEvent(new asked.window.Event('change'));
+  asked.press('Import people from a spreadsheet');
+  await until(() => /2 invited\. 3 more were not invited/.test(asked.text()), 'invited');
+  assert.equal(asked.seen.find((s) => s.path === '/admin/members/import').body.invite, true);
   const nothing = setup({ files: [] });
   await nothing.open();
   nothing.press('Import people from a spreadsheet');

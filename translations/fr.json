@@ -3480,5 +3480,8 @@
  "Erased: {0} items.": "Effacés : {0} éléments.",
  "Their member account was kept. Tick the box to remove it too.": "Son compte membre a été conservé. Cochez la case pour le supprimer aussi.",
  "Type their email address.": "Saisissez son adresse e-mail.",
- "A subscription still bills this member, so nothing was erased. End it first.": "Un abonnement est encore facturé à ce membre, donc rien n’a été effacé. Mettez-y fin d’abord."
+ "A subscription still bills this member, so nothing was erased. End it first.": "Un abonnement est encore facturé à ce membre, donc rien n’a été effacé. Mettez-y fin d’abord.",
+ "Email an invitation to the new people in the file (up to 50 at a time)": "Envoyer une invitation par e-mail aux nouvelles personnes du fichier (jusqu’à 50 à la fois)",
+ "{0} invited.": "{0} invitées.",
+ "{0} more were not invited. Invite them from the list.": "{0} de plus n’ont pas été invitées. Invitez-les depuis la liste."
 }
