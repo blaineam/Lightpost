@@ -105,6 +105,33 @@ test('watermark a photo in a real browser, then take it off', async ({ page }) =
   expect(problems).toEqual([]);
 });
 
+test('the photo helper fits a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await start(page);
+  await tab(page, 'Photos');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: '+ Add photos' }).click();
+  await (await chooser).setFiles([{ name: 'Phone.png', mimeType: 'image/png', buffer: png(1200, 800, 40) }]);
+  await expect(page.locator('.asset', { hasText: 'Phone.png' }).locator('img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Watermark Phone.png' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Watermark', { exact: true }).selectOption({ label: 'Words, like your name or ©' });
+  await dialog.getByLabel('Words', { exact: true }).fill('© Rosa');
+  await dialog.getByLabel('Where', { exact: true }).selectOption('tile');
+  const apply = dialog.getByRole('button', { name: 'Apply', exact: true });
+  await apply.scrollIntoViewIfNeeded();
+  await expect(apply).toBeVisible();
+  const sideways = await page.evaluate(() => {
+    const box = document.querySelector('dialog[open]').getBoundingClientRect();
+    return { page: document.documentElement.scrollWidth - window.innerWidth, left: box.left, right: box.right - window.innerWidth };
+  });
+  expect(sideways.page).toBeLessThanOrEqual(0);
+  expect(sideways.left).toBeGreaterThanOrEqual(0);
+  expect(sideways.right).toBeLessThanOrEqual(0);
+  const preview = await dialog.getByRole('img', { name: 'Preview of the photo with your watermark' }).boundingBox();
+  expect(preview.width).toBeLessThanOrEqual(375);
+});
+
 test('phone, tablet and desktop previews are truly responsive', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   await start(page);
@@ -205,6 +232,46 @@ test.describe('publishing', () => {
     await expect(page.getByText('Your website is live.').first()).toBeVisible({ timeout: 20000 });
     expect(JSON.parse(server.read('content/site.json')).meta.name).toBe('Rosa’s Repairs');
     expect(problems).toEqual([]);
+  });
+
+  test('the publish review and the history dialog fit a phone screen', async ({ page }) => {
+    const server = fakeGitHub({ site: createStarter('business', 'Old name') });
+    server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://github.com/run' }]];
+    await page.route('https://api.github.com/**', async (route) => {
+      const request = route.request();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const { authorization } = await request.allHeaders();
+      const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: authorization } });
+      return route.fulfill({ status: response.status, headers: cors, contentType: 'application/json', body: await response.text() });
+    });
+    await page.setViewportSize({ width: 375, height: 700 });
+    await start(page);
+    await tab(page, 'Publish');
+    await page.getByLabel('Your website’s repository').fill('rosa/site');
+    await page.getByLabel('Access token').fill(['github', 'pat', 'E2ETEST'].join('_'));
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.getByRole('button', { name: 'What I have here' }).click();
+    // Nothing in a dialog may be wider than the screen or stick out of it.
+    const cutOff = () => page.evaluate(() => {
+      const dialog = document.querySelector('dialog[open]');
+      const bad = [];
+      if (document.documentElement.scrollWidth > window.innerWidth) bad.push('the page scrolls sideways');
+      if (!dialog) return ['no dialog'];
+      if (dialog.scrollWidth > dialog.clientWidth + 1) bad.push(`the dialog scrolls sideways (${dialog.scrollWidth} > ${dialog.clientWidth})`);
+      for (const el of dialog.querySelectorAll('*')) {
+        const box = el.getBoundingClientRect();
+        if (box.width && (box.left < -1 || box.right > window.innerWidth + 1)) bad.push(`${el.tagName.toLowerCase()}.${el.className} ${Math.round(box.left)}..${Math.round(box.right)}`);
+      }
+      return bad.slice(0, 6);
+    });
+    await page.getByRole('button', { name: 'Publish my website' }).click();
+    await expect(page.getByRole('button', { name: 'Publish now' })).toBeVisible();
+    expect(await cutOff()).toEqual([]);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'See earlier versions and drafts' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await cutOff()).toEqual([]);
   });
 });
 

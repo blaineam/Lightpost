@@ -326,6 +326,7 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 .design__words small { color: var(--muted); }
 .design__words .row { margin-top: auto; padding-top: 0.5rem; }
 .dialog--wide { width: min(76rem, calc(100vw - 1.5rem)); max-height: 94vh; }
+.photo-preview canvas { display: block; max-width: 100%; height: auto; border-radius: var(--r-m, 0.5rem); }
 .lookframe { display: block; width: 100%; height: min(66vh, 46rem); border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 
 /* Make it yours */
