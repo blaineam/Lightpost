@@ -72,6 +72,7 @@ function setup({ url = 'https://rosa.example/account/', html = HTML, session, ra
   };
   const enhanced = [];
   window.URL.createObjectURL = (blob) => `blob:${blob.label ?? 'x'}`;
+  window.URL.revokeObjectURL = () => {};
   const clicked = [];
   window.HTMLAnchorElement.prototype.click = function click() { clicked.push([this.download, this.href]); };
   const opened = [];
@@ -442,4 +443,16 @@ test('an account page without gift codes offers none', async () => {
   const t = setup({ session: SIGNED_IN, html: renderPage(bare, bare.pages[0], { asset: (p) => p, page: () => '/account/' }) });
   await until(() => t.q('[data-lp-pane=out]').hidden === false, 'in');
   assert.equal(t.q('[data-lp-redeem]'), null);
+});
+
+test('the account page downloads the member\'s own data as a file, and says when it could not', async () => {
+  const t = setup({ session: SIGNED_IN, server: { reply: (path) => (path === '/m/export' ? [200, { account: { email: 'ann@example.com' } }] : null) } });
+  await until(() => t.q('[data-lp-pane=out]').hidden === false, 'in');
+  t.click('[data-lp-export]');
+  await until(() => t.clicked.some(([name]) => name === 'my-data.json'), 'saved');
+  assert.match(t.q('[data-lp-export]').closest('section').querySelector('[data-lp-note]').textContent, /downloaded/);
+  const bad = setup({ session: SIGNED_IN, server: { reply: (path) => (path === '/m/export' ? [500, {}] : null) } });
+  await until(() => bad.q('[data-lp-pane=out]').hidden === false, 'in');
+  bad.click('[data-lp-export]');
+  await until(() => /Something went wrong/.test(bad.q('[data-lp-export]').closest('section').querySelector('[data-lp-note]').textContent), 'failed');
 });

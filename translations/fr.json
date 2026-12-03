@@ -3403,5 +3403,7 @@
  "Sign-up service": "Service d’inscription",
  "Webhook": "Webhook",
  "Website addresses": "Adresses du site web",
- "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "Les réglages actuels de votre serveur n’ont pas pu être lus, donc rien n’a été modifié. Réessayez dans un instant."
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "Les réglages actuels de votre serveur n’ont pas pu être lus, donc rien n’a été modifié. Réessayez dans un instant.",
+ "Download my data": "Télécharger mes données",
+ "Your data was downloaded.": "Vos données ont été téléchargées."
 }

@@ -1008,3 +1008,25 @@ test('a test email shows the owner whether the mail service works', real, async 
   const down = await setup({}, { fetchStatus: 500 });
   assert.deepEqual(await (await down.admin('POST', '/admin/members/test-mail', { to: 'a@example.com' })).json(), { ok: true, configured: true, sent: false });
 });
+
+test('members can download everything held about them, and nothing secret or about anyone else', real, async () => {
+  const { admin, call, signIn, json } = await setup();
+  await admin('POST', '/admin/members/settings', { plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }] });
+  await call('POST', '/m/hook/stripe', invoice());
+  await call('POST', '/m/hook/stripe', invoice({ customer_email: 'other@example.com', subscription: 'sub_2', id: 'in_2' }));
+  const pat = await signIn('pat@example.com');
+  await pat.me('POST', '/m/me', { name: 'Pat', profile: { City: 'Leeds' } });
+  await pat.me('POST', '/m/password', { password: 'long enough pass' });
+  const got = await pat.me('GET', '/m/export');
+  assert.equal(got.status, 200);
+  assert.match(got.headers.get('content-disposition'), /attachment; filename="my-data\.json"/);
+  assert.equal(got.headers.get('cache-control'), 'no-store');
+  const data = await json(got);
+  assert.deepEqual([data.account.email, data.account.name, data.account.profile, data.account.hasPassword], ['pat@example.com', 'Pat', { City: 'Leeds' }, true]);
+  assert.deepEqual(data.access.map((a) => [a.kind, a.name]), [['tier', 'plus']]);
+  assert.equal(data.subscriptions.length, 1);
+  assert.ok(data.activity.some((a) => a.what === 'login'));
+  const text = JSON.stringify(data);
+  assert.ok(!/other@example|sub_1|sub_2|cus_1|pw_|hash|salt/i.test(text), 'nothing secret, nothing about anyone else');
+  assert.equal((await call('GET', '/m/export')).status, 401);
+});

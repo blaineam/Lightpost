@@ -434,5 +434,7 @@
  "Your shopping list is kept on this device only.": "تُحفظ قائمة التسوق على هذا الجهاز فقط.",
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
- "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب."
+ "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
+ "Download my data": "تنزيل بياناتي",
+ "Your data was downloaded.": "تم تنزيل بياناتك."
 }

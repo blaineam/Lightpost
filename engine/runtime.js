@@ -1414,6 +1414,14 @@ export function initMembers(window, enhanceScope = enhance) {
       feedLink.value = '';
       note(feedLink.parentElement, got.ok ? say('Your private feed is switched off.') : failure(), !got.ok);
     });
+    form('data-lp-export')?.addEventListener('click', async (event) => {
+      const got = await call(edge, 'GET', '/m/export');
+      if (!got.ok) return note(event.target.closest('section'), failure(), true);
+      const url = window.URL.createObjectURL(new window.Blob([JSON.stringify(got.data, null, 2)], { type: 'application/json' }));
+      Object.assign(document.createElement('a'), { href: url, download: 'my-data.json' }).click();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      note(event.target.closest('section'), say('Your data was downloaded.'));
+    });
     form('data-lp-logout').addEventListener('click', () => leave('/m/logout'));
     form('data-lp-logout-all').addEventListener('click', () => leave('/m/logout-all'));
     form('data-lp-delete').addEventListener('click', async (event) => {

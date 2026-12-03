@@ -6,6 +6,10 @@
 ## Check-up reads your structured data
 
 - The weekly check-up now looks at each page's structured data (the hidden facts for recipes, events, products, questions and posts) and says in plain words when it is damaged or missing something search engines need, such as a recipe with no steps or an event with no start date.
+## Members can download their own data
+
+- The account page has **Download my data**: a file with their details, access, orders, subscriptions and recent activity,
+  with nothing secret and nothing about anyone else (`GET /m/export`). Translated into all nine languages, with tests.
 
 ## Phone layout of booking, RSVP, tickets and gifts, made sturdier
 

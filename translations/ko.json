@@ -3403,5 +3403,7 @@
  "Sign-up service": "가입 서비스",
  "Webhook": "웹훅",
  "Website addresses": "웹사이트 주소",
- "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "서버의 현재 설정을 읽지 못해 아무것도 변경하지 않았습니다. 잠시 후 다시 시도하세요."
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "서버의 현재 설정을 읽지 못해 아무것도 변경하지 않았습니다. 잠시 후 다시 시도하세요.",
+ "Download my data": "내 데이터 다운로드",
+ "Your data was downloaded.": "데이터를 다운로드했습니다."
 }

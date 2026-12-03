@@ -1883,6 +1883,20 @@ async function removeMember(env, fetch, member) {
   await batch(env, [...SQL.MEMBER_ERASE.map((sql) => [sql, member.id]), [SQL.MEMBER_DELETE, member.id]]);
 }
 
+/** Everything held about the member, for them to keep: no hashes, no keys, nothing about anyone else. */
+const memberExport = signedIn(async ({ request, env, member, now }) => {
+  await limit(request, env, now, 'mread');
+  const day = (at) => (at ? new Date(at).toISOString() : '');
+  return [200, {
+    exported: day(now),
+    account: { email: member.email, name: member.name, joined: day(member.joined), lastSeen: day(member.seen), profile: json(member.profile, {}), hasPassword: Boolean(member.pw_hash) },
+    access: (await rows(env, SQL.ACCESS_OF, member.id)).map((a) => ({ kind: a.kind, name: a.name, until: day(a.until), from: a.source })),
+    orders: (await rows(env, SQL.ORDERS_OF, member.id)).map((o) => ({ title: o.title, amount: o.amount, currency: o.currency, status: o.status, at: day(o.at) })),
+    subscriptions: (await rows(env, SQL.SUBS_OF, member.id)).map((s) => ({ plan: s.plan, status: s.status, renews: day(s.renews), endsAtPeriodEnd: s.cancel_at_end === 1, since: day(s.at) })),
+    activity: (await rows(env, SQL.LOG_LIST, member.id, member.id, '', '', 200)).map((l) => ({ at: day(l.at), what: l.what, target: l.target })),
+  }, { 'content-disposition': 'attachment; filename="my-data.json"' }];
+});
+
 const memberErase = signedIn(async ({ env, member, request, now, fetch }) => {
   const data = await readBody(request, MAX.member);
   if (data.confirm !== true) fail(400, 'bad_request');
@@ -2467,6 +2481,7 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/resume'), run: changeSub(false) },
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/portal'), run: subPortal },
   { method: 'POST', path: P('/m/redeem'), run: memberRedeem },
+  { method: 'GET', path: P('/m/export'), run: memberExport },
   { method: 'GET', path: P('/m/c/(?<id>[A-Za-z0-9][A-Za-z0-9_.-]{0,79})'), run: memberContent },
   { method: 'POST', path: P('/m/feed'), run: memberFeedMake },
   { method: 'DELETE', path: P('/m/feed'), run: memberFeedStop },

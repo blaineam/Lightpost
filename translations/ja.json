@@ -3403,5 +3403,7 @@
  "Sign-up service": "登録サービス",
  "Webhook": "Webhook",
  "Website addresses": "ウェブサイトのアドレス",
- "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "サーバーの現在の設定を読み込めなかったため、何も変更していません。しばらくしてからもう一度お試しください。"
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "サーバーの現在の設定を読み込めなかったため、何も変更していません。しばらくしてからもう一度お試しください。",
+ "Download my data": "自分のデータをダウンロード",
+ "Your data was downloaded.": "データをダウンロードしました。"
 }

@@ -3403,5 +3403,7 @@
  "Sign-up service": "订阅服务",
  "Webhook": "Webhook",
  "Website addresses": "网站地址",
- "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "无法读取你服务器当前的设置，因此没有做任何更改。请稍后再试。"
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "无法读取你服务器当前的设置，因此没有做任何更改。请稍后再试。",
+ "Download my data": "下载我的数据",
+ "Your data was downloaded.": "你的数据已下载。"
 }
