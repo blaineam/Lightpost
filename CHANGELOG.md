@@ -339,6 +339,8 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
   It is found by the site search, can be translated, and the check-up flags an empty or ragged table.
 - **Import a CSV file** and **Export table (CSV)** buttons in the editor, so a table can round-trip
   through any spreadsheet app.
+- A browser test now prints the page holding every section type and fails if anything runs off
+  the paper, floats, or is invisible, so a new section cannot ship with a broken print.
 - **Printing events and registries:** the live booking and ticket boxes and the answer form stay
   off paper (they cannot be used there); event and gift lists print as plain rows that do not split
   across pages.

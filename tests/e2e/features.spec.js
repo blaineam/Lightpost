@@ -239,3 +239,27 @@ test('a sortable table sorts by a column and tells screen readers', async ({ pag
   await expect(page.locator('.data-table').first().locator('tbody tr').first().locator('th')).toHaveText('Plan 60');
   expect(await axe(page)).toEqual([]);
 });
+
+test('every section type prints without sideways overflow, floating pieces or text clipped away', async ({ page }) => {
+  await page.goto('/sink/');
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 794, height: 1123 });
+  const faults = await page.evaluate(() => {
+    const found = [];
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > width + 1) found.push(`page is wider than the paper: ${document.documentElement.scrollWidth}`);
+    for (const el of document.querySelectorAll('main *')) {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const name = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`;
+      if (['fixed', 'sticky'].includes(style.position)) found.push(`floats on paper: ${name}`);
+      if (box.right > width + 2 && !el.closest('svg')) found.push(`runs off the paper: ${name}`);
+      if (style.opacity === '0') found.push(`invisible on paper: ${name}`);
+    }
+    return [...new Set(found)].slice(0, 20);
+  });
+  expect(faults).toEqual([]);
+  expect(await page.locator('main .section').count()).toBeGreaterThan(20);
+});
