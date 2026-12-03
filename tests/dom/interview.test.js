@@ -204,6 +204,8 @@ test('it can be put down and picked up again, or restarted', async () => {
   await quiet.click('Ask me a few questions');
   await quiet.click('Skip this question');
   assert.match(quiet.$('.interview').textContent, /Question 2 of 8/);
+  await quiet.app.createFromInterview({});
+  assert.equal(quiet.app.site.meta.name, 'My website', 'a full disk does not stop the site being made');
 });
 
 test('every question can be skipped, and skipping all builds a friendly sample', async () => {
