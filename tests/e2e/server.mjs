@@ -9,6 +9,7 @@ import { FAMILIES, STYLES } from '../../engine/catalog.js';
 import { createFromDesign } from '../../engine/goals.js';
 import { unlocker } from '../../engine/lock.js';
 import { createSection, normalizeSite } from '../../engine/model.js';
+import { sealMembers } from '../../engine/members.js';
 import { sealSite } from '../../engine/private.js';
 import { samplePath } from '../../engine/samples.js';
 import { STARTERS, createStarter } from '../../engine/starters.js';
@@ -36,7 +37,8 @@ async function make(name, site, { studio = false } = {}) {
     // Browsers identify images by their bytes, so PNG data works for any name.
     else await writeFile(join(project, 'content', path), png(480, 320, (hue += 47)));
   }
-  await writeFile(join(project, 'content/site.json'), JSON.stringify(site));
+  // Posts and pages kept for members are moved to the (pretend) server first, as the editor does before a build.
+  await writeFile(join(project, 'content/site.json'), JSON.stringify(sealMembers(site).site));
   await build({ root: project, out: join(out, name), env: { BASE_PATH: `/${name}/` }, log: () => {} });
 }
 
