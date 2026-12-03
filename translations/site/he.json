@@ -144,5 +144,10 @@
  "Education": "השכלה",
  "Skills": "כישורים",
  "Certificates and awards": "תעודות ופרסים",
- "Save as PDF": "שמירה כ-PDF"
+ "Save as PDF": "שמירה כ-PDF",
+ "All posts": "כל הפוסטים",
+ "Posts": "פוסטים",
+ "By {0}": "מאת {0}",
+ "Older post": "פוסט ישן יותר",
+ "Newer post": "פוסט חדש יותר"
 }

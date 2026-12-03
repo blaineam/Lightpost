@@ -23,6 +23,7 @@ export const SITE_STRINGS = [
   'Happy New Year!', 'Happy Lunar New Year!', 'Happy Valentine’s Day!', 'Happy St Patrick’s Day!', 'Happy Easter!', 'Ramadan Mubarak!', 'Eid Mubarak!', 'Hello, spring!', 'Happy Pride!', 'Happy Fourth of July!', 'Happy summer!', 'Happy Halloween!', 'Happy Thanksgiving!', 'Hello, autumn!', 'Happy Hanukkah!', 'Happy Diwali!', 'Happy holidays!', 'Stay warm!', 'Turn off decorations',
   'Search', 'Search this site', '1 result', '{0} results', 'Switch to dark theme', 'Switch to light theme',
   'Show earlier', 'Show all photographs', 'Copy', 'Copied',
+  'All posts', 'Posts', 'By {0}', 'Older post', 'Newer post',
   'Summary', 'Experience', 'Projects', 'Education', 'Skills', 'Certificates and awards', 'Save as PDF',
 ];
 

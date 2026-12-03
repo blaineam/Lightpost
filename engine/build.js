@@ -5,8 +5,9 @@
 import { bestInk, ensureContrast } from './color.js';
 import { buildCss, designFontFiles } from './css.js';
 import { embedDocument } from './embed-frame.js';
-import { mediaPaths, normalizeSite, pageView, productPages, usedMediaIds } from './model.js';
-import { renderNotFound, renderPage, renderProduct } from './render.js';
+import { mediaPaths, normalizeSite, pageView, postPages, productPages, usedMediaIds } from './model.js';
+import { postsFeed } from './feed.js';
+import { renderBlogIndex, renderNotFound, renderPage, renderPost, renderProduct } from './render.js';
 import { runtimeScript } from './runtime.js';
 import { searchIndex } from './search.js';
 import { THEME_SCRIPT } from './runtime.js';
@@ -146,16 +147,24 @@ export async function buildSite(input, { read, readFont = async () => null, base
   // Pages sit at most one folder deep, so relative links work on any host,
   // in a project subfolder, or straight out of the downloaded zip.
   const index = offline ? 'index.html' : '';
+  const published = postPages(site);
+  // A feed needs full links, so it comes with the site's address.
+  const feedHref = url && published.length && site.pages.some((p) => p.sections.some((x) => x.type === 'posts' && x.feed && !x.hidden)) ? 'feed.xml' : '';
   const where = (code, page) => `${code ? `${code}/` : ''}${page.slug ? `${page.slug}/` : ''}`;
   /** The same page in every language, for the switcher and for search engines. */
   const alternates = (page, prefix, current) => (variants.length > 1 && !page.protected
     ? variants.map((v) => ({ code: v.code || site.meta.language, name: languageName(v.code || site.meta.language), href: `${prefix}${where(v.code, page)}${index}` || './', url: url ? `${url}${where(v.code, page)}` : '', current: v.code === current }))
     : []);
-  const context = (prefix, sheet = cssPath, v = variants[0], page = null, product = '') => ({
+  /** The same address in every language, for something that has one (a product, a post). */
+  const entryAlternates = (dir, slug, prefix, current) => (variants.length > 1 ? variants.map((o) => ({ code: o.code || site.meta.language, name: languageName(o.code || site.meta.language), href: `${prefix}${o.code ? `${o.code}/` : ''}${dir}/${slug}/${index}`, url: url ? `${url}${o.code ? `${o.code}/` : ''}${dir}/${slug}/` : '', current: o.code === current })) : []);
+  const context = (prefix, sheet = cssPath, v = variants[0], page = null, product = '', post = '') => ({
     asset: (path) => prefix + path,
     // A locked page has one version only, so every language links to that.
     page: (target) => `${prefix}${where(target.protected ? '' : v.code, target)}${index}` || './',
     product: (slug) => `${prefix}${v.code ? `${v.code}/` : ''}product/${slug}/${index}`,
+    post: (slug) => `${prefix}${v.code ? `${v.code}/` : ''}post/${slug}/${index}`,
+    blog: () => `${prefix}${v.code ? `${v.code}/` : ''}blog/${index}`,
+    ...(feedHref && { feedHref: prefix + feedHref }),
     offline,
     cssHref: prefix + sheet,
     ...(mirrored.has(sheet) && { rtlHref: prefix + mirrored.get(sheet) }),
@@ -167,7 +176,8 @@ export async function buildSite(input, { read, readFont = async () => null, base
     siteUrl: url,
     ...(v.code && { langPrefix: `${v.code}/` }),
     ...(page && { alternates: alternates(page, prefix, v.code) }),
-    ...(product && { alternates: variants.length > 1 ? variants.map((o) => ({ code: o.code || site.meta.language, name: languageName(o.code || site.meta.language), href: `${prefix}${o.code ? `${o.code}/` : ''}product/${product}/${index}`, url: url ? `${url}${o.code ? `${o.code}/` : ''}product/${product}/` : '', current: o.code === v.code })) : [] }),
+    ...(product && { alternates: entryAlternates('product', product, prefix, v.code) }),
+    ...(post && { alternates: entryAlternates('post', post, prefix, v.code) }),
   });
 
   for (const v of variants) {
@@ -192,6 +202,17 @@ export async function buildSite(input, { read, readFont = async () => null, base
       files.set(`${v.code ? `${v.code}/` : ''}product/${entry.slug}/index.html`, renderProduct(v.site, entry, context(`../../${v.code ? '../' : ''}`, sheets.get(home), v, null, entry.slug)));
     }
   }
+  // Posts have a page each, in every language, and one list of all of them.
+  for (const v of variants) {
+    const lang = v.code ? `${v.code}/` : '';
+    const entries = v.code ? postPages(v.site) : published;
+    for (const entry of entries) {
+      const home = site.pages.find((p) => p.id === entry.page.id);
+      files.set(`${lang}post/${entry.slug}/index.html`, renderPost(v.site, entry, context(`../../${v.code ? '../' : ''}`, sheets.get(home), v, null, '', entry.slug)));
+    }
+    if (entries.length) files.set(`${lang}blog/index.html`, renderBlogIndex(v.site, entries, context(`../${v.code ? '../' : ''}`, sheets.get(site.pages[0]), v)));
+  }
+  if (feedHref) files.set(feedHref, postsFeed(site, published.filter((p) => p.section.feed), url));
   const fonts = new Map(site.pages.flatMap((page) => designFontFiles(pageView(site, page))).map((font) => [font.file, font]));
   for (const font of fonts.values()) {
     const bytes = await readFont(font.file);
@@ -225,8 +246,14 @@ export async function buildSite(input, { read, readFont = async () => null, base
       const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + at(o))}"/>`).join('') : '';
       return entry(at(v), links);
     }));
+    const postPaths = published.filter((p) => !p.page.unlisted && !p.page.protected).flatMap((p) => variants.map((v) => {
+      const at = (o) => `${o.code ? `${o.code}/` : ''}post/${p.slug}/`;
+      const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + at(o))}"/>`).join('') : '';
+      return entry(at(v), links);
+    }));
+    const blogEntries = published.length ? variants.map((v) => entry(`${v.code ? `${v.code}/` : ''}blog/`)) : [];
     const spaces = variants.length > 1 ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
-    files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${spaces}>\n${[...pageEntries, ...paths].join('\n')}\n</urlset>\n`);
+    files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${spaces}>\n${[...pageEntries, ...paths, ...postPaths, ...blogEntries].join('\n')}\n</urlset>\n`);
   }
   if (site.publish.indexNowKey && allow) {
     files.set(`${site.publish.indexNowKey}.txt`, site.publish.indexNowKey);

@@ -679,6 +679,28 @@ a.card__row:hover .card__title{text-decoration:underline}
 .product__body>.btn,.choices,.soldout{margin-top:auto}
 .product__body>.btn{align-self:stretch}
 .product[hidden]{display:none}
+.post{overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-large)}
+.post__media{overflow:hidden;aspect-ratio:16/10}
+.post__img{width:100%;height:100%;object-fit:cover}
+.post__cover{display:block}
+.post__body{padding:1.3rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:.4rem;flex:1;align-items:flex-start}
+.post__meta{margin:0;color:var(--muted);font-size:.85em}
+.post__link{color:var(--text);text-decoration:none}
+.post__link:hover{text-decoration:underline}
+.post__title{margin:0}
+.post__summary{margin:0;color:var(--muted);font-size:.95em}
+.post__tags{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;margin:.4rem 0 0;padding:0}
+.post__tags li{font-size:.78em;padding:.15rem .65rem;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.posts--list{gap:1rem}
+@media (min-width:680px){.posts--list .post{flex-direction:row}.posts--list .post__media,.posts--list .post__cover{flex:0 0 12rem;aspect-ratio:auto}.posts--list .post__cover .post__media{height:100%}}
+.posts__more{text-align:center;margin-top:1.75rem}
+.post-page__head{margin-bottom:1.5rem}
+.post-page__img{display:block;width:100%;height:auto;border-radius:var(--radius-large);margin-top:1rem}
+.post-page__nav{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+.post-page__nav a{display:flex;flex-direction:column;gap:.15rem;text-decoration:none;color:var(--text)}
+.post-page__nav a:hover span{text-decoration:underline}
+.post-page__nav small{color:var(--muted)}
+.post-page__next{text-align:end;grid-column:2}
 .badge{display:inline-block;background:var(--mark);color:var(--mark-text);border-radius:var(--radius-btn);font-size:.72em;font-weight:800;text-transform:uppercase;letter-spacing:.09em;padding:.28rem .8rem;margin-bottom:.8rem}
 .choices{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:0}
 .soldout{font-weight:700;color:var(--muted);border:1px dashed var(--control);border-radius:var(--radius);padding:.7rem;width:100%;text-align:center;margin-bottom:0}

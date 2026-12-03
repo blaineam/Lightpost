@@ -8,8 +8,8 @@ import { parseAudio, parseVideo } from './embeds.js';
 import { describeLink, icon } from './icons.js';
 import { backgroundLayer } from './backdrops.js';
 import { layoutClasses } from './layouts.js';
-import { blankPageMenu, customDomains, hasPageMenu, pageView, productPages, usedMediaIds } from './model.js';
-import { pageDescription, pageTitle, plainMarkdown } from './seo.js';
+import { blankPageMenu, customDomains, hasPageMenu, pageView, postPages, postTags, productPages, usedMediaIds } from './model.js';
+import { pageDescription, pageTitle, plainMarkdown, trimTo } from './seo.js';
 import { inline, markdown } from './markdown.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
 import { isRtl } from './languages.js';
@@ -173,6 +173,39 @@ function device(kind, picture) {
 
 function iconMark(h, id, shape = 'app') {
   return h.image(id, { cls: `appicon appicon--${shape}`, sizes: '120px', eager: true });
+}
+
+/** A year-month-day date written out in the site's language. */
+function formatDay(day, language) {
+  try {
+    return new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+  } catch {
+    return day;
+  }
+}
+
+const postSummary = (item) => item.summary.trim() || trimTo(plainMarkdown(item.body), 160);
+
+/** The date and author line of a post. */
+function postMeta(h, entry) {
+  const { item, day, section } = entry;
+  if (!section.dates) return '';
+  const parts = [day ? `<time datetime="${esc(day)}">${esc(formatDay(day, h.site.meta.language))}</time>` : '', item.author.trim() ? `<span>${esc(h.t('By {0}', item.author.trim()))}</span>` : ''].filter(Boolean);
+  return parts.length ? `<p class="post__meta">${parts.join('<span aria-hidden="true"> · </span>')}</p>` : '';
+}
+
+/** One post in a list. */
+function postCard(h, entry) {
+  const { item, slug, section, index } = entry;
+  const base = `${section.id}.items.${index}`;
+  const editing = Boolean(h.ctx.editing);
+  const page = editing ? '' : h.ctx.post(slug);
+  const picture = h.image(item.image, { cls: 'post__img', sizes: '(min-width: 960px) 33vw, 100vw' });
+  const media = picture ? `<div class="post__media">${picture}</div>` : '';
+  const name = h.field('h3', 'post__title', `${base}.title`, item.title, 'Post title');
+  const tags = postTags(item);
+  const draft = editing && (item.draft || entry.day > new Date().toISOString().slice(0, 10)) ? '<p class="badge">Draft: not published yet</p>' : '';
+  return `<li class="post" data-reveal>${page && media ? `<a class="post__cover" href="${esc(page)}" tabindex="-1" aria-hidden="true">${media}</a>` : media}<div class="post__body">${draft}${postMeta(h, entry)}${page ? `<a class="post__link" href="${esc(page)}">${name}</a>` : name}<p class="post__summary">${esc(postSummary(item))}</p>${tags.length ? `<ul class="post__tags" aria-label="${esc(h.t('Tags'))}">${tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></li>`;
 }
 
 /** Search and category buttons for a list; shown only once scripts can run them. */
@@ -366,6 +399,16 @@ const RENDER = {
     // Filtering needs scripts, so the controls stay hidden until they can work.
     const filters = s.filters ? filterTools(h.t, s.id, categories, 'Search products') : '';
     return { cls: 'shop', html: `<div class="wrap">${sectionHead(h, s)}${filters}<ul class="grid cols-${s.columns}">${items}</ul>${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}${paid ? `<p class="smallprint">${esc(h.t('Payments are completed on the payment provider’s secure page.'))}</p>` : ''}</div>` };
+  },
+
+  posts(h, s) {
+    const editing = Boolean(h.ctx.editing);
+    const all = postPages(h.site, { drafts: editing }).filter((p) => p.section.id === s.id);
+    const shown = s.show === 'all' || editing ? all : all.slice(0, Number(s.show));
+    const items = shown.map((entry) => postCard(h, entry)).join('');
+    const more = all.length > shown.length && !editing ? `<p class="posts__more"><a class="btn btn--ghost" href="${esc(h.ctx.blog())}">${esc(h.t('All posts'))}</a></p>` : '';
+    const empty = !items && editing ? '<p class="empty">Add your first post in the panel.</p>' : '';
+    return { cls: 'posts', html: `<div class="wrap">${sectionHead(h, s)}<ul class="grid ${s.layout === 'list' ? 'cols-1 posts--list' : 'cols-3'}">${items}</ul>${empty}${more}</div>` };
   },
 
   video(h, s) {
@@ -985,10 +1028,24 @@ function productData(site, item, image) {
   };
 }
 
-function structuredData(site, page, ctx, description, socialUrl, product) {
+function postData(ctx, { item, day, slug }, description, image) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: item.title,
+    ...(description && { description }),
+    ...(image && { image }),
+    ...(day && { datePublished: day }),
+    ...(item.author.trim() && { author: { '@type': 'Person', name: item.author.trim() } }),
+    mainEntityOfPage: `${ctx.siteUrl}${ctx.langPrefix ?? ''}post/${slug}/`,
+  };
+}
+
+function structuredData(site, page, ctx, description, socialUrl, product, post) {
   if (!ctx.siteUrl) return '';
   const data = [];
   if (product) data.push(productData(site, product, socialUrl));
+  if (post) data.push(postData(ctx, post, description, socialUrl));
   if (!page.slug) {
     const contact = site.pages.flatMap((p) => p.sections).find((s) => s.type === 'contact' && !s.hidden);
     data.push({
@@ -1038,7 +1095,7 @@ export function contentSecurityPolicy({ frames = [], forms = [], analytics = nul
   ].filter(Boolean).join('; ');
 }
 
-function shell(h, { title, description, main, robots, social: shared = '', path, product }) {
+function shell(h, { title, description, main, robots, social: shared = '', path, product, post }) {
   const { site, page, ctx } = h;
   const { design, palette } = h;
   const top = header(h);
@@ -1084,12 +1141,13 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     `<link rel="icon" href="${esc(favicon)}">`,
     ctx.inlineCss ? `<style>${ctx.inlineCss}${isRtl(site.meta.language) ? rtlCss(ctx.inlineCss) : ''}</style>` : `<link rel="stylesheet" href="${esc(ctx.cssHref)}">`,
     !ctx.inlineCss && ctx.rtlHref && isRtl(site.meta.language) && `<link rel="stylesheet" href="${esc(ctx.rtlHref)}">`,
+    ctx.feedHref && `<link rel="alternate" type="application/rss+xml" title="${esc(site.meta.name)}" href="${esc(ctx.feedHref)}">`,
     ctx.customCssHref && `<link rel="stylesheet" href="${esc(ctx.customCssHref)}">`,
     // Runs before the page is drawn, so a chosen theme never flashes the other.
     site.header.themeSwitch && ctx.themeHref && `<script src="${esc(ctx.themeHref)}"></script>`,
     ctx.jsHref && `<script src="${esc(ctx.jsHref)}" defer></script>`,
     ownCode && ctx.customJsHref && `<script src="${esc(ctx.customJsHref)}" defer></script>`,
-    !ctx.editing && structuredData(site, page, ctx, description, socialUrl, product),
+    !ctx.editing && structuredData(site, page, ctx, description, socialUrl, product, post),
     stats && stats.tag,
   ].filter(Boolean).join('\n');
   const banner = site.banner.text
@@ -1177,6 +1235,40 @@ export function renderProduct(whole, entry, ctx) {
     path: `product/${slug}/`,
     product: item,
   });
+}
+
+/** A post's own page: the whole post, and a way to the newer and older ones. */
+export function renderPost(whole, entry, ctx) {
+  const { item, page: home, slug, section } = entry;
+  const site = pageView(whole, home);
+  const page = { id: `post-${slug}`, title: item.title, slug: `post/${slug}`, sections: [], focus: false, unlisted: home.unlisted, protected: null, menu: home.menu };
+  const h = helpers(site, page, ctx);
+  const picture = h.image(item.image, { cls: 'post-page__img', eager: true, sizes: '(min-width: 860px) 760px, 100vw' });
+  const tags = postTags(item);
+  const list = postPages(site).filter((p) => p.section.id === section.id);
+  const at = list.findIndex((p) => p.slug === slug);
+  const link = (other, label, cls) => (other ? `<a class="${cls}" href="${esc(ctx.post(other.slug))}"><small>${esc(h.t(label))}</small><span>${esc(other.item.title)}</span></a>` : '');
+  const nav = at >= 0 && list.length > 1 ? `<nav class="post-page__nav" aria-label="${esc(h.t('Posts'))}">${link(list[at + 1], 'Older post', 'post-page__prev')}${link(list[at - 1], 'Newer post', 'post-page__next')}</nav>` : '';
+  const back = `<p class="detail__back"><a href="${esc(ctx.page(home))}"><span class="arrow" aria-hidden="true">&larr;</span> ${esc(h.t('Back to {0}', plainText(section.heading) || home.title))}</a></p>`;
+  const main = `<article class="section tone-plain post-page"><div class="wrap wrap--narrow">${back}<header class="post-page__head">${postMeta(h, entry)}<h1 class="detail__title">${esc(item.title)}</h1>${picture}</header><div class="rich">${markdown(item.body, (u) => h.href(u) || '#')}</div>${tags.length ? `<ul class="post__tags" aria-label="${esc(h.t('Tags'))}">${tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${nav}</div></article>`;
+  return shell(h, {
+    title: `${item.title} · ${site.meta.name}`,
+    description: postSummary(item),
+    main,
+    social: site.media[item.image] ? item.image : '',
+    path: `post/${slug}/`,
+    post: entry,
+  });
+}
+
+/** Every post, newest first, for the people who want more than the few a page shows. */
+export function renderBlogIndex(whole, entries, ctx) {
+  const home = whole.pages[0];
+  const site = pageView(whole, home);
+  const page = { id: 'p_blog', title: 'All posts', slug: 'blog', sections: [], focus: false, unlisted: false, protected: null, menu: home.menu };
+  const h = helpers(site, page, ctx);
+  const main = `<section class="section tone-plain posts"><div class="wrap"><header class="section__head"><h1 class="section__title">${esc(h.t('All posts'))}</h1></header><ul class="grid cols-3">${entries.map((entry) => postCard(h, entry)).join('')}</ul></div></section>`;
+  return shell(h, { title: `${h.t('All posts')} · ${site.meta.name}`, description: site.meta.description, main, path: 'blog/' });
 }
 
 export function renderNotFound(site, ctx) {

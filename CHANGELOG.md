@@ -1,5 +1,16 @@
 # Changes
 
+## News and blog
+
+- A new **News and blog** section: posts with a page of their own each, newest first, with a date,
+  author, tags, picture and summary. A page can show every post or only the newest few and link to
+  **All posts** (`/blog/`).
+- A feed (RSS) at `/feed.xml` that readers find on every page, posts in the sitemap and the site
+  search, structured data for search engines, and older/newer links between posts.
+- Drafts, and posts dated for later that appear the first time you publish on or after their day.
+  Posts exist in every language at the same address; the check-up warns about a date it cannot read.
+- Translated into the eight editor languages (and Arabic and Hebrew for the small visitor words).
+
 ## The Helper is now a real desktop app
 
 - The Lightpost Helper no longer runs in a terminal and opens a web page. It is a desktop app

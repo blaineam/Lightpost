@@ -144,5 +144,10 @@
  "Education": "التعليم",
  "Skills": "المهارات",
  "Certificates and awards": "الشهادات والجوائز",
- "Save as PDF": "حفظ بصيغة PDF"
+ "Save as PDF": "حفظ بصيغة PDF",
+ "All posts": "كل المقالات",
+ "Posts": "المقالات",
+ "By {0}": "بقلم {0}",
+ "Older post": "مقال أقدم",
+ "Newer post": "مقال أحدث"
 }

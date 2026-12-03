@@ -4,7 +4,7 @@
 import { contrast } from './color.js';
 import { checkoutInfo } from './commerce.js';
 import { parseAudio, parseVideo } from './embeds.js';
-import { MEDIA_PATH, usedMediaIds } from './model.js';
+import { MEDIA_PATH, postDay, usedMediaIds } from './model.js';
 import { cleanUrl } from './safe.js';
 import { SECTIONS } from './schema.js';
 import { languageName } from './languages.js';
@@ -54,6 +54,17 @@ export function checkSite(site, { sizes = new Map() } = {}) {
   }
   for (const page of site.pages) {
     if (page.protected && !page.protected.vault && page.protected.media.length) add('warning', `The photos on “${page.title}” are not encrypted yet. Unlock the page to edit it, then publish again.`, { page: page.id });
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  for (const page of site.pages) {
+    for (const section of page.sections) {
+      if (section.type !== 'posts' || section.hidden) continue;
+      for (const item of section.items) {
+        if (!item.title.trim()) continue;
+        if (item.date.trim() && !postDay(item.date)) add('warning', `The post “${item.title}” has a date that is not year-month-day, so it is shown without a date.`, { page: page.id });
+        else if (!item.draft && postDay(item.date) > today) add('tip', `The post “${item.title}” is dated in the future, so it stays hidden until you publish on or after that day.`, { page: page.id });
+      }
+    }
   }
   for (const code of site.languages) {
     const { done, total } = translationStatus(site, code);

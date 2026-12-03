@@ -402,3 +402,37 @@ export function productPages(site) {
   }
   return out;
 }
+
+/** A date typed as year-month-day, or '' when it is not one. */
+export const postDay = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value ?? '').trim()) ? String(value).trim() : '');
+
+/** The comma-separated tags of a post, trimmed, without repeats. */
+export const postTags = (item) => [...new Set(String(item.tags ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
+
+/**
+ * Every post with its unique address, newest first. Posts without a date come after the dated ones, in
+ * the order they were written. Drafts and posts dated after `today` are left out unless `drafts` is set
+ * (the editor shows them all). A post keeps its address whether or not it is published yet.
+ */
+export function postPages(site, { today = new Date().toISOString().slice(0, 10), drafts = false } = {}) {
+  const taken = new Set();
+  const out = [];
+  for (const page of site.pages) {
+    for (const section of page.sections) {
+      if (section.type !== 'posts' || section.hidden || page.protected) continue;
+      section.items.forEach((item, index) => {
+        if (!item.title.trim()) return;
+        // A translated copy carries the address its original had, so a post keeps one address in every language.
+        const base = item.slug || slugify(item.title, 'post');
+        let slug = base;
+        for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+        taken.add(slug);
+        const day = postDay(item.date);
+        if (!drafts && (item.draft || (day && day > today))) return;
+        out.push({ slug, item, index, section, page, day });
+      });
+    }
+  }
+  const dated = out.filter((p) => p.day).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  return [...dated, ...out.filter((p) => !p.day)];
+}

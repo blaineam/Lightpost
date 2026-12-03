@@ -196,6 +196,26 @@ Big tappable buttons, like a link-in-bio page.
   - `icon`: one of `""` `link` `email` `phone` `message` `pin` `clock` `instagram` `facebook` `youtube` `tiktok` `x` `threads` `linkedin` `github` `pinterest` `music` `camera` `cart` `calendar` `star` `heart` `gift` `download` `sparkle` `coffee` `leaf` `paw` `scissors` `wrench` `sun` `moon` `mountain` `cake` `flower` `anchor` `bolt` `house` `brush` `grid` `globe` `book` `puzzle` `gauge` `terminal` `search`. Icon.
   - `featured`: true or false. Highlight this one.
 
+### `posts`: News and blog
+
+Posts with a page of their own each, a list, a feed people can follow and search.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `layout`: one of `cards` `list`. Look.
+- `show`: one of `all` `3` `6` `12`. Show on this page.
+- `dates`: true or false. Show the date and who wrote it.
+- `feed`: true or false. Offer a feed people can follow (RSS).
+- `items`: list of. Posts.
+  - `title`: text. Title.
+  - `date`: text. Date.
+  - `author`: text. Written by.
+  - `summary`: text (may have new lines). Short summary (shown in the list).
+  - `image`: picture id. Picture.
+  - `tags`: text. Tags.
+  - `body`: Markdown. The post.
+  - `draft`: true or false. Keep this as a draft (not published).
+
 ### `products`: Shop
 
 Products with Stripe or PayPal buy buttons.

@@ -180,6 +180,27 @@ export const SECTIONS = {
     ],
     sample: { heading: '@yourname', text: 'All my links in one place.', items: [{ label: 'My latest thing', href: 'https://example.com', featured: true }] },
   },
+  posts: {
+    label: 'News and blog', icon: 'book', description: 'Posts with a page of their own each, a list, a feed people can follow and search.',
+    fields: [
+      heading, intro,
+      select('layout', 'Look', [['cards', 'Cards with pictures'], ['list', 'Simple list']]),
+      select('show', 'Show on this page', [['all', 'Every post'], ['3', 'The newest 3'], ['6', 'The newest 6'], ['12', 'The newest 12']], { help: 'Every post always has its own page, and “All posts” lists them all.' }),
+      toggle('dates', 'Show the date and who wrote it', true),
+      toggle('feed', 'Offer a feed people can follow (RSS)', true),
+      list('items', 'Posts', 'post', [
+        text('title', 'Title'),
+        text('date', 'Date', { placeholder: '2027-06-14', help: 'Year-month-day. A post dated in the future stays hidden until the first time you publish on or after that day.' }),
+        text('author', 'Written by'),
+        area('summary', 'Short summary (shown in the list)'),
+        image('image', 'Picture'),
+        text('tags', 'Tags', { placeholder: 'news, events', help: 'Separate with commas.' }),
+        rich('body', 'The post'),
+        toggle('draft', 'Keep this as a draft (not published)'),
+      ]),
+    ],
+    sample: { heading: 'News', items: [{ title: 'Our first post', date: '2027-01-15', summary: 'What is new, in a sentence or two.', body: 'Write the whole post here. **Bold**, *italic* and [links](https://example.com) work.' }] },
+  },
   products: {
     label: 'Shop', icon: 'cart', description: 'Products with Stripe or PayPal buy buttons.',
     fields: [

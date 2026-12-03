@@ -44,6 +44,7 @@ export const GUIDES = [
   ['docs/13-holiday-cheer.md', 'build/holiday-cheer', 'build', 'Seasonal lights, falling snow, greetings and more, on a schedule or on demand.'],
   ['docs/17-contact-forms-maps-social.md', 'build/contact-maps-social', 'build', 'A form that opens the email app, form services, map links and embeds, and social profile icons.'],
   ['docs/18-more-than-one-language.md', 'build/more-than-one-language', 'build', 'Publish the site in several languages, with a switcher and search-engine links.'],
+  ['docs/19-blog-and-news.md', 'build/news-and-blog', 'build', 'Posts with their own pages, a feed people can follow and the site search.'],
   ['docs/07-selling.md', 'build/selling', 'build', 'Products, payment links and locked downloads.'],
   ['docs/08-funnels-and-growth.md', 'build/funnels-and-growth', 'build', 'Email sign-ups, countdowns, search engines and getting found.'],
   ['docs/09-private-offline-advanced.md', 'build/private-and-offline', 'build', 'Password pages, offline sites and advanced options.'],
