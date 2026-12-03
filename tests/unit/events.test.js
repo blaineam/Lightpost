@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buildSite } from '../../engine/build.js';
-import { clockOf, count, edgeKey, edgeSections, edgeSetup, eventIcs, icsHref, isDay, keysFor, knownZone, parseDays, parseHours, upcoming, usesEvents } from '../../engine/events.js';
+import { clockOf, count, edgeKey, edgeSections, edgeSetup, eventIcs, icsHref, isDay, keysFor, knownZone, occurrences, parseDays, parseHours, upcoming, usesEvents } from '../../engine/events.js';
 import { checkSite } from '../../engine/health.js';
 import { normalizeSite } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
@@ -164,12 +164,35 @@ test('the check-up flags what would leave visitors with nothing', () => {
 });
 
 test('the event script is on pages that need it, and only those', async () => {
-  assert.match(runtimeScript({ events: true }), /function initEvents[\s\S]*initEvents\(window\);/);
+  assert.match(runtimeScript({ events: true }), /function qrLite[\s\S]*function initEvents[\s\S]*initEvents\(window, qrLite\);/);
   assert.doesNotMatch(runtimeScript({}), /initEvents/);
   const out = async (sections) => {
     const { files } = await buildSite(make(sections), { read: async () => new Uint8Array(), siteUrl: 'https://rosa.example/' });
     return [...files.entries()].filter(([name]) => /^assets\/site\..*\.js$/.test(name)).map(([, text]) => text).join('');
   };
-  assert.match(await out([booking]), /initEvents\(window\)/);
+  assert.match(await out([booking]), /initEvents\(window, qrLite\)/);
   assert.doesNotMatch(await out([{ type: 'events', id: 'e', items: [] }]), /initEvents\(window\)/);
+});
+
+test('events that repeat: weekly, every two weeks and monthly, up to the day they stop', () => {
+  const days = (e, from) => occurrences(e, from).map((o) => o.date);
+  assert.deepEqual(days({ date: '2027-01-04', repeat: 'weekly', until: '2027-01-25' }), ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']);
+  assert.deepEqual(days({ date: '2027-01-04', repeat: 'biweekly', until: '2027-02-01' }), ['2027-01-04', '2027-01-18', '2027-02-01']);
+  // The 31st skips the months that do not have one.
+  assert.deepEqual(days({ date: '2027-01-31', repeat: 'monthly', until: '2027-06-30' }), ['2027-01-31', '2027-03-31', '2027-05-31']);
+  // A multi-day event keeps its length, and nothing repeats without a real date or a known rule.
+  assert.deepEqual(occurrences({ date: '2027-01-04', endDate: '2027-01-06', repeat: 'weekly', until: '2027-01-11' }).map((o) => o.endDate), ['2027-01-06', '2027-01-13']);
+  assert.deepEqual(occurrences({ date: 'soon', repeat: 'weekly' }).length, 1);
+  assert.deepEqual(occurrences({ date: '2027-01-04', repeat: 'daily' }).length, 1);
+  // Days that are already over are not counted, so an old weekly event still shows its next ones; 60 at most.
+  assert.deepEqual(days({ date: '2020-01-06', repeat: 'weekly' }, '2026-12-02').slice(0, 2), ['2026-12-07', '2026-12-14']);
+  assert.equal(days({ date: '2027-01-04', repeat: 'weekly' }).length, 60);
+  const shown = upcoming([{ title: 'Choir', date: '2026-01-05', repeat: 'weekly', until: '2026-12-21' }, { title: 'Once', date: '2026-12-10' }], { today: '2026-12-02' });
+  assert.deepEqual(shown.map((e) => e.date), ['2026-12-07', '2026-12-10', '2026-12-14', '2026-12-21']);
+  assert.equal(upcoming([{ date: '2026-01-05', repeat: 'weekly', until: '2026-02-01' }], { today: '2026-12-02', past: true }).length, 4);
+});
+
+test('a group gift is told to the server', () => {
+  const found = edgeSections(make([{ type: 'registry', id: 's_g', items: [{ name: 'Bike', group: true }, { name: 'Pan' }] }]));
+  assert.deepEqual(edgeSetup(found[0]).items.map((i) => i.group), [true, false]);
 });

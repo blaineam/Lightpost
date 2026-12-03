@@ -661,7 +661,9 @@ export const BOOK_SQL = {
   BOOKING_LIST: "SELECT id, cfg, day, time, resource, name, email, phone, note, status, at FROM bookings WHERE (? = '' OR cfg = ?) AND day >= ? ORDER BY day, time, id LIMIT ?",
   RSVP_SET: "INSERT INTO rsvps (cfg, email, name, attending, guests, party, note, at, updated) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR ? = 0 OR (SELECT COALESCE(SUM(guests), 0) FROM rsvps WHERE cfg = ? AND attending = 'yes' AND email <> ?) + ? <= ? ON CONFLICT(cfg, email) DO UPDATE SET name = excluded.name, attending = excluded.attending, guests = excluded.guests, party = excluded.party, note = excluded.note, updated = excluded.updated",
   RSVP_LANG: 'UPDATE rsvps SET lang = ? WHERE cfg = ? AND email = ?',
-  RSVP_ONE: 'SELECT attending, guests FROM rsvps WHERE cfg = ? AND email = ?',
+  RSVP_ONE: 'SELECT attending, guests, token_hash FROM rsvps WHERE cfg = ? AND email = ?',
+  RSVP_TOKEN: 'UPDATE rsvps SET token_hash = ? WHERE cfg = ? AND email = ?',
+  RSVP_MINE: 'SELECT name, email, attending, party, note FROM rsvps WHERE cfg = ? AND token_hash = ?',
   RSVP_DUE: "SELECT id, name, email, lang FROM rsvps WHERE cfg = ? AND attending = 'yes' AND reminded = 0 LIMIT 500",
   RSVP_REMINDED: 'UPDATE rsvps SET reminded = 1 WHERE id = ?',
   RSVP_TOTAL: "SELECT COALESCE(SUM(guests), 0) AS n FROM rsvps WHERE cfg = ? AND attending = 'yes'",
@@ -684,6 +686,7 @@ export const BOOK_SQL = {
   WAIT_NOTIFIED: 'UPDATE waitlist SET notified = ? WHERE id = ?',
   WAIT_LIST: "SELECT id, cfg, kind, item, quantity, name, email, at, notified FROM waitlist WHERE (? = '' OR cfg = ?) ORDER BY cfg, kind, item, id LIMIT ?",
   WAIT_DELETE: 'DELETE FROM waitlist WHERE id = ?',
+  CAL_GEN: 'SELECT value FROM member_settings WHERE key = ?',
   CLAIM_ADD: 'INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(quantity), 0) FROM claims WHERE cfg = ? AND item = ?) + ? <= ?',
   CLAIM_TOTALS: 'SELECT item, kind, SUM(quantity) AS n FROM claims WHERE cfg = ? GROUP BY item, kind',
   CLAIM_BY_TOKEN: 'SELECT id, item, quantity, kind FROM claims WHERE cfg = ? AND token_hash = ?',
@@ -794,6 +797,7 @@ const CONFIGS = {
       url: link(gift.url),
       price: str(gift.price, 30, { optional: true }),
       wanted: whole(gift.wanted, 1, 1000, 1),
+      group: gift.group === true,
     })), 'key');
     return { title: str(data.title, 100, { optional: true }), items: gifts };
   },
@@ -991,29 +995,64 @@ async function getRsvp({ env, params, now, request }) {
   return [200, { ...config, attending, full: config.capacity > 0 && attending >= config.capacity }];
 }
 
-async function postRsvp({ request, env, ctx, now, fetch, params }) {
-  const data = await readBody(request, MAX.rsvp);
-  if (data._hp) return [200, { ok: true }];
-  const attending = ['yes', 'no', 'maybe'].includes(data.attending) ? data.attending : fail(400, 'bad_request');
-  const people = items(data.party, 20).map((p) => ({ name: str(p?.name, 100), meal: str(p?.meal, 60, { optional: true }) }));
-  const mine = { name: str(data.name, 100), email: email(data.email), note: str(data.note, 1000, { optional: true }) };
-  await limit(request, env, now, 'rsvp');
-  const config = await loadConfig(env, 'rsvp', params.id);
+/** What a guest sent about their answer: yes, no or maybe, the people with them, and a note. */
+const parseRsvp = (data) => ({
+  attending: ['yes', 'no', 'maybe'].includes(data.attending) ? data.attending : fail(400, 'bad_request'),
+  people: items(data.party, 20).map((p) => ({ name: str(p?.name, 100), meal: str(p?.meal, 60, { optional: true }) })),
+  note: str(data.note, 1000, { optional: true }),
+});
+
+/** Keep an answer. The first answer from an address gets a personal link (its secret is returned once); answering again keeps it. */
+async function saveRsvp({ env, ctx, now, fetch, id, data, mine, answer: { attending, people } }) {
+  const config = await loadConfig(env, 'rsvp', id);
   if (config.deadline && dayOf(now) > config.deadline) fail(409, 'closed');
   // The person answering is always first; each extra person is a plus-one, up to what the owner allows.
   const party = attending === 'no' ? [] : [{ name: mine.name, meal: str(data.meal, 60, { optional: true }) }, ...people];
   if (party.length > config.maxGuests || party.some((p) => p.meal && !config.meals.includes(p.meal))) fail(400, 'bad_request');
   const guests = attending === 'yes' ? party.length : 0;
-  const before = await one(env, BOOK_SQL.RSVP_ONE, params.id, mine.email);
-  const { meta } = await run(env, BOOK_SQL.RSVP_SET, params.id, mine.email, mine.name, attending, guests, JSON.stringify(party), mine.note, now, now, config.capacity, guests, params.id, mine.email, guests, config.capacity);
+  const before = await one(env, BOOK_SQL.RSVP_ONE, id, mine.email);
+  const { meta } = await run(env, BOOK_SQL.RSVP_SET, id, mine.email, mine.name, attending, guests, JSON.stringify(party), mine.note, now, now, config.capacity, guests, id, mine.email, guests, config.capacity);
   if (!meta.changes) fail(409, 'full');
-  await run(env, BOOK_SQL.RSVP_LANG, guestLang(data), params.id, mine.email);
+  await run(env, BOOK_SQL.RSVP_LANG, guestLang(data), id, mine.email);
+  let token = '';
+  if (!before?.token_hash) {
+    const [secretToken, hash] = await secret();
+    await run(env, BOOK_SQL.RSVP_TOKEN, hash, id, mine.email);
+    token = secretToken;
+  }
   await later(ctx, Promise.all([
-    notify(env, fetch, { type: 'rsvp', id: params.id, attending, guests, ...mine, party, at: now }),
+    notify(env, fetch, { type: 'rsvp', id, attending, guests, ...mine, party, at: now }),
     // Someone who had said yes and now cannot (or is bringing fewer) leaves room for the next in line.
-    before?.attending === 'yes' && guests < before.guests ? openUp(env, fetch, now, 'rsvp', params.id, '') : false,
+    before?.attending === 'yes' && guests < before.guests ? openUp(env, fetch, now, 'rsvp', id, '') : false,
   ]));
-  return [201, { ok: true }];
+  return [201, { ok: true, ...(token && { token }) }];
+}
+
+async function postRsvp({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.rsvp);
+  if (data._hp) return [200, { ok: true }];
+  const answer = parseRsvp(data);
+  const mine = { name: str(data.name, 100), email: email(data.email), note: answer.note };
+  await limit(request, env, now, 'rsvp');
+  return saveRsvp({ env, ctx, now, fetch, id: params.id, data, mine, answer });
+}
+
+/** A guest's own answer, from their personal link. */
+async function getMyRsvp({ env, params, now, request }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'rsvp', params.id);
+  const mine = await one(env, BOOK_SQL.RSVP_MINE, params.id, await hashed(params.token)) ?? fail(404, 'not_found');
+  return [200, { ...mine, party: JSON.parse(mine.party), maxGuests: config.maxGuests, meals: config.meals }];
+}
+
+/** The same guest changes their answer: their name and address stay as they were. */
+async function changeRsvp({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.rsvp);
+  const answer = parseRsvp(data);
+  await limit(request, env, now, 'rsvp');
+  const found = await one(env, BOOK_SQL.RSVP_MINE, params.id, await hashed(data.token)) ?? fail(404, 'not_found');
+  const [status, body] = await saveRsvp({ env, ctx, now, fetch, id: params.id, data, mine: { name: found.name, email: found.email, note: answer.note }, answer });
+  return [status, body];
 }
 
 // -- tickets --
@@ -1067,8 +1106,9 @@ async function getRegistry({ env, params, now, request }) {
   return [200, {
     title: config.title,
     items: config.items.map((gift) => {
-      const { reserved = 0, purchased = 0 } = totals.get(gift.key) ?? {};
-      return { ...gift, reserved, purchased, left: Math.max(0, gift.wanted - reserved - purchased) };
+      const { reserved = 0, purchased = 0, pledged = 0 } = totals.get(gift.key) ?? {};
+      // A group gift is never used up: people keep chipping in, and only how many is shown.
+      return { ...gift, reserved, purchased, pledged, left: gift.group ? 1 : Math.max(0, gift.wanted - reserved - purchased) };
     }),
   }];
 }
@@ -1076,11 +1116,13 @@ async function getRegistry({ env, params, now, request }) {
 async function postClaim({ request, env, ctx, now, fetch, params }) {
   const data = await readBody(request, MAX.gift);
   if (data._hp) return [200, { ok: true }];
-  const claim = { kind: ['reserved', 'purchased'].includes(data.kind) ? data.kind : fail(400, 'bad_request'), quantity: whole(data.quantity, 1, 1000, 1), name: str(data.name, 100), email: email(data.email), note: str(data.note, 500, { optional: true }) };
+  const claim = { kind: ['reserved', 'purchased', 'pledged'].includes(data.kind) ? data.kind : fail(400, 'bad_request'), quantity: whole(data.quantity, 1, 1000, 1), name: str(data.name, 100), email: email(data.email), note: str(data.note, 500, { optional: true }) };
   await limit(request, env, now, 'gift');
   const gift = (await loadConfig(env, 'registry', params.id)).items.find((g) => g.key === params.item) ?? fail(404, 'not_found');
+  // A group gift is only chipped in on, and an ordinary gift only reserved or bought.
+  if ((claim.kind === 'pledged') !== gift.group) fail(400, 'bad_request');
   const [token, hash] = await secret();
-  const { meta } = await run(env, BOOK_SQL.CLAIM_ADD, params.id, gift.key, claim.quantity, claim.kind, claim.name, claim.email, claim.note, hash, now, params.id, gift.key, claim.quantity, gift.wanted);
+  const { meta } = await run(env, BOOK_SQL.CLAIM_ADD, params.id, gift.key, gift.group ? 1 : claim.quantity, claim.kind, claim.name, claim.email, claim.note, hash, now, params.id, gift.key, gift.group ? 1 : claim.quantity, gift.group ? 1_000_000 : gift.wanted);
   if (!meta.changes) fail(409, 'taken');
   await later(ctx, notify(env, fetch, { type: 'gift', id: params.id, item: gift.name, ...claim, at: now }));
   return [201, { ok: true, token }];
@@ -1092,7 +1134,7 @@ async function changeClaim({ request, env, now, params }) {
   await limit(request, env, now, 'gift');
   const claim = await one(env, BOOK_SQL.CLAIM_BY_TOKEN, params.id, await hashed(data.token)) ?? fail(404, 'not_found');
   if (data.kind === 'released') await run(env, BOOK_SQL.CLAIM_DELETE, claim.id);
-  else if (data.kind === 'purchased') await run(env, BOOK_SQL.CLAIM_KIND, 'purchased', claim.id);
+  else if (data.kind === 'purchased' && claim.kind !== 'pledged') await run(env, BOOK_SQL.CLAIM_KIND, 'purchased', claim.id);
   else fail(400, 'bad_request');
   return [200, { ok: true }];
 }
@@ -1120,13 +1162,25 @@ async function adminDeleteConfig({ env, params }) {
 // -- the owner's calendar: a private address a calendar app can subscribe to --
 
 /** The secret in a calendar address. It cannot be guessed, and changes if the server's SALT does. */
-const calendarToken = (env, id) => hmac(env.SALT, `calendar|${id}`);
+const calendarToken = async (env, id) => {
+  const turn = Number((await one(env, BOOK_SQL.CAL_GEN, `calendar:${id}`))?.value ?? 0);
+  return hmac(env.SALT, turn ? `calendar|${id}|${turn}` : `calendar|${id}`);
+};
 const icsText = (text) => String(text ?? '').replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
 const icsLine = (line) => (line.length <= 70 ? line : `${line.slice(0, 70)}${line.slice(70).match(/.{1,69}/g).map((part) => `\r\n ${part}`).join('')}`);
 
 async function adminCalendar({ env, url }) {
   const id = key(forId(url));
   await loadConfig(env, 'booking', id);
+  return [200, { path: `/cal/${id}/${await calendarToken(env, id)}.ics` }];
+}
+
+/** A new secret for the calendar address: the old address stops working at once. */
+async function rotateCalendar({ env, url }) {
+  const id = key(forId(url));
+  await loadConfig(env, 'booking', id);
+  const turn = Number((await one(env, BOOK_SQL.CAL_GEN, `calendar:${id}`))?.value ?? 0) + 1;
+  await run(env, SQL.MSET_PUT, `calendar:${id}`, String(turn));
   return [200, { path: `/cal/${id}/${await calendarToken(env, id)}.ics` }];
 }
 
@@ -2523,6 +2577,8 @@ export const ROUTES = [
   { method: 'GET', path: P('/cal/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[0-9a-f]{64})\\.ics'), open: true, run: calendarFeed },
   { method: 'POST', path: P('/wait/(?<kind>booking|rsvp|tickets)/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postWait },
   { method: 'GET', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRsvp },
+  { method: 'GET', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[^/]+)'), run: getMyRsvp },
+  { method: 'POST', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/change'), run: changeRsvp },
   { method: 'POST', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postRsvp },
   { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getTickets },
   { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postOrder },
@@ -2544,6 +2600,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/checkin'), admin: true, run: adminCheckIn },
   { method: 'POST', path: P('/admin/checkin'), admin: true, run: adminCheckInCode },
   { method: 'GET', path: P('/admin/calendar'), admin: true, run: adminCalendar },
+  { method: 'POST', path: P('/admin/calendar/rotate'), admin: true, run: rotateCalendar },
   { method: 'GET', path: P('/admin/waitlist'), admin: true, run: adminWaitlist },
   { method: 'DELETE', path: P('/admin/waitlist/(?<n>\\d{1,15})'), admin: true, run: adminDeleteWait },
   { method: 'GET', path: P('/admin/claims'), admin: true, run: adminClaims },

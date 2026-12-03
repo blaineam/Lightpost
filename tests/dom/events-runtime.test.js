@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { normalizeSite } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
+import { qrLite } from '../../engine/qr-lite.js';
 import { initEvents } from '../../engine/runtime-events.js';
 import { setupDom, until } from '../helpers.js';
 
@@ -22,7 +23,7 @@ function setup(sections, answer, { hash = '', noStorage = false, language = 'en'
     const [status, data] = await answer(url.replace(EDGE, ''), init.method, init.body ? JSON.parse(init.body) : undefined);
     return { ok: status < 400, status, json: async () => (data === 'bad' ? Promise.reject(new Error('x')) : data) };
   };
-  initEvents(window);
+  initEvents(window, qrLite);
   const q = (selector) => document.querySelector(selector);
   const type = (selector, value) => { const el = q(selector); el.value = value; el.dispatchEvent(new window.Event('input', { bubbles: true })); el.dispatchEvent(new window.Event('change', { bubbles: true })); };
   const submit = (form) => form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
@@ -449,4 +450,64 @@ test('registry: a list that does not load says so and can be tried again', async
   assert.equal(t.q('.empty[role=alert]'), null);
   const pan = t.q('[data-gift=pan]');
   assert.match([...pan.querySelectorAll('button')][0].getAttribute('aria-label'), /^Reserve this gift: Pan$/, 'each button says which gift it is for');
+});
+
+test('RSVP: the first answer brings a personal link, and the link opens the answer to change', async () => {
+  const t = setup(RSVP, () => [201, { ok: true, token: T }]);
+  t.type('input[name=name]', 'Ann');
+  t.type('input[name=email]', 'ann@example.com');
+  t.submit(t.q('form'));
+  await until(() => t.q('.help__link'), 'link');
+  assert.equal(t.q('.help__link').value, `https://rosa.example/book/#rsvp=${T}`);
+  t.submit(t.q('form'));
+  await until(() => t.calls.length === 2);
+  assert.equal(t.document.querySelectorAll('.help__link').length, 1, 'one link, not two');
+
+  const was = { name: 'Ann', email: 'ann@example.com', attending: 'yes', party: [{ name: 'Ann', meal: 'Fish' }, { name: 'Bo', meal: 'Beef' }], note: 'nuts' };
+  const back = setup(RSVP, (url, method) => (method === 'GET' ? [200, was] : [201, { ok: true }]), { hash: `#rsvp=${T}` });
+  await until(() => back.q('input[name=name]').value === 'Ann', 'filled in');
+  assert.equal(back.calls[0].url, `/rsvp/s_rsvp/${T}`);
+  assert.equal(back.q('input[name=email]').readOnly, true);
+  assert.deepEqual(['guests', 'meal', 'guest0', 'meal0', 'note'].map((n) => back.q(`[name=${n}]`).value), ['2', 'Fish', 'Bo', 'Beef', 'nuts']);
+  assert.equal(back.q('[data-person]').hidden, false);
+  back.type('select[name=guests]', '1');
+  back.submit(back.q('form'));
+  await until(() => back.calls.length === 2, 'sent');
+  assert.equal(back.calls[1].url, '/rsvp/s_rsvp/change');
+  assert.equal(back.calls[1].body.token, T);
+  assert.equal(back.q('.help__link'), null, 'a changed answer needs no new link');
+  // An answer that answered "no" has nobody with it, and an unknown link says so.
+  const no = setup(RSVP, () => [200, { ...was, attending: 'no', party: [] }], { hash: `#rsvp=${T}` });
+  await until(() => no.q('input[value=no]').checked, 'no');
+  const lost = setup(RSVP, () => [404, { error: 'not_found' }], { hash: `#rsvp=${T}` });
+  await until(() => /could not find that answer/.test(lost.text()), 'lost');
+});
+
+test('the ticket shows its code as a picture the door can scan', async () => {
+  const t = setup(TICKETS, () => [200, { ticket: 'General', quantity: 2, code: 'QQQQ3333', status: 'paid', payUrl: '' }], { hash: `#ticket=${T}` });
+  await until(() => t.q('.tix__qr svg'), 'picture');
+  assert.match(t.q('.tix__qr svg').getAttribute('aria-label'), /QQQQ3333/);
+  // Without the encoder (or when the code is too long for it) there is just the words.
+  const plain = setup(TICKETS, () => [200, { ticket: 'General', quantity: 2, code: 'x'.repeat(200), status: 'paid', payUrl: '' }], { hash: `#ticket=${T}` });
+  await until(() => plain.q('.tix__code'), 'words');
+  assert.equal(plain.q('.tix__qr'), null);
+});
+
+test('registry: a group gift shows how many are chipping in, and a guest says what they will give', async () => {
+  let gifts = { items: [{ key: 'pan', group: true, wanted: 1, reserved: 0, purchased: 0, pledged: 0, left: 1 }] };
+  const t = setup(REGISTRY, (url, method) => (method === 'GET' ? [200, gifts] : [201, { ok: true, token: T }]));
+  await until(() => t.q('.gift__status'), 'gifts');
+  assert.equal(t.q('[data-gift=pan] .gift__status').textContent, 'Available');
+  const pan = t.q('[data-gift=pan]');
+  assert.deepEqual([...pan.querySelectorAll('button')].map((b) => b.textContent), ['I will chip in']);
+  pan.querySelector('button').click();
+  pan.querySelector('input[name=name]').value = 'Ann';
+  pan.querySelector('input[name=email]').value = 'ann@example.com';
+  pan.querySelector('input[name=amount]').value = ' $20 ';
+  gifts = { items: [{ key: 'pan', group: true, wanted: 1, reserved: 0, purchased: 0, pledged: 3, left: 1 }] };
+  t.submit(pan.querySelector('form'));
+  await until(() => t.calls.some((c) => c.method === 'POST'), 'pledge');
+  assert.deepEqual(t.calls.find((c) => c.method === 'POST').body, { lang: 'en', kind: 'pledged', quantity: 1, name: 'Ann', email: 'ann@example.com', note: '$20', _hp: '' });
+  await until(() => /3 chipping in/.test(t.text()), 'count');
+  assert.deepEqual([...pan.querySelectorAll('button')].map((b) => b.textContent), ['Give it back']);
 });

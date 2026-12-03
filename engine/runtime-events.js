@@ -2,8 +2,8 @@
 // owner's own edge Worker (see docs/edge-api.md) and sets no cookies. Like the rest of the runtime
 // it is serialised into the page, so it must be self-contained.
 
-/** Wires every event section on the page. */
-export function initEvents(window) {
+/** Wires every event section on the page. `qr` makes the picture of a ticket's code (engine/qr-lite.js). */
+export function initEvents(window, qr = () => '') {
   const { document } = window;
   const say = (text, ...values) => (window.lightpostText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const lang = document.documentElement.lang || undefined;
@@ -221,10 +221,28 @@ export function initEvents(window) {
     };
     form.addEventListener('change', refresh);
     refresh();
+    // A guest's personal link opens the form with their answer filled in, to change it.
+    const mine = hash('rsvp');
+    let links = [];
+    if (mine) {
+      ask(`${form.dataset.lpRsvp}/${mine}`).then((was) => {
+        const fill = (name, value) => { if (form.elements[name]) form.elements[name].value = value ?? ''; };
+        fill('name', was.name);
+        fill('email', was.email);
+        form.elements.email.readOnly = true;
+        const radio = form.querySelector(`input[name=attending][value=${was.attending}]`);
+        if (radio) radio.checked = true;
+        fill('guests', String(Math.max(1, was.party.length)));
+        fill('meal', was.party[0]?.meal);
+        was.party.slice(1).forEach((p, i) => { fill(`guest${i}`, p.name); fill(`meal${i}`, p.meal); });
+        fill('note', was.note);
+        refresh();
+      }, () => show(status, say('We could not find that answer.'), true));
+    }
     submitting(form, async () => {
       const mealOf = (name) => (form.elements[name] ? form.elements[name].value : '');
       const party = people.filter((p) => !p.hidden).map((p, i) => ({ name: form.elements[`guest${i}`].value.trim(), meal: mealOf(`meal${i}`) }));
-      await ask(form.dataset.lpRsvp, { name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), attending: attending(), meal: yes.hidden ? '' : mealOf('meal'), party: yes.hidden ? [] : party, note: form.elements.note.value.trim(), _hp: form.elements._hp.value })
+      const made = await ask(mine ? `${form.dataset.lpRsvp}/change` : form.dataset.lpRsvp, { ...(mine && { token: mine }), name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), attending: attending(), meal: yes.hidden ? '' : mealOf('meal'), party: yes.hidden ? [] : party, note: form.elements.note.value.trim(), _hp: form.elements._hp.value })
         .catch((error) => {
           // A full event can still keep a waiting list; the same name and email are carried over.
           if (error.code === 'full' && !queue) {
@@ -234,6 +252,12 @@ export function initEvents(window) {
           throw new Error(fail(error, { full: 'Sorry, there is no more room.', closed: 'Sorry, the answers are closed.' }));
         });
       show(status, form.dataset.edgeSent);
+      // The first answer from an address comes with a personal link to look at it again.
+      if (made.token) {
+        links.forEach((node) => node.remove());
+        links = linkBox(say('Keep this link to see or change your answer:'), pageLink('rsvp', made.token));
+        status.after(...links);
+      }
     }, status);
   }
 
@@ -242,7 +266,12 @@ export function initEvents(window) {
     const base = box.dataset.lpTickets;
     const finish = (...kids) => box.replaceChildren(...kids);
     const receipt = (ticket, token) => {
-      const parts = [el('p', { class: 'tix__code' }, say('Your ticket code is {0}. Show it at the door.', ticket.code)), el('p', {}, `${ticket.ticket} × ${ticket.quantity}`)];
+      const words = say('Your ticket code is {0}. Show it at the door.', ticket.code);
+      const parts = [el('p', { class: 'tix__code' }, words), el('p', {}, `${ticket.ticket} × ${ticket.quantity}`)];
+      // The same code as a picture, for the door's camera.
+      const picture = el('div', { class: 'tix__qr' });
+      picture.innerHTML = qr(ticket.code, words);
+      if (picture.firstChild) parts.push(picture);
       if (ticket.payUrl && /^https:\/\//.test(ticket.payUrl)) parts.push(el('p', {}, el('a', { class: 'btn', href: ticket.payUrl, rel: 'noopener' }, say('Pay now'))));
       settle(box, ...parts, ...linkBox(say('Keep this link to see your ticket again:'), pageLink('ticket', token)));
     };
@@ -312,7 +341,7 @@ export function initEvents(window) {
         const state = gift.querySelector('.gift__state');
         if (!item) continue;
         const chosen = item.reserved + item.purchased;
-        const label = item.left > 0 ? (item.wanted > 1 ? say('{0} of {1} chosen', chosen, item.wanted) : say('Available')) : item.purchased >= item.wanted ? say('Bought') : say('Reserved');
+        const label = item.group ? (item.pledged > 0 ? say('{0} chipping in', item.pledged) : say('Available')) : item.left > 0 ? (item.wanted > 1 ? say('{0} of {1} chosen', chosen, item.wanted) : say('Available')) : item.purchased >= item.wanted ? say('Bought') : say('Reserved');
         const status = note();
         const named = gift.querySelector('.gift__name')?.textContent ?? '';
         const act = (text, work) => {
@@ -335,14 +364,14 @@ export function initEvents(window) {
           if (claim.kind === 'reserved') buttons.push(act(say('Mark as bought'), async () => { await ask(`${base}/change`, { token: claim.token, kind: 'purchased' }); keep(item.key, { ...claim, kind: 'purchased' }); }));
           buttons.push(act(say('Give it back'), async () => { await ask(`${base}/change`, { token: claim.token, kind: 'released' }); keep(item.key, null); }));
         } else if (item.left > 0) {
-          for (const [kind, text] of [['reserved', say('Reserve this gift')], ['purchased', say('I bought this gift')]]) {
+          for (const [kind, text] of item.group ? [['pledged', say('I will chip in')]] : [['reserved', say('Reserve this gift')], ['purchased', say('I bought this gift')]]) {
             const b = el('button', { class: 'btn btn--ghost', type: 'button', 'aria-label': `${text}: ${named}` }, text);
             b.addEventListener('click', () => {
               const form = el('form', { class: 'form gift__form' });
               const many = el('select', { name: 'quantity' }, ...Array.from({ length: item.left }, (_, i) => option(String(i + 1), String(i + 1))));
-              form.append(...labelled(say('Your name'), input('name', { autocomplete: 'name', required: '' })), ...labelled(say('Your email'), input('email', { type: 'email', autocomplete: 'email', required: '' })), ...(item.left > 1 ? labelled(say('How many?'), many) : []), honey(), el('button', { class: 'btn', type: 'submit' }, say('Confirm')), status);
+              form.append(...labelled(say('Your name'), input('name', { autocomplete: 'name', required: '' })), ...labelled(say('Your email'), input('email', { type: 'email', autocomplete: 'email', required: '' })), ...(item.left > 1 ? labelled(say('How many?'), many) : []), ...(item.group ? labelled(say('What you will give (optional)'), input('amount')) : []), honey(), el('button', { class: 'btn', type: 'submit' }, say('Confirm')), status);
               submitting(form, async () => {
-                const made = await ask(`${base}/item/${item.key}`, { kind, quantity: Number(many.value || 1), name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), _hp: form.elements._hp.value })
+                const made = await ask(`${base}/item/${item.key}`, { kind, quantity: Number(many.value || 1), name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), ...(item.group && { note: form.elements.amount.value.trim() }), _hp: form.elements._hp.value })
                   .catch((error) => { throw new Error(fail(error, { taken: 'Sorry, someone just chose that gift.' })); });
                 keep(item.key, { token: made.token, kind });
                 await load();

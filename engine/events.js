@@ -113,8 +113,38 @@ export function knownZone(zone) {
 // ---- events and the calendar file -------------------------------------------------------
 
 /** Events that have a readable date, soonest first; past ones only when asked for. */
+const DAY_MS = 86_400_000;
+const dayMs = (day) => Date.parse(`${day}T00:00:00Z`);
+const dayText = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * The dates an event happens on: its own, then (when it repeats every week, every two weeks or every month on the same date)
+ * each one after it, up to the day it stops. A month with no such date (the 31st) is skipped. Dates that ended before `from` are
+ * not counted, and at most 60 are made, so an event begun years ago still shows its next ones.
+ */
+export function occurrences(event, from = '') {
+  const step = { weekly: 7, biweekly: 14 }[event.repeat];
+  if (!isDay(event.date) || (!step && event.repeat !== 'monthly')) return [event];
+  const stop = isDay(event.until) ? event.until : '9999-12-31';
+  const length = isDay(event.endDate) && event.endDate > event.date ? dayMs(event.endDate) - dayMs(event.date) : 0;
+  const first = new Date(dayMs(event.date));
+  const made = [];
+  for (let n = 0; made.length < 60 && n < 5000; n++) {
+    const at = step
+      ? dayMs(event.date) + n * step * DAY_MS
+      : Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + n, first.getUTCDate());
+    const day = dayText(at);
+    if (day > stop) break;
+    // Adding months to the 31st spills into the next month: that month has no such date.
+    if (!step && new Date(at).getUTCDate() !== first.getUTCDate()) continue;
+    const end = length ? dayText(at + length) : day;
+    if (end >= from) made.push({ ...event, date: day, ...(length && { endDate: end }) });
+  }
+  return made;
+}
+
 export function upcoming(items, { today = new Date().toISOString().slice(0, 10), past = false } = {}) {
-  const dated = items.filter((e) => isDay(e.date));
+  const dated = items.flatMap((e) => occurrences(e, past ? '' : today)).filter((e) => isDay(e.date));
   return dated.filter((e) => past || (e.endDate && isDay(e.endDate) ? e.endDate : e.date) >= today).sort((a, b) => (a.date + (clockOf(a.time) || '')).localeCompare(b.date + (clockOf(b.time) || '')));
 }
 
@@ -204,7 +234,7 @@ export function edgeSetup({ kind, section: s, slug = '' }, base = '') {
     };
   }
   const keys = giftKeys(s);
-  return { title, items: named(s.items).map((i, n) => ({ key: keys[n], name: i.name, url: i.url && /^https:\/\//.test(i.url) ? i.url : '', price: i.price ?? '', wanted: Math.max(1, count(i.wanted, 1)) })) };
+  return { title, items: named(s.items).map((i, n) => ({ key: keys[n], name: i.name, url: i.url && /^https:\/\//.test(i.url) ? i.url : '', price: i.price ?? '', wanted: Math.max(1, count(i.wanted, 1)), group: i.group === true })) };
 }
 
 /** What the page's script needs to name a ticket type or gift, matching the setup above. */

@@ -429,5 +429,10 @@
  "Your shopping list is kept on this device only.": "تُحفظ قائمة التسوق على هذا الجهاز فقط.",
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
- "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب."
+ "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
+ "We could not find that answer.": "لم نعثر على تلك الإجابة.",
+ "Keep this link to see or change your answer:": "احتفظ بهذا الرابط لعرض إجابتك أو تغييرها:",
+ "{0} chipping in": "{0} يساهمون",
+ "I will chip in": "سأساهم",
+ "What you will give (optional)": "ما ستقدمه (اختياري)"
 }

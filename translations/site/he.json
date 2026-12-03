@@ -429,5 +429,10 @@
  "Your shopping list is kept on this device only.": "רשימת הקניות שלכם נשמרת במכשיר הזה בלבד.",
  "Your subscription is still running. Cancel it first, then delete your account.": "המנוי שלך עדיין פעיל. בטל אותו קודם ואז מחק את החשבון.",
  "Your subscriptions": "המנויים שלך",
- "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה."
+ "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
+ "We could not find that answer.": "לא מצאנו את התשובה הזו.",
+ "Keep this link to see or change your answer:": "שמרו את הקישור הזה כדי לראות או לשנות את התשובה:",
+ "{0} chipping in": "{0} משתתפים",
+ "I will chip in": "אני משתתף",
+ "What you will give (optional)": "מה תתנו (לא חובה)"
 }

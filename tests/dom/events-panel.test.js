@@ -244,3 +244,49 @@ test('a booking section shows a private calendar address to subscribe to', async
   await until(() => /People coming/.test(t.text()), 'rsvp');
   assert.equal(t.panel.querySelector('input[readonly]'), null, 'only bookings have a calendar');
 });
+
+test('the calendar address can be replaced', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.press('Show guests and orders');
+  await until(() => t.panel.querySelector('input[readonly]'), 'address');
+  t.press('Make a new address');
+  await until(() => t.seen.some((s) => s.path === '/admin/calendar/rotate?id=s_book' && s.method === 'POST'), 'rotated');
+});
+
+test('at the door the camera can read a ticket, where the browser can', async () => {
+  const stopped = [];
+  const t = setup();
+  t.window.navigator.mediaDevices = { getUserMedia: async () => ({ getTracks: () => [{ stop: () => stopped.push(1) }] }) };
+  t.window.HTMLMediaElement.prototype.play = async () => {};
+  let seen = 0;
+  t.window.BarcodeDetector = class { async detect() { seen++; return seen < 2 ? [] : [{ rawValue: 'ABCD2345' }]; } };
+  // The panel decides at the moment it shows a list whether a camera is possible.
+  t.key('lp_good');
+  t.choose('tickets/s_tix');
+  t.press('Show guests and orders');
+  await until(() => /Scan with the camera/.test(t.text()), 'button');
+  t.press('Scan with the camera');
+  await until(() => t.seen.some((s) => s.path === '/admin/checkin'), 'checked in');
+  assert.equal(t.seen.find((s) => s.path === '/admin/checkin').body.code, 'ABCD2345');
+  assert.equal(stopped.length, 1, 'the camera is turned off once a code is read');
+  // Stopping by hand, and a camera that will not open.
+  await until(() => /Scan with the camera/.test(t.text()), 'button again');
+  seen = -1000;
+  t.press('Scan with the camera');
+  await until(() => /Stop the camera/.test(t.text()), 'running');
+  t.press('Stop the camera');
+  assert.equal(stopped.length, 2);
+  t.window.navigator.mediaDevices.getUserMedia = async () => { throw new Error('no'); };
+  t.press('Scan with the camera');
+  await until(() => /could not be opened/.test(t.text()), 'refused');
+});
+
+test('without a camera API there is no scan button', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.choose('tickets/s_tix');
+  t.press('Show guests and orders');
+  await until(() => /Code at the door/.test(t.text()), 'door');
+  assert.doesNotMatch(t.text(), /Scan with the camera/);
+});

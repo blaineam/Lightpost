@@ -203,7 +203,7 @@ and `DELETE /admin/cfg/<kind>/<id>` removes one (the answers stay).
 | `booking` | `{ title, page, zone: "Europe/Paris", slot: 30, hours: { "1": [["09:00","12:00"],["13:00","17:00"]] }, closed: ["2026-12-25"], resources: ["Room A"], capacity: 1, lead: 2, ahead: 60 }`. `hours` is by weekday (0 Sunday to 6 Saturday, up to 3 ranges), `slot` minutes (5 to 480), `closed` days off, `resources` rooms or people (none for one calendar), `capacity` per slot per room, `lead` hours of notice, `ahead` days that can be booked. Times are the owner's wall clock in `zone`. `page` is where guests find the section (an `https://` address; the editor fills it in from the site's address): it is what lets the Worker email a link back, and nothing is emailed without it |
 | `rsvp` | `{ title, page, date: "2026-12-20", capacity: 0, maxGuests: 1, meals: ["Beef","Fish"], deadline: "2026-12-20" }`: `capacity` counts people attending (0 is no limit), `maxGuests` is the most people in one answer including the person answering (more than 1 allows plus-ones); `date` is the day of the event, used for the reminder |
 | `tickets` | `{ title, page, date, types: [{ key, name, price: "$20", free: false, limit: 100, perOrder: 10, payUrl: "https://…" }] }`: `limit` 0 is unlimited, `price` is words only, `payUrl` must be `https://`; `page` and `date` are as for `rsvp` |
-| `registry` | `{ title, items: [{ key, name, url, price, wanted: 1 }] }` |
+| `registry` | `{ title, items: [{ key, name, url, price, wanted: 1, group: false }] }`; `group` makes it a group gift |
 
 ### Appointments and rooms
 
@@ -224,7 +224,9 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 ### RSVPs
 
 - `GET /rsvp/<id>` → the setup plus `{ attending, full }`.
-- `POST /rsvp/<id>` with `{ name, email, attending: "yes"|"no"|"maybe", meal?, party?: [{ name, meal? }], note?, _hp? }` → `201 { ok }`. `party` is the plus-ones; with the person answering they may not exceed `maxGuests`, and a meal must be one of `meals`. Answering again with the same address replaces the answer (nothing reveals who has answered). `409 full` when the people would pass `capacity`, `409 closed` after `deadline`.
+- `POST /rsvp/<id>` with `{ name, email, attending: "yes"|"no"|"maybe", meal?, party?: [{ name, meal? }], note?, _hp? }` → `201 { ok, token? }`. The first answer from an address returns `token`, the secret of that guest's personal link (kept only as a hash; answering again does not return another). `party` is the plus-ones; with the person answering they may not exceed `maxGuests`, and a meal must be one of `meals`. Answering again with the same address replaces the answer (nothing reveals who has answered). `409 full` when the people would pass `capacity`, `409 closed` after `deadline`.
+- `GET /rsvp/<id>/<token>` → `{ name, email, attending, party, note, maxGuests, meals }`: the guest's own answer, for their personal link. `404` for an unknown secret.
+- `POST /rsvp/<id>/change` with `{ token, attending, meal?, party?, note? }` → `201 { ok }`: the same rules as answering, and the name and address stay as they were. The next person on the waiting list is told when this frees a place.
 
 ### Tickets
 
@@ -235,8 +237,8 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 ### Gift registry
 
 - `GET /gift/<id>` → `{ title, items: [{ key, name, url, price, wanted, reserved, purchased, left }] }`.
-- `POST /gift/<id>/item/<key>` with `{ kind: "reserved"|"purchased", quantity?, name, email, note?, _hp? }` → `201 { ok, token }`; `409 taken` when fewer than `quantity` are left.
-- `POST /gift/<id>/change` with `{ token, kind: "purchased"|"released" }` turns a reservation into a purchase or gives the gift back.
+- `POST /gift/<id>/item/<key>` with `{ kind: "reserved"|"purchased"|"pledged", quantity?, name, email, note?, _hp? }` → `201 { ok, token }`; `409 taken` when fewer than `quantity` are left. An item set up with `group: true` takes only `pledged` (people chipping in together, no limit; `note` is what they will give) and an ordinary item never does (`400`). The listing adds `pledged` (how many) and `group`, and `left` is always 1 for a group gift.
+- `POST /gift/<id>/change` with `{ token, kind: "purchased"|"released" }` turns a reservation into a purchase or gives the gift back (a pledge can only be given back).
 
 ### Admin lists, check-in and spreadsheets
 
@@ -251,6 +253,7 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 | `POST /admin/orders/<n>/checkin` | body `{ people? }` (default everyone) → `{ ok, checkedIn, quantity }`; `400` past the order or when cancelled |
 | `POST /admin/checkin` | body `{ code, id?, people? }`, the door: finds the order by its code → the same plus `{ name, type, status, already }` |
 | `GET /admin/calendar?id=` | `{ path: "/cal/<id>/<secret>.ics" }` for a booking section: add it to the Worker's address to get the owner's private calendar address |
+| `POST /admin/calendar/rotate?id=` | makes a new secret (the old address stops working at once) and returns the new `{ path }`. Only a counter is stored, never a secret. The Worker writes no logs, but Cloudflare's own request logs, if you turn them on, would show the address, as for any URL |
 | `GET /cal/<id>/<secret>.ics` | no key (a calendar app cannot send one; the secret is in the address): the section's upcoming, uncancelled bookings as a calendar file, names and contact details in the description. The secret is made from the Worker's `SALT`, so changing `SALT` changes every address |
 | `GET /admin/waitlist?id=` | `{ items: [{ id, cfg, kind, item, quantity, name, email, at, notified }] }`; `notified` is when the person was told, or 0 |
 | `DELETE /admin/waitlist/<n>` | `{ ok }` |

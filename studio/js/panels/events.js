@@ -10,7 +10,7 @@ import { raw, tr } from '../i18n.js';
 import { edgeClient, remember, remembered, save } from './inbox.js';
 
 const STATUS = {
-  booked: 'Booked', cancelled: 'Cancelled', confirmed: 'Confirmed', unpaid: 'Unpaid', paid: 'Paid', yes: 'Yes', no: 'No', maybe: 'Maybe', reserved: 'Reserved', purchased: 'Bought',
+  booked: 'Booked', cancelled: 'Cancelled', confirmed: 'Confirmed', unpaid: 'Unpaid', paid: 'Paid', yes: 'Yes', no: 'No', maybe: 'Maybe', reserved: 'Reserved', purchased: 'Bought', pledged: 'Chipping in',
 };
 const word = (status) => (STATUS[status] ? tr(STATUS[status]) : status);
 
@@ -117,9 +117,54 @@ export function eventsPanel(app) {
     const line = h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, WAIT_HEAD.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, waiting.map((w) => h('tr', {}, [w.name, w.email, w.item, w.quantity, w.notified ? tr('Told') : ''].map((c) => h('td', {}, raw(c))), h('td', {}, act('Remove', () => api.remove(`/admin/waitlist/${w.id}`)))))));
     // The owner's own calendar: a private address a calendar app can subscribe to.
     const feed = item.kind === 'booking' ? `${app.site.edge.url.replace(/\/$/, '')}${(await api.get(`/admin/calendar?id=${item.id}`)).path}` : '';
+    const rotate = feed ? button('Make a new address', () => attempt(async (c) => { await c.post(`/admin/calendar/rotate?id=${item.id}`, {}); again(); })) : null;
     const feedBox = feed ? h('input', { type: 'text', readonly: '', value: feed, class: 'help__link' }) : null;
     if (feedBox) feedBox.addEventListener('focus', () => feedBox.select());
     const code = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
+    const checkIn = () => attempt(async (c) => {
+      try {
+        const done = await c.post('/admin/checkin', { code: code.value.trim(), id: item.id });
+        doorNote = `${done.name}: ${done.checkedIn} / ${done.quantity}${done.already ? ` (${tr('already checked in')}: ${done.already})` : ''}`;
+        again();
+      } catch (error) {
+        if (error.message === 'key') throw error;
+        doorNote = tr('That code is not on the list.');
+        door.textContent = doorNote;
+      }
+    });
+    // The phone or laptop camera reads the QR code on a ticket, where the browser can (BarcodeDetector).
+    const scanner = Boolean(window.BarcodeDetector && window.navigator.mediaDevices?.getUserMedia);
+    const camera = h('div', {});
+    const scan = async () => {
+      let stream;
+      try {
+        stream = await window.navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      } catch {
+        problem.textContent = tr('The camera could not be opened. Type the code instead.');
+        return;
+      }
+      const video = h('video', { playsinline: '', muted: '', 'aria-label': tr('Camera') });
+      video.srcObject = stream;
+      const stop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        camera.replaceChildren();
+      };
+      camera.replaceChildren(video, button('Stop the camera', stop));
+      await video.play();
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      const look = async () => {
+        if (!camera.contains(video)) return;
+        const found = await detector.detect(video).catch(() => []);
+        if (found[0]) {
+          code.value = found[0].rawValue;
+          stop();
+          checkIn();
+        } else {
+          window.setTimeout(look, 250);
+        }
+      };
+      look();
+    };
     const door = h('p', { role: 'status' }, raw(doorNote));
     body.replaceChildren(
       h('h4', {}, raw(title)),
@@ -139,17 +184,8 @@ export function eventsPanel(app) {
       waiting.length ? line : null,
       waiting.length ? h('p', {}, button('Download waiting list', () => attempt(async (c) => save(app, 'waitlist.csv', await c.get(`/admin/export/waitlist?id=${item.id}`))))) : null,
       feed ? field('Calendar address', feedBox, 'Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.') : null,
-      kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', () => attempt(async (c) => {
-        try {
-          const done = await c.post('/admin/checkin', { code: code.value.trim(), id: item.id });
-          doorNote = `${done.name}: ${done.checkedIn} / ${done.quantity}${done.already ? ` (${tr('already checked in')}: ${done.already})` : ''}`;
-          again();
-        } catch (error) {
-          if (error.message === 'key') throw error;
-          doorNote = tr('That code is not on the list.');
-          door.textContent = doorNote;
-        }
-      })), door) : null,
+      rotate ? h('p', { class: 'help' }, rotate, ' ', tr('The old address stops working at once. Do this if it was shared by mistake.')) : null,
+      kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', checkIn), scanner ? button('Scan with the camera', scan) : null, camera, door) : null,
     );
   });
 

@@ -417,6 +417,8 @@ Dates, times and places, each with an Add to calendar file.
   - `date`: text. Date.
   - `time`: text. Starts at (optional).
   - `endTime`: text. Ends at (optional).
+  - `repeat`: one of `""` `weekly` `biweekly` `monthly`. Repeats.
+  - `until`: text. Stop repeating after (optional).
   - `place`: text. Place.
   - `address`: text. Address (optional).
   - `text`: text (may have new lines). About it.
@@ -480,6 +482,7 @@ A wish list where guests mark a gift as reserved or bought, so nobody buys it tw
   - `url`: link. Where to buy it (optional).
   - `price`: text. Price in words (optional).
   - `wanted`: text. How many you would like.
+  - `group`: true or false. Group gift: several people chip in.
 
 ### `resume`: Résumé
 

@@ -5,6 +5,7 @@
 
 import { cheerMatches, initCheer } from './cheer.js';
 import { createUnlocker } from './lock.js';
+import { qrLite } from './qr-lite.js';
 import { initEvents } from './runtime-events.js';
 import { evaluateFormula, initPlay } from './play-client.js';
 import { initRecipes } from './recipe-client.js';
@@ -1433,8 +1434,8 @@ export function runtimeScript({ locks = false, strings = null, cheer = null, lan
     run += '\ninitLocks(window, createUnlocker(window.crypto), enhance);';
   }
   if (events) {
-    parts.push(initEvents.toString());
-    run += '\ninitEvents(window);';
+    parts.push(qrLite.toString(), initEvents.toString());
+    run += '\ninitEvents(window, qrLite);';
   }
   if (members) {
     parts.push(initMembers.toString());

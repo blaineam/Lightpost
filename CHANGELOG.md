@@ -1,5 +1,16 @@
 # Changes
 
+## Booking and events: personal RSVP links, repeating events, group gifts, QR tickets
+
+- **RSVP guests get a personal link** with their first answer: it opens the form with their answer filled in, to change it.
+- **Repeating events:** weekly, every two weeks or monthly, with an end day; the page lists the next dates, each with its own calendar file.
+- **Group gifts** in the registry: people chip in together with no limit, say what they will give, the page shows only how many; you see each.
+- **QR codes on tickets** (a small code maker of our own, no library) and a **camera scan at the door** where the browser can read QR codes;
+  typing the code still works everywhere.
+- **Replace the calendar address:** **Make a new address** stops the old one at once. The server keeps no log of it.
+- Edge: migration `0025_rsvp_links`, `GET /rsvp/<id>/<token>`, `POST /rsvp/<id>/change`, `POST /admin/calendar/rotate`, a `pledged` kind of
+  gift claim. Documented in the edge API page and the booking guide; translated into all nine languages.
+
 ## The Helper can send a test member email
 
 - **Check my server** in the Helper now has **Send myself a test member email**: it uses the server's test-mail call to send one message to an address you type (your own), and says whether the mail service accepted it. No link or code is sent, and no member is emailed. Translated into all eight languages.

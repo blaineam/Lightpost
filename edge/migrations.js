@@ -112,4 +112,12 @@ export const MIGRATIONS = [
       'CREATE UNIQUE INDEX waitlist_one_each ON waitlist (cfg, kind, item, email)',
     ],
   },
+  {
+    // A personal link for each RSVP, so a guest can look at their answer and change it. Only a hash is kept.
+    name: '0025_rsvp_links',
+    statements: [
+      "ALTER TABLE rsvps ADD COLUMN token_hash TEXT NOT NULL DEFAULT ''",
+      'CREATE INDEX rsvps_by_token ON rsvps (cfg, token_hash)',
+    ],
+  },
 ];

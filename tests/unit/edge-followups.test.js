@@ -334,3 +334,67 @@ test('the owner can subscribe a calendar app to the bookings, by a secret addres
   assert.equal((await call('GET', `/cal/nothing/${'0'.repeat(64)}.ics`, { origin: null })).status, 404);
   assert.equal((await call('GET', '/cal/clinic/short.ics', { origin: null })).status, 404);
 });
+
+test('each RSVP gets a personal link: look at the answer, change it, and nobody else\'s', async () => {
+  const { admin, pub, mails } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', page: 'https://rosa.example/party/', capacity: 2, maxGuests: 2, meals: ['Fish', 'Beef'] });
+  const first = await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', meal: 'Fish', party: [{ name: 'Plus', meal: 'Beef' }], note: 'nuts' });
+  assert.equal(first.token.length, 43);
+  // Answering again with the same address does not hand out another link.
+  const again = await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', meal: 'Fish', party: [{ name: 'Plus', meal: 'Beef' }] });
+  assert.equal(again.token, undefined);
+  const mine = await pub('GET', `/rsvp/party/${first.token}`);
+  assert.deepEqual([mine.name, mine.email, mine.attending, mine.party.length, mine.maxGuests, mine.meals], ['Ann Lee', 'ann@example.com', 'yes', 2, 2, ['Fish', 'Beef']]);
+  assert.equal((await pub('GET', '/rsvp/party/short')).status, 404);
+  assert.equal((await pub('GET', `/rsvp/party/${'z'.repeat(43)}`)).status, 404);
+  // Changing it: fewer people, and the next person in line is told. Name and address stay as they were.
+  await pub('POST', '/wait/rsvp/party', { ...bo, item: '' });
+  const changed = await pub('POST', '/rsvp/party/change', { token: first.token, name: 'Someone Else', email: 'x@example.com', attending: 'yes', meal: 'Beef' });
+  assert.equal(changed.status, 201);
+  const row = (await admin('GET', '/admin/rsvps')).items[0];
+  assert.deepEqual([row.name, row.email, row.guests], ['Ann Lee', 'ann@example.com', 1]);
+  assert.equal(mails().filter((m) => m.to === 'bo@example.com').length, 1);
+  assert.equal((await pub('POST', '/rsvp/party/change', { token: 'y'.repeat(43), attending: 'no' })).status, 404);
+  assert.equal((await pub('POST', '/rsvp/party/change', { token: first.token, attending: 'perhaps' })).status, 400);
+  assert.equal((await pub('POST', '/rsvp/party/change', { token: first.token, attending: 'yes', meal: 'Soup' })).status, 400);
+  await admin('POST', '/admin/cfg/rsvp/shut', { title: 'Shut', capacity: 0, maxGuests: 1, meals: [], deadline: '2026-01-01' });
+  assert.equal((await pub('POST', '/rsvp/shut', { ...ann, attending: 'yes' })).error, 'closed');
+});
+
+test('the calendar address can be replaced, and the old one stops working', async () => {
+  const { admin, pub, call } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  const before = (await admin('GET', '/admin/calendar?id=clinic')).path;
+  assert.equal((await call('GET', before, { origin: null })).status, 200);
+  const after = (await admin('POST', '/admin/calendar/rotate?id=clinic', {})).path;
+  assert.notEqual(after, before);
+  assert.equal((await call('GET', before, { origin: null })).status, 404);
+  assert.equal((await call('GET', after, { origin: null })).status, 200);
+  assert.equal((await admin('GET', '/admin/calendar?id=clinic')).path, after, 'the new address is the one shown from now on');
+  assert.notEqual((await admin('POST', '/admin/calendar/rotate?id=clinic', {})).path, after, 'and again');
+  assert.equal((await admin('POST', '/admin/calendar/rotate?id=nothing', {})).status, 404);
+  // The secret is kept only as a counter: nothing in the Worker writes addresses or secrets to a log.
+  const source = await (await import('node:fs/promises')).readFile(new URL('../../edge/worker.js', import.meta.url), 'utf8');
+  assert.equal(/console\./.test(source), false);
+});
+
+test('a group gift: any number chip in, the owner sees each, and one can take theirs back', async () => {
+  const { admin, pub } = await setup();
+  await admin('POST', '/admin/cfg/registry/gifts', { items: [{ key: 'bike', name: 'Bike', wanted: 1, group: true }, { key: 'pan', name: 'Pan', wanted: 1 }] });
+  assert.equal((await pub('POST', '/gift/gifts/item/bike', { kind: 'reserved', ...ann })).status, 400, 'a group gift is only chipped in on');
+  assert.equal((await pub('POST', '/gift/gifts/item/pan', { kind: 'pledged', ...ann })).status, 400, 'an ordinary gift is not');
+  const one = await pub('POST', '/gift/gifts/item/bike', { kind: 'pledged', note: '$20', ...ann });
+  const two = await pub('POST', '/gift/gifts/item/bike', { kind: 'pledged', quantity: 9, ...bo });
+  assert.equal(one.status, 201);
+  assert.equal(two.status, 201);
+  const gifts = (await pub('GET', '/gift/gifts')).items;
+  const bike = gifts.find((g) => g.key === 'bike');
+  assert.deepEqual([bike.group, bike.pledged, bike.left], [true, 2, 1]);
+  assert.equal(gifts.find((g) => g.key === 'pan').pledged, 0);
+  assert.equal((await admin('GET', '/admin/claims')).items.filter((c) => c.kind === 'pledged').length, 2);
+  // A pledge cannot become "bought", but can be taken back.
+  assert.equal((await pub('POST', '/gift/gifts/change', { token: one.token, kind: 'purchased' })).status, 400);
+  assert.equal((await pub('POST', '/gift/gifts/change', { token: one.token, kind: 'released' })).ok, true);
+  assert.equal((await pub('GET', '/gift/gifts')).items.find((g) => g.key === 'bike').pledged, 1);
+});
