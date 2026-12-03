@@ -292,6 +292,15 @@ test('spreadsheets: people go in from a file and come out as one, and so does th
   assert.ok(!nothing.seen.some((s) => s.path === '/admin/members/import'));
 });
 
+test('a site address that is not an address still gives the account page a place', async () => {
+  const t = setup();
+  t.app.liveUrl = '';
+  await t.open();
+  t.press('Save levels and plans to my server');
+  await until(() => t.seen.some((s) => s.method === 'POST'), 'saved');
+  assert.equal(t.seen.find((s) => s.method === 'POST').body.accountPath, '/account/');
+});
+
 test('the key is only remembered when asked, and a missing one is just empty', async () => {
   const t = setup({ noKey: true });
   assert.equal(t.panel.querySelector('input[type=password]').value, '');

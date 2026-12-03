@@ -223,3 +223,25 @@ test('health: members-only pages need a server and somewhere to sign in', () => 
   assert.ok(nowhere.some((m) => /nowhere to sign in/.test(m)));
   assert.ok(!messages(make()).some((m) => /nowhere to sign in/.test(m)));
 });
+
+test('links, products, embeds and forms inside locked content are written for where the site lives, and their hosts reach the stand-in', () => {
+  const site = normalizeSite({
+    edge: { url: EDGE },
+    pages: [
+      { id: 'home', title: 'Home', sections: [
+        { type: 'hero', id: 'h', heading: 'Hi', access: 'members', buttons: [{ label: 'Club', href: 'page:club', style: 'primary' }] },
+        { type: 'products', id: 'p', access: 'members', detailPages: true, items: [{ name: 'Mug', price: '5', description: 'x' }] },
+        { type: 'video', id: 'v', access: 'members', url: 'https://youtu.be/dQw4w9WgXcQ' },
+        { type: 'contact', id: 'c', access: 'members', formAction: 'https://forms.example/send', mailForm: false },
+      ] },
+      { id: 'club', title: 'Club', slug: 'club', sections: [{ type: 'text', body: 'x' }] },
+    ],
+  });
+  const { items } = memberContent(site, '/blog/');
+  assert.match(items[0].html, /href="\/blog\/club\/"/);
+  assert.match(items[1].html, /href="\/blog\/product\/mug\/"/);
+  const sealed = sealMembers(site, '/blog/').site;
+  const stubs = sealed.pages[0].sections;
+  assert.match(stubs[2].frames, /^https:\/\//);
+  assert.equal(stubs[3].forms, 'https://forms.example');
+});

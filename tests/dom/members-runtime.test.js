@@ -27,13 +27,14 @@ const HTML = renderPage(site, site.pages[0], { asset: (p) => p, page: () => '/ac
 const member = { email: 'ann@example.com', name: 'Ann', hasPassword: true, profile: { City: 'Leeds' } };
 
 /** The owner's server, as far as these pages can tell. */
-function setup({ url = 'https://rosa.example/account/', html = HTML, session, server = {}, noStorage = false, back } = {}) {
+function setup({ url = 'https://rosa.example/account/', html = HTML, session, rawSession, server = {}, noStorage = false, back } = {}) {
   const dom = setupDom(html, url);
   const { window } = dom;
   if (noStorage) {
     for (const area of ['localStorage', 'sessionStorage']) Object.defineProperty(window, area, { get() { throw new Error('blocked'); } });
   }
   if (session) window.localStorage.setItem('lightpost-member', JSON.stringify(session));
+  if (rawSession) window.localStorage.setItem('lightpost-member', rawSession);
   if (back) window.sessionStorage.setItem('lightpost-return', back);
   const calls = [];
   const state = {
@@ -345,10 +346,13 @@ test('after signing in they go back to the page that sent them, and a blocked br
   await until(() => blocked.calls.some((c) => c.path === '/m/verify'), 'verified');
   await tick(20);
   assert.equal(blocked.q('[data-lp-pane=out]').hidden, true, 'nothing remembered, so the account stays closed');
-  const garbled = setup({ session: undefined });
-  garbled.window.localStorage.setItem('lightpost-member', '{not json');
+  const garbled = setup({ rawSession: '{not json' });
   await tick(5);
   assert.equal(garbled.q('[data-lp-pane=in]').hidden, false);
+  // A session the server no longer knows is dropped and the sign-in form comes back.
+  const stale = setup({ session: SIGNED_IN, server: { signedIn: false } });
+  await until(() => stale.window.localStorage.getItem('lightpost-member') === null, 'forgotten');
+  assert.equal(stale.q('[data-lp-pane=in]').hidden, false);
 });
 
 test('a page without an account section or gates does nothing, and a signed-out file click does not fetch', async () => {
