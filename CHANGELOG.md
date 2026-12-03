@@ -51,6 +51,7 @@
 - The **Shopping list** section can show a **week planner**: each day takes one of the recipes on the visitor's list. Day names come from the site's language, choices are kept on the device and print with the list. The *Recipe blog* starter has it on.
 ## Check my server shows the DMARC record to add
 
+- **Fix:** the Helper page's script had a line break written wrongly while reading the progress of "Set up forms and sign-ups", which made the whole page's script invalid. It is fixed, and a test now checks that the page's script is valid in every language.
 - When DMARC is missing for your member-mail domain, **Check my server** now shows the exact record to create. SPF and DKIM still point you to your mail service, which knows the right values. Translated into all eight languages.
 
 ## Right-to-left pages are checked in a browser

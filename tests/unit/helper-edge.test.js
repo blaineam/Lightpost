@@ -615,3 +615,14 @@ test('what the person reads: the plain message in their language, then Cloudflar
   await createRoutes({ fetch: account.fetch, files: nodeFiles, edgeSource: async () => 'x' }).edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://a.example', lang: 'de' }, (m) => sent.push(m));
   assert.match(sent.at(-1).error, /^Cloudflare bittet um eine kurze Pause\. .* \(nope\)$/);
 });
+
+test('the Helper page’s own script is valid JavaScript, in every language and both ways of serving it', () => {
+  for (const lang of ['en', 'ja', 'de']) {
+    for (const app of [false, true]) {
+      const html = helperPage({ secret: 'S', nonce: 'N', lang, app, links: { template: 'x', github: 'y', cloudflare: 'z' } });
+      const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      assert.ok(scripts.length >= 1);
+      for (const script of scripts) assert.doesNotThrow(() => new Function(script), `${lang} ${app}`);
+    }
+  }
+});

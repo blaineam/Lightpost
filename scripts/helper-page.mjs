@@ -336,7 +336,7 @@ $('edgeGo').addEventListener('click', async () => {
       if (done) break;
       buffer += decoder.decode(chunk, { stream: true });
       let at;
-      while ((at = buffer.indexOf('\n')) >= 0) {
+      while ((at = buffer.indexOf('\\n')) >= 0) {
         const message = JSON.parse(buffer.slice(0, at)); buffer = buffer.slice(at + 1);
         if (message.report) edgeLine(message.report);
         if (message.error) edgeLine(message.error, 'bad');
