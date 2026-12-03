@@ -3501,5 +3501,9 @@
  "Zoom in": "Zoom avanti",
  "Happy Pride!": "Buon Pride!",
  "Pride": "Pride",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "Questo link o codice non ha funzionato. Potrebbe essere scaduto o già usato. Inserisci qui sopra la tua e-mail per riceverne uno nuovo."
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "Questo link o codice non ha funzionato. Potrebbe essere scaduto o già usato. Inserisci qui sopra la tua e-mail per riceverne uno nuovo.",
+ "Cancel this ticket": "Annulla questo biglietto",
+ "Press again to cancel this ticket.": "Premi di nuovo per annullare questo biglietto.",
+ "Your ticket was cancelled.": "Il tuo biglietto è stato annullato.",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "Questo biglietto è già stato pagato. Chiedi all’organizzatore di annullarlo."
 }

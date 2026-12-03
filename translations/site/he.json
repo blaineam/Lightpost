@@ -443,5 +443,10 @@
  "Your subscription is still running. Cancel it first, then delete your account.": "המנוי שלך עדיין פעיל. בטל אותו קודם ואז מחק את החשבון.",
  "Your subscriptions": "המנויים שלך",
  "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "הקישור או הקוד הזה לא עבד. ייתכן שפג תוקפו או שכבר נוצל. הזינו למעלה את כתובת האימייל כדי לקבל חדש."
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "הקישור או הקוד הזה לא עבד. ייתכן שפג תוקפו או שכבר נוצל. הזינו למעלה את כתובת האימייל כדי לקבל חדש.",
+ "Happy Pride!": "גאווה שמחה!",
+ "Cancel this ticket": "ביטול הכרטיס הזה",
+ "Press again to cancel this ticket.": "לחצו שוב כדי לבטל את הכרטיס.",
+ "Your ticket was cancelled.": "הכרטיס שלכם בוטל.",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "הכרטיס הזה כבר שולם. בקשו מהמארגן לבטל אותו."
 }

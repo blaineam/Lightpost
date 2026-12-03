@@ -233,6 +233,7 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 
 - `GET /tix/<id>` → `{ title, types: [{ …setup, left }] }` (`left` is `null` when unlimited).
 - `POST /tix/<id>` with `{ type, quantity, name, email, _hp? }` → `201 { ok, token, code, status, payUrl }`. `code` is an 8 character check-in code; `status` is `confirmed` (free) or `unpaid` (then show `payUrl` to the visitor); `409 sold_out` once the type's `limit` would be passed.
+- `POST /tix/<id>/cancel` with `{ token }` → `200 { ok }`: the guest gives back a free or not yet paid order from their own link. The tickets go back, the first person on the waiting list is told, and the owner's webhook gets `order-cancelled`. `409 paid` for a paid order (the owner took the money and must cancel and refund it themselves), `404` for an unknown or already cancelled one.
 - `GET /tix/<id>/<token>` → `{ ticket, quantity, code, status, payUrl }` for the visitor's own ticket page.
 
 ### Gift registry

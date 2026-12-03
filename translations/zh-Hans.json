@@ -3501,5 +3501,9 @@
  "Zoom in": "放大",
  "Happy Pride!": "骄傲月快乐！",
  "Pride": "骄傲月",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "此链接或验证码无效。它可能已过期或已被使用。请在上方输入邮箱以获取新的。"
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "此链接或验证码无效。它可能已过期或已被使用。请在上方输入邮箱以获取新的。",
+ "Cancel this ticket": "取消这张票",
+ "Press again to cancel this ticket.": "再按一次即可取消这张票。",
+ "Your ticket was cancelled.": "你的票已取消。",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "这张票已付款，请联系主办方取消。"
 }

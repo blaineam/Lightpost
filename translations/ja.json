@@ -3501,5 +3501,9 @@
  "Zoom in": "拡大",
  "Happy Pride!": "ハッピープライド！",
  "Pride": "プライド",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "このリンクまたはコードは使えませんでした。期限切れか、すでに使用済みの可能性があります。上にメールアドレスを入力して、新しいものを受け取ってください。"
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "このリンクまたはコードは使えませんでした。期限切れか、すでに使用済みの可能性があります。上にメールアドレスを入力して、新しいものを受け取ってください。",
+ "Cancel this ticket": "このチケットをキャンセル",
+ "Press again to cancel this ticket.": "もう一度押すと、このチケットをキャンセルします。",
+ "Your ticket was cancelled.": "チケットをキャンセルしました。",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "このチケットは支払い済みです。主催者にキャンセルを依頼してください。"
 }

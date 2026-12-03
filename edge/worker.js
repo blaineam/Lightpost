@@ -1120,6 +1120,25 @@ async function getOrder({ env, params, now, request }) {
   return [200, { ticket: type?.name ?? order.type, quantity: order.quantity, code: order.code, status: order.status, payUrl: order.status === 'unpaid' ? type?.payUrl ?? '' : '' }];
 }
 
+/**
+ * A guest gives their ticket back from their own link. Free and not-yet-paid orders can; a paid one cannot, because the owner
+ * took the money by their own means and must put it right themselves. The tickets go back and the next in line is told.
+ */
+async function cancelOrder({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.reply);
+  await limit(request, env, now, 'read');
+  const order = await one(env, BOOK_SQL.ORDER_BY_TOKEN, params.id, await hashed(data.token));
+  if (!order || order.status === 'cancelled') fail(404, 'not_found');
+  if (order.status === 'paid') fail(409, 'paid');
+  await run(env, BOOK_SQL.ORDER_STATUS, 'cancelled', order.id);
+  await run(env, BOOK_SQL.ORDER_CHECKIN, 0, order.id);
+  await later(ctx, Promise.all([
+    notify(env, fetch, { type: 'order-cancelled', id: params.id, ticket: order.type, quantity: order.quantity, at: now }),
+    openUp(env, fetch, now, 'tickets', params.id, order.type),
+  ]));
+  return [200, { ok: true }];
+}
+
 // -- gift registry --
 
 async function giftTotals(env, id) {
@@ -2798,6 +2817,7 @@ export const ROUTES = [
   { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getTickets },
   { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postOrder },
   { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[^/]+)'), run: getOrder },
+  { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/cancel'), run: cancelOrder },
   { method: 'GET', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRegistry },
   { method: 'POST', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/item/(?<item>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postClaim },
   { method: 'POST', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/change'), run: changeClaim },

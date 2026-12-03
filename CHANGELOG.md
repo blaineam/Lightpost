@@ -1,5 +1,11 @@
 # Changes
 
+## Guests can give a ticket back
+
+- On their ticket page a guest can **cancel a free or not yet paid ticket** (the button asks twice). The tickets go back, the next person on
+  the waiting list is told, and a paid ticket stays yours to cancel and refund, since Lightpost never handles the money. Edge:
+  `POST /tix/<id>/cancel`. Documented and translated into all nine languages.
+
 ## The Pride occasion is removed from the holiday cheer
 
 - The **Pride** occasion (its decorations, greeting, June dates, and its place in the list) is gone from Lightpost's holiday cheer, from

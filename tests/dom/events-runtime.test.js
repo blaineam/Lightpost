@@ -518,3 +518,29 @@ test('registry: a group gift shows how many are chipping in, and a guest says wh
   await until(() => /3 chipping in/.test(t.text()), 'count');
   assert.deepEqual([...pan.querySelectorAll('button')].map((b) => b.textContent), ['Give it back']);
 });
+
+test('tickets: an unpaid or free ticket can be given back (after a second press), a paid one cannot', async () => {
+  let cancel = [200, { ok: true }];
+  const ticket = (status) => [200, { ticket: 'General', quantity: 1, code: 'ABCD2345', status, payUrl: '' }];
+  const t = setup(TICKETS, (url, method) => (method === 'GET' ? ticket('unpaid') : cancel), { hash: `#ticket=${T}` });
+  await until(() => [...t.document.querySelectorAll('.tix button')].some((b) => b.textContent === 'Cancel this ticket'), 'button');
+  const press = () => t.q('.tix .actions button').click();
+  press();
+  assert.equal(t.calls.filter((c) => c.method === 'POST').length, 0, 'the first press only asks');
+  assert.equal(t.q('.tix .actions button').textContent, 'Press again to cancel this ticket.');
+  // A paid ticket is refused with the reason, and the button comes back.
+  cancel = [409, { error: 'paid' }];
+  press();
+  await until(() => /already paid for/.test(t.text()), 'paid');
+  assert.equal(t.q('.tix .actions button').textContent, 'Cancel this ticket');
+  assert.equal(t.q('.tix .actions button').disabled, false);
+  cancel = [200, { ok: true }];
+  press();
+  press();
+  await until(() => /Your ticket was cancelled/.test(t.text()), 'cancelled');
+  assert.deepEqual(t.calls.at(-1), { url: '/tix/s_tix/cancel', method: 'POST', body: { lang: 'en', token: T } });
+  // A ticket that is already paid has no button.
+  const paid = setup(TICKETS, () => ticket('paid'), { hash: `#ticket=${T}` });
+  await until(() => paid.q('.tix__code'), 'receipt');
+  assert.equal([...paid.document.querySelectorAll('.tix button')].length, 0);
+});

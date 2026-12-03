@@ -3501,5 +3501,9 @@
  "Zoom in": "Vergrößern",
  "Happy Pride!": "Happy Pride!",
  "Pride": "Pride",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "Dieser Link oder Code hat nicht funktioniert. Er ist vielleicht abgelaufen oder schon benutzt. Gib oben deine E-Mail-Adresse ein, um einen neuen zu bekommen."
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "Dieser Link oder Code hat nicht funktioniert. Er ist vielleicht abgelaufen oder schon benutzt. Gib oben deine E-Mail-Adresse ein, um einen neuen zu bekommen.",
+ "Cancel this ticket": "Dieses Ticket stornieren",
+ "Press again to cancel this ticket.": "Drücke noch einmal, um dieses Ticket zu stornieren.",
+ "Your ticket was cancelled.": "Dein Ticket wurde storniert.",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "Dieses Ticket ist bereits bezahlt. Bitte bitte den Veranstalter, es zu stornieren."
 }

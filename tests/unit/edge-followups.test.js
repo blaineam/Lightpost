@@ -532,3 +532,26 @@ test('an answer and a ticket are emailed back with their personal link, in the g
   await pub('POST', '/rsvp/quiet', { ...ann, attending: 'yes' });
   assert.equal(everyMail().length, 2);
 });
+
+test('a guest can give a free or unpaid ticket back from their own link, and a paid one is the owner\'s to cancel', async () => {
+  const { admin, pub, mails, sent } = await setup();
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', page: 'https://rosa.example/gala/', types: [{ key: 'g', name: 'G', free: false, limit: 1, perOrder: 1, payUrl: '' }] });
+  const mine = await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...ann });
+  assert.equal((await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...bo })).error, 'sold_out');
+  await pub('POST', '/wait/tickets/gala', { ...bo, item: 'g' });
+  // Wrong or unknown links find nothing.
+  assert.equal((await pub('POST', '/tix/gala/cancel', { token: 'short' })).status, 404);
+  assert.equal((await pub('POST', '/tix/gala/cancel', { token: 'c'.repeat(43) })).status, 404);
+  // Giving it back frees the ticket and tells the next in line, once.
+  assert.equal((await pub('POST', '/tix/gala/cancel', { token: mine.token })).ok, true);
+  assert.ok(sent.some((s) => s.body.type === 'order-cancelled'));
+  assert.equal(mails().filter((m) => m.to === 'bo@example.com').length, 1);
+  assert.equal((await pub('POST', '/tix/gala/cancel', { token: mine.token })).status, 404, 'cancelled already');
+  assert.equal((await pub('GET', '/tix/gala')).types[0].left, 1);
+  // A paid ticket cannot be given back by the guest.
+  const next = await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...bo });
+  const id = (await admin('GET', '/admin/orders?id=gala')).items.find((o) => o.status === 'unpaid').id;
+  await admin('POST', `/admin/orders/${id}/paid`);
+  const refused = await pub('POST', '/tix/gala/cancel', { token: next.token });
+  assert.deepEqual([refused.status, refused.error], [409, 'paid']);
+});

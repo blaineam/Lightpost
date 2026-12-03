@@ -3501,5 +3501,9 @@
  "Zoom in": "확대",
  "Happy Pride!": "해피 프라이드!",
  "Pride": "프라이드",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "이 링크 또는 코드가 작동하지 않았습니다. 만료되었거나 이미 사용되었을 수 있습니다. 위에 이메일을 입력해 새로 받으세요."
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "이 링크 또는 코드가 작동하지 않았습니다. 만료되었거나 이미 사용되었을 수 있습니다. 위에 이메일을 입력해 새로 받으세요.",
+ "Cancel this ticket": "이 티켓 취소",
+ "Press again to cancel this ticket.": "한 번 더 누르면 이 티켓이 취소됩니다.",
+ "Your ticket was cancelled.": "티켓이 취소되었습니다.",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "이 티켓은 이미 결제되었습니다. 주최자에게 취소를 요청하세요."
 }

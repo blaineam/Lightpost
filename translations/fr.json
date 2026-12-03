@@ -3501,5 +3501,9 @@
  "Zoom in": "Zoom avant",
  "Happy Pride!": "Joyeuse Fierté !",
  "Pride": "Fierté",
- "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "Ce lien ou ce code n’a pas fonctionné. Il a peut-être expiré ou déjà servi. Saisissez votre e-mail ci-dessus pour en recevoir un nouveau."
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "Ce lien ou ce code n’a pas fonctionné. Il a peut-être expiré ou déjà servi. Saisissez votre e-mail ci-dessus pour en recevoir un nouveau.",
+ "Cancel this ticket": "Annuler ce billet",
+ "Press again to cancel this ticket.": "Appuyez de nouveau pour annuler ce billet.",
+ "Your ticket was cancelled.": "Votre billet a été annulé.",
+ "This ticket is already paid for. Please ask the organiser to cancel it.": "Ce billet est déjà payé. Veuillez demander à l’organisateur de l’annuler."
 }
