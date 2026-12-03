@@ -253,6 +253,12 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
   name. The Helper asks you in a window of the system's own before it sends your admin key to a
   server, and only to that one; the Helper's window itself still may only reach Cloudflare, GitHub
   and public DNS (the broad `workers.dev` allowance is gone again).
+- **Updating a running server no longer loses its settings.** Before, running the setup again dropped
+  every plain setting the form left empty (webhook, how long to keep things, sign-up and mail services,
+  members links) and **Make a new admin key** also replaced the salt and dropped the other secrets,
+  which would have broken calendar links, sign-ins, polls' one vote each and gift codes. Now an update
+  keeps what is there unless you tick **Forget the settings I leave empty**, and a new key replaces only
+  the key.
 - The Helper uploads the Worker with Cloudflare's own request logging switched off.
 - **Everything about one person:** in the editor's inbox you can type an email address and see, or erase
   after confirming, everything the server holds under it across forms, sign-ups, help requests,

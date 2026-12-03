@@ -154,6 +154,11 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
       return call('PUT', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`, form);
     },
 
+    /** The settings a Worker has now: plain ones with their values, secret ones by name only. */
+    async workerBindings(accountId, name) {
+      return (await call('GET', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/settings`)).bindings ?? [];
+    },
+
     /** When the Worker runs by itself (cron patterns); an empty list stops it. */
     async setSchedule(accountId, name, crons) {
       await call('PUT', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/schedules`, crons.map((cron) => ({ cron })));

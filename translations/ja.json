@@ -3386,5 +3386,6 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Forget the settings I leave empty (otherwise an update keeps them)": "空欄にした設定を忘れる（チェックしない場合、更新しても設定は残ります）"
 }

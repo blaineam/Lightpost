@@ -106,10 +106,9 @@ export function cleanMembers(input) {
  */
 export async function deployEdge({
   cloudflare, source, siteOrigins, adminOrigins = [], webhookUrl = '', newsletter = null,
-  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', report = () => {}, bytes = random, members = null,
+  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', forget = false, report = () => {}, bytes = random, members = null,
 }) {
-  const sites = origins(siteOrigins);
-  if (!sites.length) throw new EdgeError('Type the address of your website, like https://rosasbakery.com.', 'origin');
+  const asked = origins(siteOrigins);
   const admins = origins(adminOrigins);
   if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) throw new EdgeError('The Worker name can only use small letters, numbers and dashes.', 'name');
   const keepText = String(retentionDays ?? '').trim();
@@ -151,8 +150,14 @@ export async function deployEdge({
 
     report('Putting the Worker online…');
     const updated = (await cloudflare.workers(account)).includes(name);
-    const fresh = !updated || rotateKey;
-    const adminKey = fresh ? `lp_${base64url(bytes(32))}` : null;
+    // What an update keeps: every plain setting the form leaves empty (unless told to forget), and every secret.
+    const before = updated && !forget ? (await cloudflare.workerBindings(account, name)).filter((b) => b.type === 'plain_text') : [];
+    const was = (n) => before.find((b) => b.name === n)?.text ?? '';
+    const sites = asked.length ? asked : origins(was('SITE_ORIGINS'));
+    if (!sites.length) throw new EdgeError('Type the address of your website, like https://rosasbakery.com.', 'origin');
+    // A new admin key replaces only the key. The salt stays: calendar links, sign-ins, one vote each and gift codes depend on it.
+    const rotate = !updated || rotateKey;
+    const adminKey = rotate ? `lp_${base64url(bytes(32))}` : null;
     const text = (n, value) => ({ type: 'plain_text', name: n, text: value });
     const secret = (n, value) => ({ type: 'secret_text', name: n, text: value });
     const bindings = [
@@ -165,12 +170,16 @@ export async function deployEdge({
       ...(people?.mail ? [text('MAIL_PROVIDER', people.mail.provider), text('MAIL_FROM', people.mail.from), text('MAIL_TARGET', people.mail.target), ...(people.mail.key ? [secret('MAIL_KEY', people.mail.key)] : [])] : []),
       ...Object.entries(people?.secrets ?? {}).map(([binding, value]) => secret(binding, value)),
       ...Object.entries(people?.links ?? {}).map(([binding, value]) => text(binding, value)),
-      ...(fresh ? [secret('ADMIN_KEY_HASH', await sha256(adminKey)), secret('SALT', base64url(bytes(32)))] : []),
+      ...(rotate ? [secret('ADMIN_KEY_HASH', await sha256(adminKey))] : []),
+      ...(!updated ? [secret('SALT', base64url(bytes(32)))] : []),
     ];
-    await cloudflare.uploadWorker(account, name, { source, bindings, keepBindings: fresh ? [] : ['secret_text'] });
+    const given = new Set(bindings.map((b) => b.name));
+    bindings.push(...before.filter((b) => !given.has(b.name)).map((b) => text(b.name, b.text)));
+    await cloudflare.uploadWorker(account, name, { source, bindings, keepBindings: updated ? ['secret_text'] : [] });
 
     // The daily tidy-up runs only when the owner chose how long to keep things.
-    await cloudflare.setSchedule(account, name, keep ? ['17 3 * * *'] : []);
+    const kept = Number(bindings.find((b) => b.name === 'RETENTION_DAYS')?.text);
+    await cloudflare.setSchedule(account, name, kept >= 1 ? ['17 3 * * *'] : []);
 
     report('Giving it a web address…');
     // Every server also has its workers.dev address, which the editor can always reach.

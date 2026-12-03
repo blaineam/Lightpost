@@ -13,8 +13,8 @@ const BASE = 'https://api.cloudflare.com/client/v4';
 const counter = () => { let n = 0; return (size) => new Uint8Array(size).fill(++n); };
 
 /** A fake Cloudflare account: remembers the database, its rows and the uploaded Worker. */
-function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = null, fail = null, failSql = null } = {}) {
-  const state = { calls: [], queries: [], upload: null, applied: [], database, workers: [...workers], subdomain, domains: [], enabled: [], schedules: [] };
+function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = null, fail = null, failSql = null, existing = [] } = {}) {
+  const state = { calls: [], queries: [], upload: null, applied: [], database, workers: [...workers], subdomain, domains: [], enabled: [], schedules: [], existing };
   const fetch = async (url, init = {}) => {
     const path = url.replace(BASE, '');
     const method = init.method ?? 'GET';
@@ -34,6 +34,7 @@ function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = 
       return json({ success: true, result: [{}] });
     }
     if (path === '/accounts/acc/workers/scripts' && method === 'GET') return json({ success: true, result: state.workers.map((id) => ({ id })) });
+    if (path.endsWith('/settings') && method === 'GET') return json({ success: true, result: { bindings: state.existing } });
     if (path.startsWith('/accounts/acc/workers/scripts/') && method === 'PUT') {
       state.upload = { form: init.body, headers: init.headers };
       return json({ success: true, result: {} });
@@ -134,7 +135,6 @@ test('deploy: an update keeps the key and the secrets, a database that exists is
 test('deploy: checks everything before touching Cloudflare, in plain words', async () => {
   const { cloudflare, state } = fakeAccount();
   const bad = (options, code) => assert.rejects(deployEdge({ ...base, cloudflare, ...options }), (error) => error instanceof EdgeError && error.code === code);
-  await bad({ siteOrigins: '' }, 'origin');
   await bad({ siteOrigins: 'rosasbakery.com' }, 'origin');
   await bad({ siteOrigins: 'http://rosasbakery.com' }, 'origin');
   await bad({ adminOrigins: ['nope'] }, 'origin');
@@ -215,6 +215,7 @@ test('the Helper page has the edge section, with its words, its route and the ex
   assert.match(html, /id="inboxTickets"/);
   assert.match(html, /id="edgeAdmin"/);
   assert.match(html, /id="edgeDomain"/);
+  assert.match(html, /id="edgeForget"/);
   assert.match(html, /id="inboxTest"/);
   assert.match(html, /\/api\/edge\/test/);
   assert.match(helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'https://plain' } }), /href="https:\/\/plain"/);
@@ -281,6 +282,10 @@ test('route: the inbox answers in the person’s language, and the deploy passes
   const deployer = createRoutes({ fetch: account.fetch, files: nodeFiles, edgeSource: async () => 'x' });
   await deployer.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://rosasbakery.com', adminOrigins: 'http://localhost:4000' }, () => {});
   assert.equal((await uploaded(account.state)).metadata.bindings.find((b) => b.name === 'ADMIN_ORIGINS').text, 'http://localhost:4000');
+  const forgetting = fakeAccount({ workers: ['lightpost-edge'], database: { name: 'lightpost-edge-db', uuid: 'db1' }, existing: [{ type: 'plain_text', name: 'WEBHOOK_URL', text: 'https://h.example/x' }] });
+  forgetting.state.applied.push(...MIGRATIONS.map((m) => m.name));
+  await createRoutes({ fetch: forgetting.fetch, files: nodeFiles, edgeSource: async () => 'x' }).edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://a.example', forget: true }, () => {});
+  assert.equal((await uploaded(forgetting.state)).metadata.bindings.some((b) => b.name === 'WEBHOOK_URL'), false);
 });
 
 test('deploy: a retention time sets the setting and a daily schedule', async () => {
@@ -397,4 +402,69 @@ test('self-test: a database that lacks updates the Worker needs is reported by n
   assert.deepEqual((await selfTest({ fetch: server(all), edgeUrl: edge, key: 'k' })).settings.pending, []);
   assert.deepEqual((await selfTest({ fetch: server(all.slice(0, 2)), edgeUrl: edge, key: 'k' })).settings.pending, all.slice(2));
   assert.deepEqual((await selfTest({ fetch: server(undefined), edgeUrl: edge, key: 'k' })).settings.pending, all, 'an older Worker that does not say is treated as missing them all');
+});
+
+const secretNames = (metadata) => metadata.bindings.filter((b) => b.type === 'secret_text').map((b) => b.name);
+const plain = (name, text) => ({ type: 'plain_text', name, text });
+
+test('update: the settings the form leaves empty are kept, and so are the secrets, the salt and the schedule', async () => {
+  const existing = [
+    { type: 'd1', name: 'DB', id: 'db1' }, plain('SITE_ORIGINS', 'https://old.example'), plain('WEBHOOK_URL', 'https://hooks.example/in'), plain('RETENTION_DAYS', '60'),
+    plain('NEWSLETTER_PROVIDER', 'kit'), plain('NEWSLETTER_TARGET', '7'), { type: 'secret_text', name: 'NEWSLETTER_KEY' }, { type: 'secret_text', name: 'SALT' },
+  ];
+  const { state, cloudflare } = fakeAccount({ workers: ['lightpost-edge'], database: { name: 'lightpost-edge-db', uuid: 'db1' }, existing });
+  state.applied.push(...MIGRATIONS.map((m) => m.name));
+  const result = await deployEdge({ cloudflare, source: 'new code', bytes: counter() });
+  assert.equal(result.updated, true);
+  assert.equal(result.adminKey, null);
+  const { metadata } = await uploaded(state);
+  const named = Object.fromEntries(metadata.bindings.map((b) => [b.name, b]));
+  assert.equal(named.SITE_ORIGINS.text, 'https://old.example', 'the website addresses come from what is there');
+  assert.equal(named.WEBHOOK_URL.text, 'https://hooks.example/in');
+  assert.equal(named.RETENTION_DAYS.text, '60');
+  assert.equal(named.NEWSLETTER_PROVIDER.text, 'kit');
+  assert.equal(named.NEWSLETTER_TARGET.text, '7');
+  assert.deepEqual(metadata.keep_bindings, ['secret_text'], 'the secrets stay where they are');
+  assert.deepEqual(secretNames(metadata), [], 'no secret is re-sent on a plain update');
+  assert.deepEqual(state.schedules, [[{ cron: '17 3 * * *' }]], 'the daily tidy-up keeps running');
+
+  // What the form does say wins over what is there.
+  await deployEdge({ cloudflare, source: 'x', siteOrigins: 'https://new.example', webhookUrl: 'https://hooks.example/new', retentionDays: '30', bytes: counter() });
+  const changed = Object.fromEntries((await uploaded(state)).metadata.bindings.map((b) => [b.name, b]));
+  assert.equal(changed.SITE_ORIGINS.text, 'https://new.example');
+  assert.equal(changed.WEBHOOK_URL.text, 'https://hooks.example/new');
+  assert.equal(changed.RETENTION_DAYS.text, '30');
+});
+
+test('update: asking to forget clears what the form leaves empty', async () => {
+  const existing = [plain('SITE_ORIGINS', 'https://old.example'), plain('WEBHOOK_URL', 'https://hooks.example/in'), plain('RETENTION_DAYS', '60')];
+  const { state, cloudflare } = fakeAccount({ workers: ['lightpost-edge'], database: { name: 'lightpost-edge-db', uuid: 'db1' }, existing });
+  state.applied.push(...MIGRATIONS.map((m) => m.name));
+  await deployEdge({ cloudflare, source: 'x', siteOrigins: 'https://new.example', forget: true, bytes: counter() });
+  assert.deepEqual((await uploaded(state)).metadata.bindings.map((b) => b.name), ['DB', 'SITE_ORIGINS']);
+  assert.deepEqual(state.schedules, [[]]);
+  // Forgetting everything leaves nothing to take the website address from.
+  await assert.rejects(deployEdge({ cloudflare, source: 'x', forget: true, bytes: counter() }), { code: 'origin' });
+});
+
+test('a new admin key replaces only the key: the salt and the other secrets stay', async () => {
+  const { state, cloudflare } = fakeAccount({ workers: ['lightpost-edge'], database: { name: 'lightpost-edge-db', uuid: 'db1' }, existing: [plain('SITE_ORIGINS', 'https://a.example'), { type: 'secret_text', name: 'SALT' }, { type: 'secret_text', name: 'NEWSLETTER_KEY' }] });
+  state.applied.push(...MIGRATIONS.map((m) => m.name));
+  const rotated = await deployEdge({ cloudflare, source: 'x', rotateKey: true, bytes: counter() });
+  assert.match(rotated.adminKey, /^lp_/);
+  const { metadata } = await uploaded(state);
+  assert.deepEqual(secretNames(metadata), ['ADMIN_KEY_HASH'], 'the salt is not replaced');
+  assert.deepEqual(metadata.keep_bindings, ['secret_text']);
+  // A first deploy makes both.
+  const fresh = fakeAccount();
+  await deployEdge({ ...base, cloudflare: fresh.cloudflare });
+  assert.deepEqual(secretNames((await uploaded(fresh.state)).metadata).sort(), ['ADMIN_KEY_HASH', 'SALT']);
+  // With no Worker yet, nothing to take the website address from either.
+  await assert.rejects(deployEdge({ cloudflare: fakeAccount().cloudflare, source: 'x', bytes: counter() }), { code: 'origin' });
+});
+
+test('Cloudflare client: a Worker’s current settings, or none', async () => {
+  const answer = (result) => createCloudflare({ token: 'T', fetch: async (url) => { assert.match(url, /\/workers\/scripts\/my-edge\/settings$/); return json({ success: true, result }); } });
+  assert.deepEqual(await answer({ bindings: [{ type: 'plain_text', name: 'A', text: 'b' }] }).workerBindings('acc', 'my-edge'), [{ type: 'plain_text', name: 'A', text: 'b' }]);
+  assert.deepEqual(await answer({}).workerBindings('acc', 'my-edge'), []);
 });

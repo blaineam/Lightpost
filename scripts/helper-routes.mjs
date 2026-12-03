@@ -77,6 +77,7 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
       domain: body.domain,
       webhookUrl: body.webhookUrl,
       retentionDays: body.retentionDays,
+      forget: body.forget === true,
       newsletter: body.newsletter,
       members: body.members,
       rotateKey: body.rotateKey === true,

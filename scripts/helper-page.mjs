@@ -160,6 +160,7 @@ ${field('membersTarget', 'For Webhook: the web address that sends the email', OF
 ${field('membersManageStripe', 'Your Stripe customer portal link (optional)', OFF)}
 ${field('membersManageGumroad', 'Your Gumroad membership page (optional)', OFF)}
 <label class="choice"><input id="edgeRotate" type="checkbox"> ${words('Make a new admin key (the old one stops working)')}</label>
+<label class="choice"><input id="edgeForget" type="checkbox"> ${words('Forget the settings I leave empty (otherwise an update keeps them)')}</label>
 <button id="edgeGo" type="button">${words('Set up forms and sign-ups')}</button>
 <div id="edgeLog" role="status" aria-live="polite"></div>
 <h2>${words('Read your forms, sign-ups and help requests')}</h2>
@@ -323,7 +324,7 @@ $('edgeGo').addEventListener('click', async () => {
   const provider = $('edgeMail').value;
   try {
     const response = await post('/api/edge/deploy', {
-      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), domain: value('edgeDomain'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
+      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), domain: value('edgeDomain'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked, forget: $('edgeForget').checked,
       newsletter: provider ? { provider, target: value('edgeTarget'), key: value('edgeKey') } : null,
       members: { mailProvider: value('membersMail'), mailFrom: value('membersFrom'), mailTarget: value('membersTarget'), mailKey: value('membersKey'), stripeWebhookSecret: value('membersStripe'), stripeKey: value('membersStripeKey'), gumroadSecret: value('membersGumroad'), hookSecret: value('membersHook'), manageStripe: value('membersManageStripe'), manageGumroad: value('membersManageGumroad') },
     });

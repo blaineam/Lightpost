@@ -410,6 +410,12 @@ A test walks the whole route table (`ROUTES`, exported from `edge/worker.js`) an
 - Every body a visitor can send has a size limit (`MAX`). The body is read as it arrives and cut off with `413` as soon as it is too long, so a long or endless upload is never held in memory. Calls that need a signed-in member answer `401` first.
 - Visitors are rate limited per hash and per hour (`LIMITS`), after the body has been checked: a request that is plainly wrong costs no database work.
 
+## Updating a server that is already running
+
+Run the Helper's setup again to put new code on a deployed server. An update keeps everything that is there: every plain setting the form leaves empty (read back from the Worker's current settings: website addresses, webhook, how long to keep things, the sign-up and mail services, members links), every secret (kept by Cloudflare), the admin key and the salt. What the form does fill in replaces the old value. The website address may be left empty on an update. Tick **Forget the settings I leave empty** to clear them instead (the secrets still stay, so the key and the salt never change by accident).
+
+**Make a new admin key** replaces only the admin key. The salt is never replaced on an update, because calendar links, member sign-ins, one-vote-each in polls and gift codes all depend on it, and the other secrets (newsletter key, mail key, members secrets) stay too. The daily tidy-up schedule follows the final setting, so an update that keeps "keep things 60 days" keeps the schedule.
+
 ## Changing the database
 
 Every step is run once and then recorded. If a step stops half way (a lost connection, say), the Helper runs it again from its start and ignores "already exists" and "duplicate column" answers, so a step can be repeated safely; any other error stops the deploy and the step is not marked done.
