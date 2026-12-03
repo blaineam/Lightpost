@@ -36,6 +36,22 @@ export const SQL = {
   FORM_LIST: "SELECT id, form_id, fields, at, forwarded FROM forms WHERE (? = '' OR form_id = ?) ORDER BY id DESC LIMIT ?",
   CHECK_MIGRATIONS: 'SELECT name FROM _migrations ORDER BY name',
   CHECK_TABLES: "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('forms', 'subscribers', 'tickets', 'daily')",
+  PERSON_FORMS: "SELECT id, form_id, fields, at FROM forms WHERE fields LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 500",
+  PERSON_FORMS_DELETE: "DELETE FROM forms WHERE fields LIKE ? ESCAPE '\\'",
+  PERSON_SUBS: 'SELECT email, name, consent, consent_at, source, status FROM subscribers WHERE email = ?',
+  PERSON_TICKETS: 'SELECT id, name, subject, status, at, updated FROM tickets WHERE email = ? ORDER BY id',
+  PERSON_MESSAGES: 'SELECT m.ticket, m.from_owner, m.body, m.at FROM messages m JOIN tickets t ON t.id = m.ticket WHERE t.email = ? ORDER BY m.id',
+  PERSON_MESSAGES_DELETE: 'DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE email = ?)',
+  PERSON_TICKETS_DELETE: 'DELETE FROM tickets WHERE email = ?',
+  PERSON_BOOKINGS: 'SELECT cfg, day, time, resource, name, phone, note, status, at FROM bookings WHERE email = ? ORDER BY id',
+  PERSON_BOOKINGS_DELETE: 'DELETE FROM bookings WHERE email = ?',
+  PERSON_RSVPS: 'SELECT cfg, name, attending, guests, party, note, at FROM rsvps WHERE email = ? ORDER BY id',
+  PERSON_RSVPS_DELETE: 'DELETE FROM rsvps WHERE email = ?',
+  PERSON_ORDERS: 'SELECT cfg, type, quantity, name, status, checked_in, at FROM orders WHERE email = ? ORDER BY id',
+  PERSON_ORDERS_DELETE: 'DELETE FROM orders WHERE email = ?',
+  PERSON_CLAIMS: 'SELECT cfg, item, quantity, kind, name, note, at FROM claims WHERE email = ? ORDER BY id',
+  PERSON_CLAIMS_DELETE: 'DELETE FROM claims WHERE email = ?',
+  PERSON_MEMBERS: 'SELECT id, name, status, profile, joined, source FROM members WHERE email = ?',
   FORM_EXPIRE: 'DELETE FROM forms WHERE at < ?',
   MESSAGES_EXPIRE: "DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)",
   TICKETS_EXPIRE: "DELETE FROM tickets WHERE status = 'closed' AND updated < ?",
@@ -484,6 +500,48 @@ async function adminForms({ env, url }) {
 async function adminDeleteForm({ env, params }) {
   const { meta } = await run(env, SQL.FORM_DELETE, Number(params.id));
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+}
+
+/**
+ * Everything the server holds about one email address, or its removal: for a person who asks what you
+ * know about them or asks you to forget them. Messages typed into a form are found by their text.
+ * A member's account and what they bought stay (take those out in the Members panel), and are only reported.
+ */
+const personPattern = (address) => `%${address.replace(/[\\%_]/g, '\\$&')}%`;
+
+async function person({ env, url }) {
+  const address = email(url.searchParams.get('email'));
+  const find = (sql, ...args) => rows(env, sql, ...args);
+  const [forms, subscribers, tickets, messages, bookings, rsvps, orders, claims, members] = await Promise.all([
+    find(SQL.PERSON_FORMS, personPattern(address)), find(SQL.PERSON_SUBS, address), find(SQL.PERSON_TICKETS, address), find(SQL.PERSON_MESSAGES, address),
+    find(SQL.PERSON_BOOKINGS, address), find(SQL.PERSON_RSVPS, address), find(SQL.PERSON_ORDERS, address), find(SQL.PERSON_CLAIMS, address), find(SQL.PERSON_MEMBERS, address),
+  ]);
+  return [200, {
+    email: address,
+    forms: forms.map((f) => ({ id: f.id, formId: f.form_id, fields: JSON.parse(f.fields), at: f.at })),
+    subscribers: subscribers.map((x) => ({ name: x.name, consent: x.consent, at: x.consent_at, source: x.source, status: x.status })),
+    tickets: tickets.map((t) => ({ id: t.id, name: t.name, subject: t.subject, status: t.status, at: t.at, updated: t.updated, messages: messages.filter((m) => m.ticket === t.id).map((m) => ({ from: m.from_owner ? 'owner' : 'visitor', body: m.body, at: m.at })) })),
+    bookings, rsvps, orders, claims,
+    members: members.map((m) => ({ id: m.id, name: m.name, status: m.status, joined: m.joined, source: m.source })),
+  }];
+}
+
+async function erasePerson({ env, url }) {
+  const address = email(url.searchParams.get('email'));
+  const count = async (sql, ...args) => (await run(env, sql, ...args)).meta.changes;
+  const deleted = {
+    forms: await count(SQL.PERSON_FORMS_DELETE, personPattern(address)),
+    subscribers: await count(SQL.SUB_DELETE, address),
+    // A request's messages go first, so none are left without their request.
+    messages: await count(SQL.PERSON_MESSAGES_DELETE, address),
+    tickets: await count(SQL.PERSON_TICKETS_DELETE, address),
+    bookings: await count(SQL.PERSON_BOOKINGS_DELETE, address),
+    rsvps: await count(SQL.PERSON_RSVPS_DELETE, address),
+    orders: await count(SQL.PERSON_ORDERS_DELETE, address),
+    claims: await count(SQL.PERSON_CLAIMS_DELETE, address),
+  };
+  const kept = (await rows(env, SQL.PERSON_MEMBERS, address)).length;
+  return [200, { ok: true, deleted, membersKept: kept }];
 }
 
 async function adminSubscribers({ env, url }) {
@@ -2358,6 +2416,8 @@ export const ROUTES = [
   { method: 'GET', path: P('/admin/forms'), admin: true, run: adminForms },
   { method: 'GET', path: P('/admin/export/forms'), admin: true, run: exportForms },
   { method: 'GET', path: P('/admin/export/subscribers'), admin: true, run: exportSubscribers },
+  { method: 'GET', path: P('/admin/person'), admin: true, run: person },
+  { method: 'DELETE', path: P('/admin/person'), admin: true, run: erasePerson },
   { method: 'GET', path: P('/admin/export/play'), admin: true, run: exportPlay },
   { method: 'GET', path: P('/admin/play'), admin: true, run: adminPlays },
   { method: 'GET', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminPlay },

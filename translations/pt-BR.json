@@ -3331,5 +3331,18 @@
  "Restore the page {0}": "Restaurar a página {0}",
  "Restore this page": "Restaurar esta página",
  "That page was added back to your site.": "A página foi adicionada de volta ao seu site.",
- "That page was put back the way it was. Everything else is unchanged.": "A página voltou a ser como era. Todo o resto continua igual."
+ "That page was put back the way it was. Everything else is unchanged.": "A página voltou a ser como era. Todo o resto continua igual.",
+ "A member account is kept. Remove it in the members area.": "Uma conta de membro foi mantida. Remova-a na área de membros.",
+ "Bookings": "Reservas",
+ "Erase everything you hold about {0}? This cannot be undone.": "Apagar tudo o que você guarda sobre {0}? Isso não pode ser desfeito.",
+ "Erase it": "Apagar",
+ "Erased: {0}.": "Apagado: {0}.",
+ "Everything about one person": "Tudo sobre uma pessoa",
+ "Gift claims": "Presentes reservados",
+ "Nothing found.": "Nada encontrado.",
+ "Orders": "Pedidos",
+ "Replies to invitations": "Respostas a convites",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts.": "Mostra ou apaga o que este servidor guarda sobre um e-mail: formulários, inscrições, pedidos de ajuda, reservas, respostas, pedidos e presentes.",
+ "Show what you hold": "Mostrar o que você guarda",
+ "Their email address": "E-mail da pessoa"
 }

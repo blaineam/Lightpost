@@ -50,6 +50,8 @@ export function inboxPanel(app) {
   const { window } = app.env;
   let key = remembered(window);
   let keep = Boolean(key);
+  // What to say after the inbox is drawn again (an erase refreshes every list).
+  let personNote = '';
   const body = h('div', {});
   const problem = h('p', { class: 'problem', role: 'alert' });
   const fail = (error) => {
@@ -104,6 +106,30 @@ export function inboxPanel(app) {
         );
       }
 
+      const lookup = { email: '' };
+      const result = h('p', { class: 'help', role: 'status' }, raw(personNote));
+      personNote = '';
+      const KINDS = [['forms', 'Messages from forms'], ['subscribers', 'Email sign-ups'], ['tickets', 'Help requests'], ['bookings', 'Bookings'], ['rsvps', 'Replies to invitations'], ['orders', 'Orders'], ['claims', 'Gift claims'], ['members', 'Members']];
+      const summary = (counts) => KINDS.filter(([key]) => counts[key]).map(([key, label]) => `${tr(label)}: ${counts[key]}`).join(' · ');
+      const person = async (method) => {
+        if (!lookup.email) return;
+        result.textContent = '';
+        try {
+          const path = `/admin/person?email=${encodeURIComponent(lookup.email)}`;
+          if (method === 'GET') {
+            const found = await api.get(path);
+            const counts = Object.fromEntries(KINDS.map(([key]) => [key, found[key].length]));
+            result.textContent = summary(counts) || tr('Nothing found.');
+          } else {
+            if (!window.confirm(tr('Erase everything you hold about {0}? This cannot be undone.', lookup.email))) return;
+            const done = await api.remove(path);
+            personNote = `${summary(done.deleted) ? tr('Erased: {0}.', summary(done.deleted)) : tr('Nothing found.')}${done.membersKept ? ` ${tr('A member account is kept. Remove it in the members area.')}` : ''}`;
+            again();
+          }
+        } catch (error) {
+          fail(error.message === 'key' ? error : new Error(error.message === 'bad_request' ? 'server' : error.message));
+        }
+      };
       body.replaceChildren(
         section(
           'Visitors',
@@ -126,6 +152,15 @@ export function inboxPanel(app) {
           'Email sign-ups',
           list(subscribers.items, 'Nothing yet.', (s) => h('li', {}, raw(`${s.email} · ${when(s.at)} · ${s.status}`), ' ', button('Delete', async () => { await api.remove(`/admin/subscribers/${encodeURIComponent(s.email)}`); again(); }))),
           subscribers.items.length ? button('Download spreadsheet', async () => save(app, 'subscribers.csv', await api.get('/admin/export/subscribers'))) : null,
+        ),
+        section(
+          'Everything about one person',
+          h('p', { class: 'help' }, 'See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts.'),
+          field('Their email address', input('', (v) => { lookup.email = v.trim(); }, { type: 'email', autocomplete: 'off' })),
+          button('Show what you hold', () => person('GET')),
+          ' ',
+          button('Erase it', () => person('DELETE')),
+          result,
         ),
       );
     } catch (error) {

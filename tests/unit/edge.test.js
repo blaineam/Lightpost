@@ -484,3 +484,49 @@ test('migrations are named, in order, one statement each', () => {
   assert.ok(['0001_init', '0002_booking_events', '0020_members', '0021_play'].every((name) => names.includes(name)));
   for (const migration of MIGRATIONS) for (const sql of migration.statements) assert.equal(sql.includes(';'), false);
 });
+
+// The booking, order and member tables exist only in the real database, so these run there.
+test('what the server holds about one address can be read and erased, across every feature', { skip: !DatabaseSync }, async () => {
+  const env = await makeEnv(sqliteD1(DatabaseSync, MIGRATIONS));
+  const { call } = client(env);
+  const put = (sql, ...args) => env.DB.prepare(sql).bind(...args).run();
+  const who = 'rosa_b@example.com';
+  await call('POST', '/f/contact', { body: { fields: { Name: 'Rosa', Reply: 'Write to Rosa_B@Example.com please' } } });
+  await call('POST', '/f/contact', { body: { fields: { Name: 'Someone else', Reply: 'rosaXb@example.com' } } });
+  await call('POST', '/n', { body: { email: who, name: 'Rosa', consent: true, consentText: 'News' } });
+  await call('POST', '/n', { body: { email: 'other@example.com', consent: true, consentText: 'News' } });
+  await call('POST', '/t', { body: { email: who, name: 'Rosa', subject: 'Late', message: 'Where is it?' } });
+  await call('POST', '/t', { body: { email: 'other@example.com', subject: 'Other', message: 'Hi' } });
+  await admin({ call }, 'POST', '/admin/tickets/1/reply', { message: 'Soon' });
+  await put("INSERT INTO bookings (cfg, day, time, resource, name, email, phone, note, token_hash, status, at) VALUES ('b1', '2027-01-04', '10:00', '', 'Rosa', ?, '555', 'n', 'h1', 'booked', 1)", who);
+  await put("INSERT INTO rsvps (cfg, email, name, attending, guests, party, note, at, updated) VALUES ('r1', ?, 'Rosa', 'yes', 1, '[]', '', 1, 1)", who);
+  await put("INSERT INTO orders (cfg, type, quantity, name, email, code, token_hash, status, checked_in, at) VALUES ('t1', 'general', 2, 'Rosa', ?, 'CODE1', 'h2', 'paid', 0, 1)", who);
+  await put("INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) VALUES ('g1', 'mug', 1, 'claim', 'Rosa', ?, '', 'h3', 1)", who);
+  await put("INSERT INTO members (email, name, status, joined) VALUES (?, 'Rosa', 'active', 1)", who);
+  await put("INSERT INTO bookings (cfg, day, time, resource, name, email, phone, note, token_hash, status, at) VALUES ('b1', '2027-01-04', '11:00', '', 'Other', 'other@example.com', '', '', 'h9', 'booked', 1)");
+
+  assert.equal((await call('GET', `/admin/person?email=${who}`, { origin: null })).status, 401);
+  assert.equal((await admin({ call }, 'GET', '/admin/person')).status, 400);
+  assert.equal((await admin({ call }, 'GET', '/admin/person?email=nonsense')).status, 400);
+  const found = await (await admin({ call }, 'GET', `/admin/person?email=${encodeURIComponent(who.toUpperCase())}`)).json();
+  assert.equal(found.email, who);
+  assert.deepEqual(found.forms.map((f) => f.fields.Name), ['Rosa'], 'the text of a message is searched, and an underscore is not a wildcard');
+  assert.equal(found.subscribers[0].consent, 'News');
+  assert.deepEqual(found.tickets[0].messages.map((m) => [m.from, m.body]), [['visitor', 'Where is it?'], ['owner', 'Soon']]);
+  assert.equal(found.bookings.length, 1);
+  assert.deepEqual([found.rsvps.length, found.orders.length, found.claims.length, found.members.length], [1, 1, 1, 1]);
+  assert.equal(JSON.stringify(found).includes('h1'), false, 'no secrets in what is shown');
+  assert.equal(found.members[0].pw_hash, undefined);
+
+  assert.equal((await call('DELETE', `/admin/person?email=${who}`, { origin: null })).status, 401);
+  assert.equal((await admin({ call }, 'DELETE', '/admin/person?email=nonsense')).status, 400);
+  const erased = await (await admin({ call }, 'DELETE', `/admin/person?email=${who}`)).json();
+  assert.deepEqual(erased, { ok: true, deleted: { forms: 1, subscribers: 1, messages: 2, tickets: 1, bookings: 1, rsvps: 1, orders: 1, claims: 1 }, membersKept: 1 });
+  const after = await (await admin({ call }, 'GET', `/admin/person?email=${who}`)).json();
+  assert.deepEqual([after.forms, after.subscribers, after.tickets, after.bookings, after.rsvps, after.orders, after.claims].map((x) => x.length), [0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(after.members.length, 1, 'a member account is taken out in the Members panel');
+  // Everyone else is untouched.
+  const other = await (await admin({ call }, 'GET', '/admin/person?email=other@example.com')).json();
+  assert.deepEqual([other.subscribers.length, other.tickets.length, other.bookings.length], [1, 1, 1]);
+  assert.equal((await (await admin({ call }, 'GET', '/admin/forms')).json()).items.length, 1);
+});

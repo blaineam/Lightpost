@@ -178,6 +178,10 @@
   name. The Helper asks you in a window of the system's own before it sends your admin key to a
   server, and only to that one; the Helper's window itself still may only reach Cloudflare, GitHub
   and public DNS (the broad `workers.dev` allowance is gone again).
+- **Everything about one person:** in the editor's inbox you can type an email address and see, or erase
+  after confirming, everything the server holds under it across forms, sign-ups, help requests,
+  bookings, replies to invitations, orders and gifts, for people who ask what you know about them or ask
+  you to forget them. Member accounts are reported and left for the members area.
 - Review of the whole edge Worker: a test now walks every route (allowed websites, the owner's key, size
   limits), uploads are cut off as soon as they are too long instead of being read to the end, a database
   update that stopped half way can be repeated safely, and **Check my server** names any database update

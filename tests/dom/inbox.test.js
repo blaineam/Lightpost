@@ -18,6 +18,7 @@ function setup({ url = EDGE, adminUrl = '', answers = {}, stored, noStorage = fa
     tickets: [{ id: 7, email: 'v@example.com', name: 'Vi', subject: 'Order', status: 'open', at: 1, updated: 2, messages: 1, awaitingReply: true }],
     forms: [{ id: 1, formId: 'contact', fields: { Name: 'Rosa', Message: 'Hi' }, at: 1700000000000, forwarded: false }],
     subscribers: [{ email: 'a@b.co', name: '', consent: 'News', at: 1700000000000, source: '/', status: 'sent' }],
+    person: { forms: [{}, {}], subscribers: [{}], members: 1, deleted: { forms: 2, subscribers: 1 } },
     ...answers,
   };
   const fetch = async (url, init) => {
@@ -29,6 +30,10 @@ function setup({ url = EDGE, adminUrl = '', answers = {}, stored, noStorage = fa
     if (path.startsWith('/admin/stats')) return reply({ days: [{ day: 'a', views: 4, visitors: 2 }, { day: 'b', views: 6, visitors: 3 }] });
     if (path.startsWith('/admin/forms')) return reply({ items: state.forms });
     if (path === '/admin/subscribers') return reply({ items: state.subscribers });
+    if (path.startsWith('/admin/person')) {
+      if (init.method === 'DELETE') return reply({ ok: true, deleted: state.person.deleted, membersKept: state.person.members }, { status: 200 });
+      return reply({ email: 'a@b.co', forms: state.person.forms, subscribers: state.person.subscribers, tickets: [], bookings: [], rsvps: [], orders: [], claims: [], members: new Array(state.person.members).fill({}) });
+    }
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv; charset=utf-8' });
     if (path.startsWith('/admin/tickets?')) return reply({ items: state.tickets });
     if (path === '/admin/tickets/7') return reply({ ...state.tickets[0], messages: [{ from: 'visitor', body: 'Where?', at: 1 }, { from: 'owner', body: 'Soon', at: 2 }] });
@@ -39,6 +44,7 @@ function setup({ url = EDGE, adminUrl = '', answers = {}, stored, noStorage = fa
   window.HTMLAnchorElement.prototype.click = function click() { saved.push(this.download); };
   const panel = inboxPanel(app);
   window.document.body.append(panel);
+  window.confirm = () => state.confirm !== false;
   const press = (text) => [...panel.querySelectorAll('button')].find((b) => b.textContent === text).click();
   const key = (value) => { const box = panel.querySelector('input[type=password]'); box.value = value; box.dispatchEvent(new window.Event('input')); };
   return { window, panel, seen, saved, state, press, key, text: () => panel.textContent };
@@ -169,4 +175,50 @@ test('a server on a name of the owner’s own is read at its workers.dev address
   both.press('Show my inbox');
   await until(() => /Right now/.test(both.text()), 'workers.dev address used');
   assert.ok(both.seen.length > 0);
+});
+
+test('the owner can see what is held under one address and erase it, after confirming', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.press('Show my inbox');
+  await until(() => /Everything about one person/.test(t.text()), 'inbox');
+  const email = [...t.panel.querySelectorAll('input[type=email]')].at(-1);
+  t.press('Show what you hold');
+  assert.equal(t.seen.some((c) => c.path.startsWith('/admin/person')), false, 'no address, no request');
+  email.value = 'a@b.co';
+  email.dispatchEvent(new t.window.Event('input'));
+  t.press('Show what you hold');
+  await until(() => /Messages from forms: 2 · Email sign-ups: 1 · Members: 1/.test(t.text()), 'summary');
+  assert.equal(t.seen.at(-1).path, '/admin/person?email=a%40b.co');
+
+  t.state.confirm = false;
+  t.press('Erase it');
+  assert.equal(t.seen.some((c) => c.method === 'DELETE' && c.path.startsWith('/admin/person')), false, 'declining erases nothing');
+  t.state.confirm = true;
+  t.press('Erase it');
+  await until(() => /Erased: Messages from forms: 2 · Email sign-ups: 1\. A member account is kept/.test(t.text()), 'erased');
+  assert.ok(t.seen.some((c) => c.method === 'DELETE' && c.path === '/admin/person?email=a%40b.co'));
+
+  const none = setup({ answers: { person: { forms: [], subscribers: [], members: 0, deleted: {} } } });
+  none.key('lp_good');
+  none.press('Show my inbox');
+  await until(() => /Everything about one person/.test(none.text()), 'inbox');
+  const box = [...none.panel.querySelectorAll('input[type=email]')].at(-1);
+  box.value = 'x@y.co';
+  box.dispatchEvent(new none.window.Event('input'));
+  none.press('Show what you hold');
+  await until(() => /Nothing found\./.test(none.text()), 'nothing');
+  none.press('Erase it');
+  await until(() => /Nothing found\./.test(none.text()) && none.seen.some((c) => c.method === 'DELETE'), 'nothing erased');
+
+  const down = setup();
+  down.key('lp_good');
+  down.press('Show my inbox');
+  await until(() => /Everything about one person/.test(down.text()), 'inbox');
+  const field = [...down.panel.querySelectorAll('input[type=email]')].at(-1);
+  field.value = 'a@b.co';
+  field.dispatchEvent(new down.window.Event('input'));
+  down.state.down = true;
+  down.press('Show what you hold');
+  await until(() => /Could not reach your server/.test(down.text()), 'failure');
 });

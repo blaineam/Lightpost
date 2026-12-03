@@ -3331,5 +3331,18 @@
  "Restore the page {0}": "恢复页面 {0}",
  "Restore this page": "恢复此页面",
  "That page was added back to your site.": "该页面已重新添加到你的网站。",
- "That page was put back the way it was. Everything else is unchanged.": "该页面已恢复原样。其他内容均未更改。"
+ "That page was put back the way it was. Everything else is unchanged.": "该页面已恢复原样。其他内容均未更改。",
+ "A member account is kept. Remove it in the members area.": "会员账户已保留。请在会员区域中删除。",
+ "Bookings": "预约",
+ "Erase everything you hold about {0}? This cannot be undone.": "要删除你保存的所有关于 {0} 的内容吗？此操作无法撤销。",
+ "Erase it": "删除",
+ "Erased: {0}.": "已删除：{0}。",
+ "Everything about one person": "关于一个人的全部内容",
+ "Gift claims": "礼物认领",
+ "Nothing found.": "没有找到。",
+ "Orders": "订单",
+ "Replies to invitations": "对邀请的回复",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts.": "查看或删除此服务器按一个邮箱地址保存的内容：表单、订阅、求助请求、预约、回复、订单和礼物。",
+ "Show what you hold": "显示你保存的内容",
+ "Their email address": "对方的邮箱地址"
 }

@@ -3331,5 +3331,18 @@
  "Restore the page {0}": "ページ「{0}」を復元",
  "Restore this page": "このページを復元",
  "That page was added back to your site.": "そのページをサイトに戻しました。",
- "That page was put back the way it was. Everything else is unchanged.": "そのページを元の状態に戻しました。ほかは変更されていません。"
+ "That page was put back the way it was. Everything else is unchanged.": "そのページを元の状態に戻しました。ほかは変更されていません。",
+ "A member account is kept. Remove it in the members area.": "メンバーのアカウントは残してあります。メンバー専用エリアで削除してください。",
+ "Bookings": "予約",
+ "Erase everything you hold about {0}? This cannot be undone.": "{0} について保存しているものをすべて削除しますか？ 元に戻せません。",
+ "Erase it": "削除する",
+ "Erased: {0}.": "削除しました: {0}。",
+ "Everything about one person": "1 人についてのすべて",
+ "Gift claims": "ギフトの予約",
+ "Nothing found.": "見つかりませんでした。",
+ "Orders": "注文",
+ "Replies to invitations": "招待への返信",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts.": "1 つのメールアドレスでこのサーバーが保存している内容（フォーム、登録、リクエスト、予約、返信、注文、ギフト）を表示または削除します。",
+ "Show what you hold": "保存している内容を表示",
+ "Their email address": "その人のメールアドレス"
 }

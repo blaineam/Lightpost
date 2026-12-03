@@ -3331,5 +3331,18 @@
  "Restore the page {0}": "{0} 페이지 복원",
  "Restore this page": "이 페이지 복원",
  "That page was added back to your site.": "그 페이지를 사이트에 다시 추가했습니다.",
- "That page was put back the way it was. Everything else is unchanged.": "그 페이지를 이전 상태로 되돌렸습니다. 나머지는 바뀌지 않았습니다."
+ "That page was put back the way it was. Everything else is unchanged.": "그 페이지를 이전 상태로 되돌렸습니다. 나머지는 바뀌지 않았습니다.",
+ "A member account is kept. Remove it in the members area.": "회원 계정은 남아 있습니다. 회원 영역에서 삭제하세요.",
+ "Bookings": "예약",
+ "Erase everything you hold about {0}? This cannot be undone.": "{0}에 대해 보관 중인 모든 것을 삭제할까요? 되돌릴 수 없습니다.",
+ "Erase it": "삭제",
+ "Erased: {0}.": "삭제됨: {0}.",
+ "Everything about one person": "한 사람에 대한 모든 것",
+ "Gift claims": "선물 예약",
+ "Nothing found.": "찾은 것이 없습니다.",
+ "Orders": "주문",
+ "Replies to invitations": "초대에 대한 답장",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts.": "이메일 주소 하나로 이 서버가 보관 중인 내용(양식, 가입, 요청, 예약, 답장, 주문, 선물)을 보거나 삭제합니다.",
+ "Show what you hold": "보관 중인 내용 보기",
+ "Their email address": "그 사람의 이메일 주소"
 }
