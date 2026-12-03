@@ -70,7 +70,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
   };
   async function seal(site) {
     const sealed = await sealSite(normalizeSite(site), passwords, sealCache, { read, write: put });
-    const { site: out, vault } = sealMembers(sealed, here(sealed));
+    const { site: out, vault } = sealMembers(sealed, here(sealed), new Date().toISOString().slice(0, 10));
     const before = await heldMembers();
     const after = pruneVault(out, mergeVault(before, vault));
     if (JSON.stringify(after) !== JSON.stringify(before)) await db.set('members-vault', after);

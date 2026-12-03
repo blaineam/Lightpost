@@ -16,7 +16,7 @@ const site = normalizeSite({
   pages: [{
     id: 'home', title: 'Home',
     sections: [
-      { type: 'account', id: 'acc', heading: 'Account', profile: 'City' },
+      { type: 'account', id: 'acc', heading: 'Account', profile: 'City', feed: true },
       { type: 'memberlock', id: 'one', scope: 'section', access: 'tier', accessName: 'plus' },
       { type: 'memberlock', id: 'two', scope: 'section', access: 'members' },
     ],
@@ -365,4 +365,40 @@ test('a page without an account section or gates does nothing, and a signed-out 
   plain.press(plain.window.document.body);
   assert.deepEqual(plain.calls, []);
   assert.equal(typeof enhance, 'function');
+});
+
+test('a piece that opens later says when, and a post says what to do next without offering the same link twice', async () => {
+  const gate = (id, extra = '') => `<section class="section"><div class="wrap paywall" data-lp-lock="${id}" data-lp-edge="${EDGE}" data-lp-buy="https://buy.example/paid" data-lp-page="0"><p data-lp-note></p><p class="gate__actions">${extra}</p></div></section>`;
+  const html = `<!doctype html><html lang="en"><body><main>${gate('o-soon')}${gate('o-need', '<a class="btn" href="https://buy.example/paid">Subscribe</a>')}</main></body></html>`;
+  const t = setup({ html, session: SIGNED_IN, server: { content: {
+    'o-soon': [403, { error: 'not_yet', available: 1800000000000, need: { mode: 'members', name: '', label: '' } }],
+    'o-need': [403, { error: 'upgrade_required', need: { mode: 'tier', name: 'paid', label: 'Paid' } }],
+  } } });
+  await until(() => /^This opens on /.test(t.doc.querySelector('[data-lp-lock="o-soon"] [data-lp-note]').textContent), 'not yet');
+  assert.equal(t.doc.querySelectorAll('[data-lp-lock="o-soon"] a').length, 0, 'nothing to buy: they are already in');
+  await until(() => t.doc.querySelector('[data-lp-lock="o-need"] [data-lp-note]').textContent === 'This is for Paid members.', 'needs the level');
+  assert.equal(t.doc.querySelectorAll('[data-lp-lock="o-need"] a').length, 1);
+  assert.equal(t.window.localStorage.getItem('lightpost-member') !== null, true, 'a refusal for level or date does not end the session');
+});
+
+test('a private feed is made, shown once and stopped from the account page', async () => {
+  const t = setup({ session: SIGNED_IN, server: { reply: (path, method) => (path === '/m/feed' && method === 'POST' ? [200, { ok: true, url: `${EDGE}/m/feed/${'F'.repeat(43)}` }] : null) } });
+  await until(() => t.q('[data-lp-pane=out]').hidden === false, 'in');
+  assert.equal(t.q('[data-lp-feed-link]').hidden, true);
+  t.click('[data-lp-feed-make]');
+  await until(() => !t.q('[data-lp-feed-link]').hidden, 'link');
+  assert.equal(t.q('[data-lp-feed-link]').value, `${EDGE}/m/feed/${'F'.repeat(43)}`);
+  t.click('[data-lp-feed-stop]');
+  await until(() => /switched off/.test(t.q('[data-lp-feed-link]').parentElement.textContent), 'stopped');
+  assert.equal(t.q('[data-lp-feed-link]').hidden, true);
+  assert.equal(t.q('[data-lp-feed-link]').value, '');
+  assert.equal(t.calls.at(-1).method, 'DELETE');
+  // Trouble is reported where the link would be.
+  const bad = setup({ session: SIGNED_IN, server: { reply: (path) => (path === '/m/feed' ? [500, {}] : null) } });
+  await until(() => bad.q('[data-lp-pane=out]').hidden === false, 'in');
+  bad.click('[data-lp-feed-make]');
+  await until(() => /Something went wrong/.test(bad.q('[data-lp-feed-link]').parentElement.textContent), 'make failed');
+  bad.click('[data-lp-feed-stop]');
+  await until(() => bad.calls.some((c) => c.method === 'DELETE' && c.path === '/m/feed'), 'stop asked');
+  await until(() => bad.q('[data-lp-feed-link]').parentElement.querySelector('.is-bad'), 'stop failed');
 });

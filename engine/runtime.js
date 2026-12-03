@@ -1154,9 +1154,12 @@ export function initMembers(window, enhanceScope = enhance) {
     if (got.status === 401 || got.status === 403) {
       if (got.status === 401) forget();
       const need = got.data.need ?? {};
-      if (got.status === 403) {
+      if (got.data.error === 'not_yet') {
+        // Allowed in, but not yet: a scheduled post or the next lesson of a course.
+        note(box, say('This opens on {0}.', day(got.data.available)));
+      } else if (got.status === 403) {
         note(box, say('This is for {0} members.', need.label || need.name || ''));
-        if (box.dataset.lpBuy) {
+        if (box.dataset.lpBuy && ![...box.querySelectorAll('.gate__actions a')].some((a) => a.getAttribute('href') === box.dataset.lpBuy)) {
           const buy = Object.assign(element('a', say('Get access'), 'btn'), { href: box.dataset.lpBuy });
           box.querySelector('.gate__actions')?.append(buy);
         }
@@ -1351,6 +1354,21 @@ export function initMembers(window, enhanceScope = enhance) {
       show(false);
       return got;
     };
+    const feedLink = list('data-lp-feed-link');
+    form('data-lp-feed-make')?.addEventListener('click', async () => {
+      const got = await call(edge, 'POST', '/m/feed', {});
+      if (!got.ok) return note(feedLink.parentElement, failure(), true);
+      feedLink.value = got.data.url;
+      feedLink.hidden = false;
+      feedLink.select();
+      note(feedLink.parentElement, '');
+    });
+    form('data-lp-feed-stop')?.addEventListener('click', async () => {
+      const got = await call(edge, 'DELETE', '/m/feed');
+      feedLink.hidden = true;
+      feedLink.value = '';
+      note(feedLink.parentElement, got.ok ? say('Your private feed is switched off.') : failure(), !got.ok);
+    });
     form('data-lp-logout').addEventListener('click', () => leave('/m/logout'));
     form('data-lp-logout-all').addEventListener('click', () => leave('/m/logout-all'));
     form('data-lp-delete').addEventListener('click', async (event) => {

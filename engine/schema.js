@@ -36,6 +36,15 @@ const buttons = list('buttons', 'Buttons', 'button', [
 const FRAMES = [['', 'Nothing'], ['phone', 'A phone'], ['tablet', 'A tablet'], ['window', 'A computer window'], ['watch', 'A watch']];
 const frame = select('frame', 'Show the picture inside', FRAMES, { help: 'Perfect for app and website screenshots.' });
 
+/** Who may see a section or a page. Anything but "everyone" is kept on the owner's own server, never in the published files. */
+export const ACCESS_MODES = [['', 'Everyone'], ['members', 'Signed-in members'], ['tier', 'Members on a level or higher'], ['group', 'Members in a group'], ['product', 'People who bought something']];
+/** For one post: its own setting, the section's, or free whatever the section says. */
+export const POST_ACCESS = [['', 'Same as the section'], ['free', 'Free for everyone'], ...ACCESS_MODES.slice(1)];
+export const ACCESS_FIELDS = [
+  select('access', 'Who can see this', ACCESS_MODES, { help: 'Locked words, photos and files are not published with your site. They stay on your own Lightpost server and are handed only to people who may open them. Needs the members area (Grow tab).' }),
+  text('accessName', 'Level, group or product name', { placeholder: 'For example: plus', help: 'Letters, numbers and dashes. Several names with commas mean any of them. Levels are set up in the Grow tab.' }),
+];
+
 /** A page's own menu: for a product, project or event with its own front door. */
 export const PAGE_MENU_FIELDS = [
   text('name', 'Name shown at the top of this page', { placeholder: 'For example: the product’s name' }),
@@ -196,9 +205,14 @@ export const SECTIONS = {
         area('summary', 'Short summary (shown in the list)'),
         image('image', 'Picture'),
         text('tags', 'Tags', { placeholder: 'news, events', help: 'Separate with commas.' }),
-        rich('body', 'The post'),
+        rich('body', 'The post', { help: 'For a post only subscribers can finish, write a line with just [paywall]. What comes before it is the free teaser; what comes after is kept on your own server for subscribers.' }),
+        select('access', 'Who can read the whole post', POST_ACCESS, { help: 'The teaser, the title and the summary are always public. “Same as the section” follows the setting “Who can see this” on this News section.' }),
+        text('accessName', 'Level, group or product name', { placeholder: 'paid' }),
+        text('release', 'Opens for subscribers on', { placeholder: '2027-06-14', help: 'Optional. Until this day (year-month-day) the post is closed even to subscribers.' }),
+        text('drip', 'Opens this many days after someone joins', { placeholder: '7', help: 'Optional, for a course: lesson 2 opens a week after the person signed up.' }),
         toggle('draft', 'Keep this as a draft (not published)'),
       ]),
+      text('archiveDays', 'Posts older than this many days are for subscribers', { placeholder: '90', help: 'Optional. When you publish, older posts that have no setting of their own are kept for signed-in members.' }),
     ],
     sample: { heading: 'News', items: [{ title: 'Our first post', date: '2027-01-15', summary: 'What is new, in a sentence or two.', body: 'Write the whole post here. **Bold**, *italic* and [links](https://example.com) work.' }] },
   },
@@ -574,6 +588,7 @@ export const SECTIONS = {
       toggle('password', 'Let people also sign in with a password', true),
       toggle('orders', 'Show their orders and downloads', true),
       toggle('subscriptions', 'Show their subscriptions', true),
+      toggle('feed', 'Offer a private feed of the posts they may read', false),
       area('profile', 'Extra details to ask for (one per line)', { placeholder: 'City\nPhone', help: 'People can fill these in on their account page.' }),
     ],
     sample: { heading: 'Your *account*', text: 'Sign in with your email. No password to remember.' },
@@ -608,13 +623,6 @@ export const SECTIONS = {
 Object.assign(SECTIONS, playSections({ text, area, toggle, select, list, image, heading, intro }));
 
 const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'], ['rise', 'Rise up'], ['zoom', 'Zoom in'], ['left', 'Slide from the left'], ['right', 'Slide from the right']];
-
-/** Who may see a section or a page. Anything but "everyone" is kept on the owner's own server, never in the published files. */
-export const ACCESS_MODES = [['', 'Everyone'], ['members', 'Signed-in members'], ['tier', 'Members on a level or higher'], ['group', 'Members in a group'], ['product', 'People who bought something']];
-export const ACCESS_FIELDS = [
-  select('access', 'Who can see this', ACCESS_MODES, { help: 'Locked words, photos and files are not published with your site. They stay on your own Lightpost server and are handed only to people who may open them. Needs the members area (Grow tab).' }),
-  text('accessName', 'Level, group or product name', { placeholder: 'For example: plus', help: 'Letters, numbers and dashes. Several names with commas mean any of them. Levels are set up in the Grow tab.' }),
-];
 
 /** Design controls every section has, whatever its type. */
 export const STYLE_FIELDS = [

@@ -228,6 +228,47 @@ export const STARTERS = {
       ]],
     ]),
   },
+  publication: {
+    label: 'Newsletter or publication', note: 'Free posts for everyone, full posts for subscribers, a free and a paid level, and a private feed for each subscriber.',
+    create: () => point(assemble('journal', [
+      ['Home', [
+        s('hero', { layout: 'editorial', eyebrow: 'A newsletter', heading: 'Writing worth *paying for*', text: 'Say in a sentence what you write about and who it is for. Read the first part of every post free.', buttons: [{ label: 'Subscribe', href: '', style: 'primary' }] }),
+        s('posts', { heading: 'Latest *posts*', layout: 'list', access: 'tier', accessName: 'paid', archiveDays: '', items: [
+          { title: 'Welcome: what this is and who it is for', date: '2026-11-03', summary: 'A free first post that says what you will get.', body: 'Introduce yourself and say what you will write about.', access: 'free' },
+          { title: 'The first subscriber post', date: '2026-11-10', summary: 'A teaser people can read before they subscribe.', body: 'The free start of the post is written here. Readers see it before they sign in.\n\n[paywall]\n\nThe rest of the post goes here. It is kept on your own server and goes only to subscribers.' },
+          { title: 'Another post for subscribers', date: '2026-11-17', summary: 'Another short teaser.', body: 'A few free lines to make people want more.\n\n[paywall]\n\nThe part that subscribers get.' },
+        ] }),
+      ]],
+      ['Subscribe', [
+        s('plans', { heading: 'Choose how to *read*', intro: 'Free readers get the start of every post. Paid readers get everything, and a private feed of their own.', items: [
+          { name: 'Free', price: '0', period: '', description: 'The start of every post', features: 'Every free post\nThe start of each subscriber post\nThe public feed', buttonLabel: 'Sign up free', href: '' },
+          { name: 'Paid', price: '8', period: 'per month', description: 'Everything, as it comes out', features: 'Every full post\nThe archive\nA private feed for your reader app', buttonLabel: 'Subscribe', href: '', highlight: true, badge: 'Most popular' },
+        ], note: 'Use your own payment link from Stripe, Gumroad or similar. Cancel any time from your account.' }),
+      ]],
+      ['Account', [s('account', { heading: 'Your *account*', text: 'Sign in with your email to manage your subscription and get your private feed.', feed: true })], { slug: 'account' }],
+      ['About', [s('text', { heading: 'About *this publication*', body: 'Tell people who writes it and why.' })]],
+    ], { members: { tiers: [{ id: 'free', label: 'Free', url: '' }, { id: 'paid', label: 'Paid', url: '' }] } }), 0, 1),
+  },
+  course: {
+    label: 'Course or lessons', note: 'Lessons that open week by week for people who join, with a free first lesson and a paid course.',
+    create: () => point(assemble('journal', [
+      ['Home', [
+        s('hero', { layout: 'center', eyebrow: 'An online course', heading: 'Learn *step by step*', text: 'Say what people will be able to do at the end. One lesson opens each week, from the day they join.', buttons: [{ label: 'See the lessons', href: '', style: 'primary' }] }),
+        s('plans', { heading: 'Join the *course*', items: [
+          { name: 'The whole course', price: '49', period: 'once', description: 'Every lesson, as it opens', features: 'Four lessons\nOne opens each week\nYour own progress page', buttonLabel: 'Join', href: '', highlight: true },
+        ] }),
+      ]],
+      ['Lessons', [
+        s('posts', { heading: 'The *lessons*', layout: 'list', dates: false, feed: false, access: 'tier', accessName: 'paid', items: [
+          { title: 'Lesson 1: Getting started', summary: 'Free for everyone. Start here.', body: 'The first lesson, free for everyone.', access: 'free' },
+          { title: 'Lesson 2: The basics', summary: 'Opens a week after you join.', body: 'A free introduction to the lesson.\n\n[paywall]\n\nThe lesson itself.', drip: '7' },
+          { title: 'Lesson 3: Going further', summary: 'Opens two weeks after you join.', body: 'A free introduction to the lesson.\n\n[paywall]\n\nThe lesson itself.', drip: '14' },
+          { title: 'Lesson 4: Putting it together', summary: 'Opens three weeks after you join.', body: 'A free introduction to the lesson.\n\n[paywall]\n\nThe lesson itself.', drip: '21' },
+        ] }),
+      ]],
+      ['Account', [s('account', { heading: 'Your *account*', text: 'Sign in with your email to see your lessons and your receipts.', feed: false })], { slug: 'account' }],
+    ], { members: { tiers: [{ id: 'free', label: 'Free', url: '' }, { id: 'paid', label: 'Course', url: '' }] } }), 0, 1),
+  },
   blank: {
     label: 'Blank page', note: 'Start from nothing and build it your way.',
     create: () => assemble('daylight', [['Home', [s('hero', { heading: 'Make it *yours*' })]]]),
@@ -237,7 +278,7 @@ export const STARTERS = {
 /** The sample photos each starting point opens with. Pages about you stay empty. */
 const STARTER_PHOTOS = {
   portfolio: 'portfolio', business: 'trade', restaurant: 'cafe', shop: 'shop', funnel: 'guide', launch: 'goods',
-  creator: 'music', brand: 'brand', professional: 'professional', album: 'music', event: 'event',
+  publication: 'brand', course: 'guide', creator: 'music', brand: 'brand', professional: 'professional', album: 'music', event: 'event',
 };
 
 export function createStarter(id, name, { photos } = {}) {

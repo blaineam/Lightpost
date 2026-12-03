@@ -242,7 +242,7 @@ Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, â€
 ## Members and customer accounts
 
 Visitors sign up to the owner's site, sign in without a password (or with one), open locked content and see
-their orders and subscriptions. Migration `0020_members`. Settings (all optional):
+their orders and subscriptions. Migrations `0020_members` and `0021_member_feed`. Settings (all optional):
 
 | Binding | Kind | Meaning |
 |---|---|---|
@@ -280,13 +280,15 @@ All of these answer only to the website's origins. A **session** is returned as 
 | `GET /m/subscriptions` | `{ items: [{ id, provider, plan, status: "active" \| "past_due" \| "cancelled", renews, cancelAtEnd, direct, manage }] }` |
 | `POST /m/subscriptions/<id>/cancel`, `/resume` | `{ ok, mode: "done" }` (Stripe, with `STRIPE_KEY`: cancel at period end, or resume) or `{ ok, mode: "link", url }`; `404 no_portal`, `502 provider_error` |
 | `POST /m/subscriptions/<id>/portal` | `{ ok, url }`: Stripe's billing portal, or the configured billing page |
+| `POST /m/feed`, `DELETE /m/feed` | make this member's private feed address (`{ ok, url }`, shown once, any earlier one stops) or stop it |
+| `GET /m/feed/<43 characters>` | the private feed (RSS 2.0, full text in `content:encoded`) of the posts this member may read and that have opened. No `Origin` and no header, because a feed reader sends none; the secret is the address. `404` for anything else, a blocked member or a stopped feed. `no-store`, `noindex`, `no-referrer`, 60 reads an hour per visitor hash |
 | `GET /m/c/<contentId>` | locked content: `{ kind, title, html }` for a page or section, or the file's bytes. `401 signin_required` or `403 upgrade_required`, both with `need: { mode, name, label }` |
 
 ### Who may open what
 
 A rule is `{ mode, name }`. `members`: any active member. `tier`: a level at or above the named one (levels are an ordered list,
 lowest first); `group` and `product`: exactly one of the names (comma separated means any of them). Names are `a-z`, digits and `-`,
-up to 30 characters. Grants can end on a date, and an expired one is ignored. Locked pages and sections are stored as finished
+up to 30 characters. A rule may also say when it opens: `from` (milliseconds since 1970; not before) and `drip` (days after the member joined, up to 3650); the later of the two applies, and a too-early request is `403 not_yet` with `available`. Grants can end on a date, and an expired one is ignored. Locked pages and sections are stored as finished
 markup; their photos and files are stored as files with the same rule and referenced by `lpk-<id>-end`, which the
 visitor's browser swaps for the file once fetched with the session. Content is **never** in a public endpoint, in the
 published site or in a URL; the page carries only a stand-in. Files are served with `content-disposition: attachment`,
@@ -317,7 +319,7 @@ products the plan is set to give, until `renews` plus three days (35 days from n
 | `GET /admin/export/members`, `GET /admin/export/access-log` | CSV files (cells that start with `=`, `+`, `-` or `@` are prefixed with `'`) |
 | `GET /admin/members/log?member=&target=&limit=100` | `{ items: [{ id, at, memberId, email, what: "login" \| "logout" \| "view" \| "download" \| "denied", target }] }` |
 | `GET /admin/members/settings`, `POST /admin/members/settings` | `{ signup, accountPath, siteName, tiers: [{ id, label }], plans: [{ plan, kind, name }] }` plus what is configured (`mail`, `mailer`, `stripe`, `gumroad`, `hook`) |
-| `GET /admin/members/content`, `PUT/GET/DELETE /admin/members/content/<id>` | the locked pieces: `PUT { kind: "page" \| "section", title, rule, html, source }`, or for a file `{ kind: "file", title, rule, type, total, n, data }` in pieces of base64 (up to 8; piece 0 starts it afresh); `GET` returns `source` for bringing the words back to the editor |
+| `GET /admin/members/content`, `PUT/GET/DELETE /admin/members/content/<id>` | the locked pieces: `PUT { kind: "page" \| "section", title, rule, html, source }`, a post `{ kind: "post", title, rule, html, meta: { url, date?, summary?, author? } }` (`url` starts with `/`; used by the private feed), or for a file `{ kind: "file", title, rule, type, total, n, data }` in pieces of base64 (up to 8; piece 0 starts it afresh); `GET` returns `source` for bringing the words back to the editor |
 
 ### Security note
 
@@ -339,6 +341,7 @@ products the plan is set to give, until `renews` plus three days (35 days from n
 - **Privacy.** No personal data in any URL: sign-in secrets travel after `#` (never sent to a server) and are removed from the
   address bar, emails are in bodies, members have numeric ids. Nothing is logged by the Worker. The access log holds the member,
   what and which piece, with no address or browser, and ages out after 180 days. A member can erase themselves.
+- **Private feeds.** The feed address holds 256 random bits and is stored only as a SHA-256 hash, so it cannot be shown again; a new address ends the old one. Because it is a bearer secret in a URL it is sent with `no-referrer`, `noindex` and `no-store`, and a blocked member's feed answers `404`. Anyone holding the address can read what that member may read, so it is as private as a password.
 - **Webhooks.** Signatures are checked over the raw body with a five-minute tolerance; Gumroad's ping has no signature, so its
   secret is in the address and compared in constant time. Events are applied idempotently.
 - **What this cannot do.** It cannot stop a member sharing what they downloaded, or the email that holds their link. Content

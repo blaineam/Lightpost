@@ -81,4 +81,13 @@ export const MIGRATIONS = [
       'CREATE TABLE play_tally (play_id TEXT NOT NULL, choice TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (play_id, choice))',
     ],
   },
+  {
+    // Subscriber publications: a private feed per member (kept only as a hash) and the details a feed needs about a locked post.
+    name: '0021_member_feed',
+    statements: [
+      "ALTER TABLE members ADD COLUMN feed_hash TEXT NOT NULL DEFAULT ''",
+      'CREATE INDEX members_by_feed ON members (feed_hash)',
+      "ALTER TABLE member_content ADD COLUMN meta TEXT NOT NULL DEFAULT ''",
+    ],
+  },
 ];

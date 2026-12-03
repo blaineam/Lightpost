@@ -1007,7 +1007,7 @@ const MEMBER_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const NAME = /^[a-z0-9][a-z0-9-]{0,29}$/;
 const ACCESS_KINDS = ['tier', 'group', 'product'];
 
-Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300 });
+Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60 });
 Object.assign(MAX, { member: 5_000, hook: 200_000, content: 800_000, import: 400_000 });
 
 export const MEMBER_SQL = {
@@ -1047,7 +1047,10 @@ export const MEMBER_SQL = {
   MSET_ALL: 'SELECT key, value FROM member_settings',
   MSET_PUT: 'INSERT OR REPLACE INTO member_settings (key, value) VALUES (?, ?)',
   CONTENT_GET: 'SELECT id, kind, title, rule, type, html, chunks, size FROM member_content WHERE id = ?',
-  CONTENT_SET: 'INSERT OR REPLACE INTO member_content (id, kind, title, rule, type, html, source, chunks, size, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  CONTENT_SET: 'INSERT OR REPLACE INTO member_content (id, kind, title, rule, type, html, source, chunks, size, updated, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  CONTENT_POSTS: "SELECT id, title, rule, html, meta FROM member_content WHERE kind = 'post' ORDER BY updated DESC LIMIT 200",
+  MEMBER_FEED_SET: 'UPDATE members SET feed_hash = ? WHERE id = ?',
+  MEMBER_BY_FEED: "SELECT id, email, name, status, joined FROM members WHERE feed_hash = ? AND feed_hash != ''",
   CONTENT_LIST: 'SELECT id, kind, title, rule, type, chunks, size, updated FROM member_content ORDER BY id',
   CONTENT_SOURCE: 'SELECT id, kind, title, rule, source FROM member_content WHERE id = ?',
   CONTENT_DELETE: 'DELETE FROM member_content WHERE id = ?',
@@ -1185,11 +1188,34 @@ const siteBase = (request, env) => {
 const cleanRule = (rule) => {
   const mode = rule?.mode;
   const name = String(rule?.name ?? '').trim().toLowerCase();
-  if (mode === 'members') return { mode, name: '' };
+  // When it opens: not before a date, and/or a number of days after the member joined (a drip course).
+  const when = {};
+  if (rule?.from !== undefined && rule.from !== 0) {
+    if (!Number.isInteger(rule.from) || rule.from < 0 || rule.from > 4e12) fail(400, 'bad_request');
+    when.from = rule.from;
+  }
+  if (rule?.drip !== undefined && rule.drip !== 0) {
+    if (!Number.isInteger(rule.drip) || rule.drip < 0 || rule.drip > 3650) fail(400, 'bad_request');
+    when.drip = rule.drip;
+  }
+  if (mode === 'members') return { mode, name: '', ...when };
   const names = name.split(',').map((x) => x.trim());
   if (!ACCESS_KINDS.includes(mode) || names.length > 10 || !names.every((x) => NAME.test(x))) fail(400, 'bad_request');
-  return { mode, name: names.join(',') };
+  return { mode, name: names.join(','), ...when };
 };
+
+/** The details a feed item needs: its address on the site, its day, a short summary and who wrote it. */
+function cleanPostMeta(meta) {
+  const out = { url: str(meta?.url, 300), date: str(meta?.date, 10, { optional: true }), summary: str(meta?.summary, 600, { optional: true }), author: str(meta?.author, 100, { optional: true }) };
+  if (!out.url.startsWith('/') || (out.date && !/^\d{4}-\d{2}-\d{2}$/.test(out.date))) fail(400, 'bad_request');
+  return JSON.stringify(out);
+}
+
+/** When this member may open it: `{ ok: true }`, or the time it opens. */
+function released(rule, member, now) {
+  const at = Math.max(rule.from ?? 0, rule.drip ? member.joined + rule.drip * DAY : 0);
+  return at > now ? { ok: false, at } : { ok: true };
+}
 
 /** Can someone holding `held` (live grants) open what `rule` guards? */
 function permits(rule, held, config) {
@@ -1502,6 +1528,8 @@ async function memberContent({ request, env, now, params }) {
     await run(env, SQL.LOG_ADD, now, found.member.id, 'denied', item.id);
     fail(403, 'upgrade_required', {}, { need });
   }
+  const opens = released(rule, found.member, now);
+  if (!opens.ok) fail(403, 'not_yet', {}, { need, available: opens.at });
   await run(env, SQL.LOG_ADD, now, found.member.id, item.kind === 'file' ? 'download' : 'view', item.id);
   if (item.kind !== 'file') return [200, { kind: item.kind, title: item.title, html: item.html }];
   const parts = (await rows(env, SQL.CHUNKS_GET, item.id)).map((c) => base64Bytes(c.data));
@@ -1517,6 +1545,46 @@ async function memberContent({ request, env, now, params }) {
       'content-security-policy': "default-src 'none'; sandbox",
     },
   }];
+}
+
+// ---- a private feed for each subscriber ------------------------------------------------
+
+const xmlText = (text) => String(text ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
+
+/** A member's own feed address. The secret in it is shown once and kept only as a hash; asking again makes a new one and ends the old. */
+const memberFeedMake = signedIn(async ({ request, env, member, now }) => {
+  await limit(request, env, now, 'mwrite');
+  const token = randomToken();
+  await run(env, SQL.MEMBER_FEED_SET, await sha256(token), member.id);
+  return [200, { ok: true, url: `${new URL(request.url).origin}/m/feed/${token}` }];
+});
+
+const memberFeedStop = signedIn(async ({ request, env, member, now }) => {
+  await limit(request, env, now, 'mwrite');
+  await run(env, SQL.MEMBER_FEED_SET, '', member.id);
+  return [200, { ok: true }];
+});
+
+/** The posts this member may read and that have come out, as a feed reader wants them. */
+async function memberFeed({ request, env, now, params }) {
+  await limit(request, env, now, 'feed');
+  const member = TOKEN.test(params.token) ? await one(env, SQL.MEMBER_BY_FEED, await sha256(params.token)) : null;
+  if (!member || member.status !== 'active') fail(404, 'not_found');
+  const config = await settings(env);
+  const held = unexpired(await rows(env, SQL.ACCESS_OF, member.id), now);
+  const base = siteBase(request, env);
+  const posts = (await rows(env, SQL.CONTENT_POSTS)).map((p) => ({ ...p, rule: json(p.rule, { mode: 'members', name: '' }), meta: json(p.meta, {}) }))
+    .filter((p) => permits(p.rule, held, config) && released(p.rule, member, now).ok).slice(0, 50);
+  await run(env, SQL.LOG_ADD, now, member.id, 'feed', '');
+  const items = posts.map((p) => {
+    const link = `${base}${p.meta.url ?? '/'}`;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(p.meta.date ?? '') ? new Date(`${p.meta.date}T00:00:00Z`).toUTCString() : '';
+    return `    <item>\n      <title>${xmlText(p.title)}</title>\n      <link>${xmlText(link)}</link>\n      <guid isPermaLink="true">${xmlText(link)}</guid>${day ? `\n      <pubDate>${day}</pubDate>` : ''}${p.meta.author ? `\n      <author>${xmlText(p.meta.author)}</author>` : ''}\n      <description>${xmlText(p.meta.summary ?? '')}</description>\n      <content:encoded><![CDATA[${p.html.replaceAll(']]>', ']]]]><![CDATA[>')}]]></content:encoded>\n    </item>`;
+  });
+  const name = config.siteName || new URL(base).hostname;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">\n  <channel>\n    <title>${xmlText(name)}</title>\n    <link>${xmlText(base)}</link>\n    <description>${xmlText(name)}</description>\n${items.join('\n')}\n  </channel>\n</rss>\n`;
+  // The address is a secret, so the feed is not to be cached, indexed or passed on in a Referer header.
+  return [200, { binary: encoder.encode(xml), headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } }];
 }
 
 // ---- payment provider webhooks --------------------------------------------------------
@@ -1853,14 +1921,16 @@ const CONTENT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/;
 
 async function adminContentPut({ request, env, params, now }) {
   const data = await readBody(request, MAX.content);
-  if (!CONTENT_ID.test(params.id) || !['page', 'section', 'file'].includes(data.kind)) fail(400, 'bad_request');
+  if (!CONTENT_ID.test(params.id) || !['page', 'section', 'post', 'file'].includes(data.kind)) fail(400, 'bad_request');
   const rule = JSON.stringify(cleanRule(data.rule));
   const title = str(data.title, 150);
+  // A post also says where it lives and when it came out, for the private feed.
+  const meta = data.kind === 'post' ? cleanPostMeta(data.meta) : '';
   if (data.kind !== 'file') {
     const html = str(data.html, MAX.content);
     const source = str(data.source, MAX.content, { optional: true });
     await run(env, SQL.CHUNKS_DELETE, params.id);
-    await run(env, SQL.CONTENT_SET, params.id, data.kind, title, rule, '', html, source, 0, html.length, now);
+    await run(env, SQL.CONTENT_SET, params.id, data.kind, title, rule, '', html, source, 0, html.length, now, meta);
     return [200, { ok: true }];
   }
   // A file arrives in pieces of base64: piece 0 starts it afresh, and it can be opened once all have come.
@@ -1872,7 +1942,7 @@ async function adminContentPut({ request, env, params, now }) {
   if (n === 0) await run(env, SQL.CHUNKS_DELETE, params.id);
   await run(env, SQL.CHUNK_SET, params.id, n, piece);
   const done = (await rows(env, SQL.CHUNKS_GET, params.id)).length;
-  await run(env, SQL.CONTENT_SET, params.id, 'file', title, rule, str(data.type, 100, { optional: true }), '', '', done === total ? total : 0, Math.floor(piece.length * 0.75) * total, now);
+  await run(env, SQL.CONTENT_SET, params.id, 'file', title, rule, str(data.type, 100, { optional: true }), '', '', done === total ? total : 0, Math.floor(piece.length * 0.75) * total, now, '');
   return [200, { ok: true, complete: done === total }];
 }
 
@@ -1904,6 +1974,9 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/resume'), run: changeSub(false) },
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/portal'), run: subPortal },
   { method: 'GET', path: P('/m/c/(?<id>[A-Za-z0-9][A-Za-z0-9_.-]{0,79})'), run: memberContent },
+  { method: 'POST', path: P('/m/feed'), run: memberFeedMake },
+  { method: 'DELETE', path: P('/m/feed'), run: memberFeedStop },
+  { method: 'GET', path: P('/m/feed/(?<token>[^/]+)'), hook: true, run: memberFeed },
   { method: 'POST', path: P('/m/hook/gumroad/(?<secret>[A-Za-z0-9_-]{16,200})'), hook: true, run: (c) => memberWebhook({ ...c, params: { ...c.params, provider: 'gumroad' } }) },
   { method: 'POST', path: P('/m/hook/(?<provider>stripe|hook)'), hook: true, run: memberWebhook },
   { method: 'GET', path: P('/admin/members'), admin: true, run: adminMembers },

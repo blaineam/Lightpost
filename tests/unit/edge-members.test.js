@@ -744,3 +744,93 @@ test('webhooks need no website origin, and everything else about members does', 
   assert.equal((await call('POST', '/m/hook/stripe', { body: {}, origin: null, ip: '192.0.2.9' })).status, 429);
   assert.equal((await admin('GET', '/admin/members/nope')).status, 404);
 });
+
+test('scheduled release and drip: a locked piece opens on a date, or some days after the member joined', real, async () => {
+  const { admin, signIn, json, time } = await setup();
+  const put = (id, rule) => admin('PUT', `/admin/members/content/${id}`, { kind: 'section', title: id, rule, html: `<p>${id}</p>` });
+  assert.equal((await put('later', { mode: 'members', from: NOW + 2 * DAY })).status, 200);
+  assert.equal((await put('lesson2', { mode: 'members', drip: 7 })).status, 200);
+  assert.equal((await put('both', { mode: 'members', from: NOW + 10 * DAY, drip: 3 })).status, 200);
+  assert.equal((await put('zero', { mode: 'members', from: 0, drip: 0 })).status, 200);
+  const ann = await signIn();
+  assert.equal((await ann.me('GET', '/m/c/zero')).status, 200);
+  const early = await ann.me('GET', '/m/c/later');
+  assert.equal(early.status, 403);
+  assert.deepEqual(await json(early), { need: { mode: 'members', name: '', label: '' }, available: NOW + 2 * DAY, error: 'not_yet' });
+  assert.equal((await json(await ann.me('GET', '/m/c/lesson2'))).available, NOW + 7 * DAY);
+  assert.equal((await json(await ann.me('GET', '/m/c/both'))).available, NOW + 10 * DAY, 'the later of the two');
+  time.now += 3 * DAY;
+  assert.equal((await ann.me('GET', '/m/c/later')).status, 200);
+  assert.equal((await ann.me('GET', '/m/c/lesson2')).status, 403);
+  time.now += 5 * DAY;
+  assert.equal((await ann.me('GET', '/m/c/lesson2')).status, 200);
+  assert.equal((await ann.me('GET', '/m/c/both')).status, 403);
+  time.now += 3 * DAY;
+  assert.equal((await ann.me('GET', '/m/c/both')).status, 200);
+  // Someone who joined later waits from their own day, and a piece still needs the right level first.
+  const late = await signIn('late@example.com');
+  assert.equal((await late.me('GET', '/m/c/lesson2')).status, 403);
+  for (const rule of [{ mode: 'members', from: -1 }, { mode: 'members', from: 1.5 }, { mode: 'members', from: 5e12 }, { mode: 'members', drip: -1 }, { mode: 'members', drip: 4000 }, { mode: 'members', drip: 'x' }]) {
+    assert.equal((await put('bad', rule)).status, 400, JSON.stringify(rule));
+  }
+  const listed = (await json(await admin('GET', '/admin/members/content'))).items.find((i) => i.id === 'both');
+  assert.deepEqual(listed.rule, { mode: 'members', name: '', from: NOW + 10 * DAY, drip: 3 });
+});
+
+test('each subscriber has a private feed of the posts they may read, behind a secret that is only shown once', real, async () => {
+  const { call, admin, signIn, json, time, env } = await setup({ SITE_ORIGINS: SITE });
+  await admin('POST', '/admin/members/settings', { tiers: [{ id: 'free', label: 'Free' }, { id: 'paid', label: 'Paid' }], siteName: 'Rosa & Co' });
+  const post = (id, rule, meta, extra = {}) => admin('PUT', `/admin/members/content/${id}`, { kind: 'post', title: `Post <${id}>`, rule, html: `<p>Words of ${id} & more</p>]]><b>`, meta, ...extra });
+  const meta = { url: '/blog/post/a/', date: '2026-12-01', summary: 'A "short" one', author: 'Rosa' };
+  assert.equal((await post('o-open', { mode: 'members' }, meta)).status, 200);
+  assert.equal((await post('o-paid', { mode: 'tier', name: 'paid' }, { url: '/post/b/' })).status, 200);
+  assert.equal((await post('o-soon', { mode: 'members', from: NOW + DAY }, { url: '/post/c/' })).status, 200);
+  for (const bad of [undefined, {}, { url: 'no-slash' }, { url: '/x/', date: 'yesterday' }]) assert.equal((await post('o-bad', { mode: 'members' }, bad)).status, 400);
+
+  assert.equal((await call('GET', '/m/feed/' + 'a'.repeat(43), { origin: null })).status, 404);
+  assert.equal((await call('GET', '/m/feed/short', { origin: null })).status, 404);
+  assert.equal((await call('POST', '/m/feed', { body: {} })).status, 401);
+  const ann = await signIn();
+  const made = await json(await ann.me('POST', '/m/feed', {}));
+  assert.match(made.url, /^https:\/\/edge\.example\/m\/feed\/[\w-]{43}$/);
+  const path = new URL(made.url).pathname;
+  const stored = await env.DB.prepare('SELECT feed_hash FROM members').first();
+  assert.equal(stored.feed_hash, await sha256(path.split('/').pop()), 'only a hash is kept');
+
+  // A feed reader sends no Origin and no header: the secret in the address is all it has.
+  const feed = await call('GET', path, { origin: null });
+  assert.equal(feed.status, 200);
+  assert.equal(feed.headers.get('content-type'), 'application/rss+xml; charset=utf-8');
+  assert.equal(feed.headers.get('cache-control'), 'no-store');
+  assert.equal(feed.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(feed.headers.get('x-robots-tag'), 'noindex');
+  const xml = await feed.text();
+  assert.match(xml, /<title>Rosa &amp; Co<\/title>/);
+  assert.match(xml, /<link>https:\/\/rosa\.example\/blog\/post\/a\/<\/link>/);
+  assert.match(xml, /<title>Post &lt;o-open&gt;<\/title>/);
+  assert.match(xml, /<pubDate>Tue, 01 Dec 2026 00:00:00 GMT<\/pubDate>/);
+  assert.match(xml, /<author>Rosa<\/author>/);
+  assert.match(xml, /<description>A &quot;short&quot; one<\/description>/);
+  assert.ok(xml.includes('<![CDATA[<p>Words of o-open & more</p>]]]]><![CDATA[><b>]]>'), 'the markup cannot break out');
+  assert.ok(!xml.includes('o-paid') && !xml.includes('o-soon'), 'only what this member may read, and has come out');
+  time.now += 2 * DAY;
+  assert.ok((await (await call('GET', path, { origin: null })).text()).includes('o-soon'));
+  const id = (await json(await admin('GET', '/admin/members'))).items[0].id;
+  await admin('POST', `/admin/members/${id}/grant`, { kind: 'tier', name: 'paid' });
+  assert.ok((await (await call('GET', path, { origin: null })).text()).includes('o-paid'));
+  assert.ok((await json(await admin('GET', '/admin/members/log'))).items.some((l) => l.what === 'feed'));
+
+  // A new link ends the old one; stopping ends it for good; blocking does too.
+  const second = await json(await ann.me('POST', '/m/feed', {}));
+  assert.equal((await call('GET', path, { origin: null })).status, 404);
+  const path2 = new URL(second.url).pathname;
+  assert.equal((await call('GET', path2, { origin: null })).status, 200);
+  assert.equal((await ann.me('DELETE', '/m/feed')).status, 200);
+  assert.equal((await call('GET', path2, { origin: null })).status, 404);
+  const again = new URL((await json(await ann.me('POST', '/m/feed', {}))).url).pathname;
+  await admin('POST', `/admin/members/${id}`, { status: 'blocked' });
+  assert.equal((await call('GET', again, { origin: null })).status, 404);
+  for (let i = 0; i < LIMITS.feed; i++) await call('GET', again, { origin: null, ip: '192.0.2.77' });
+  assert.equal((await call('GET', again, { origin: null, ip: '192.0.2.77' })).status, 429);
+  assert.equal((await post('o-x', { mode: 'members' }, meta, { kind: 'post' })).status, 200);
+});

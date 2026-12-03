@@ -17,6 +17,7 @@ import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
 import { isRtl } from './languages.js';
 import { rtlCss } from './rtl.js';
 import { PLAY_TYPES, renderPlay } from './play.js';
+import { publicBody, splitPaywall } from './paywall.js';
 import { siteText } from './site-text.js';
 import { buildPalette, resolveDesign } from './theme.js';
 
@@ -195,7 +196,7 @@ function formatDay(day, language) {
   }
 }
 
-const postSummary = (item) => item.summary.trim() || trimTo(plainMarkdown(item.body), 160);
+const postSummary = (item) => item.summary.trim() || trimTo(plainMarkdown(publicBody(item.body)), 160);
 
 /** The date and author line of a post. */
 function postMeta(h, entry) {
@@ -807,8 +808,9 @@ const RENDER = {
     const detail = `<section class="account__block"><h3>${esc(h.t('Your details'))}</h3><form class="form" data-lp-profile><label for="${id('pname')}">${esc(h.t('Your name'))}</label><input id="${id('pname')}" name="name" autocomplete="name">${extras.map((label, i) => `<label for="${id(`x${i}`)}">${esc(label)}</label><input id="${id(`x${i}`)}" name="p:${esc(label)}" maxlength="200">`).join('')}<button class="btn" type="submit">${esc(h.t('Save details'))}</button>${status}</form></section>`;
     const orders = s.orders ? `<section class="account__block"><h3>${esc(h.t('Your orders'))}</h3><ul class="account__list" data-lp-orders></ul></section>` : '';
     const subs = s.subscriptions ? `<section class="account__block"><h3>${esc(h.t('Your subscriptions'))}</h3><ul class="account__list" data-lp-subs></ul></section>` : '';
+    const feed = s.feed ? `<section class="account__block"><h3>${esc(h.t('Your private feed'))}</h3><p>${esc(h.t('Copy this link into your feed reader. It is yours alone: making a new one stops the old one.'))}</p><p><button type="button" class="btn btn--ghost btn--small" data-lp-feed-make>${esc(h.t('Make my private feed link'))}</button> <button type="button" class="btn btn--ghost btn--small" data-lp-feed-stop>${esc(h.t('Stop my private feed'))}</button></p><input class="help__link" data-lp-feed-link readonly hidden aria-label="${esc(h.t('Your private feed'))}"><p class="form__status" role="status" aria-live="polite" data-lp-note></p></section>` : '';
     const security = `<section class="account__block"><h3>${esc(s.password ? h.t('Password and email') : h.t('Email address'))}</h3>${s.password ? `<form class="form" data-lp-newpassword><label for="${id('np')}">${esc(h.t('New password (10 characters or more)'))}</label><input id="${id('np')}" name="password" type="password" autocomplete="new-password" minlength="10" required><label for="${id('cp')}" data-lp-current hidden>${esc(h.t('Current password'))}</label><input id="${id('cp')}" name="current" type="password" autocomplete="current-password" hidden><button class="btn" type="submit">${esc(h.t('Save password'))}</button>${status}</form>` : ''}<form class="form" data-lp-newemail><label for="${id('ne')}">${esc(h.t('New email address'))}</label><input id="${id('ne')}" name="email" type="email" autocomplete="email" required><button class="btn" type="submit">${esc(h.t('Send confirmation link'))}</button>${status}</form><p><button type="button" class="btn btn--ghost btn--small" data-lp-logout-all>${esc(h.t('Sign out everywhere'))}</button> <button type="button" class="btn btn--ghost btn--small" data-lp-delete data-confirm="${esc(h.t('This deletes your account and everything we hold about you. Delete it?'))}">${esc(h.t('Delete my account'))}</button></p>${status}</section>`;
-    const signedIn = `<div data-lp-pane="out" hidden><p class="account__who"><span data-lp-who></span> <button type="button" class="btn btn--ghost btn--small" data-lp-logout>${esc(h.t('Sign out'))}</button></p><section class="account__block"><h3>${esc(h.t('Your access'))}</h3><ul class="account__list" data-lp-access></ul></section>${detail}${orders}${subs}${security}</div>`;
+    const signedIn = `<div data-lp-pane="out" hidden><p class="account__who"><span data-lp-who></span> <button type="button" class="btn btn--ghost btn--small" data-lp-logout>${esc(h.t('Sign out'))}</button></p><section class="account__block"><h3>${esc(h.t('Your access'))}</h3><ul class="account__list" data-lp-access></ul></section>${detail}${orders}${subs}${feed}${security}</div>`;
     const words = { done: h.t('Done.'), saved: h.t('Saved.'), bad: h.t('Something went wrong. Please try again in a moment.') };
     return { cls: 'account', html: `<div class="wrap wrap--narrow" data-lp-app data-lp-edge="${esc(h.edge.url)}" data-lp-home="${esc(h.ctx.page(h.page))}" data-lp-signup="${h.site.members.signup ? 1 : 0}" data-lp-done="${esc(words.done)}" data-lp-saved="${esc(words.saved)}">${sectionHead(h, s)}${signedOut}${signedIn}<noscript><p>${esc(h.t('This page needs JavaScript to sign in.'))}</p></noscript></div>` };
   },
@@ -828,14 +830,7 @@ const RENDER = {
       // Nothing to fetch it from: the page says so, in the editor and, until the server is set up, to visitors.
       return { cls: 'member-gate', html: `<div class="wrap wrap--narrow"><p class="empty">${h.ctx.editing ? 'The words for this are kept on your Lightpost server. Open the Members panel in the Grow tab to bring them back to this device.' : esc(h.t('Members only'))}</p></div>` };
     }
-    h.edge.used = true;
-    h.members.blobs = true;
-    const page = s.scope === 'page';
-    const names = accessList(s.accessName);
-    const tier = s.access === 'tier' ? h.site.members.tiers.find((t) => names.includes(t.id)) : null;
-    const tag = page ? 'h1' : 'h2';
-    const account = h.accountHref();
-    return { cls: 'member-gate', html: `<div class="wrap wrap--narrow" data-lp-lock="${esc(page ? `p-${h.page.id}` : `s-${s.id}`)}" data-lp-edge="${esc(h.edge.url)}" data-lp-account="${esc(account)}" data-lp-buy="${esc(tier?.url ?? '')}" data-lp-page="${page ? 1 : 0}"><${tag} class="section__title">${esc(h.t('Members only'))}</${tag}><p>${esc(h.t('Sign in to see this.'))}</p><p class="gate__actions">${account ? `<a class="btn" href="${esc(account)}" data-lp-signin>${esc(h.t('Sign in'))}</a>` : ''}</p><p class="form__status" role="status" aria-live="polite" data-lp-note></p><noscript><p>${esc(h.t('This page needs JavaScript to sign in.'))}</p></noscript></div>` };
+    return { cls: 'member-gate', html: gateMarkup(h, { lock: s.scope === 'page' ? `p-${h.page.id}` : `s-${s.id}`, page: s.scope === 'page', mode: s.access, names: accessList(s.accessName) }) };
   },
 
   cta(h, s) {
@@ -1178,6 +1173,19 @@ function structuredData(site, page, ctx, description, socialUrl, product, post) 
   return data.filter(Boolean).map((d) => `<script type="application/ld+json">${safeJson(d)}</script>`).join('');
 }
 
+/** What stands where members-only words were taken out: a prompt to sign in, or to subscribe when the owner has a payment link. */
+function gateMarkup(h, { lock, page = false, post = false, mode, names }) {
+  h.edge.used = true;
+  h.members.blobs = true;
+  const tier = mode === 'tier' ? h.site.members.tiers.find((t) => names.includes(t.id)) : null;
+  const account = h.accountHref();
+  const head = post
+    ? `<p class="paywall__note">${esc(h.t('The rest of this is for subscribers.'))}</p>`
+    : `<${page ? 'h1' : 'h2'} class="section__title">${esc(h.t('Members only'))}</${page ? 'h1' : 'h2'}><p>${esc(h.t('Sign in to see this.'))}</p>`;
+  const buy = post && tier?.url ? `<a class="btn" href="${esc(tier.url)}">${esc(h.t('Subscribe'))}</a> ` : '';
+  return `<div class="wrap wrap--narrow${post ? ' paywall' : ''}" data-lp-lock="${esc(lock)}" data-lp-edge="${esc(h.edge.url)}" data-lp-account="${esc(account)}" data-lp-buy="${esc(tier?.url ?? '')}" data-lp-page="${page ? 1 : 0}">${head}<p class="gate__actions">${buy}${account ? `<a class="btn${buy ? ' btn--ghost' : ''}" href="${esc(account)}" data-lp-signin>${esc(h.t('Sign in'))}</a>` : ''}</p><p class="form__status" role="status" aria-live="polite" data-lp-note></p><noscript><p>${esc(h.t('This page needs JavaScript to sign in.'))}</p></noscript></div>`;
+}
+
 const accessList = (value) => String(value ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 /** The edge accepts form names of letters, digits, - and _. */
@@ -1323,6 +1331,25 @@ export function renderPage(whole, page, ctx) {
   return shell(h, { title: pageTitle(site, page), description: sealed ? '' : pageDescription(site, page), main });
 }
 
+/** A post's words: all of them, or the free teaser and a prompt to subscribe where the rest was taken out. */
+function postBody(h, item, slug) {
+  const link = (u) => h.href(u) || '#';
+  const split = splitPaywall(item.body);
+  if (split.sealed && !h.ctx.editing) {
+    const gate = h.edge.url ? `<section class="section member-gate">${gateMarkup(h, { lock: `o-${slug.slice(0, 70)}`, post: true, mode: split.sealed.mode, names: accessList(split.sealed.name) })}</section>` : '';
+    return `<div class="rich">${markdown(split.teaser, link)}</div>${gate}`;
+  }
+  if (!split.marked) return `<div class="rich">${markdown(item.body, link)}</div>`;
+  const note = h.ctx.editing ? '<p class="empty">Subscribers read on from here.</p>' : '';
+  return `<div class="rich">${markdown(split.teaser, link)}</div>${note}<div class="rich">${markdown(split.rest, link)}</div>`;
+}
+
+/** The words after the break, as the owner's server keeps and hands them out. */
+export function renderPostRest(site, home, rest, ctx) {
+  const h = helpers(site, { id: 'post', title: '', slug: '', sections: [], protected: null, menu: home.menu }, ctx);
+  return { h, html: `<div class="rich">${markdown(rest, (u) => h.href(u) || '#')}</div>` };
+}
+
 /** A product's own page: big photos, details, buy buttons and a way back. */
 export function renderProduct(whole, entry, ctx) {
   const { item, page: home, slug } = entry;
@@ -1363,7 +1390,7 @@ export function renderPost(whole, entry, ctx) {
   const link = (other, label, cls) => (other ? `<a class="${cls}" href="${esc(ctx.post(other.slug))}"><small>${esc(h.t(label))}</small><span>${esc(other.item.title)}</span></a>` : '');
   const nav = at >= 0 && list.length > 1 ? `<nav class="post-page__nav" aria-label="${esc(h.t('Posts'))}">${link(list[at + 1], 'Older post', 'post-page__prev')}${link(list[at - 1], 'Newer post', 'post-page__next')}</nav>` : '';
   const back = `<p class="detail__back"><a href="${esc(ctx.page(home))}"><span class="arrow" aria-hidden="true">&larr;</span> ${esc(h.t('Back to {0}', plainText(section.heading) || home.title))}</a></p>`;
-  const main = `<article class="section tone-plain post-page"><div class="wrap wrap--narrow">${back}<header class="post-page__head">${postMeta(h, entry)}<h1 class="detail__title">${esc(item.title)}</h1>${picture}</header><div class="rich">${markdown(item.body, (u) => h.href(u) || '#')}</div>${tags.length ? `<ul class="post__tags" aria-label="${esc(h.t('Tags'))}">${tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${nav}</div></article>`;
+  const main = `<article class="section tone-plain post-page"><div class="wrap wrap--narrow">${back}<header class="post-page__head">${postMeta(h, entry)}<h1 class="detail__title">${esc(item.title)}</h1>${picture}</header>${postBody(h, item, slug)}${tags.length ? `<ul class="post__tags" aria-label="${esc(h.t('Tags'))}">${tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${nav}</div></article>`;
   return shell(h, {
     title: `${item.title} · ${site.meta.name}`,
     description: postSummary(item),

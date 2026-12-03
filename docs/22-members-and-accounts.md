@@ -29,6 +29,18 @@ Locked words, photos and files are **not published with your website**. When you
 
 Send the content again whenever you change it. On another computer, **Bring it back from my server** returns the words to the editor. Files can be PDFs, zips and similar, up to about 4 MB each, and are added with the **Downloads** section.
 
+## A newsletter, publication or course for subscribers
+
+Pick **Newsletter or publication** or **Course or lessons** when you start a site (or add a **News and blog** section to any site). Posts and lessons are listed for everyone with their title, picture and summary, and the full words are for subscribers only.
+
+- **Free and paid levels.** The starters come with a *Free* and a *Paid* level. On the News section, **Who can see this** says who reads the full posts (for example *Members on a level or higher: paid*); each post can override it with **Who can read the whole post** (*Free for everyone*, signed-in members, a level, a group or a product). Give each level your own payment link in **Members and customer accounts**, and the post shows a **Subscribe** button.
+- **Teasers and the break.** In a post, write a line with just `[paywall]`. What is before it is the free teaser that anyone can read and search engines can find; what is after it is kept on your server and shown only to someone who may read it. A post with no break is locked whole, and shows its summary. The break line never appears on the page. The title, picture and summary are always public.
+- **Subscriber-only archive.** On the News section, **Posts older than this many days are for subscribers** keeps older posts that have no setting of their own for signed-in members. It is applied when you publish, from the post's date.
+- **Scheduled release and drip.** **Opens for subscribers on** closes a post, even to subscribers, until a day. **Opens this many days after someone joins** is for lessons: lesson 2 opens a week after each person signed up. Your server enforces both, so waiting for the date in the page's address does nothing. A visitor who is too early is told when it opens.
+- **A private feed for each subscriber.** Switch on **Offer a private feed of the posts they may read** in the Member account section. A subscriber presses **Make my private feed link** and copies the address into their feed reader; it lists the full text of every post they may read that has come out, and nothing else. The address is secret and shown only once: making a new one stops the old, and **Stop my private feed** ends it. Your public feed (`/feed.xml`) lists only titles and teasers.
+
+The posts' teasers stay in your website, but the words after the break are taken out before anything is saved, published or committed to GitHub, exactly like other members-only content. Send them to your server with **Send members-only content to my server** after every change.
+
 ## Levels, plans and payments
 
 In **Members and customer accounts**, list your levels, with your own payment link for each. Then list your **plans**: the plan or price id your payment provider uses (for Stripe, a `price_...` id or the `plan` you put in the checkout's metadata) and the level, group or product it gives.

@@ -309,3 +309,17 @@ test('the key is only remembered when asked, and a missing one is just empty', a
   await kept.open();
   assert.equal(kept.window.localStorage.getItem('lightpost-edge-key'), 'lp_good');
 });
+
+test('a locked post goes to the server with what a feed needs, and its rule says when it opens', async () => {
+  const t = setup({ site: { pages: [
+    { id: 'home', title: 'Home', sections: [{ type: 'posts', id: 'p1', items: [{ title: 'Paid piece', date: '2026-11-10', summary: 'Teaser', body: 'Free.\n\n[paywall]\n\nRest.', access: 'tier', accessName: 'paid', drip: '7' }] }] },
+    { id: 'acc', title: 'Account', slug: 'account', sections: [{ type: 'account' }] },
+  ] } });
+  await t.open();
+  t.press('Send members-only content to my server');
+  await until(() => /1 pieces are on your server/.test(t.text()), 'sent');
+  const put = t.seen.find((s) => s.method === 'PUT');
+  assert.equal(put.path, '/admin/members/content/o-paid-piece');
+  assert.deepEqual([put.body.kind, put.body.rule, put.body.meta], ['post', { mode: 'tier', name: 'paid', drip: 7 }, { url: '/blog/post/paid-piece/', date: '2026-11-10', summary: 'Teaser', author: '' }]);
+  assert.equal(put.body.html, '<div class="rich"><p>Rest.</p></div>');
+});

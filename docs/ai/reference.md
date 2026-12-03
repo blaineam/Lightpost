@@ -216,7 +216,12 @@ Posts with a page of their own each, a list, a feed people can follow and search
   - `image`: picture id. Picture.
   - `tags`: text. Tags.
   - `body`: Markdown. The post.
+  - `access`: one of `""` `free` `members` `tier` `group` `product`. Who can read the whole post.
+  - `accessName`: text. Level, group or product name.
+  - `release`: text. Opens for subscribers on.
+  - `drip`: text. Opens this many days after someone joins.
   - `draft`: true or false. Keep this as a draft (not published).
+- `archiveDays`: text. Posts older than this many days are for subscribers.
 
 ### `products`: Shop
 
@@ -642,6 +647,7 @@ Visitors sign up and sign in, see their details, orders and subscription. Needs 
 - `password`: true or false. Let people also sign in with a password.
 - `orders`: true or false. Show their orders and downloads.
 - `subscriptions`: true or false. Show their subscriptions.
+- `feed`: true or false. Offer a private feed of the posts they may read.
 - `profile`: text (may have new lines). Extra details to ask for (one per line).
 
 ### `memberfiles`: Downloads

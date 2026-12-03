@@ -334,5 +334,13 @@
  "Renews on {0}": "מתחדש ב-{0}",
  "Resume subscription": "חידוש המנוי",
  "Cancel subscription": "ביטול המנוי",
- "Update payment details": "עדכון פרטי תשלום"
+ "Update payment details": "עדכון פרטי תשלום",
+ "The rest of this is for subscribers.": "שאר התוכן הזה למנויים.",
+ "Subscribe": "הרשמה למנוי",
+ "This opens on {0}.": "זה ייפתח ב-{0}.",
+ "Your private feed": "הפיד הפרטי שלך",
+ "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "העתיקו את הקישור הזה לקורא הפידים שלכם. הוא רק שלכם: יצירת קישור חדש מבטלת את הישן.",
+ "Make my private feed link": "יצירת קישור לפיד הפרטי שלי",
+ "Stop my private feed": "עצירת הפיד הפרטי שלי",
+ "Your private feed is switched off.": "הפיד הפרטי שלך כובה."
 }

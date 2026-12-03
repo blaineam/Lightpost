@@ -10,8 +10,10 @@
 // with a placeholder (`lpk-<id>-end`) that the visitor's browser swaps for the file once it has
 // been fetched with the member's session.
 
-import { accessNames, normalizeSite, usedMediaIds } from './model.js';
-import { renderMain } from './render.js';
+import { accessNames, normalizeSite, postDay, postPages, usedMediaIds } from './model.js';
+import { lockedPart, publicBody, sealBody, splitPaywall } from './paywall.js';
+import { renderMain, renderPostRest } from './render.js';
+import { plainMarkdown, trimTo } from './seo.js';
 
 export const LOCK_TYPE = 'memberlock';
 const MEDIA = '@media';
@@ -30,8 +32,30 @@ export const ruleProblem = (rule) => Boolean(rule && rule.mode !== 'members' && 
 
 export const lockId = (kind, id) => `${kind === 'page' ? 'p' : 's'}-${id}`;
 
+const DAY = 86_400_000;
+
+/**
+ * Who may read all of one post, and when. Its own setting wins; then the News section's; then, only when a
+ * day is given (the editor, never the build), the section's rule for older posts. Posts that say when they open
+ * need at least a signed-in member.
+ */
+export function postRule(section, item, today = '') {
+  if (item.access === 'free') return null;
+  let rule = item.access ? { mode: item.access, name: item.access === 'members' ? '' : accessNames(item.accessName) } : ruleOf(section);
+  const days = Math.floor(Number(section.archiveDays));
+  const day = postDay(item.date);
+  if (!rule && today && days > 0 && day && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / DAY > days) rule = { mode: 'members', name: '' };
+  const release = postDay(item.release);
+  const drip = Math.min(3650, Math.max(0, Math.floor(Number(item.drip)) || 0));
+  if (!rule && (release || drip)) rule = { mode: 'members', name: '' };
+  return rule && { ...rule, ...(release && { from: Date.parse(`${release}T00:00:00Z`) }), ...(drip && { drip }) };
+}
+
+/** The unique name a locked post is kept under. */
+export const postId = (slug) => `o-${slug.slice(0, 70)}`;
+
 /** Everything that is locked and still holds its real content. */
-export function lockedPieces(site) {
+export function lockedPieces(site, { today = '' } = {}) {
   const out = [];
   for (const page of site.pages) {
     const pageRule = ruleOf(page);
@@ -40,9 +64,17 @@ export function lockedPieces(site) {
       continue;
     }
     for (const section of page.sections) {
+      // On a News section the setting is the default for its posts: the list and the teasers stay public.
+      if (section.type === 'posts') continue;
       const rule = ruleOf(section);
       if (rule && !isStub(section)) out.push({ kind: 'section', id: lockId('section', section.id), page, title: section.heading || page.title, rule, sections: [section] });
     }
+  }
+  for (const entry of postPages(site, { drafts: true })) {
+    const { item, section, page, slug } = entry;
+    const rule = page.access ? null : postRule(section, item, today);
+    const split = splitPaywall(item.body);
+    if (rule && !split.sealed && (split.marked || item.body.trim())) out.push({ kind: 'post', id: postId(slug), page, section, item, slug, title: item.title, rule, sections: [] });
   }
   return out;
 }
@@ -64,11 +96,26 @@ function nameOf(text) {
   return ((b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0')).slice(-12);
 }
 
+/** The part of a post that is for subscribers, with what a feed needs to list it. */
+function renderPost(site, piece, base) {
+  const { item } = piece;
+  const { h, html } = renderPostRest(site, piece.page, lockedPart(item.body), { asset: (path) => path, page: (target) => `${base}${target.slug ? `${target.slug}/` : ''}`, product: (slug) => `${base}product/${slug}/`, post: (slug) => `${base}post/${slug}/` });
+  const summary = item.summary.trim() || trimTo(plainMarkdown(publicBody(item.body)), 300);
+  return {
+    item: {
+      id: piece.id, kind: 'post', title: piece.title.slice(0, 150), rule: piece.rule, html, source: JSON.stringify({ post: piece.slug }),
+      meta: { url: `${base}post/${piece.slug}/`, date: postDay(item.date), summary: summary.slice(0, 600), author: item.author.trim().slice(0, 100) },
+    },
+    files: [], frames: [...h.frames].filter((x) => x.startsWith('https://')), forms: [...h.formHosts].filter((x) => x.startsWith('https://')),
+  };
+}
+
 /**
  * Render one locked piece to its items. `base` is where the site lives (`/`, or `/repo/` on a project page).
  * @returns {{item: object, files: {id: string, path: string, type: string, title: string, rule: object}[], frames: string[], forms: string[]}}
  */
 export function renderPiece(site, piece, base = '/') {
+  if (piece.kind === 'post') return renderPost(site, piece, base);
   const files = new Map();
   const asset = (path) => {
     const id = `a${nameOf(`${path}|${piece.rule.mode}|${piece.rule.name}`)}`;
@@ -93,13 +140,19 @@ export function renderPiece(site, piece, base = '/') {
  * The form of the site that may be written down: every locked page or section is replaced by a
  * stand-in, and what it held is returned as `vault`, to be kept on this device and on the owner's server.
  */
-export function sealMembers(input, base = '/') {
+export function sealMembers(input, base = '/', today = '') {
   const site = normalizeSite(input);
   const out = structuredClone(site);
   const vault = {};
   const everything = usedMediaIds(out);
-  for (const piece of lockedPieces(out)) {
+  for (const piece of lockedPieces(out, { today })) {
     if (ruleProblem(piece.rule)) continue;
+    if (piece.kind === 'post') {
+      // The words after the break are taken out; the break stays and says who the rest is for.
+      vault[piece.id] = { kind: 'post', body: piece.item.body };
+      piece.item.body = sealBody(piece.item.body, piece.rule);
+      continue;
+    }
     const { frames, forms } = renderPiece(out, piece, base);
     const stub = (section) => ({ ...section, type: LOCK_TYPE, label: ruleLabel(piece.rule), scope: piece.kind, frames: frames.join('\n'), forms: forms.join('\n') });
     const page = out.pages.find((p) => p.id === piece.page.id);
@@ -142,6 +195,10 @@ export function openMembers(input, vault) {
       return held && held.kind === 'section' ? normalizeSite({ pages: [{ sections: [held.section] }] }).pages[0].sections[0] : s;
     });
   }
+  for (const entry of postPages(site, { drafts: true })) {
+    const held = vault[postId(entry.slug)];
+    if (held?.kind === 'post' && splitPaywall(entry.item.body).sealed) entry.item.body = String(held.body);
+  }
   return site;
 }
 
@@ -155,15 +212,16 @@ export function missingMembers(site, vault) {
     }
     for (const s of page.sections) if (isStub(s) && !vault[lockId('section', s.id)]) out.push(page.title);
   }
+  for (const entry of postPages(site, { drafts: true })) if (splitPaywall(entry.item.body).sealed && !vault[postId(entry.slug)]) out.push(entry.item.title);
   return out;
 }
 
 /** Everything the owner's server needs to hold: the levels, and every locked piece with its files. */
-export function memberContent(input, base = '/') {
+export function memberContent(input, base = '/', today = '') {
   const site = normalizeSite(input);
   const items = [];
   const files = new Map();
-  for (const piece of lockedPieces(site)) {
+  for (const piece of lockedPieces(site, { today })) {
     if (ruleProblem(piece.rule)) continue;
     const made = renderPiece(site, piece, base);
     items.push(made.item);
@@ -174,6 +232,9 @@ export function memberContent(input, base = '/') {
 
 /** What this device keeps for the pieces that are still in the site, and nothing for ones that are gone. */
 export function pruneVault(site, vault) {
-  const alive = new Set(site.pages.flatMap((page) => [...(page.access ? [lockId('page', page.id)] : []), ...page.sections.filter(isStub).map((s) => lockId('section', s.id))]));
+  const alive = new Set([
+    ...site.pages.flatMap((page) => [...(page.access ? [lockId('page', page.id)] : []), ...page.sections.filter(isStub).map((s) => lockId('section', s.id))]),
+    ...postPages(site, { drafts: true }).filter((e) => splitPaywall(e.item.body).sealed).map((e) => postId(e.slug)),
+  ]);
   return Object.fromEntries(Object.entries(vault).filter(([id]) => id === MEDIA || alive.has(id)));
 }

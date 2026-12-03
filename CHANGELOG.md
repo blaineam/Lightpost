@@ -1,5 +1,22 @@
 # Changes
 
+## Subscriber publications and courses
+
+- Two new starting points, **Newsletter or publication** and **Course or lessons**, built on the members area: a free and a paid
+  level, posts and lessons listed for everyone with their summary, and the full words for subscribers only.
+- **A break in each post.** Write `[paywall]` on a line: before it is the free teaser, after it is kept on your own server for
+  subscribers, and the page shows a **Subscribe** button (your own payment link for that level) and a sign-in link. The words after
+  the break are taken out before anything is saved, published or committed, and are left out of the search, the sitemap and
+  the public feed.
+- **Free or locked, post by post.** The News section sets the default for its posts; each post can be free, members, a level, a group or a
+  product. **Posts older than this many days are for subscribers** makes an archive when you publish.
+- **Scheduled release and drip.** A post can open on a day, or a number of days after each person joins (lesson 2 a week after sign-up).
+  The server enforces it and tells a visitor who is too early when it opens.
+- **A private feed for each subscriber** (RSS with the full text of the posts they may read), made from the account page behind a
+  secret address that is stored only as a hash, replaceable and stoppable.
+- Edge: migration `0021_member_feed`, `POST/DELETE /m/feed`, `GET /m/feed/<secret>`, locked content of kind `post`, rules with
+  `from` and `drip`. Documented in the edge API page and the members guide; translated into all nine languages.
+
 ## Members areas and customer accounts
 
 - Visitors can **sign up and sign in** to your site. No password to remember: they type their email and get a link and

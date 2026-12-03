@@ -97,10 +97,10 @@ export function membersPanel(app) {
 
   // ---- the pages, sections and files kept for members ----
   async function send(api) {
-    const { items, files } = memberContent(app.site, base());
+    const { items, files } = memberContent(app.site, base(), new Date().toISOString().slice(0, 10));
     const sent = new Set();
     for (const item of items) {
-      await api.put(`/admin/members/content/${item.id}`, { kind: item.kind, title: item.title || 'Members', rule: item.rule, html: item.html, source: item.source });
+      await api.put(`/admin/members/content/${item.id}`, { kind: item.kind, title: item.title || 'Members', rule: item.rule, html: item.html, source: item.source, ...(item.meta && { meta: item.meta }) });
       sent.add(item.id);
     }
     for (const file of files) {

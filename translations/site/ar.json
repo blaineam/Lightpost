@@ -334,5 +334,13 @@
  "Renews on {0}": "يتجدد في {0}",
  "Resume subscription": "استئناف الاشتراك",
  "Cancel subscription": "إلغاء الاشتراك",
- "Update payment details": "تحديث تفاصيل الدفع"
+ "Update payment details": "تحديث تفاصيل الدفع",
+ "The rest of this is for subscribers.": "باقي هذا المحتوى للمشتركين.",
+ "Subscribe": "اشترك",
+ "This opens on {0}.": "يُفتح هذا في {0}.",
+ "Your private feed": "خلاصتك الخاصة",
+ "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "انسخ هذا الرابط إلى قارئ الخلاصات. إنه لك وحدك: إنشاء رابط جديد يوقف القديم.",
+ "Make my private feed link": "أنشئ رابط خلاصتي الخاصة",
+ "Stop my private feed": "أوقف خلاصتي الخاصة",
+ "Your private feed is switched off.": "تم إيقاف خلاصتك الخاصة."
 }

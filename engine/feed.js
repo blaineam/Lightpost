@@ -4,6 +4,7 @@
 import { plainMarkdown, trimTo } from './seo.js';
 import { esc } from './safe.js';
 import { postTags } from './model.js';
+import { publicBody } from './paywall.js';
 
 const MOST = 50;
 
@@ -11,7 +12,7 @@ const MOST = 50;
 export function postsFeed(site, entries, url) {
   const items = entries.slice(0, MOST).map(({ slug, item, day }) => {
     const link = `${url}post/${slug}/`;
-    const summary = item.summary.trim() || trimTo(plainMarkdown(item.body), 300);
+    const summary = item.summary.trim() || trimTo(plainMarkdown(publicBody(item.body)), 300);
     return `    <item>
       <title>${esc(item.title)}</title>
       <link>${esc(link)}</link>

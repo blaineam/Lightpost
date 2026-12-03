@@ -2,6 +2,7 @@
 // site is built. Nothing leaves the visitor's device.
 
 import { postPages, postTags, productPages } from './model.js';
+import { publicBody } from './paywall.js';
 import { plainMarkdown } from './seo.js';
 import { SECTIONS } from './schema.js';
 import { plainText } from './safe.js';
@@ -49,7 +50,7 @@ export function searchIndex(site) {
   // So can a post, by title, tags and words.
   for (const { slug, item, page } of postPages(site)) {
     if (page.unlisted || page.private) continue;
-    out.push({ p: page.title, h: plainText(item.title), u: `post/${slug}/`, x: [postTags(item).join(' '), item.summary, plainMarkdown(item.body)].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 900) });
+    out.push({ p: page.title, h: plainText(item.title), u: `post/${slug}/`, x: [postTags(item).join(' '), item.summary, plainMarkdown(publicBody(item.body))].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 900) });
   }
   return out;
 }

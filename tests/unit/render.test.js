@@ -7,6 +7,7 @@ import { canPublish, checkSite, LIMITS } from '../../engine/health.js';
 import { createSection, normalizeSite } from '../../engine/model.js';
 import { contentSecurityPolicy, renderPage } from '../../engine/render.js';
 import { SECTIONS } from '../../engine/schema.js';
+import { sealMembers } from '../../engine/members.js';
 import { STARTERS, createStarter } from '../../engine/starters.js';
 import { MEDIA, kitchenSink } from '../fixtures.js';
 
@@ -137,7 +138,8 @@ test('favicon is generated with the first letter', async () => {
 test('every starter builds cleanly with nothing blocking publish', async () => {
   for (const id of Object.keys(STARTERS)) {
     const site = createStarter(id, 'Test');
-    const { files, missing } = await buildSite(site, { read, readFont });
+    // Pages kept for members are sealed first, as the editor does before anything is written down.
+    const { files, missing } = await buildSite(sealMembers(site).site, { read, readFont });
     assert.ok(files.has('index.html'), id);
     assert.deepEqual(missing, []);
     assert.deepEqual(checkSite(site).filter((i) => i.level === 'error'), [], id);
