@@ -132,6 +132,25 @@ export function initPlay(window) {
     return (nav.clipboard ? nav.clipboard.writeText(`${words} ${url}`) : Promise.reject(new Error('no clipboard'))).then(() => tell(app, cfg.ui['Copied to your clipboard.'] ?? 'Copied to your clipboard.'), () => {});
   };
 
+  /** A picture of a result to keep or post: a plain card (SVG), saved from the page with nothing sent anywhere. */
+  const picture = (app, cfg) => {
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const lines = [];
+    let line = '';
+    for (const word of String(app.dataset.shareText).split(/\s+/)) {
+      if (line && (line + ' ' + word).length > 26) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
+    }
+    lines.push(line);
+    const shown = lines.slice(0, 6);
+    const text = shown.map((t, i) => `<text x="80" y="${230 + i * 84}" font-size="64" font-weight="700" fill="#ffffff">${esc(t)}</text>`).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${esc(String(app.dataset.shareText))}"><rect width="1200" height="630" fill="#1f2430"/><rect x="80" y="80" width="120" height="8" fill="#7fb7ff"/><text x="80" y="140" font-size="36" fill="#c9d1e0">${esc(cfg.title)}</text>${text}</svg>`;
+    const link = make('a', '', undefined, { href: window.URL.createObjectURL(new window.Blob([svg], { type: 'image/svg+xml' })), download: `${cfg.key}-result.svg` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    tell(app, fmt(cfg, 'Saved to your downloads.'));
+  };
+
   const bars = (cfg, rows, total) => {
     const list = make('ul', 'play__bars');
     for (const row of rows) {
@@ -406,6 +425,8 @@ export function initPlay(window) {
     app.querySelector('[data-again]').addEventListener('click', () => restart(app));
     const shareButton = app.querySelector('[data-share]');
     if (shareButton) shareButton.addEventListener('click', () => share(app, cfg, app.dataset.shareText));
+    const cardButton = app.querySelector('[data-card]');
+    if (cardButton) cardButton.addEventListener('click', () => picture(app, cfg));
   };
 
   // ---- a survey ----------------------------------------------------------------------------
@@ -471,6 +492,8 @@ export function initPlay(window) {
     app.querySelector('[data-again]').addEventListener('click', () => restart(app));
     const shareButton = app.querySelector('[data-share]');
     if (shareButton) shareButton.addEventListener('click', () => share(app, cfg, app.dataset.shareText));
+    const cardButton = app.querySelector('[data-card]');
+    if (cardButton) cardButton.addEventListener('click', () => picture(app, cfg));
   };
 
   // ---- a calculator ----------------------------------------------------------------------------

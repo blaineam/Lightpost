@@ -28,7 +28,7 @@ One vote for each browser: the page remembers on the visitor's device that they 
 
 Add questions. Each is answered by **picking one choice**, **picking every right choice** or **typing a short answer**. For choices, write one on each line and put the number of the right one in **The right answer** (for several: `1,3`). For typed answers, write the answers you accept separated by `|`; capitals, accents' spacing and punctuation do not matter. A line under **A line shown after answering** explains the answer.
 
-Under **Results by score** add tiers ("From 80 percent: Well done"). The highest tier the visitor reaches is shown, with their score and, if you want, a review of which answers were right. The share button uses the phone's share sheet, or copies the score and the page address.
+Under **Results by score** add tiers ("From 80 percent: Well done"). The highest tier the visitor reaches is shown, with their score and, if you want, a review of which answers were right. The share button uses the phone's share sheet, or copies the score and the page address. **Save a picture of my result** next to it saves a plain card with the quiz title and the result (an SVG picture, made in the visitor's browser; nothing is sent anywhere).
 
 **A bank of questions.** Tick **Mix up the order** and the questions and their choices come in a different order for each visitor and each try. Under **How many questions to ask** choose 5, 10, 15 or 20 and write a longer list than that: each visitor gets a different set. Scores are out of the number asked, and results and spreadsheets still refer to each question as you wrote it. The printed page keeps your own order.
 

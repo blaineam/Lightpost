@@ -759,3 +759,34 @@ test('a quiz with a bigger pick than questions, or no mixing, keeps everything i
   const s = mount([['quiz', { ...QUIZ, shuffle: true }]], { random: () => 0.999 });
   assert.deepEqual(s.$$('.play__q').map((li) => li.dataset.q), ['0', '1', '2']);
 });
+
+test('a result can be saved as a plain picture, for a quiz and a "which one are you", with nothing sent anywhere', () => {
+  const save = (m) => {
+    const made = [];
+    m.window.Blob = class { constructor(parts, options) { this.text = parts.join(''); this.type = options.type; } };
+    m.window.URL.createObjectURL = (blob) => { made.push(blob); return 'blob:card'; };
+    const clicked = [];
+    m.window.HTMLAnchorElement.prototype.click = function click() { clicked.push(this.download); };
+    m.click(m.$('[data-card]'));
+    return { made, clicked };
+  };
+  const quiz = mount([['quiz', { ...QUIZ, heading: 'Trivia <&>', share: true }]]);
+  quiz.submit(quiz.$('form'));
+  const one = save(quiz);
+  assert.equal(one.made[0].type, 'image/svg+xml');
+  assert.match(one.made[0].text, /^<svg xmlns=/);
+  assert.match(one.made[0].text, /Trivia &lt;&amp;&gt;/);
+  assert.match(one.made[0].text, /I scored/);
+  assert.equal(one.clicked.length, 1);
+  assert.match(one.clicked[0], /-result\.svg$/);
+  assert.equal(quiz.live(), 'Saved to your downloads.');
+  assert.equal(quiz.calls.every((c) => !/svg/.test(JSON.stringify(c.body ?? ''))), true);
+
+  const picker = mount([['picker', { questions: [{ question: 'Q', answers: 'a -> 1\nb -> 2' }], results: [{ title: 'A very long result title that has to wrap onto several lines of the card nicely', text: '', image: '' }, { title: 'Two', text: '', image: '' }], share: true }]]);
+  picker.pick(picker.$$('.play__q')[0].querySelectorAll('input')[0]);
+  picker.submit(picker.$('form'));
+  const two = save(picker);
+  assert.ok((two.made[0].text.match(/<text /g) ?? []).length >= 4);
+  const noShare = mount([['quiz', { ...QUIZ, share: false }]]);
+  assert.equal(noShare.$('[data-card]'), null);
+});

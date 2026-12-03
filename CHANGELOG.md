@@ -28,6 +28,10 @@
 - Applying a watermark or a new size to many photos now says which one it is on ("Working on photo 3 of 40…"), so a long gallery no longer looks stuck. Translated into all nine languages.
 - The command line (`scripts/photo.mjs`) still only removes hidden details and reads sizes. Watermarks need to redraw the picture, which takes the editor's canvas; the command line has none, and Lightpost adds no tools to fake one. Use the Photo helper in the editor for watermarks.
 
+## A picture of a quiz or picker result
+
+- With **Offer a button to share** on, a quiz or "which one are you" result also offers **Save a picture of my result**: a plain card (a dark background and white words, as an SVG picture) saved to the visitor's downloads, ready to keep or post. It is made in the browser and nothing is sent anywhere. Wording in all nine languages.
+
 ## The weekly check-up finds dead links to other websites
 
 - The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone
