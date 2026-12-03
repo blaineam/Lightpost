@@ -23,7 +23,7 @@ export function thumbnailHtml(site, { asset = sampleAsset, page: chosen = null }
   const css = `${buildCss(pageView(site, home), asset, (file) => new URL(`../engine/fonts/${file}`, base).href)}\n*,*::before,*::after{animation:none!important;transition:none!important}\n::-webkit-scrollbar{display:none}\n${chosen ? '' : '\nhtml{overflow:hidden;scrollbar-width:none}'}`;
   const visible = home.sections.filter((s) => !s.hidden);
   const page = { ...home, sections: chosen ? visible : visible.slice(0, SECTIONS) };
-  return renderPage(site, page, { asset, page: () => '#', product: () => '#', inlineCss: css });
+  return renderPage(site, page, { asset, page: () => '#', product: () => '#', post: () => '#', inlineCss: css });
 }
 
 /** Keep the 1280px-wide page exactly as wide as the card it sits in. */

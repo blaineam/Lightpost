@@ -99,14 +99,15 @@ function nameOf(text) {
 /** The part of a post that is for subscribers, with what a feed needs to list it. */
 function renderPost(site, piece, base) {
   const { item } = piece;
-  const { h, html } = renderPostRest(site, piece.page, lockedPart(item.body), { asset: (path) => path, page: (target) => `${base}${target.slug ? `${target.slug}/` : ''}`, product: (slug) => `${base}product/${slug}/`, post: (slug) => `${base}post/${slug}/` });
+  const { html } = renderPostRest(site, piece.page, lockedPart(item.body), { page: (target) => `${base}${target.slug ? `${target.slug}/` : ''}` });
   const summary = item.summary.trim() || trimTo(plainMarkdown(publicBody(item.body)), 300);
   return {
     item: {
       id: piece.id, kind: 'post', title: piece.title.slice(0, 150), rule: piece.rule, html, source: JSON.stringify({ post: piece.slug }),
       meta: { url: `${base}post/${piece.slug}/`, date: postDay(item.date), summary: summary.slice(0, 600), author: item.author.trim().slice(0, 100) },
     },
-    files: [], frames: [...h.frames].filter((x) => x.startsWith('https://')), forms: [...h.formHosts].filter((x) => x.startsWith('https://')),
+    // Words after a break hold links and bold text, not embeds or forms.
+    files: [], frames: [], forms: [],
   };
 }
 

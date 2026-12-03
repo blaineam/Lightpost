@@ -47,7 +47,7 @@ function setup({ url = 'https://rosa.example/account/', html = HTML, session, ra
     const path = url2.replace(EDGE, '');
     const body = init.body ? JSON.parse(init.body) : undefined;
     calls.push({ method: init.method, path, body, headers: init.headers, credentials: init.credentials });
-    const reply = (status, data, blob) => ({ ok: status < 400, status, json: async () => data, blob: async () => blob });
+    const reply = (status, data, blob) => ({ ok: status < 400, status, json: async () => { if (data === undefined) throw new Error('not json'); return data; }, blob: async () => blob });
     if (state.reply) {
       const answer = state.reply(path, init.method, body);
       if (answer) return reply(...answer);
@@ -401,4 +401,10 @@ test('a private feed is made, shown once and stopped from the account page', asy
   bad.click('[data-lp-feed-stop]');
   await until(() => bad.calls.some((c) => c.method === 'DELETE' && c.path === '/m/feed'), 'stop asked');
   await until(() => bad.q('[data-lp-feed-link]').parentElement.querySelector('.is-bad'), 'stop failed');
+});
+
+test('an answer that is not JSON is treated as trouble, not a crash', async () => {
+  const t = setup({ server: { reply: () => [502, undefined] } });
+  t.submit('[data-lp-login]');
+  await until(() => /Something went wrong/.test(t.q('[data-lp-login] [data-lp-note]').textContent), 'trouble');
 });

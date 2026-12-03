@@ -108,6 +108,10 @@ test('sealing a post takes its subscriber words out of what is written down and 
 });
 
 test('what the server holds for a post: the words after the break, who may read them, when, and what a feed needs', () => {
+  const linked = make([{ title: 'Linked', body: 'Free.\n\n[paywall]\n\nSee [the club](page:acct) and [a site](https://example.com).', access: 'members' }]);
+  const [link] = memberContent(linked, '/blog/').items;
+  assert.match(link.html, /href="\/blog\/account\/"/);
+  assert.match(link.html, /href="https:\/\/example\.com\/"/);
   const { items, files } = memberContent(make(POSTS), '/blog/', TODAY);
   assert.deepEqual(files, []);
   const [lesson, whole, paid] = items;
