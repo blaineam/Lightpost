@@ -227,3 +227,14 @@ test('a page prints without menus or banners, in ink, with link addresses and re
   const pdf = await page.pdf?.({ format: 'A4' }).catch(() => null);
   if (pdf) expect(pdf.length).toBeGreaterThan(1000);
 });
+
+test('a sortable table sorts by a column and tells screen readers', async ({ page }) => {
+  await page.goto('/tables/');
+  const price = page.locator('.data-table').first().getByRole('button', { name: 'Monthly price' });
+  await expect(page.locator('th[aria-sort=none]').first()).toBeAttached();
+  await price.click();
+  await expect(page.locator('th[aria-sort=ascending]')).toHaveText('Monthly price');
+  await price.click();
+  await expect(page.locator('.data-table').first().locator('tbody tr').first().locator('th')).toHaveText('Plan 60');
+  expect(await axe(page)).toEqual([]);
+});

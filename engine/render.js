@@ -653,7 +653,7 @@ const RENDER = {
       .join('');
     const label = s.caption || plainText(s.heading) || h.t('Table');
     const table = width
-      ? `<div class="table-scroll data-scroll" tabindex="0" role="region" aria-label="${esc(plainText(label))}"><table class="data-table${s.striped ? ' is-striped' : ''}${s.phone === 'stack' ? ' is-stacked' : ''}">${caption}${thead}<tbody>${tbody}</tbody></table></div>`
+      ? `<div class="table-scroll data-scroll" tabindex="0" role="region" aria-label="${esc(plainText(label))}"><table class="data-table${s.sortable && head ? ' is-sortable' : ''}${s.striped ? ' is-striped' : ''}${s.phone === 'stack' ? ' is-stacked' : ''}"${s.sortable && head ? ' data-sort' : ''}>${caption}${thead}<tbody>${tbody}</tbody></table></div>`
       : '';
     return { cls: 'datatable', html: `<div class="wrap">${sectionHead(h, s)}${table}${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
   },

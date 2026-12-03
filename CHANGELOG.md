@@ -102,6 +102,9 @@
   It is found by the site search, can be translated, and the check-up flags an empty or ragged table.
 - **Import a CSV file** and **Export table (CSV)** buttons in the editor, so a table can round-trip
   through any spreadsheet app.
+- **Sortable columns:** switch on "Let visitors sort by a column" and the column names become
+  buttons that sort ascending, descending and back to your order. Numbers sort as numbers, and
+  screen readers are told the sort order.
 - Every published page now prints cleanly: menus, banners, floating buttons, search, forms,
   videos and decorations are left out; colour is flattened to dark ink on white; the address of
   each outside link is printed after it; cards, rows and table rows are kept whole, and a table's

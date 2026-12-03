@@ -501,6 +501,11 @@ a.card__row:hover .card__title{text-decoration:underline}
 .data-table tbody th{font-weight:600}
 .data-table .t-start{text-align:start}.data-table .t-end{text-align:end;font-variant-numeric:tabular-nums}.data-table .t-center{text-align:center}
 .data-table.is-striped tbody tr:nth-child(even){background:var(--surface)}
+.data-table .sort{font:inherit;color:inherit;background:none;border:0;padding:.15rem 0;margin:0;cursor:pointer;text-align:inherit;display:inline-flex;gap:.4em;align-items:center}
+.data-table .sort:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.data-table th[aria-sort=ascending] .sort::after{content:"\\25B2";font-size:.7em}
+.data-table th[aria-sort=descending] .sort::after{content:"\\25BC";font-size:.7em}
+.data-table th[aria-sort=none] .sort::after{content:"\\21C5";font-size:.8em;opacity:.55}
 .data-scroll{max-width:100%}
 .data-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:600px){
@@ -977,6 +982,7 @@ thead{display:table-header-group}
 tfoot{display:table-footer-group}
 th,td{border-bottom:.5pt solid #8a8a8a!important}
 thead th{border-bottom:1.25pt solid #111!important;font-weight:700}
+.data-table .sort::after{content:none!important}
 .data-table.is-striped tbody tr:nth-child(even){background:#f0f0f0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .data-table.is-stacked,.data-table.is-stacked tbody{display:table!important}
 .data-table.is-stacked tbody{display:table-row-group!important}

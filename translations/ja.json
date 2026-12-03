@@ -2536,5 +2536,7 @@
  "Type your admin key too, to check the rest.": "残りを確認するには、管理キーも入力してください。",
  "Websites allowed to use it: {0}": "利用を許可しているウェブサイト: {0}",
  "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "サーバーに使う自分のウェブアドレス（任意。Cloudflare にあるウェブサイトで、例: edge.rosasbakery.com）",
- "Your server answers (version {0}).": "サーバーから応答がありました（バージョン {0}）。"
+ "Your server answers (version {0}).": "サーバーから応答がありました（バージョン {0}）。",
+ "Let visitors sort by a column": "訪問者が列で並べ替えられるようにする",
+ "The column names become buttons. Needs a header row.": "列の名前がボタンになります。見出し行が必要です。"
 }

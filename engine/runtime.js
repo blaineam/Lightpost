@@ -292,6 +292,39 @@ export function enhance(window, scope) {
     pick(0);
   }
 
+  // Tables whose owner lets visitors sort: each column name becomes a button
+  // that cycles ascending, descending, and back to the written order.
+  for (const table of all('table[data-sort]')) {
+    const body = table.tBodies[0];
+    const heads = [...table.querySelectorAll('thead th')];
+    const original = [...body.rows];
+    const plain = /^[-+−(]?[$€£¥]?\s?[-+−]?\d[\d,.\s']*%?\)?$/;
+    const value = (row, at) => {
+      const text = (row.cells[at]?.textContent ?? '').trim();
+      return plain.test(text) ? Number(text.replace(/^\((.*)\)$/, '-$1').replace('−', '-').replace(/[^\d.-]/g, '')) : text;
+    };
+    heads.forEach((head, at) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sort';
+      button.append(...head.childNodes);
+      head.append(button);
+      head.setAttribute('aria-sort', 'none');
+      button.addEventListener('click', () => {
+        const next = { none: 'ascending', ascending: 'descending', descending: 'none' }[head.getAttribute('aria-sort')];
+        for (const other of heads) other.setAttribute('aria-sort', 'none');
+        head.setAttribute('aria-sort', next);
+        const rows = next === 'none' ? original : [...original].sort((a, b) => {
+          const [x, y] = [value(a, at), value(b, at)];
+          const [nx, ny] = [typeof x === 'number', typeof y === 'number'];
+          const order = nx && ny ? x - y : nx !== ny ? (nx ? -1 : 1) : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+          return next === 'ascending' ? order : -order;
+        });
+        body.append(...rows);
+      });
+    });
+  }
+
   for (const button of all('[data-copy]')) {
     if (!window.navigator.clipboard) continue;
     button.hidden = false;

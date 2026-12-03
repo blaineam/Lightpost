@@ -232,6 +232,9 @@ Add a **Table** section for opening hours, a price list, a schedule or any grid 
 - **First column names each row** and **Shade every other row** change how it reads. **Column
   alignment** takes one word per column (`left | right | center`); leave it blank and columns of
   numbers line up on the right on their own.
+- **Let visitors sort by a column** turns the column names into buttons. One tap sorts a
+  column from small to large, a second tap reverses it, a third restores your order. Numbers and
+  prices sort as numbers. It needs a header row, and the table prints in your order.
 - **Table title** is read aloud by screen readers before the table.
 - **On a phone** the table either scrolls sideways inside its own box or stacks each row, with the
   column names beside the values. The page itself never scrolls sideways.

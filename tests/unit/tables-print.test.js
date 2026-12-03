@@ -100,3 +100,9 @@ test('every published page carries the print rules', () => {
   const resume = buildCss(site([createSection('resume', {})]));
   assert.ok(resume.lastIndexOf('@page{size:') > resume.indexOf('@page{margin:16mm'), 'the résumé’s own sheet wins');
 });
+
+test('a sortable table says so, and only when it has a header row', () => {
+  assert.ok(doc(site([table({ data: 'a,b\n1,2', sortable: true })])).querySelector('table.is-sortable[data-sort]'));
+  assert.ok(!doc(site([table({ data: 'a,b\n1,2', sortable: true, header: false })])).querySelector('[data-sort]'));
+  assert.ok(!doc(site([table({ data: 'a,b\n1,2', sortable: false })])).querySelector('[data-sort]'));
+});

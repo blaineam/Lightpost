@@ -2536,5 +2536,7 @@
  "Type your admin key too, to check the rest.": "Saisissez aussi votre clé d’administration pour vérifier le reste.",
  "Websites allowed to use it: {0}": "Sites web autorisés à l’utiliser : {0}",
  "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "Votre propre adresse web pour le serveur (facultatif, un site que vous avez chez Cloudflare, comme edge.rosasbakery.com)",
- "Your server answers (version {0}).": "Votre serveur répond (version {0})."
+ "Your server answers (version {0}).": "Votre serveur répond (version {0}).",
+ "Let visitors sort by a column": "Laisser les visiteurs trier par colonne",
+ "The column names become buttons. Needs a header row.": "Les noms de colonnes deviennent des boutons. Demande une ligne d’en-tête."
 }

@@ -61,6 +61,32 @@ test('content reveals as it scrolls into view', () => {
   assert.equal(observed.length, 1);
 });
 
+test('a sortable table sorts by a column, both ways, and back to the written order', () => {
+  const rows = [['Pear', '$10.00'], ['apple', '$9.50'], ['Fig', '(3)'], ['Plum', '2 days']];
+  const page = `<table data-sort><thead><tr><th>Fruit</th><th>Price</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>`;
+  const { document, click } = setup({ page });
+  const order = () => [...document.querySelectorAll('tbody tr')].map((tr) => tr.cells[0].textContent).join(',');
+  const [fruit, price] = [...document.querySelectorAll('th')];
+  assert.equal(fruit.getAttribute('aria-sort'), 'none');
+  click(fruit.querySelector('button'));
+  assert.equal(order(), 'apple,Fig,Pear,Plum');
+  assert.equal(fruit.getAttribute('aria-sort'), 'ascending');
+  click(fruit.querySelector('button'));
+  assert.equal(order(), 'Plum,Pear,Fig,apple');
+  assert.equal(fruit.getAttribute('aria-sort'), 'descending');
+  click(price.querySelector('button'));
+  assert.equal(fruit.getAttribute('aria-sort'), 'none', 'only one column is sorted at a time');
+  assert.equal(order(), 'Fig,apple,Pear,Plum'.replace('Plum', 'Plum'), 'numbers sort as numbers, words after');
+  click(price.querySelector('button'));
+  click(price.querySelector('button'));
+  assert.equal(order(), 'Pear,apple,Fig,Plum', 'the third tap restores the written order');
+});
+
+test('a table without a sort switch is left alone', () => {
+  const { document } = setup({ page: '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>' });
+  assert.equal(document.querySelector('button'), null);
+});
+
 test('without IntersectionObserver nothing is ever hidden', () => {
   const { document } = setup({ observe: false });
   assert.ok(!document.body.classList.contains('reveal-ready'));
