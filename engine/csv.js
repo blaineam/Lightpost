@@ -3,7 +3,7 @@
 
 export const PRODUCT_COLUMNS = ['name', 'price', 'category', 'description', 'details', 'url', 'badge', 'soldOut'];
 
-export function parseCsv(text) {
+export function parseCsv(text, delimiter = ',') {
   const rows = [];
   let row = [];
   let value = '';
@@ -18,7 +18,7 @@ export function parseCsv(text) {
       } else if (c === '"') quoted = false;
       else value += c;
     } else if (c === '"' && value === '') quoted = true;
-    else if (c === ',') {
+    else if (c === delimiter) {
       row.push(value);
       value = '';
     } else if (c === '\n' || c === '\r') {

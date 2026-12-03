@@ -6,6 +6,7 @@ import { checkoutInfo } from './commerce.js';
 import { parseAudio, parseVideo } from './embeds.js';
 import { MEDIA_PATH, postDay, usedMediaIds } from './model.js';
 import { cleanUrl } from './safe.js';
+import { MAX_COLUMNS, MAX_ROWS, tableProblem } from './table.js';
 import { SECTIONS } from './schema.js';
 import { languageName } from './languages.js';
 import { translationStatus } from './translate.js';
@@ -134,6 +135,12 @@ export function checkSite(site, { sizes = new Map() } = {}) {
       if (section.type === 'audio' && section.url && !parseAudio(section.url)) add('error', `${label}: that is not a Spotify or SoundCloud link.`, where);
       if (section.type === 'unlock' && !site.media[section.good]) add('warning', `${label}: no file has been chosen yet.`, where);
       if (section.type === 'compare' && (!site.media[section.before] || !site.media[section.after])) add('warning', `${label}: add both photos.`, where);
+      if (section.type === 'datatable') {
+        const problem = tableProblem(section.data);
+        if (problem === 'empty') add('warning', `${label}: the table is empty. Paste or type some rows.`, where);
+        if (problem === 'big') add('warning', `${label}: the table is too big. Only the first ${MAX_ROWS} rows and ${MAX_COLUMNS} columns are shown.`, where);
+        if (problem === 'ragged') add('warning', `${label}: some rows have a different number of cells from the first row. Check the separators.`, where);
+      }
       if (section.type === 'signup' && !section.formAction) add('warning', `${label}: add your mailing service’s form address, or visitors will not see the form.`, where);
       if (section.type === 'contact' && section.formAction && !cleanUrl(section.formAction).startsWith('https://')) add('error', `${label}: the form service address must start with https://`, where);
     }

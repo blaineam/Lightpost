@@ -493,6 +493,24 @@ a.card__row:hover .card__title{text-decoration:underline}
 .cross{color:var(--muted)}
 .section__kicker{display:table;margin-left:auto;margin-right:auto}
 
+/* ---------- data table ---------- */
+.data-table{width:100%;border-collapse:collapse;font-size:.95em}
+.data-table caption{caption-side:top;text-align:start;font-family:var(--font-heading);font-size:1.15em;font-weight:700;padding:0 .25rem .75rem}
+.data-table th,.data-table td{padding:.75rem 1rem;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.data-table thead th{font-weight:700;border-bottom:2px solid var(--line);background:var(--surface)}
+.data-table tbody th{font-weight:600}
+.data-table .t-start{text-align:start}.data-table .t-end{text-align:end;font-variant-numeric:tabular-nums}.data-table .t-center{text-align:center}
+.data-table.is-striped tbody tr:nth-child(even){background:var(--surface)}
+.data-scroll{max-width:100%}
+.data-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:600px){
+.data-table.is-stacked,.data-table.is-stacked tbody,.data-table.is-stacked tr,.data-table.is-stacked th,.data-table.is-stacked td{display:block}
+.data-table.is-stacked thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.data-table.is-stacked tr{border-bottom:2px solid var(--line);padding:.5rem 0}
+.data-table.is-stacked th,.data-table.is-stacked td{border:0;padding:.3rem .25rem;text-align:start}
+.data-table.is-stacked td[data-label]::before{content:attr(data-label) ": ";font-weight:700}
+}
+
 /* ---------- gallery ---------- */
 .shots{margin:0;display:grid;gap:clamp(.6rem,1.4vw,1.15rem);grid-template-columns:repeat(2,minmax(0,1fr))}
 .shot figcaption{color:var(--muted);font-size:.86em;padding:.6rem .15rem 0}
@@ -913,6 +931,52 @@ a.card__row:hover .card__title{text-decoration:underline}
 .lightbox__caption{margin:0;text-align:center;flex:1}
 
 @media print{.site-header,.skip,.banner,.actionbar,.slider__controls{display:none}.reveal-ready [data-reveal]{opacity:1!important;transform:none!important}}
+`;
+
+// Every published page prints cleanly: no navigation or floating controls,
+// plain dark-on-white colours, link addresses spelled out, and cards, rows and
+// table rows kept whole. A résumé site adds its own, stricter sheet after this.
+export const PRINT = `
+@page{margin:16mm 14mm}
+@media print{
+:root{color-scheme:light}
+*,*::before,*::after{--bg:#fff;--surface:#fff;--text:#111;--muted:#444;--line:#8a8a8a;--accent:#111;--btn-bg:#fff;--btn-text:#111;--scrim:transparent;animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;background-image:none!important;background-color:transparent!important;color:#111!important;border-color:#8a8a8a}
+html,body{background:#fff!important;font-size:11pt;line-height:1.45;min-height:0}
+.site-header,.site-footer .footer-nav,.footer-more,.skip,.banner,.actionbar,.header-tools,.finder,.langs,.menu-toggle,.nav,.bg,.bg__scrim,.bgfx,.bgpause,.edge::before,.edge::after,.cheer,.lightbox,.slider__controls,.slider__dots,.tabs-bar,.gallery-tools,.gallery-bar,.catalog__tools,.catalog__chips,.catalog__status,.form,.hp,[data-copy],.embed,.html-embed,iframe,video,audio,.player,.hero__scroll,.cv__save{display:none!important}
+.reveal-ready [data-reveal],[data-reveal]{opacity:1!important;transform:none!important}
+main,.section,.wrap{display:block;padding-top:0;padding-bottom:0;min-height:0!important;height:auto!important;position:static!important}
+.section{padding:10pt 0!important;border:0}
+.wrap,.wrap--wide,.wrap--narrow,.wrap--tiny{max-width:none;padding-inline:0}
+.has-bg *{color:#111!important}
+.btn,.chip{border:1pt solid #111!important;text-decoration:none;min-height:0;padding:.3rem .8rem}
+h1,h2,h3,h4,figcaption,summary,caption{break-after:avoid;page-break-after:avoid}
+p,li,blockquote{orphans:3;widows:3}
+.card,.product,.quote,.plan,.step,.shot,.slide,figure,details,tr,li.post,.post,.copybox,.cv__entry,.detail__media{break-inside:avoid;page-break-inside:avoid}
+img,svg,canvas{max-width:100%!important;break-inside:avoid;height:auto}
+img{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.slider,.slides,.shots--strip{display:block!important;overflow:visible!important}
+.slide{flex:none}
+details>summary{list-style:none}
+details::details-content{content-visibility:visible;display:block}
+.tab[hidden]{display:block!important}
+a{text-decoration:underline}
+main a[href^="http"]:not([href*="//localhost"])::after{content:" (" attr(href) ")";font-size:.85em;font-weight:400;overflow-wrap:anywhere;word-break:break-all}
+a[href^="http"].btn::after,.card__row[href]::after{display:none}
+.table-scroll{overflow:visible!important}
+table{min-width:0!important;width:100%;border-collapse:collapse}
+thead{display:table-header-group}
+tfoot{display:table-footer-group}
+th,td{border-bottom:.5pt solid #8a8a8a!important}
+thead th{border-bottom:1.25pt solid #111!important;font-weight:700}
+.data-table.is-striped tbody tr:nth-child(even){background:#f0f0f0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.data-table.is-stacked,.data-table.is-stacked tbody{display:table!important}
+.data-table.is-stacked tbody{display:table-row-group!important}
+.data-table.is-stacked tr{display:table-row!important}
+.data-table.is-stacked th,.data-table.is-stacked td{display:table-cell!important}
+.data-table.is-stacked thead{position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip-path:none!important;display:table-header-group!important}
+.data-table.is-stacked td[data-label]::before{content:none}
+.site-footer{padding:10pt 0;border-top:.5pt solid #8a8a8a}
+}
 `;
 
 // Added only to sites with a résumé: its PDF is one clean black-on-white

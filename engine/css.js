@@ -7,7 +7,7 @@ import { contrast } from './color.js';
 import { backgroundCss } from './backdrops.js';
 import { FONTS, fontFiles, fontStack } from './fonts.js';
 import { layoutCss } from './layouts.js';
-import { BASE, DIRECTION, MOTION, RESUME_PRINT } from './styles.js';
+import { BASE, DIRECTION, MOTION, PRINT, RESUME_PRINT } from './styles.js';
 import { CORNERS, FONT_PAIRS, ON_PHOTO, SCRIM_ALPHA, buildPalette, customTone, resolveDesign } from './theme.js';
 
 // Chosen sizes and colour win over whatever the style does.
@@ -153,7 +153,7 @@ export function buildCss(site, asset = (p) => `../${p}`, fontUrl = (file) => `fo
   const brandButtons = (design.mode === 'dark' ? buttonsOnPhoto('', base) : '') + (switchable ? buttonsOnPhoto('html[data-theme="dark"] ', palette.dark) : '');
   const resume = site.pages?.flatMap((p) => p.sections).find((x) => x.type === 'resume' && !x.hidden);
   const print = resume ? RESUME_PRINT(resume.paper === 'a4' ? 'A4' : 'letter') : '';
-  return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), TYPE_CSS, hello, cardFace, backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto + brandButtons, site.cheer && site.cheer.mode !== 'off' ? CHEER_CSS : '', print].filter(Boolean).join('\n');
+  return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), TYPE_CSS, hello, cardFace, backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto + brandButtons, site.cheer && site.cheer.mode !== 'off' ? CHEER_CSS : '', PRINT, print].filter(Boolean).join('\n');
 }
 
 export { FONTS };

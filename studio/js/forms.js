@@ -179,7 +179,7 @@ export function renderFields(fields, data, { path = '', change, app }) {
     else if (spec.type === 'select') node = field(spec.label, select(spec.options, value, (v) => set(v, true)), spec.help);
     else if (spec.type === 'link') node = linkControl(spec, value, set, app);
     else if (['image', 'video', 'audio'].includes(spec.type)) node = mediaControl(spec, value, (v) => set(v, true), app, spec.type);
-    else if (spec.type === 'textarea') node = field(spec.label, textarea(value, set, { placeholder: spec.placeholder }), spec.help);
+    else if (spec.type === 'textarea') node = field(spec.label, textarea(value, set, { placeholder: spec.placeholder, rows: spec.rows ?? 3 }), spec.help);
     else if (spec.type === 'markdown') {
       node = h('div', { class: 'field' }, h('span', { class: 'label' }, spec.label), richEditor({ value, label: spec.label, onChange: set, ask: (message) => app.ask(message) }));
     } else if (spec.type === 'good') node = goodControl(spec, value, (v) => set(v, true), app);

@@ -101,6 +101,20 @@ for (const family of Object.keys(FAMILIES)) {
   await make('seasons', normalizeSite(site));
 }
 
+{
+  // Tables on a phone and on paper: a wide one that scrolls, a stacked one, and an outside link.
+  const site = createStarter('blank', 'Tables');
+  const wide = ['Plan', 'Monthly price', 'Yearly price', 'Seats', 'Storage', 'Support', 'Notes'].join('\t');
+  const rows = [...Array(60)].map((_, i) => ['Plan ' + (i + 1), '$' + (i + 5) + '.00', '$' + (i + 50) + '.00', String(i + 1), (i + 1) + ' GB', 'Email and chat support for everyone', 'A fairly long note about this plan']).map((r) => r.join('\t'));
+  const sections = [
+    createSection('text', { heading: 'Read *this*', body: 'See [our partner](https://partner.example.net/offers) for more.' }),
+    createSection('datatable', { heading: 'Plans', caption: 'Plans and prices', data: [wide, ...rows].join('\n'), rowHeads: true, striped: true }),
+    createSection('datatable', { heading: 'Hours', caption: 'Opening hours', data: 'Day, Opens, Closes\nMonday, 9:00, 17:00\nTuesday, 9:00, 17:00', phone: 'stack', rowHeads: true }),
+  ];
+  site.banner = { text: 'A banner that should not print', href: '', };
+  await make('tables', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections }] }));
+}
+
 // The finer design features together, light and dark.
 for (const mode of ['light', 'dark']) {
   const base = createStarter('blank', 'Showcase');

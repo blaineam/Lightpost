@@ -356,6 +356,21 @@ export const SECTIONS = {
       items: [{ label: 'Free to start', values: 'yes | no' }, { label: 'Works offline', values: 'yes | partly' }, { label: 'Price', values: 'Free | $20 a month' }],
     },
   },
+  datatable: {
+    label: 'Table', icon: 'star', description: 'Rows and columns of words or numbers. Paste straight from a spreadsheet.',
+    fields: [
+      heading, intro,
+      text('caption', 'Table title (read aloud by screen readers)', { placeholder: 'For example: Opening hours' }),
+      area('data', 'The table', { rows: 8, help: 'Paste from a spreadsheet or a CSV file, or type one row per line with | between the cells. The first row is the header.', placeholder: 'Day | Opens | Closes\nMonday | 9:00 | 17:00' }),
+      toggle('header', 'First row is the header', true),
+      toggle('rowHeads', 'First column names each row', false),
+      toggle('striped', 'Shade every other row', false),
+      text('align', 'Column alignment (optional)', { placeholder: 'left | right | center', help: 'One word per column, separated by |. Columns of numbers line up on the right by themselves.' }),
+      select('phone', 'On a phone', [['scroll', 'Scroll sideways'], ['stack', 'Stack each row']]),
+      text('note', 'Small print'),
+    ],
+    sample: { heading: 'Opening *hours*', caption: 'Opening hours', data: 'Day | Opens | Closes\nMonday | 9:00 | 17:00\nTuesday | 9:00 | 17:00\nSaturday | 10:00 | 14:00', rowHeads: true },
+  },
   resume: {
     label: 'Résumé', icon: 'star', description: 'An online CV that also saves as a clean PDF, with a built-in coach.',
     fields: [

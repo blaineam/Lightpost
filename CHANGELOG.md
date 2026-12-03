@@ -17,6 +17,20 @@
   not draw watermarks.
 - Translated into the eight editor languages.
 
+## Tables and printing
+
+- A new **Table** section for rows and columns of words or numbers. Paste straight from Excel,
+  Numbers, Google Sheets or a CSV file (or type one row per line with `|` between the cells). The
+  first row is the header; you can make the first column name each row, shade every other row and
+  choose each column's alignment. Columns of numbers line up on the right by themselves.
+- Accessible by construction: a real caption, column and row headings, and a focusable scroll
+  region. On a phone it scrolls sideways inside its own box or, if you choose, stacks each row.
+  It is found by the site search, can be translated, and the check-up flags an empty or ragged table.
+- Every published page now prints cleanly: menus, banners, floating buttons, search, forms,
+  videos and decorations are left out; colour is flattened to dark ink on white; the address of
+  each outside link is printed after it; cards, rows and table rows are kept whole, and a table's
+  header repeats on every page. A résumé keeps its own stricter sheet.
+
 ## News and blog
 
 - A new **News and blog** section: posts with a page of their own each, newest first, with a date,

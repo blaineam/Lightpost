@@ -18,7 +18,7 @@ export const SITE_STRINGS = [
   'The file could not be downloaded. Try again.', 'Unlocked. Save your file somewhere safe.', 'Now enter the email address you bought it with.', 'This only works over a secure (https) address.',
   'That password is not right.', 'A file on this page could not be opened.', 'That key does not open this download.', 'This is not a locked download.', 'That code is not complete. Copy the whole code, starting with PL1.', 'That code and email do not open this download. Use the email address you bought it with.',
   'Slideshow', 'Slides', '{0} of {1}', 'Previous slide', 'Next slide', 'Pause slideshow', 'Play slideshow', 'Show slide {0}',
-  'Before', 'After', 'Slide to compare the two photos', 'Yes', 'No', 'Not stated', 'Comparison',
+  'Before', 'After', 'Slide to compare the two photos', 'Yes', 'No', 'Not stated', 'Comparison', 'Table',
   'Time remaining', 'days', 'hours', 'minutes', 'seconds', 'It’s here!',
   'Happy New Year!', 'Happy Lunar New Year!', 'Happy Valentine’s Day!', 'Happy St Patrick’s Day!', 'Happy Easter!', 'Ramadan Mubarak!', 'Eid Mubarak!', 'Hello, spring!', 'Happy Pride!', 'Happy Fourth of July!', 'Happy summer!', 'Happy Halloween!', 'Happy Thanksgiving!', 'Hello, autumn!', 'Happy Hanukkah!', 'Happy Diwali!', 'Happy holidays!', 'Stay warm!', 'Turn off decorations',
   'Search', 'Search this site', '1 result', '{0} results', 'Switch to dark theme', 'Switch to light theme',

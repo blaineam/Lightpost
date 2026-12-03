@@ -218,3 +218,29 @@ Open any section, then **Design this section**:
   colours.
 - **Scrolling movement:** parallax, zoom, drift, a gentle turn and more.
 - **Pictures and cards:** let them float at their own pace as visitors scroll.
+
+## Tables
+
+Add a **Table** section for opening hours, a price list, a schedule or any grid of facts.
+
+- **Paste from a spreadsheet.** Select the cells in Excel, Numbers or Google Sheets, copy, and
+  paste into **The table**. A CSV file opened in any text editor works too, and so does typing one
+  row per line with `|` between the cells. The first row is the header.
+- **First column names each row** and **Shade every other row** change how it reads. **Column
+  alignment** takes one word per column (`left | right | center`); leave it blank and columns of
+  numbers line up on the right on their own.
+- **Table title** is read aloud by screen readers before the table.
+- **On a phone** the table either scrolls sideways inside its own box or stacks each row, with the
+  column names beside the values. The page itself never scrolls sideways.
+- Cells accept **bold**, *italic* and links, are found by the site search, and can be translated
+  with the rest of the page. **Check my site** warns about an empty table or rows with different
+  numbers of cells. (The **Comparison table** section is the one with ticks for yes and no.)
+
+## Printing
+
+Every page of a published site prints cleanly with no settings to change. Menus, the announcement
+banner, floating buttons, search, forms, videos and decorations are left out. Colours become dark
+ink on white (kept readable, and ink-friendly), the address of each link to another website is
+printed after it, and cards, table rows and pictures are not split across pages. A table's header
+row repeats on every page. A résumé prints as its own one-column sheet.
+

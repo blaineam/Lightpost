@@ -381,6 +381,21 @@ Compare plans, products or you against the alternatives.
   - `values`: text. One answer per column, separated by |.
 - `note`: text. Small print.
 
+### `datatable`: Table
+
+Rows and columns of words or numbers. Paste straight from a spreadsheet.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `caption`: text. Table title (read aloud by screen readers).
+- `data`: text (may have new lines). The table.
+- `header`: true or false. First row is the header.
+- `rowHeads`: true or false. First column names each row.
+- `striped`: true or false. Shade every other row.
+- `align`: text. Column alignment (optional).
+- `phone`: one of `scroll` `stack`. On a phone.
+- `note`: text. Small print.
+
 ### `resume`: Résumé
 
 An online CV that also saves as a clean PDF, with a built-in coach.

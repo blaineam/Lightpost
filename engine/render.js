@@ -11,6 +11,7 @@ import { layoutClasses } from './layouts.js';
 import { blankPageMenu, customDomains, hasPageMenu, pageView, postPages, postTags, productPages, usedMediaIds } from './model.js';
 import { pageDescription, pageTitle, plainMarkdown, trimTo } from './seo.js';
 import { inline, markdown } from './markdown.js';
+import { alignments, parseTable } from './table.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
 import { isRtl } from './languages.js';
 import { rtlCss } from './rtl.js';
@@ -626,6 +627,28 @@ const RENDER = {
       ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(plainText(s.heading) || h.t('Comparison'))}"><table class="compare-table"><thead><tr><td></td>${columns.map((c, i) => `<th scope="col"${cls(i)}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
       : '';
     return { cls: 'comparison', html: `<div class="wrap">${sectionHead(h, s)}${table}${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
+  },
+
+  datatable(h, s) {
+    const rows = parseTable(s.data);
+    const head = s.header ? rows[0] : null;
+    const body = s.header ? rows.slice(1) : rows;
+    const width = rows[0]?.length ?? 0;
+    const align = alignments(s.align, body, width).map((a) => ({ left: 'start', right: 'end', center: 'center' })[a]);
+    const cls = (i) => ` class="t-${align[i]}"`;
+    const cell = (value, i, attr = '') => `<td${cls(i)}${attr}>${inline(value)}</td>`;
+    const labelled = (i) => (head?.[i] ? ` data-label="${esc(plainText(head[i]))}"` : '');
+    const rowHead = (value, i) => `<th scope="row"${cls(i)}>${inline(value)}</th>`;
+    const caption = s.caption ? `<caption>${esc(plainText(s.caption))}</caption>` : '';
+    const thead = head ? `<thead><tr>${head.map((x, i) => `<th scope="col"${cls(i)}>${inline(x)}</th>`).join('')}</tr></thead>` : '';
+    const tbody = body
+      .map((row) => `<tr>${row.map((x, i) => (s.rowHeads && i === 0 ? rowHead(x, i) : cell(x, i, labelled(i)))).join('')}</tr>`)
+      .join('');
+    const label = s.caption || plainText(s.heading) || h.t('Table');
+    const table = width
+      ? `<div class="table-scroll data-scroll" tabindex="0" role="region" aria-label="${esc(plainText(label))}"><table class="data-table${s.striped ? ' is-striped' : ''}${s.phone === 'stack' ? ' is-stacked' : ''}">${caption}${thead}<tbody>${tbody}</tbody></table></div>`
+      : '';
+    return { cls: 'datatable', html: `<div class="wrap">${sectionHead(h, s)}${table}${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
   },
 
   slideshow(h, s) {

@@ -197,3 +197,33 @@ test('start from a goal, look around a sample, then make it yours', async ({ pag
   await expect(page.getByLabel('Heading', { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('tables stay inside a phone screen and pass the accessibility checks', async ({ page }) => {
+  const problems = watch(page);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/tables/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const scroller = page.locator('.data-scroll').first();
+  expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await expect(page.locator('.data-table.is-stacked thead')).toHaveCSS('position', 'absolute');
+  await expect(page.locator('.data-table.is-stacked td[data-label]').first()).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('a page prints without menus or banners, in ink, with link addresses and repeating table headers', async ({ page }) => {
+  await page.goto('/tables/');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.banner')).toBeHidden();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('main p')).color)).toBe('rgb(17, 17, 17)');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('main a[href^="https://partner"]'), '::after').content)).toContain('https://partner.example.net/offers');
+  await expect(page.locator('.data-scroll').first()).toHaveCSS('overflow-x', 'visible');
+  await expect(page.locator('.data-table thead').first()).toHaveCSS('display', 'table-header-group');
+  await expect(page.locator('.data-table tbody tr').first()).toHaveCSS('break-inside', 'avoid');
+  // The stacked layout is a plain table on paper.
+  await expect(page.locator('.data-table.is-stacked td').first()).toHaveCSS('display', 'table-cell');
+  const pdf = await page.pdf?.({ format: 'A4' }).catch(() => null);
+  if (pdf) expect(pdf.length).toBeGreaterThan(1000);
+});
