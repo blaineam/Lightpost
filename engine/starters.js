@@ -150,7 +150,7 @@ export const STARTERS = {
       s('quotes', { heading: 'Early *fans*' }),
       s('plans', {}, { anchor: 'pricing', tone: 'soft' }),
       s('faq', { heading: 'Before you *buy*' }),
-      s('signup', { heading: 'Not ready? *Stay in the loop*' }),
+      s('signup', { heading: 'Not ready? *Stay in the loop*' }, { anchor: 'contact' }),
     ]]], { header: { ctaLabel: 'Get it', ctaHref: '#pricing' }, actionBar: { text: 'Launch pricing is open', label: 'See pricing', href: '#pricing' } }),
   },
   resume: {

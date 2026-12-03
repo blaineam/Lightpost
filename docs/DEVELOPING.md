@@ -111,6 +111,16 @@ language is incomplete.
   must land on what replaced the control that was pressed, never on the page. The timed quiz uses
   Playwright's fake clock (`page.clock.runFor`, which fires every tick; `fastForward` fires an
   interval only once).
+- `tests/e2e/links.spec.js` builds every starter and follows every link on every page of it: a
+  page, picture, script, style or `#section` that leads nowhere fails (outside addresses are not
+  fetched, but must be https). `tests/e2e/weight.spec.js` holds each starter to a budget for the
+  page, styles, scripts, fonts and pictures at phone and desktop width, and checks that every
+  picture has a width and height and none is sent far bigger than it is shown. Raise a budget
+  only on purpose, in the same change that explains why.
+- `tests/e2e/door.a11y.spec.js` audits the door check-in in the editor's guests and orders list.
+- The "dark" feature pages (`feature-<type>-dark`) are checked to really be dark before their
+  contrast is audited, so the dark colours of every section type are covered by axe's
+  `color-contrast` rule.
 - The test server's port comes from the checkout's folder (4200 to 4899; 4188 on CI), so two
   checkouts can run the browser tests at once. `E2E_PORT` overrides it.
 - Playwright's WebKit build can stall loading many ES modules (a bare page of 40

@@ -5,6 +5,12 @@
 - The last screen of the first-run questions now says what each extra you ticked needs (your small server, and a mail service for members) before you build.
 - **Check my server** in the Helper also looks up the public mail records for the domain your member mail is sent from, through the Helper's existing public DNS access: SPF and DMARC, and DKIM for Resend. It says which are missing, and that a doubled SPF record can get mail rejected. `/admin/check` reports only the domain (`mailDomain`), never the address. Translated into all eight languages.
 
+## Starter links, page weight and the door check-in
+
+- **The Launch starter's "Choose" buttons went nowhere.** They pointed to a `#contact` section that the starter does not have. The sign-up form now has that anchor, so the buttons take a visitor to it.
+- **At the door, after checking a ticket in, the code field was replaced and lost focus**, so the next ticket meant tapping the field again. Focus now returns to the field.
+- New automatic checks: every link, picture, script, style and `#section` link on every page of every starter must lead somewhere; each starter must stay within a weight budget (page, styles, scripts, fonts and pictures, on a phone and a big screen) and every picture needs a width and height; and the dark version of every section type is audited for text and control contrast.
+
 ## Answers by day
 
 - **Results and answers** in the editor now shows how many answers came in on each of the latest 14 days, in words and bars, once there are answers from more than one day. Wording in all nine languages.

@@ -29,6 +29,12 @@ for (const type of Object.keys(SECTIONS)) {
       // A section that draws nothing would pass any audit, so make sure there is something to audit.
       const drawn = await page.evaluate(() => [...document.querySelectorAll('main > section')].filter((el) => el.querySelector('.wrap, form, button, input, ul, p')).length);
       expect(drawn, 'the section draws something').toBeGreaterThan(0);
+      // The "dark" pages really are dark (a dark page is a different set of colours, and its contrast is checked below).
+      const dark = await page.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g).map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
+      });
+      expect(dark, `the page is ${mode}`).toBe(mode === 'dark');
       expect(await audit(page), 'desktop').toEqual([]);
       await page.setViewportSize({ width: 360, height: 740 });
       expect(await audit(page), 'phone').toEqual([]);
