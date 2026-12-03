@@ -86,6 +86,8 @@
 
 ## History fits a phone
 
+- The phone-width test also covers comparing two versions and the Check a backup file dialog (both fit).
+
 - On a phone, opening a version's outline, comparison or page list in History pushed the dialog wider than the screen. They now open
   under the version's buttons across the whole card. The phone-width test opens all three, in every editor language.
 

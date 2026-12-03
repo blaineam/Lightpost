@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 
 import { createStarter } from '../../engine/starters.js';
-import { readZip } from '../../engine/zip.js';
+import { createZip, readZip } from '../../engine/zip.js';
 import { fakeGitHub } from '../helpers.js';
 import { png } from './png.mjs';
 
@@ -283,14 +283,33 @@ test.describe('publishing', () => {
     await expect(page.getByRole('button', { name: 'Publish now' })).toBeVisible();
     expect(await cutOff()).toEqual([]);
     await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByLabel('Draft name').fill('Idea');
+    await page.getByRole('button', { name: 'Save as draft' }).click();
     await page.getByRole('button', { name: 'See earlier versions and drafts' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await cutOff()).toEqual([]);
+    // Two things picked and compared: the result must fit too.
+    await expect(page.locator('.pick input').nth(1)).toBeVisible();
+    await page.locator('.pick input').nth(0).check();
+    await page.locator('.pick input').nth(1).check();
+    await page.getByRole('button', { name: 'Compare the two I picked' }).click();
+    await expect(page.locator('.compare-two')).toBeVisible();
+    expect(await cutOff()).toEqual([]);
+    await page.locator('.pick input').nth(0).uncheck();
+    await page.locator('.pick input').nth(1).uncheck();
     // Open everything a version can show (outline, comparison, page list): all of it must still fit.
-    const open = page.locator('.versions li').first();
+    const open = page.locator('.versions > li:has(.revision .row button)').first();
     await expect(open).toBeVisible();
     for (const at of [0, 1, 2]) await open.locator('.revision .row button').nth(at).click();
     await expect(open.locator('.pages li').first()).toBeVisible();
+    expect(await cutOff()).toEqual([]);
+    // Checking a backup file shows its contents and how it differs.
+    await page.getByRole('button', { name: 'Close' }).last().click();
+    const other = createStarter('blank', 'Another site with a rather long name to test wrapping on phones');
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Check a backup file' }).click();
+    await (await chooser).setFiles([{ name: 'other.zip', mimeType: 'application/zip', buffer: Buffer.from(createZip(new Map([['content/site.json', JSON.stringify(other)]]))) }]);
+    await expect(page.locator('.backup-check')).toBeVisible();
     expect(await cutOff()).toEqual([]);
   });
 
