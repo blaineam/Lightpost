@@ -1,5 +1,12 @@
 # Changes
 
+## The Pride occasion is removed from the holiday cheer
+
+- The **Pride** occasion (its decorations, greeting, June dates, and its place in the list) is gone from Lightpost's holiday cheer, from
+  the editor and from every translation. Nothing replaces it: the **Custom** occasion lets an owner set up their own dates, greeting and
+  decorations. A website that was saved with Pride still opens normally. In a calendar the Pride entry is simply left out, and if it was
+  the occasion switched on by hand the decorations are turned off (not swapped for a different one). A test covers both.
+
 ## Check-up items link to where the fix is done
 
 - The weekly check-up's items now end with a **Fix it** link to the right page on your own repository: Pages settings for a website that

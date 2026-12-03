@@ -20,7 +20,6 @@ export const OCCASIONS = {
   ramadan: { label: 'Ramadan', when: 'the month of Ramadan (can differ by a day)', greeting: 'Ramadan Mubarak!', effect: 'crescents', garland: 'lights', colors: ['#ffd166', '#f4a261', '#e9c46a'] },
   eid: { label: 'Eid al-Fitr', when: 'three days after Ramadan (can differ by a day)', greeting: 'Eid Mubarak!', effect: 'crescents', garland: 'lanterns', colors: ['#2a9d8f', '#e9c46a', '#f4a261'] },
   spring: { label: 'Spring', when: 'Mar 20 to Apr 30', greeting: 'Hello, spring!', effect: 'petals', garland: '', colors: ['#ffafcc', '#ffc8dd', '#ffe5ec'] },
-  pride: { label: 'Pride', when: 'June', greeting: 'Happy Pride!', effect: 'confetti', garland: 'bunting', colors: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'] },
   july4: { label: 'US Independence Day', when: 'Jul 1 to 4', greeting: 'Happy Fourth of July!', effect: 'stars', garland: 'bunting', colors: ['#bf0a30', '#f1f1f1', '#1d4ed8'] },
   summer: { label: 'Summer', when: 'Jun 21 to Aug 31', greeting: 'Happy summer!', effect: 'fireflies', garland: 'lights', colors: ['#ffe066', '#fff3b0', '#d9ed92'] },
   halloween: { label: 'Halloween', when: 'Oct 15 to 31', greeting: 'Happy Halloween!', effect: 'bats', garland: 'lights', colors: ['#ff7b00', '#9d4edd', '#70e000'] },
@@ -39,7 +38,7 @@ export const CHEER_EFFECTS = {
 };
 
 /** When several are chosen and overlap, the first in this order wins. */
-export const CHEER_ORDER = ['custom', 'newyear', 'lunar', 'valentine', 'stpatrick', 'easter', 'eid', 'july4', 'diwali', 'hanukkah', 'halloween', 'thanksgiving', 'ramadan', 'winter', 'pride', 'spring', 'summer', 'autumn', 'winterseason'];
+export const CHEER_ORDER = ['custom', 'newyear', 'lunar', 'valentine', 'stpatrick', 'easter', 'eid', 'july4', 'diwali', 'hanukkah', 'halloween', 'thanksgiving', 'ramadan', 'winter', 'spring', 'summer', 'autumn', 'winterseason'];
 
 /**
  * Is `date` (a Date, read in the visitor's own time zone) part of an occasion?
@@ -71,7 +70,7 @@ export function cheerMatches(item, date) {
   };
   const fixed = {
     newyear: ['12-31', '01-02'], valentine: ['02-07', '02-14'], stpatrick: ['03-14', '03-17'], spring: ['03-20', '04-30'],
-    pride: ['06-01', '06-30'], july4: ['07-01', '07-04'], summer: ['06-21', '08-31'], halloween: ['10-15', '10-31'],
+    july4: ['07-01', '07-04'], summer: ['06-21', '08-31'], halloween: ['10-15', '10-31'],
     autumn: ['09-22', '11-30'], winter: ['12-01', '12-30'], winterseason: ['12-01', '02-29'],
   }[item.id];
   if (fixed) return within(fixed[0], fixed[1]);
@@ -134,9 +133,12 @@ export function cleanCheer(raw) {
     .filter((x) => x && Object.hasOwn(OCCASIONS, x.id))
     .slice(0, 40)
     .map((x) => ({ id: x.id, from: date(x.from), to: date(x.to), greeting: words(x.greeting, 120), effect: Object.hasOwn(CHEER_EFFECTS, x.effect) ? x.effect : '' }));
+  // An occasion that no longer exists (one switched on by hand) turns the decorations off rather than
+  // putting up a different one. Occasions in a calendar that no longer exist are simply left out above.
+  const gone = c.mode === 'on' && !Object.hasOwn(OCCASIONS, c.now);
   return {
     // off, on a calendar, or one occasion switched on by hand
-    mode: ['schedule', 'on'].includes(c.mode) ? c.mode : 'off',
+    mode: ['schedule', 'on'].includes(c.mode) && !gone ? c.mode : 'off',
     now: Object.hasOwn(OCCASIONS, c.now) ? c.now : 'winter',
     lights: c.lights !== false,
     falling: c.falling !== false,

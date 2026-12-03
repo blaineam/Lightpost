@@ -22,7 +22,7 @@ const OWN_STRINGS = [
   'Slideshow', 'Slides', '{0} of {1}', 'Previous slide', 'Next slide', 'Pause slideshow', 'Play slideshow', 'Show slide {0}',
   'Before', 'After', 'Slide to compare the two photos', 'Yes', 'No', 'Not stated', 'Comparison', 'Table', 'Search this table', 'No rows match.', '{n} rows shown',
   'Time remaining', 'days', 'hours', 'minutes', 'seconds', 'It’s here!',
-  'Happy New Year!', 'Happy Lunar New Year!', 'Happy Valentine’s Day!', 'Happy St Patrick’s Day!', 'Happy Easter!', 'Ramadan Mubarak!', 'Eid Mubarak!', 'Hello, spring!', 'Happy Pride!', 'Happy Fourth of July!', 'Happy summer!', 'Happy Halloween!', 'Happy Thanksgiving!', 'Hello, autumn!', 'Happy Hanukkah!', 'Happy Diwali!', 'Happy holidays!', 'Stay warm!', 'Turn off decorations',
+  'Happy New Year!', 'Happy Lunar New Year!', 'Happy Valentine’s Day!', 'Happy St Patrick’s Day!', 'Happy Easter!', 'Ramadan Mubarak!', 'Eid Mubarak!', 'Hello, spring!', 'Happy Fourth of July!', 'Happy summer!', 'Happy Halloween!', 'Happy Thanksgiving!', 'Hello, autumn!', 'Happy Hanukkah!', 'Happy Diwali!', 'Happy holidays!', 'Stay warm!', 'Turn off decorations',
   'Search', 'Search this site', '1 result', '{0} results', 'Switch to dark theme', 'Switch to light theme',
   'Show earlier', 'Show all photographs', 'Copy', 'Copied',
   'Thank you. Your message was sent.', 'Thank you. You are on the list.', 'Something went wrong. Please try again in a moment.', 'Sending…', 'Yes, email me news. I can unsubscribe at any time.',

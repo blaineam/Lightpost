@@ -20,7 +20,7 @@ test('every occasion is complete and has a place in the order', () => {
 });
 
 test('fixed seasons, including ones that cross the new year', () => {
-  for (const [id, yes, no] of [['winter', '2027-12-24', '2027-12-31'], ['newyear', '2028-01-01', '2028-01-03'], ['winterseason', '2028-02-29', '2027-03-01'], ['halloween', '2027-10-31', '2027-10-14'], ['july4', '2027-07-04', '2027-07-05'], ['valentine', '2027-02-14', '2027-02-15'], ['pride', '2027-06-30', '2027-07-01']]) {
+  for (const [id, yes, no] of [['winter', '2027-12-24', '2027-12-31'], ['newyear', '2028-01-01', '2028-01-03'], ['winterseason', '2028-02-29', '2027-03-01'], ['halloween', '2027-10-31', '2027-10-14'], ['july4', '2027-07-04', '2027-07-05'], ['valentine', '2027-02-14', '2027-02-15']]) {
     assert.ok(is(id, yes), `${id} ${yes}`);
     assert.ok(!is(id, no), `${id} ${no}`);
   }
@@ -200,4 +200,18 @@ test('a site includes cheer only when it is switched on', async () => {
   const { files } = await buildSite(site({ mode: 'on', now: 'winter' }), { read });
   dom.window.eval(String([...files].find(([n]) => n.endsWith('.js'))[1]));
   assert.equal(dom.window.document.querySelectorAll('.cheer__sky b').length, 30);
+});
+
+test('a site saved while it had the removed Pride occasion still loads, and shows no cheer for it', () => {
+  assert.equal('pride' in OCCASIONS, false);
+  assert.equal(CHEER_ORDER.includes('pride'), false);
+  // In a calendar: that entry is left out, the others stay.
+  const calendar = cleanCheer({ mode: 'schedule', items: [{ id: 'pride' }, { id: 'halloween' }] });
+  assert.deepEqual(calendar.items.map((x) => x.id), ['halloween']);
+  assert.equal(cheerConfig(cleanCheer({ mode: 'schedule', items: [{ id: 'pride' }] })), null);
+  // Switched on by hand: off, not a different occasion put up instead.
+  const manual = cleanCheer({ mode: 'on', now: 'pride' });
+  assert.equal(manual.mode, 'off');
+  assert.equal(cheerConfig(manual), null);
+  assert.equal(normalizeSite({ cheer: { mode: 'on', now: 'pride', items: [{ id: 'pride' }] } }).cheer.mode, 'off');
 });

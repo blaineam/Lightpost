@@ -986,7 +986,6 @@ The shopping list visitors build from your recipes. It is kept on their own devi
 - `ramadan`: Ramadan (the month of Ramadan (can differ by a day))
 - `eid`: Eid al-Fitr (three days after Ramadan (can differ by a day))
 - `spring`: Spring (Mar 20 to Apr 30)
-- `pride`: Pride (June)
 - `july4`: US Independence Day (Jul 1 to 4)
 - `summer`: Summer (Jun 21 to Aug 31)
 - `halloween`: Halloween (Oct 15 to 31)
