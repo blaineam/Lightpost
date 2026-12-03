@@ -1,5 +1,28 @@
 # Changes
 
+## Members areas and customer accounts
+
+- Visitors can **sign up and sign in** to your site. No password to remember: they type their email and get a link and
+  a short code (links work once and last 15 minutes). A password is optional, and the same link recovers a forgotten one.
+  Sign out, sign out everywhere, change email (confirmed first) and delete the account are all there.
+- **Locked pages, sections and files.** Set **Who can see this** on a page or any section to signed-in members, a level
+  or higher, a group, or people who bought a product. The locked words, photos and files are **not published**:
+  the website carries a stand-in, the real content stays on your computer and on your own Lightpost server, and the
+  server hands it out only to a member who may open it. Publishing a locked piece that has not been moved is refused.
+  Locked pages are kept out of search, the sitemap and search engines. A **Downloads** section lists files for members.
+- A **Member account** section: profile and extra details, access, **orders and downloads**, and **subscriptions**
+  with the renewal date and cancel, resume and update-payment-details buttons.
+- **Payments are never taken here.** Your own provider tells your server (signed Stripe events, Gumroad pings or a signed plain
+  message) who paid, renewed, cancelled or was refunded, and access follows, ending by itself with the paid period.
+- A **Members and customer accounts** panel in the Grow tab: levels with your own payment links, plans, people with search,
+  give and take away access (optionally until a date), invite, block, delete, import and export as a spreadsheet, send the
+  locked content to your server and bring it back, and **who opened what** with a spreadsheet download.
+- On the server: new migration `0020_members`, endpoints under `/m` and `/admin/members`, emailed links through your own
+  mail service (Resend, Postmark, Brevo or a webhook), hashed secrets, constant-time checks, rate limits per visitor and per
+  address, CSRF tokens for the cookie form, no addresses in URLs or logs. See the security note in the edge API page and the
+  new guide *Members and customer accounts*. The Helper has fields for the mail service and payment secrets.
+  Translated into all nine languages.
+
 ## Bookings, events, RSVPs, tickets and a gift registry
 
 - Five new sections. **Events** lists dates, times and places, each with an Add to calendar (`.ics`) file.

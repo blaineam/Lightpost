@@ -27,7 +27,7 @@ export function searchIndex(site) {
   const out = [];
   for (const page of site.pages) {
     // Hidden, private and locked pages stay out of anyone's search.
-    if (page.unlisted || page.private || page.protected) continue;
+    if (page.unlisted || page.private || page.protected || page.access) continue;
     for (const section of page.sections) {
       if (section.hidden || section.type === 'html') continue;
       const words = wordsOf(SECTIONS[section.type].fields, section).filter(Boolean);

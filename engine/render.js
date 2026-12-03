@@ -44,6 +44,12 @@ function helpers(site, page, ctx) {
   const formHosts = new Set();
   // Where an edge form or help desk talks to, so the page may connect there.
   const edge = { url: site.edge?.url ?? '', used: false };
+  // Members-only content arrives as photos kept in memory, so those pages may show them.
+  const members = { blobs: false };
+  const accountHref = () => {
+    const home = site.pages.find((p) => p.sections.some((x) => x.type === 'account'));
+    return home ? ctx.page(home) : '';
+  };
   // Sections that decrypt a download; their pages get no third-party scripts.
   const locks = new Set();
 
@@ -146,7 +152,7 @@ function helpers(site, page, ctx) {
     return `<div class="${style}" data-embed="${esc(embed.src)}" data-title="${esc(title || t('{0} player', embed.provider))}">${poster ? image(poster, { cls: 'embed__poster', sizes: '(min-width: 900px) 880px, 100vw', alt: '' }) : ''}<a class="embed__play" href="${esc(embed.page)}" rel="noopener">${icon('play', 'embed__icon')}<span>${esc(title || label)}</span><small>${esc(label)}</small></a></div>`;
   };
 
-  return { site, page, ctx, design, palette, t, frames, formHosts, edge, locks, href, anchorTag, counted, art, title, field, rich, image, mediaUrl, facade };
+  return { site, page, ctx, design, palette, t, frames, formHosts, edge, members, accountHref, locks, href, anchorTag, counted, art, title, field, rich, image, mediaUrl, facade };
 }
 
 function buttonRow(h, base, buttons) {
@@ -787,6 +793,51 @@ const RENDER = {
     return { cls: 'countdown', html: `<div class="wrap wrap--narrow" data-reveal>${h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'section__intro', `${s.id}.text`, s.text, 'What happens then?')}${clock}${buttonRow(h, s.id, s.buttons)}</div>` };
   },
 
+  account(h, s) {
+    if (!h.edge.url) return { cls: 'account', html: h.ctx.editing ? `<div class="wrap wrap--narrow">${sectionHead(h, s)}<p class="empty">Set up your Lightpost server in the Grow tab. Until then, visitors will not see this section.</p></div>` : '' };
+    h.edge.used = true;
+    h.members.blobs = true;
+    const id = (name) => `${s.id}-${name}`;
+    const status = '<p class="form__status" role="status" aria-live="polite" data-lp-note></p>';
+    const hp = `<div class="hp" aria-hidden="true"><label for="${id('hp')}">${esc(h.t('Leave empty'))}</label><input id="${id('hp')}" name="_hp" tabindex="-1" autocomplete="off"></div>`;
+    const extras = s.profile.split('\n').map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_ -]{1,40}$/.test(x)).slice(0, 8);
+    const welcome = h.site.members.signup ? `<label for="${id('name')}">${esc(h.t('Your name'))}</label><input id="${id('name')}" name="name" autocomplete="name">` : '';
+    const password = s.password ? `<details class="account__more"><summary>${esc(h.t('Sign in with a password instead'))}</summary><form class="form" data-lp-password-login><label for="${id('pe')}">${esc(h.t('Email address'))}</label><input id="${id('pe')}" name="email" type="email" autocomplete="email" required><label for="${id('pp')}">${esc(h.t('Password'))}</label><input id="${id('pp')}" name="password" type="password" autocomplete="current-password" required><button class="btn" type="submit">${esc(h.t('Sign in'))}</button>${status}</form></details>` : '';
+    const signedOut = `<div data-lp-pane="in" hidden><form class="form" data-lp-login><label for="${id('email')}">${esc(h.t('Email address'))}</label><input id="${id('email')}" name="email" type="email" autocomplete="email" required>${welcome}${hp}<button class="btn" type="submit">${esc(h.t('Email me a sign-in link'))}</button>${status}</form><form class="form" data-lp-code hidden><label for="${id('code')}">${esc(h.t('Sign-in code'))}</label><input id="${id('code')}" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required><button class="btn" type="submit">${esc(h.t('Sign in'))}</button>${status}</form>${password}</div>`;
+    const detail = `<section class="account__block"><h3>${esc(h.t('Your details'))}</h3><form class="form" data-lp-profile><label for="${id('pname')}">${esc(h.t('Your name'))}</label><input id="${id('pname')}" name="name" autocomplete="name">${extras.map((label, i) => `<label for="${id(`x${i}`)}">${esc(label)}</label><input id="${id(`x${i}`)}" name="p:${esc(label)}" maxlength="200">`).join('')}<button class="btn" type="submit">${esc(h.t('Save details'))}</button>${status}</form></section>`;
+    const orders = s.orders ? `<section class="account__block"><h3>${esc(h.t('Your orders'))}</h3><ul class="account__list" data-lp-orders></ul></section>` : '';
+    const subs = s.subscriptions ? `<section class="account__block"><h3>${esc(h.t('Your subscriptions'))}</h3><ul class="account__list" data-lp-subs></ul></section>` : '';
+    const security = `<section class="account__block"><h3>${esc(s.password ? h.t('Password and email') : h.t('Email address'))}</h3>${s.password ? `<form class="form" data-lp-newpassword><label for="${id('np')}">${esc(h.t('New password (10 characters or more)'))}</label><input id="${id('np')}" name="password" type="password" autocomplete="new-password" minlength="10" required><label for="${id('cp')}" data-lp-current hidden>${esc(h.t('Current password'))}</label><input id="${id('cp')}" name="current" type="password" autocomplete="current-password" hidden><button class="btn" type="submit">${esc(h.t('Save password'))}</button>${status}</form>` : ''}<form class="form" data-lp-newemail><label for="${id('ne')}">${esc(h.t('New email address'))}</label><input id="${id('ne')}" name="email" type="email" autocomplete="email" required><button class="btn" type="submit">${esc(h.t('Send confirmation link'))}</button>${status}</form><p><button type="button" class="btn btn--ghost btn--small" data-lp-logout-all>${esc(h.t('Sign out everywhere'))}</button> <button type="button" class="btn btn--ghost btn--small" data-lp-delete data-confirm="${esc(h.t('This deletes your account and everything we hold about you. Delete it?'))}">${esc(h.t('Delete my account'))}</button></p>${status}</section>`;
+    const signedIn = `<div data-lp-pane="out" hidden><p class="account__who"><span data-lp-who></span> <button type="button" class="btn btn--ghost btn--small" data-lp-logout>${esc(h.t('Sign out'))}</button></p><section class="account__block"><h3>${esc(h.t('Your access'))}</h3><ul class="account__list" data-lp-access></ul></section>${detail}${orders}${subs}${security}</div>`;
+    const words = { done: h.t('Done.'), saved: h.t('Saved.'), bad: h.t('Something went wrong. Please try again in a moment.') };
+    return { cls: 'account', html: `<div class="wrap wrap--narrow" data-lp-app data-lp-edge="${esc(h.edge.url)}" data-lp-home="${esc(h.ctx.page(h.page))}" data-lp-signup="${h.site.members.signup ? 1 : 0}" data-lp-done="${esc(words.done)}" data-lp-saved="${esc(words.saved)}">${sectionHead(h, s)}${signedOut}${signedIn}<noscript><p>${esc(h.t('This page needs JavaScript to sign in.'))}</p></noscript></div>` };
+  },
+
+  memberfiles(h, s) {
+    const items = s.items.filter((item) => h.site.media[item.file]);
+    const list = items.length
+      ? `<ul class="downloads">${items.map((item) => `<li><a class="btn btn--ghost" href="${esc(h.mediaUrl(item.file))}" download="${esc(h.site.media[item.file].name)}">${esc(item.label || h.site.media[item.file].name)}</a></li>`).join('')}</ul>`
+      : (h.ctx.editing ? '<p class="empty">Add the files people can download.</p>' : '');
+    return { cls: 'memberfiles', html: `<div class="wrap wrap--narrow">${sectionHead(h, s)}${list}</div>` };
+  },
+
+  memberlock(h, s) {
+    for (const x of s.frames.split('\n').filter((y) => y.startsWith('https://'))) h.frames.add(x);
+    for (const x of s.forms.split('\n').filter((y) => y.startsWith('https://'))) h.formHosts.add(x);
+    if (h.ctx.editing || !h.edge.url) {
+      // Nothing to fetch it from: the page says so, in the editor and, until the server is set up, to visitors.
+      return { cls: 'member-gate', html: `<div class="wrap wrap--narrow"><p class="empty">${h.ctx.editing ? 'The words for this are kept on your Lightpost server. Open the Members panel in the Grow tab to bring them back to this device.' : esc(h.t('Members only'))}</p></div>` };
+    }
+    h.edge.used = true;
+    h.members.blobs = true;
+    const page = s.scope === 'page';
+    const names = accessList(s.accessName);
+    const tier = s.access === 'tier' ? h.site.members.tiers.find((t) => names.includes(t.id)) : null;
+    const tag = page ? 'h1' : 'h2';
+    const account = h.accountHref();
+    return { cls: 'member-gate', html: `<div class="wrap wrap--narrow" data-lp-lock="${esc(page ? `p-${h.page.id}` : `s-${s.id}`)}" data-lp-edge="${esc(h.edge.url)}" data-lp-account="${esc(account)}" data-lp-buy="${esc(tier?.url ?? '')}" data-lp-page="${page ? 1 : 0}"><${tag} class="section__title">${esc(h.t('Members only'))}</${tag}><p>${esc(h.t('Sign in to see this.'))}</p><p class="gate__actions">${account ? `<a class="btn" href="${esc(account)}" data-lp-signin>${esc(h.t('Sign in'))}</a>` : ''}</p><p class="form__status" role="status" aria-live="polite" data-lp-note></p><noscript><p>${esc(h.t('This page needs JavaScript to sign in.'))}</p></noscript></div>` };
+  },
+
   cta(h, s) {
     return { cls: 'cta', html: `<div class="wrap wrap--narrow" data-reveal>${iconMark(h, s.icon)}${h.title('h2', 'cta__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'cta__text', `${s.id}.text`, s.text, 'Supporting sentence')}${buttonRow(h, s.id, s.buttons)}${s.social ? socialLinks(h.site) : ''}${copyBox(h, s)}</div>` };
   },
@@ -1127,10 +1178,12 @@ function structuredData(site, page, ctx, description, socialUrl, product, post) 
   return data.filter(Boolean).map((d) => `<script type="application/ld+json">${safeJson(d)}</script>`).join('');
 }
 
+const accessList = (value) => String(value ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+
 /** The edge accepts form names of letters, digits, - and _. */
 const edgeId = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 40) || 'form';
 
-export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [], search = false, edge = '' } = {}) {
+export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [], search = false, edge = '', blobs = false } = {}) {
   const own = domains.map((d) => `https://${d}`);
   // Search reads one small file from the site itself.
   const connect = [(unlocks || search) && "'self'", analytics?.connect, edge, ...own].filter(Boolean).join(' ');
@@ -1140,8 +1193,8 @@ export function contentSecurityPolicy({ frames = [], forms = [], analytics = nul
     `script-src 'self'${extra(analytics?.script, own)}`,
     `style-src 'self'${extra(own)}`,
     // A password page shows its photos from memory once they are decrypted.
-    `img-src 'self' data:${extra(opened && 'blob:', analytics?.img, own)}`,
-    `media-src 'self'${extra(opened && 'blob:', own)}`,
+    `img-src 'self' data:${extra((opened || blobs) && 'blob:', analytics?.img, own)}`,
+    `media-src 'self'${extra((opened || blobs) && 'blob:', own)}`,
     `font-src 'self'${extra(own)}`,
     connect && `connect-src ${connect}`,
     `frame-src ${[...frames, ...own].join(' ') || "'none'"}`,
@@ -1176,7 +1229,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   // The editor's preview carries its styles inline and must never run scripts.
   const csp = ctx.editing || ctx.inlineCss
     ? "script-src 'none'"
-    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, search: Boolean(site.header.search && ctx.searchHref), edge: edgeConnect, opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
+    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, search: Boolean(site.header.search && ctx.searchHref), edge: edgeConnect, blobs: h.members.blobs, opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
   const head = [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${esc(csp)}">`,
@@ -1185,8 +1238,8 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     counting && `<meta name="lightpost-edge" content="${esc(h.edge.url)}">`,
     `<title>${esc(title)}</title>`,
     description && `<meta name="description" content="${esc(description)}">`,
-    (robots || page.unlisted || page.protected || !site.publish.searchEngines) && '<meta name="robots" content="noindex">',
-    canonical && !robots && !page.unlisted && !page.protected && site.publish.searchEngines && `<link rel="canonical" href="${esc(canonical)}">`,
+    (robots || page.unlisted || page.protected || page.access || !site.publish.searchEngines) && '<meta name="robots" content="noindex">',
+    canonical && !robots && !page.unlisted && !page.protected && !page.access && site.publish.searchEngines && `<link rel="canonical" href="${esc(canonical)}">`,
     // The same page in other languages, so search engines send each visitor to theirs.
     ...(site.publish.searchEngines && !page.unlisted && !robots ? (ctx.alternates ?? []).filter((x) => x.url).map((x) => `<link rel="alternate" hreflang="${esc(x.code)}" href="${esc(x.url)}">`) : []),
     site.publish.searchEngines && !page.unlisted && !robots && ctx.alternates?.[0]?.url && `<link rel="alternate" hreflang="x-default" href="${esc(ctx.alternates[0].url)}">`,

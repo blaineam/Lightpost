@@ -10,6 +10,7 @@ import { postsFeed } from './feed.js';
 import { renderBlogIndex, renderNotFound, renderPage, renderPost, renderProduct } from './render.js';
 import { usesEvents } from './events.js';
 import { PLAY_TYPES } from './play-schema.js';
+import { exposedMember } from './members.js';
 import { runtimeScript } from './runtime.js';
 import { searchIndex } from './search.js';
 import { THEME_SCRIPT } from './runtime.js';
@@ -87,11 +88,16 @@ export async function buildSite(input, { read, readFont = async () => null, base
     throw new Error(`“${exposed.title}” is a private page but is not locked. Open it in the editor, set its password and save again. Nothing was published.`);
   }
 
+  const hidden = exposedMember(site);
+  if (hidden) {
+    throw new Error(`“${hidden}” is members-only but is not yet kept on your server. Open it in the editor, send it to your server from the Members panel and save again. Nothing was published.`);
+  }
+  const members = site.pages.some((p) => p.sections.some((s) => ['account', 'memberlock', 'memberfiles'].includes(s.type)));
   const locks = site.pages.some((p) => p.protected || p.sections.some((s) => s.type === 'unlock'));
   const cheer = cheerConfig(site.cheer, siteText(site.meta.language));
   const events = usesEvents(site);
   const play = site.pages.some((p) => p.sections.some((s) => PLAY_TYPES.includes(s.type)));
-  const js = runtimeScript({ locks, events, strings: siteDictionary(site.meta.language), cheer, languages: site.languages.length > 0, play });
+  const js = runtimeScript({ locks, events, strings: siteDictionary(site.meta.language), cheer, languages: site.languages.length > 0, play, members });
   const jsPath = `assets/site.${await shortHash(js)}.js`;
   // Search words and the early theme note are written only when asked for.
   let searchPath = '';
@@ -105,7 +111,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
   const variants = [{ code: '', site, jsPath, searchPath }];
   for (const code of site.languages) {
     const copy = localizeSite(site, code);
-    const source = runtimeScript({ locks, events, strings: siteDictionary(code), cheer: cheerConfig(site.cheer, siteText(code)), languages: true, play });
+    const source = runtimeScript({ locks, events, strings: siteDictionary(code), cheer: cheerConfig(site.cheer, siteText(code)), languages: true, play, members });
     const own = { code, site: copy, jsPath: `assets/site.${await shortHash(source)}.js`, searchPath: '' };
     files.set(own.jsPath, source);
     if (site.header.search) {
@@ -239,18 +245,18 @@ export async function buildSite(input, { read, readFont = async () => null, base
   const sitemap = url && allow;
   files.set('robots.txt', `User-agent: *\n${allow ? 'Allow: /' : 'Disallow: /'}\n${sitemap ? `Sitemap: ${url}sitemap.xml\n` : ''}`);
   if (sitemap) {
-    const listed = site.pages.filter((p) => !p.unlisted && !p.protected);
+    const listed = site.pages.filter((p) => !p.unlisted && !p.protected && !p.access);
     const entry = (loc, links = '') => `  <url><loc>${esc(url + loc)}</loc>${links}</url>`;
     const pageEntries = listed.flatMap((p) => variants.map((v) => {
       const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + where(o.code, p))}"/>`).join('') : '';
       return entry(where(v.code, p), links);
     }));
-    const paths = products.filter((p) => !p.page.unlisted && !p.page.protected).flatMap((p) => variants.map((v) => {
+    const paths = products.filter((p) => !p.page.unlisted && !p.page.protected && !p.page.access).flatMap((p) => variants.map((v) => {
       const at = (o) => `${o.code ? `${o.code}/` : ''}product/${p.slug}/`;
       const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + at(o))}"/>`).join('') : '';
       return entry(at(v), links);
     }));
-    const postPaths = published.filter((p) => !p.page.unlisted && !p.page.protected).flatMap((p) => variants.map((v) => {
+    const postPaths = published.filter((p) => !p.page.unlisted && !p.page.protected && !p.page.access).flatMap((p) => variants.map((v) => {
       const at = (o) => `${o.code ? `${o.code}/` : ''}post/${p.slug}/`;
       const links = variants.length > 1 ? variants.map((o) => `<xhtml:link rel="alternate" hreflang="${esc(o.code || site.meta.language)}" href="${esc(url + at(o))}"/>`).join('') : '';
       return entry(at(v), links);

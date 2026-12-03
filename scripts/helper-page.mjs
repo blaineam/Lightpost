@@ -1,7 +1,7 @@
 // The one page the Helper shows. Plain HTML and a little script, no libraries.
 // Every word is looked up in the visitor's language; English is the key.
 
-import { PROVIDER_NAMES } from '../edge/worker.js';
+import { MAIL_NAMES, PROVIDER_NAMES } from '../edge/worker.js';
 
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -146,6 +146,19 @@ ${field('edgeHook', 'Also send form messages to this web address (optional)', OF
 <select id="edgeMail"><option value="">${words('Only keep them here')}</option>${Object.entries(PROVIDER_NAMES).map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>
 ${field('edgeTarget', 'The list, form or group id; for Webhook and Shoutfetti, the web address', OFF)}
 <label for="edgeKey">${words('The service’s key or token')}</label><input id="edgeKey" type="password" autocomplete="off">
+<h3>${words('Members and customer accounts (optional)')}</h3>
+<p class="soft">${words('Visitors sign in with an emailed link. Your server sends that email through a mail service of your own. Leave these empty to keep what is already set.')}</p>
+<label for="membersMail">${words('Mail service for sign-in links')}</label>
+<select id="membersMail"><option value="">${words('Leave as it is')}</option>${Object.entries(MAIL_NAMES).map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>
+${field('membersFrom', 'The address emails come from, like hello@rosasbakery.com', OFF)}
+${field('membersTarget', 'For Webhook: the web address that sends the email', OFF)}
+<label for="membersKey">${words('The mail service’s key')}</label><input id="membersKey" type="password" autocomplete="off">
+<label for="membersStripe">${words('Stripe webhook signing secret (whsec_…)')}</label><input id="membersStripe" type="password" autocomplete="off">
+<label for="membersStripeKey">${words('Stripe secret key, only to let members cancel or resume (optional)')}</label><input id="membersStripeKey" type="password" autocomplete="off">
+<label for="membersGumroad">${words('A secret for Gumroad pings (16 letters or more; you put it in the ping address)')}</label><input id="membersGumroad" type="password" autocomplete="off">
+<label for="membersHook">${words('A secret for any other payment service (signs its messages)')}</label><input id="membersHook" type="password" autocomplete="off">
+${field('membersManageStripe', 'Your Stripe customer portal link (optional)', OFF)}
+${field('membersManageGumroad', 'Your Gumroad membership page (optional)', OFF)}
 <label class="choice"><input id="edgeRotate" type="checkbox"> ${words('Make a new admin key (the old one stops working)')}</label>
 <button id="edgeGo" type="button">${words('Set up forms and sign-ups')}</button>
 <div id="edgeLog" role="status" aria-live="polite"></div>
@@ -310,6 +323,7 @@ $('edgeGo').addEventListener('click', async () => {
     const response = await post('/api/edge/deploy', {
       cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), domain: value('edgeDomain'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
       newsletter: provider ? { provider, target: value('edgeTarget'), key: value('edgeKey') } : null,
+      members: { mailProvider: value('membersMail'), mailFrom: value('membersFrom'), mailTarget: value('membersTarget'), mailKey: value('membersKey'), stripeWebhookSecret: value('membersStripe'), stripeKey: value('membersStripeKey'), gumroadSecret: value('membersGumroad'), hookSecret: value('membersHook'), manageStripe: value('membersManageStripe'), manageGumroad: value('membersManageGumroad') },
     });
     const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
     for (;;) {

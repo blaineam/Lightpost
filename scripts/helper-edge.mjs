@@ -4,7 +4,7 @@
 // Nothing is sent anywhere but api.cloudflare.com.
 
 import { cleanHost, isApex } from '../studio/js/domain.js';
-import { PROVIDER_NAMES } from '../edge/worker.js';
+import { MAIL_NAMES, PROVIDER_NAMES } from '../edge/worker.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from '../edge/migrations.js';
 
 export class EdgeError extends Error {
@@ -56,6 +56,47 @@ export function cleanNewsletter(input) {
   return { provider, target, key };
 }
 
+/** The email services that can send members their sign-in links. */
+export const MAIL_PROVIDERS = Object.keys(MAIL_NAMES);
+
+const SECRET_WORD = /^[A-Za-z0-9_\-.:]{8,200}$/;
+
+/**
+ * The members settings checked, or an error in plain words. `null` means leave them as they are.
+ * Anything left empty is not sent, so what the Worker already holds is kept.
+ */
+export function cleanMembers(input) {
+  if (!input) return null;
+  const text = (value) => String(value ?? '').trim();
+  const out = { mail: null, secrets: {}, links: {} };
+  const provider = text(input.mailProvider);
+  if (provider) {
+    if (!MAIL_PROVIDERS.includes(provider)) throw new EdgeError('That email service is not supported.', 'members');
+    const key = text(input.mailKey);
+    const from = text(input.mailFrom);
+    const target = text(input.mailTarget);
+    if (provider === 'webhook' ? !isHttps(target) : !from || !key) {
+      throw new EdgeError(provider === 'webhook' ? 'The email webhook needs a web address that starts with https://.' : 'This email service needs the key and the address the emails come from.', 'members');
+    }
+    out.mail = { provider, key, from, target };
+  }
+  const names = { stripeWebhookSecret: 'STRIPE_WEBHOOK_SECRET', stripeKey: 'STRIPE_KEY', gumroadSecret: 'GUMROAD_SECRET', hookSecret: 'HOOK_SECRET' };
+  for (const [field, binding] of Object.entries(names)) {
+    const value = text(input[field]);
+    if (!value) continue;
+    // Gumroad's secret is part of an address, so it has to be at least 16 plain characters.
+    if (!SECRET_WORD.test(value) || (field === 'gumroadSecret' && value.length < 16)) throw new EdgeError('A payment secret uses only letters, numbers and - _ . : (Gumroad’s at least 16 of them).', 'members');
+    out.secrets[binding] = value;
+  }
+  for (const [field, binding] of [['manageStripe', 'MANAGE_URL_STRIPE'], ['manageGumroad', 'MANAGE_URL_GUMROAD']]) {
+    const value = text(input[field]);
+    if (!value) continue;
+    if (!isHttps(value)) throw new EdgeError('A link to a billing page must start with https://.', 'members');
+    out.links[binding] = value;
+  }
+  return out;
+}
+
 /**
  * Create or update the edge Worker.
  *
@@ -65,7 +106,7 @@ export function cleanNewsletter(input) {
  */
 export async function deployEdge({
   cloudflare, source, siteOrigins, adminOrigins = [], webhookUrl = '', newsletter = null,
-  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', report = () => {}, bytes = random,
+  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', report = () => {}, bytes = random, members = null,
 }) {
   const sites = origins(siteOrigins);
   if (!sites.length) throw new EdgeError('Type the address of your website, like https://rosasbakery.com.', 'origin');
@@ -77,6 +118,7 @@ export async function deployEdge({
   const hook = String(webhookUrl ?? '').trim();
   if (hook && !isHttps(hook)) throw new EdgeError('The webhook address must start with https://.', 'webhook');
   const mail = cleanNewsletter(newsletter);
+  const people = cleanMembers(members);
   const host = domain ? cleanHost(domain) : '';
   if (domain && !host) throw new EdgeError('Type a domain like rosasbakery.com.', 'domain');
 
@@ -113,6 +155,9 @@ export async function deployEdge({
       ...(hook ? [text('WEBHOOK_URL', hook)] : []),
       ...(keep ? [text('RETENTION_DAYS', String(keep))] : []),
       ...(mail ? [text('NEWSLETTER_PROVIDER', mail.provider), text('NEWSLETTER_TARGET', mail.target), secret('NEWSLETTER_KEY', mail.key)] : []),
+      ...(people?.mail ? [text('MAIL_PROVIDER', people.mail.provider), text('MAIL_FROM', people.mail.from), text('MAIL_TARGET', people.mail.target), ...(people.mail.key ? [secret('MAIL_KEY', people.mail.key)] : [])] : []),
+      ...Object.entries(people?.secrets ?? {}).map(([binding, value]) => secret(binding, value)),
+      ...Object.entries(people?.links ?? {}).map(([binding, value]) => text(binding, value)),
       ...(fresh ? [secret('ADMIN_KEY_HASH', await sha256(adminKey)), secret('SALT', base64url(bytes(32)))] : []),
     ];
     await cloudflare.uploadWorker(account, name, { source, bindings, keepBindings: fresh ? [] : ['secret_text'] });

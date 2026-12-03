@@ -15,7 +15,7 @@ export function edgeClient({ fetch, base, key }) {
     if (!response.ok) throw new Error(response.status === 401 ? 'key' : 'server');
     return response.headers.get('content-type')?.startsWith('text/csv') ? response.text() : response.json();
   };
-  return { get: (path) => call('GET', path), post: (path, body = {}) => call('POST', path, body), remove: (path) => call('DELETE', path) };
+  return { get: (path) => call('GET', path), post: (path, body = {}) => call('POST', path, body), put: (path, body = {}) => call('PUT', path, body), remove: (path) => call('DELETE', path) };
 }
 
 export const remembered = (window) => {

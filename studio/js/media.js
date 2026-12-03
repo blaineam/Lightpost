@@ -15,7 +15,7 @@ const OTHER_TYPES = {
   mp4: ['video', 'video/mp4'], webm: ['video', 'video/webm'],
   mp3: ['audio', 'audio/mpeg'], m4a: ['audio', 'audio/mp4'], ogg: ['audio', 'audio/ogg'], wav: ['audio', 'audio/wav'],
   woff2: ['font', 'font/woff2'], woff: ['font', 'font/woff'], ttf: ['font', 'font/ttf'], otf: ['font', 'font/otf'],
-  pdf: ['file', 'application/pdf'],
+  pdf: ['file', 'application/pdf'], zip: ['file', 'application/zip'], epub: ['file', 'application/epub+zip'], txt: ['file', 'text/plain'], csv: ['file', 'text/csv'],
 };
 const EXTENSIONS = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' };
 
@@ -24,7 +24,7 @@ export const ACCEPT = {
   video: '.mp4,.webm',
   audio: '.mp3,.m4a,.ogg,.wav',
   font: '.woff2,.woff,.ttf,.otf',
-  file: '.pdf',
+  file: '.pdf,.zip,.epub,.txt,.csv',
 };
 
 const extensionOf = (name) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';

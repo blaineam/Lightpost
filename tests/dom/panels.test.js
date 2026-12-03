@@ -944,3 +944,31 @@ test('languages: a spreadsheet for a translator, and their finished sheet import
   await t.click('Import spreadsheet');
   await until(() => /That file is empty/.test(t.toasts()), 'empty file');
 });
+
+test('members-only pages: who may see a page is set in its settings, and the words stay out of what is saved but come back on reload', async () => {
+  const db = memoryDb();
+  const t = await boot({ db });
+  await t.create();
+  await t.click('+ New page');
+  const box = () => t.$$('details', t.panel()).find((d) => d.querySelector('summary').textContent === 'Page settings');
+  assert.equal(t.control('Level, group or product name', box()), undefined, 'a name is only asked for when one is needed');
+  await t.type('Who can see this page', 'tier', box());
+  await t.type('Level, group or product name', 'Plus!', box());
+  assert.deepEqual([t.app.page.access, t.app.page.accessName], ['tier', 'plus']);
+  await t.type('Who can see this page', 'members', box());
+  assert.equal(t.control('Level, group or product name', box()), undefined);
+  t.app.update((d) => {
+    d.pages[1].sections[0].heading = 'Secret plans';
+  }, { rerender: true });
+  await t.idle();
+  assert.ok(!JSON.stringify(await db.get('project')).includes('Secret plans'), 'not saved readably');
+  assert.match(JSON.stringify(await db.get('members-vault')), /Secret plans/);
+  const again = await boot({ db });
+  assert.equal(again.app.site.pages[1].sections[0].heading, 'Secret plans');
+  assert.equal(again.app.site.pages[1].access, 'members');
+  again.app.showPage(again.app.site.pages[1].id);
+  await again.idle();
+  await again.type('Who can see this page', '', again.$$('details', again.panel()).find((d) => d.querySelector('summary').textContent === 'Page settings'));
+  await again.idle();
+  assert.deepEqual(await db.get('members-vault'), {});
+});

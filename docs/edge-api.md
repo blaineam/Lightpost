@@ -23,6 +23,7 @@ are milliseconds since 1970 (UTC). Days are UTC `YYYY-MM-DD`.
 | `WEBHOOK_URL` | text, optional | `https://` address told about new form posts and tickets |
 | `RETENTION_DAYS` | text, optional | form messages and *closed* help requests (with their messages) older than this many days are deleted once a day (cron `17 3 * * *`, set by the Helper). Sign-ups and open requests are never deleted this way. Unset keeps everything |
 | `NEWSLETTER_PROVIDER`, `NEWSLETTER_TARGET`, `NEWSLETTER_KEY` | text, text, secret | where sign-ups go on to (below) |
+| `MAIL_*`, `STRIPE_*`, `GUMROAD_SECRET`, `HOOK_SECRET`, `MANAGE_URL_*` | text, secret | members (see *Members and customer accounts*) |
 
 ## Rules for every request
 
@@ -237,6 +238,111 @@ and `DELETE /admin/cfg/<kind>/<id>` removes one (the answers stay).
 | `GET /admin/export/bookings`, `/rsvps`, `/orders`, `/registry` (`?id=`) | a CSV file each, with the same spreadsheet-safe text as the forms export |
 
 Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, …, at }`.
+
+## Members and customer accounts
+
+Visitors sign up to the owner's site, sign in without a password (or with one), open locked content and see
+their orders and subscriptions. Migration `0020_members`. Settings (all optional):
+
+| Binding | Kind | Meaning |
+|---|---|---|
+| `MAIL_PROVIDER` | text | `resend`, `postmark`, `brevo` or `webhook`: how sign-in emails are sent |
+| `MAIL_KEY`, `MAIL_FROM`, `MAIL_TARGET` | secret, text, text | the service's key and the sending address; for `webhook`, the `https://` address that sends it (`MAIL_KEY` then goes as `Authorization: Bearer`) and the body is `{ type: "member-mail", to, subject, text }` |
+| `STRIPE_WEBHOOK_SECRET` | secret | signing secret of the Stripe webhook at `/m/hook/stripe` |
+| `GUMROAD_SECRET` | secret | 16 or more of `A-Za-z0-9_-`; the last part of the Gumroad ping address |
+| `HOOK_SECRET` | secret | signs the plain events at `/m/hook/hook` |
+| `STRIPE_KEY` | secret | optional; lets a member cancel or resume a Stripe subscription and open the billing portal |
+| `MANAGE_URL_STRIPE`, `MANAGE_URL_GUMROAD` | text | optional `https://` billing pages used when the Worker cannot act itself |
+
+Levels, plans and the account page address are kept in the database (`POST /admin/members/settings`), not in the
+Worker's settings. Extra limits per hour: 10 sign-in requests per visitor hash, 5 emails per address, 20 verifications,
+10 password or code tries per address, 240 content reads, 60 account changes, 600 webhooks. Bodies: member 5 000
+characters, webhook 200 000, import 400 000, content 800 000.
+
+### Sign-in
+
+All of these answer only to the website's origins. A **session** is returned as `session` (`s1.<43>.<22>`, send it as
+`Authorization: Bearer`), or, when the request said `"cookie": true` and the website and the Worker belong to one site
+(`example.com` and `edge.example.com`), set as the `__Host-lp_session` cookie instead.
+
+| Call | Meaning |
+|---|---|
+| `POST /m/login` `{ email, name?, next?, lang?, _hp? }` | **Always** `202 { ok: true }` and the same for a member, a stranger, a blocked person, closed sign-up and no mail service. After answering, a known member (or, if sign-up is open, a new one) is emailed a link `<site><next or the account page>#lp=<43>` and a code `ABCD-EFGH`. `lang` is one of `en de es fr it ja ko pt-BR zh-Hans`. `next` must be a plain path on the site |
+| `POST /m/login` `{ email, password, cookie? }` | password sign-in: `200` like verify, or `401 invalid_login` (the same for no such member, no password and a wrong one) |
+| `POST /m/verify` `{ token }` or `{ email, code }`, `cookie?` | `200 { ok, session?, csrf, expires, member }`. Links last 15 minutes (invitations 7 days) and work once; a code allows 5 wrong tries. Everything that fails is `401 invalid_token` |
+| `POST /m/logout`, `POST /m/logout-all` | end this session, or every session |
+| `GET /m/me` | `{ member: { email, name, status, joined, hasPassword, profile }, access: [{ kind, name, label, until }], csrf }` |
+| `POST /m/me` `{ name?, profile? }` | profile: up to 10 keys (letters, digits, space, `_`, `-`) with values up to 200 characters |
+| `POST /m/password` `{ password, current? }` | 10 to 200 characters; `current` is required when there already is a password; other sessions end |
+| `POST /m/email` `{ email, next?, lang? }` | `202` always; a confirmation link goes to the **new** address (nothing changes until it is opened) |
+| `DELETE /m/me` `{ confirm: true }` | erases the member, sessions, orders, subscriptions and log entries |
+| `GET /m/orders` | `{ items: [{ id, title, amount, currency, status: "paid" \| "refunded", at, downloads: [{ id, title }] }] }`; `amount` is in the currency's smallest unit |
+| `GET /m/subscriptions` | `{ items: [{ id, provider, plan, status: "active" \| "past_due" \| "cancelled", renews, cancelAtEnd, direct, manage }] }` |
+| `POST /m/subscriptions/<id>/cancel`, `/resume` | `{ ok, mode: "done" }` (Stripe, with `STRIPE_KEY`: cancel at period end, or resume) or `{ ok, mode: "link", url }`; `404 no_portal`, `502 provider_error` |
+| `POST /m/subscriptions/<id>/portal` | `{ ok, url }`: Stripe's billing portal, or the configured billing page |
+| `GET /m/c/<contentId>` | locked content: `{ kind, title, html }` for a page or section, or the file's bytes. `401 signin_required` or `403 upgrade_required`, both with `need: { mode, name, label }` |
+
+### Who may open what
+
+A rule is `{ mode, name }`. `members`: any active member. `tier`: a level at or above the named one (levels are an ordered list,
+lowest first); `group` and `product`: exactly one of the names (comma separated means any of them). Names are `a-z`, digits and `-`,
+up to 30 characters. Grants can end on a date, and an expired one is ignored. Locked pages and sections are stored as finished
+markup; their photos and files are stored as files with the same rule and referenced by `lpk-<id>-end`, which the
+visitor's browser swaps for the file once fetched with the session. Content is **never** in a public endpoint, in the
+published site or in a URL; the page carries only a stand-in. Files are served with `content-disposition: attachment`,
+`nosniff`, `content-security-policy: sandbox`, and a type of `application/octet-stream` unless it is an image, PDF, audio or video.
+
+### Payment provider messages
+
+`POST /m/hook/stripe` (Stripe's own `Stripe-Signature`), `POST /m/hook/gumroad/<GUMROAD_SECRET>` (Gumroad's ping, a form post) and
+`POST /m/hook/hook` (`X-Lightpost-Signature: t=<seconds>,v1=<hex hmac-sha256 of "t.body" with HOOK_SECRET>`, within 5 minutes) need no
+`Origin`. A good message always answers `200 { ok, received }`, a bad signature `401`, an unset provider `404`. The plain event is
+`{ type: "paid" | "failed" | "update" | "end" | "refund", email?, ref?, sub?, plan?, title?, amount?, currency?, renews?, cancelAtEnd?, status? }`.
+Replaying a message changes nothing (an order is stored once per provider and `ref`). A paid event gives the levels, groups and
+products the plan is set to give, until `renews` plus three days (35 days from now when a subscription says nothing); `end` and
+`refund` take them away. An unknown email address becomes an active member.
+
+### Admin calls
+
+| Call | Answer |
+|---|---|
+| `GET /admin/members?q=&limit=50&offset=0` | `{ items: [{ id, email, name, status, joined, seen, source, access: [{ kind, name, until, source }] }], total }` |
+| `GET /admin/members/<id>` | the member with `orders`, `subscriptions` and the last 50 `log` entries |
+| `POST /admin/members` `{ email, name?, tier?, group?, product?, invite?, lang? }` | `201 { ok, id }` |
+| `POST /admin/members/<id>` `{ name?, email?, status?: "active" \| "pending" \| "blocked" }` | blocking ends every session; `409 exists` |
+| `DELETE /admin/members/<id>` | erase |
+| `POST /admin/members/<id>/grant` `{ kind, name, until? }`, `.../revoke` `{ kind, name }` | |
+| `POST /admin/members/<id>/invite`, `POST /admin/members/invite` `{ ids: [up to 25] }` | `{ ok, sent, mail }` |
+| `POST /admin/members/import` `{ csv }` | columns `email name tier group product until` (commas or semicolons, several names separated by `;` or `|`), up to 2 000 rows; `{ added, updated, skipped, errors: [{ row }] }`; nobody is emailed |
+| `GET /admin/export/members`, `GET /admin/export/access-log` | CSV files (cells that start with `=`, `+`, `-` or `@` are prefixed with `'`) |
+| `GET /admin/members/log?member=&target=&limit=100` | `{ items: [{ id, at, memberId, email, what: "login" \| "logout" \| "view" \| "download" \| "denied", target }] }` |
+| `GET /admin/members/settings`, `POST /admin/members/settings` | `{ signup, accountPath, siteName, tiers: [{ id, label }], plans: [{ plan, kind, name }] }` plus what is configured (`mail`, `mailer`, `stripe`, `gumroad`, `hook`) |
+| `GET /admin/members/content`, `PUT/GET/DELETE /admin/members/content/<id>` | the locked pieces: `PUT { kind: "page" \| "section", title, rule, html, source }`, or for a file `{ kind: "file", title, rule, type, total, n, data }` in pieces of base64 (up to 8; piece 0 starts it afresh); `GET` returns `source` for bringing the words back to the editor |
+
+### Security note
+
+- **Secrets are hashed.** Sign-in links are 256 random bits and stored only as SHA-256; codes are stored as a SHA-256 of
+  `SALT | email | code` (8 letters from a 32-letter alphabet, 5 tries, 15 minutes). A session is 256 random bits plus a short HMAC
+  of them (`SALT`), stored only as a hash; a damaged or forged token is refused before the database is asked. Passwords are
+  PBKDF2-SHA-256 with a random salt (100 000 rounds, the most a Worker allows) and are never returned.
+- **Constant-time comparison** is used for the admin key, signatures, session signatures, CSRF tokens and password hashes.
+- **No enumeration.** Sign-in requests, address changes and password sign-ins give the same answer, and nearly the same work, whoever
+  asks about whom; the work that differs (looking up, creating, mailing) happens after the answer.
+- **Expiry.** Links 15 minutes (invitations 7 days), single use, and only the latest is valid. Sessions 30 days, not extended.
+  Blocking, logging out everywhere and a password change end sessions.
+- **CSRF and cookies.** The default transport is a bearer token, which has no ambient authority to forge. The cookie is
+  `__Host-lp_session`; `HttpOnly; Secure; Path=/; SameSite=Lax`, with no `Domain`, and used only when the website and the Worker
+  are one site. Every state-changing call from a cookie also needs the `x-lp-csrf` token that sign-in returned, on top of the
+  `Origin` check every call already has. CORS allows only the owner's origins, never `*`.
+- **Rate limits and spam.** Per visitor hash, per address (so nobody can be flooded with email, and a password or code cannot be
+  guessed from many addresses), per hour; a honeypot field on sign-in; sign-up can be closed.
+- **Privacy.** No personal data in any URL: sign-in secrets travel after `#` (never sent to a server) and are removed from the
+  address bar, emails are in bodies, members have numeric ids. Nothing is logged by the Worker. The access log holds the member,
+  what and which piece, with no address or browser, and ages out after 180 days. A member can erase themselves.
+- **Webhooks.** Signatures are checked over the raw body with a five-minute tolerance; Gumroad's ping has no signature, so its
+  secret is in the address and compared in constant time. Events are applied idempotently.
+- **What this cannot do.** It cannot stop a member sharing what they downloaded, or the email that holds their link. Content
+  kept for members is as safe as the owner's Cloudflare account and admin key.
 
 ## Deploying and updating (the Helper)
 

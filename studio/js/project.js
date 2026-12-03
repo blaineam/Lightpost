@@ -1,16 +1,17 @@
 // Everything about "this website on this device": autosave, media bytes, the
 // GitHub connection, sync, backup and download.
 
-import { buildSite } from '../../engine/build.js';
+import { buildSite, publicUrl } from '../../engine/build.js';
 import { MEDIA_PATH, mediaPaths, newId, normalizeSite, usedMediaIds } from '../../engine/model.js';
 import { unlocker } from '../../engine/lock.js';
 import { sealSite } from '../../engine/private.js';
+import { mergeVault, openMembers, pruneVault, sealMembers } from '../../engine/members.js';
 import { backupFiles, readBackup } from '../../engine/backup.js';
 import { createZip, readZip } from '../../engine/zip.js';
 import { createGitHub, parseRepo, toBase64 } from './github.js';
 import { EDIT_PAGE } from '../../engine/editpage.js';
 
-const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', pdf: 'application/pdf' };
+const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', pdf: 'application/pdf', zip: 'application/zip', epub: 'application/epub+zip', txt: 'text/plain', csv: 'text/csv' };
 export const mimeOf = (path) => TYPES[path.split('.').pop()] ?? 'application/octet-stream';
 
 export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBase }) {
@@ -57,7 +58,24 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
   }
 
   /** The only form of the document that may leave memory. */
-  const seal = (site) => sealSite(normalizeSite(site), passwords, sealCache, { read, write: put });
+  // What members-only pages and sections hold stays on this device (and on the owner's server), never in what is written down.
+  const heldMembers = async () => (await db.get('members-vault')) ?? {};
+  const reopen = async (site) => openMembers(normalizeSite(site), await heldMembers());
+  const here = (site) => {
+    try {
+      return new URL(publicUrl(site, studioBase)).pathname;
+    } catch {
+      return '/';
+    }
+  };
+  async function seal(site) {
+    const sealed = await sealSite(normalizeSite(site), passwords, sealCache, { read, write: put });
+    const { site: out, vault } = sealMembers(sealed, here(sealed));
+    const before = await heldMembers();
+    const after = pruneVault(out, mergeVault(before, vault));
+    if (JSON.stringify(after) !== JSON.stringify(before)) await db.set('members-vault', after);
+    return out;
+  }
 
   const dictionary = (code) => fetchOptional(`locales/${code}.json`);
 
@@ -100,7 +118,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
       const record = await db.get('project');
       if (!record) return null;
       Object.assign(status, { baseSha: record.baseSha ?? '', dirty: Boolean(record.dirty) });
-      return normalizeSite(record.site);
+      return reopen(record.site);
     },
     async save(site, history) {
       const sealed = await seal(site);
@@ -128,12 +146,20 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
     async openDraft(id) {
       const draft = await db.get(`draft:${id}`);
       if (!draft) throw new Error('That draft is no longer here.');
-      return normalizeSite(draft.site);
+      return reopen(draft.site);
     },
     deleteDraft: (id) => db.delete(`draft:${id}`),
 
     /** Reading and writing media, for opening a locked page's own files. */
     files: { read, write: put },
+
+    /** What members-only pieces hold on this device, and a way to add what the owner's server sends back. */
+    members: {
+      vault: heldMembers,
+      async remember(items) {
+        await db.set('members-vault', mergeVault(await heldMembers(), items));
+      },
+    },
 
     /* ---------- the seller key for locked downloads ---------- */
     sellerKey: () => db.get('sellerKey'),
@@ -175,7 +201,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
      */
     async published() {
       const config = await fetchOptional('config.json');
-      return { site: localSite ? normalizeSite(localSite) : null, config: config ?? {} };
+      return { site: localSite ? await reopen(localSite) : null, config: config ?? {} };
     },
 
     async restoreConnection() {
@@ -212,7 +238,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
     async pull(ref) {
       const loaded = await github.load(ref);
       remote = loaded;
-      const site = normalizeSite(loaded.site);
+      const site = await reopen(loaded.site);
       if (!ref) Object.assign(status, { baseSha: loaded.siteSha, dirty: false });
       return site;
     },
@@ -248,7 +274,7 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
 
     /** A version of the site on GitHub (now, or at a commit), without making it the one being edited. */
     async peek(ref) {
-      return normalizeSite((await github.load(ref)).site);
+      return reopen((await github.load(ref)).site);
     },
 
     /**

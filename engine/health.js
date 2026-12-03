@@ -106,6 +106,7 @@ export function checkSite(site, { sizes = new Map() } = {}) {
     for (const href of [menu?.ctaHref, menu?.floatHref, ...[...(menu?.links ?? []), ...(menu?.footerLinks ?? [])].map((x) => x.href)]) {
       checkLink(href, { pageId: page.id }, `${page.title} → this page’s menu`);
     }
+    if (page.access && page.access !== 'members' && !page.accessName.trim()) add('error', `The page “${page.title}” is limited to a level, group or product but none is named.`, { pageId: page.id });
     if (!visible.length && !page.protected) add('warning', `The page “${page.title}” is empty.`, { pageId: page.id });
     if (page.private && !page.protected && visible.some((s) => s.type === 'html' && s.code.trim())) {
       add('warning', `“${page.title}” is private, so its custom HTML embed is left out.`, { pageId: page.id });
@@ -159,10 +160,17 @@ export function checkSite(site, { sizes = new Map() } = {}) {
       }
       if (section.type === 'rsvp' && section.deadline && !isDay(section.deadline.trim())) add('warning', `${label}: the answer-by date should look like 2027-05-01.`, where);
       if (section.type === 'eventtickets' && section.types.some((t) => t.payUrl && !cleanUrl(t.payUrl).startsWith('https://'))) add('error', `${label}: a payment link must start with https://`, where);
+      if (section.type === 'account' && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this section.`, where);
+      if (section.type === 'memberfiles' && section.items.some((i) => !site.media[i.file])) add('warning', `${label}: a download has no file yet.`, where);
+      if (section.access && section.access !== 'members' && !section.accessName.trim()) add('error', `${label}: “Who can see this” needs a name, such as a level or a group. Until then it stays unlocked on your server.`, where);
       if (section.type === 'signup' && !section.formAction && !section.useEdge) add('warning', `${label}: add your mailing service’s form address, or visitors will not see the form.`, where);
       if (section.type === 'contact' && section.formAction && !cleanUrl(section.formAction).startsWith('https://')) add('error', `${label}: the form service address must start with https://`, where);
     }
   }
+
+  const hasLock = site.pages.some((p) => p.access || p.sections.some((x) => x.access || x.type === 'memberlock'));
+  if (hasLock && !site.edge.url) add('warning', 'Some pages or sections are for members only, but your Lightpost server is not set up (Grow tab). Visitors cannot sign in until it is.');
+  if (hasLock && !site.pages.some((p) => p.sections.some((x) => x.type === 'account'))) add('warning', 'Some pages or sections are for members only, but no page has a “Member account” section, so visitors have nowhere to sign in.');
 
   const used = usedMediaIds(site);
   let total = 0;

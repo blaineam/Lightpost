@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
-import { EdgeError, NEWSLETTER_PROVIDERS, cleanNewsletter, cleanOrigin, deployEdge, readInbox, selfTest } from '../../scripts/helper-edge.mjs';
+import { EdgeError, MAIL_PROVIDERS, NEWSLETTER_PROVIDERS, cleanMembers, cleanNewsletter, cleanOrigin, deployEdge, readInbox, selfTest } from '../../scripts/helper-edge.mjs';
 import { createRoutes } from '../../scripts/helper-routes.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
 import { MIGRATIONS } from '../../edge/migrations.js';
@@ -317,4 +317,47 @@ test('route: the check and the custom address reach the right places', async () 
   const sent = [];
   await deployer.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://rosasbakery.com', domain: 'edge.rosasbakery.com' }, (m) => sent.push(m));
   assert.equal(sent.at(-1).result.url, 'https://edge.rosasbakery.com');
+});
+
+test('members settings: a mail service and the payment secrets are checked, sent as settings and secrets, and left alone when empty', async () => {
+  assert.equal(cleanMembers(null), null);
+  assert.deepEqual(MAIL_PROVIDERS, ['resend', 'postmark', 'brevo', 'webhook']);
+  assert.deepEqual(cleanMembers({}), { mail: null, secrets: {}, links: {} });
+  const bad = (input) => assert.throws(() => cleanMembers(input), { code: 'members' });
+  bad({ mailProvider: 'pigeon' });
+  bad({ mailProvider: 'resend', mailKey: 'k' });
+  bad({ mailProvider: 'resend', mailFrom: 'a@b.example' });
+  bad({ mailProvider: 'webhook', mailTarget: 'http://x.example' });
+  bad({ stripeWebhookSecret: 'has spaces in it' });
+  bad({ gumroadSecret: 'short-but-ok-8' });
+  bad({ manageStripe: 'http://billing.example' });
+  const { state, cloudflare } = fakeAccount();
+  await deployEdge({
+    ...base, cloudflare, members: {
+      mailProvider: 'resend', mailFrom: 'hello@rosasbakery.com', mailKey: 're_123', stripeWebhookSecret: 'whsec_abcdef', stripeKey: 'sk_live_xxxxxxxx', gumroadSecret: 'g'.repeat(20), hookSecret: 'hook-secret-1',
+      manageStripe: 'https://billing.stripe.com/p/login/x', manageGumroad: 'https://app.gumroad.com/library',
+    },
+  });
+  const named = Object.fromEntries((await uploaded(state)).metadata.bindings.map((b) => [b.name, b]));
+  assert.equal(named.MAIL_PROVIDER.text, 'resend');
+  assert.equal(named.MAIL_FROM.text, 'hello@rosasbakery.com');
+  assert.equal(named.MAIL_KEY.type, 'secret_text');
+  for (const secret of ['STRIPE_WEBHOOK_SECRET', 'STRIPE_KEY', 'GUMROAD_SECRET', 'HOOK_SECRET']) assert.equal(named[secret].type, 'secret_text', secret);
+  assert.equal(named.MANAGE_URL_STRIPE.text, 'https://billing.stripe.com/p/login/x');
+  assert.equal(named.MANAGE_URL_GUMROAD.type, 'plain_text');
+  // A mail webhook needs no key; with nothing given nothing is added.
+  const hook = fakeAccount();
+  await deployEdge({ ...base, cloudflare: hook.cloudflare, members: { mailProvider: 'webhook', mailTarget: 'https://hooks.example/mail' } });
+  const hooked = Object.fromEntries((await uploaded(hook.state)).metadata.bindings.map((b) => [b.name, b]));
+  assert.equal(hooked.MAIL_TARGET.text, 'https://hooks.example/mail');
+  assert.equal(hooked.MAIL_KEY, undefined);
+  const plain = fakeAccount();
+  await deployEdge({ ...base, cloudflare: plain.cloudflare, members: {} });
+  assert.equal((await uploaded(plain.state)).metadata.bindings.some((b) => /MAIL|STRIPE|GUMROAD|HOOK|MANAGE/.test(b.name)), false);
+});
+
+test('the Helper page asks for the members settings and sends them with the deploy', () => {
+  const html = helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'z' } });
+  for (const id of ['membersMail', 'membersFrom', 'membersKey', 'membersStripe', 'membersGumroad', 'membersHook', 'membersManageStripe']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(html.includes('Resend') && html.includes('mailProvider: value(\'membersMail\')'));
 });

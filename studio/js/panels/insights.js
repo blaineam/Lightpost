@@ -10,6 +10,7 @@ import { setPath } from '../store.js';
 import { box, copyRow } from './extras.js';
 import { eventsPanel } from './events.js';
 import { inboxPanel } from './inbox.js';
+import { membersPanel } from './members.js';
 
 const external = (href, text, attrs = {}) => h('a', { href, target: '_blank', rel: 'noopener', ...attrs }, text);
 const grade = (score) => (score >= 90 ? 'good' : score >= 50 ? 'fair' : 'poor');
@@ -132,6 +133,7 @@ export function growPanel(app) {
     ...groups,
     box(app, 'grow:inbox', 'Your inbox and visitors', inboxPanel(app)),
     box(app, 'grow:events', 'Bookings, RSVPs, tickets and gift lists', eventsPanel(app)),
+    box(app, 'grow:members', 'Members and customer accounts', membersPanel(app)),
     box(app, 'grow:campaign', 'Campaign links', h('p', { class: 'help' }, 'Tag the links you share so your visitor counts show what worked. Sign-up forms pass the tags along.'), tagField('source', 'Where will you post it?', 'instagram'), tagField('medium', 'What kind of post?', 'bio'), tagField('campaign', 'Campaign name', 'spring-launch'), output),
     h('p', {}, button('Make a QR code', () => app.showTab('qr')), ' ', select([['', 'Add a funnel page…'], ['funnel', 'Free-download landing page + thank-you'], ['signup', 'Email sign-up section']], '', (v) => v && app.addFunnel(v), { 'aria-label': 'Add a funnel page' })),
   ];

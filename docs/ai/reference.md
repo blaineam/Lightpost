@@ -67,6 +67,8 @@ A section is `{ "type": "…", …fields }`. These work on all of them:
 - `height`: one of `""` `tall` `screen`. Height.
 - `edge`: one of `""` `line` `slant` `curve` `wave` `arch`. Top edge.
 - `align`: one of `""` `left` `center`. Heading position.
+- `access`: one of `""` `members` `tier` `group` `product`. Who can see this.
+- `accessName`: text. Level, group or product name.
 
 ## Sections
 
@@ -630,6 +632,36 @@ Visitors open a request and come back to see your reply. Needs your own Lightpos
 - `heading`: text. Heading.
 - `intro`: text (may have new lines). Short introduction.
 - `buttonLabel`: text. Button text.
+
+### `account`: Member account
+
+Visitors sign up and sign in, see their details, orders and subscription. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `password`: true or false. Let people also sign in with a password.
+- `orders`: true or false. Show their orders and downloads.
+- `subscriptions`: true or false. Show their subscriptions.
+- `profile`: text (may have new lines). Extra details to ask for (one per line).
+
+### `memberfiles`: Downloads
+
+A list of files to download. Set “Who can see this” to keep them for members.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `items`: list of. Files. At most 50.
+  - `label`: text. Name.
+  - `file`: file. The file.
+
+### `memberlock`: Members-only section
+
+Stands in for words and files kept on your own server.
+
+- `label`: text. What is here.
+- `scope`: text. Section or page.
+- `frames`: text. Sites it shows.
+- `forms`: text. Sites it posts to.
 
 ### `cta`: Call to action
 

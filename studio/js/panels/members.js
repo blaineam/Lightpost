@@ -1,0 +1,300 @@
+// The owner's members area: levels, who is signed up, what each person may open, who opened what, and the
+// pages and files kept for members on the owner's own server (edge/worker.js). The admin key is the same
+// one the inbox uses.
+
+import { h, button, check, field, input, select } from '../dom.js';
+import { raw, tr } from '../i18n.js';
+import { memberContent, missingMembers, openMembers } from '../../../engine/members.js';
+import { edgeClient, remember, remembered, save } from './inbox.js';
+
+const PIECE = 500_000;
+const when = (at) => (at ? new Date(at).toLocaleString() : '');
+const toBase64 = (bytes) => {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+};
+const KINDS = [['tier', 'Level'], ['group', 'Group'], ['product', 'Product']];
+
+export function membersPanel(app) {
+  const { window } = app.env;
+  const holder = h('div', { class: 'inbox members' });
+  const body = h('div', {});
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const done = h('p', { class: 'help', role: 'status' });
+  let key = remembered(window);
+  let keep = Boolean(key);
+  let query = '';
+  let settings = { plans: [] };
+  const server = () => app.site.edge.adminUrl || app.site.edge.url;
+  const client = () => edgeClient({ fetch: app.env.fetch, base: server(), key });
+  const fail = (error) => {
+    done.textContent = '';
+    problem.textContent = tr(error.message === 'key' ? 'That key is not right.' : 'Could not reach your server. Check the address and the key.');
+  };
+  /** Run something against the server; say plainly when it fails. */
+  const guard = async (work, message = '') => {
+    problem.textContent = '';
+    done.textContent = '';
+    try {
+      await work(client());
+      if (message) done.textContent = tr(message);
+    } catch (error) {
+      fail(error);
+    }
+  };
+  const base = () => {
+    try {
+      return new URL(app.liveUrl).pathname;
+    } catch {
+      return '/';
+    }
+  };
+  const accountPath = () => {
+    const home = app.site.pages.find((p) => p.sections.some((s) => s.type === 'account'));
+    return `${base()}${home?.slug ? `${home.slug}/` : ''}`;
+  };
+
+  // ---- levels and plans ----
+  function levels() {
+    const rows = app.site.members.tiers.map((tier, i) => h(
+      'li',
+      {},
+      input(tier.id, (v) => app.update((d) => { d.members.tiers[i].id = v.toLowerCase().replace(/[^a-z0-9-]/g, ''); }, { key: `tier-id:${i}` }), { 'aria-label': 'Short name', placeholder: 'plus' }),
+      input(tier.label, (v) => app.update((d) => { d.members.tiers[i].label = v; }, { key: `tier-label:${i}` }), { 'aria-label': 'Name shown', placeholder: 'Plus' }),
+      input(tier.url, (v) => app.update((d) => { d.members.tiers[i].url = v; }, { key: `tier-url:${i}` }), { 'aria-label': 'Your payment link for this level', placeholder: 'https://…', type: 'url' }),
+      button('Remove', () => { app.update((d) => { d.members.tiers.splice(i, 1); }); render(); }, { class: 'quiet', 'aria-label': 'Remove this level' }),
+    ));
+    const plans = settings.plans.map((plan, i) => h(
+      'li',
+      {},
+      input(plan.plan, (v) => { settings.plans[i].plan = v; }, { 'aria-label': 'Payment plan or price id', placeholder: 'price_1Abc…' }),
+      select(KINDS, plan.kind, (v) => { settings.plans[i].kind = v; }, { 'aria-label': 'Gives' }),
+      input(plan.name, (v) => { settings.plans[i].name = v.toLowerCase(); }, { 'aria-label': 'Level, group or product', placeholder: 'plus' }),
+      button('Remove', () => { settings.plans.splice(i, 1); render(); }, { class: 'quiet', 'aria-label': 'Remove this plan' }),
+    ));
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'Levels'),
+      h('p', { class: 'help' }, 'Lowest first. Someone on a higher level can open everything meant for a lower one. Give each level your own payment link, so visitors who need it can buy it.'),
+      h('ul', { class: 'inbox__list' }, rows),
+      button('Add a level', () => { app.update((d) => { d.members.tiers.push({ id: '', label: '', url: '' }); }); render(); }),
+      h('h4', {}, 'Payments'),
+      h('p', { class: 'help' }, 'When your payment provider reports a sale or a renewal, the plan or price it names gives access to a level, a group or a product. Access ends by itself when a subscription ends.'),
+      h('ul', { class: 'inbox__list' }, plans),
+      button('Add a plan', () => { settings.plans.push({ plan: '', kind: 'tier', name: '' }); render(); }),
+      check('Anyone can sign up', app.site.members.signup, (on) => app.update((d) => { d.members.signup = on; })),
+      button('Save levels and plans to my server', () => guard((api) => api.post('/admin/members/settings', {
+        signup: app.site.members.signup,
+        siteName: app.site.meta.name,
+        accountPath: accountPath(),
+        tiers: app.site.members.tiers.filter((t) => t.id).map((t) => ({ id: t.id, label: t.label || t.id })),
+        plans: settings.plans.filter((p) => p.plan && p.name),
+      }), 'Saved.')),
+    );
+  }
+
+  // ---- the pages, sections and files kept for members ----
+  async function send(api) {
+    const { items, files } = memberContent(app.site, base());
+    const sent = new Set();
+    for (const item of items) {
+      await api.put(`/admin/members/content/${item.id}`, { kind: item.kind, title: item.title || 'Members', rule: item.rule, html: item.html, source: item.source });
+      sent.add(item.id);
+    }
+    for (const file of files) {
+      const bytes = await app.project.read(file.path);
+      if (!bytes) throw new Error('missing');
+      const text = toBase64(bytes);
+      const total = Math.max(1, Math.ceil(text.length / PIECE));
+      if (total > 8) throw new Error('large');
+      for (let n = 0; n < total; n++) {
+        await api.put(`/admin/members/content/${file.id}`, { kind: 'file', title: file.title, rule: file.rule, type: file.type, total, n, data: text.slice(n * PIECE, (n + 1) * PIECE) });
+      }
+      sent.add(file.id);
+    }
+    // The server keeps only what the site still locks, so a piece taken out of the members area stops being served.
+    for (const old of (await api.get('/admin/members/content')).items) if (!sent.has(old.id)) await api.remove(`/admin/members/content/${old.id}`);
+    return sent.size;
+  }
+
+  async function bring(api) {
+    const wanted = {};
+    const missing = missingMembers(app.site, await app.project.members.vault());
+    for (const page of app.site.pages) {
+      for (const id of [`p-${page.id}`, ...page.sections.map((s) => `s-${s.id}`)]) {
+        if (!missing.length) break;
+        let got = null;
+        try {
+          got = await api.get(`/admin/members/content/${id}`);
+        } catch {
+          continue;
+        }
+        const source = JSON.parse(got.source || '{}');
+        wanted[id] = got.kind === 'page' ? { kind: 'page', sections: source.sections } : { kind: 'section', section: source.section };
+      }
+    }
+    await app.project.members.remember(wanted);
+    const opened = openMembers(app.site, await app.project.members.vault());
+    app.update((d) => { d.pages = opened.pages; }, { rerender: true });
+    return Object.keys(wanted).length;
+  }
+
+  function content() {
+    const waiting = missingMembers(app.site, {});
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'Pages, sections and files for members'),
+      h('p', { class: 'help' }, 'Set “Who can see this” on a page (Page settings) or on any section. Those words and files are not published with your website. They stay on this computer and are sent to your own server, which hands them out only to people who may open them. Send them again after you change them.'),
+      waiting.length ? h('p', { class: 'help' }, `${tr('Waiting for their words:')} ${waiting.join(', ')}`) : null,
+      button('Send members-only content to my server', () => guard(async (api) => {
+        const count = await send(api);
+        done.textContent = tr('{0} pieces are on your server.', count);
+      }), { class: 'primary' }),
+      ' ',
+      button('Bring it back from my server', () => guard(async (api) => {
+        const count = await bring(api);
+        done.textContent = tr('{0} pieces were brought back.', count);
+      })),
+    );
+  }
+
+  // ---- people ----
+  function person(m, api, again) {
+    const kind = h('select', { 'aria-label': 'Kind' }, KINDS.map(([v, label]) => h('option', { value: v }, label)));
+    let name = '';
+    let until = '';
+    return h(
+      'li',
+      {},
+      h('strong', {}, raw(m.name ? `${m.name} <${m.email}>` : m.email)),
+      ' ',
+      raw(`${tr(m.status)} · ${when(m.seen) || tr('never signed in')}`),
+      h('div', { class: 'row' }, m.access.map((a) => button(`${a.kind}: ${a.name}${a.until ? ` → ${new Date(a.until).toLocaleDateString()}` : ''} ×`, () => guard(async () => {
+        await api.post(`/admin/members/${m.id}/revoke`, { kind: a.kind, name: a.name });
+        again();
+      }), { class: 'quiet', 'aria-label': `Take away ${a.kind} ${a.name}` }))),
+      h(
+        'div',
+        { class: 'row' },
+        kind,
+        input('', (v) => { name = v.toLowerCase(); }, { 'aria-label': 'Name', placeholder: 'plus' }),
+        input('', (v) => { until = v; }, { type: 'date', 'aria-label': 'Until (optional)' }),
+        button('Give access', () => guard(async () => {
+          await api.post(`/admin/members/${m.id}/grant`, { kind: kind.value, name, ...(until && { until }) });
+          again();
+        })),
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        button('Send an invitation', () => guard(async () => {
+          const sent = await api.post(`/admin/members/${m.id}/invite`, { lang: window.document.documentElement.lang || 'en' });
+          done.textContent = sent.mail ? tr('Invitation sent.') : tr('Your server cannot send email yet. Set up email in the Helper.');
+        })),
+        button(m.status === 'blocked' ? 'Allow again' : 'Block', () => guard(async () => {
+          await api.post(`/admin/members/${m.id}`, { status: m.status === 'blocked' ? 'active' : 'blocked' });
+          again();
+        })),
+        button('Delete', () => guard(async () => {
+          await api.remove(`/admin/members/${m.id}`);
+          again();
+        }), { class: 'quiet' }),
+      ),
+    );
+  }
+
+  function people(found, api, again) {
+    let email = '';
+    let name = '';
+    let tier = '';
+    let invite = true;
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'People'),
+      h('div', { class: 'row' }, input(query, (v) => { query = v; }, { 'aria-label': 'Search by name or email', placeholder: 'Search' }), button('Search', again)),
+      found.items.length ? h('ul', { class: 'inbox__list' }, found.items.map((m) => person(m, api, again))) : h('p', { class: 'help' }, 'Nobody yet.'),
+      h('p', { class: 'help' }, raw(`${found.total} ${tr('in all')}`)),
+      h('h4', {}, 'Add someone'),
+      field('Email address', input('', (v) => { email = v; }, { type: 'email' })),
+      field('Name', input('', (v) => { name = v; })),
+      field('Level (optional)', input('', (v) => { tier = v.toLowerCase(); }, { placeholder: 'plus' })),
+      check('Send them an invitation', invite, (on) => { invite = on; }),
+      button('Add', () => guard(async () => {
+        await api.post('/admin/members', { email, name, ...(tier && { tier }), invite, lang: window.document.documentElement.lang || 'en' });
+        again();
+      })),
+      h('h4', {}, 'Spreadsheets'),
+      h('p', { class: 'help' }, 'Columns: email, name, tier, group, product, until. One person per row; people already here are updated, never duplicated.'),
+      button('Import people from a spreadsheet', () => guard(async () => {
+        const [file] = await app.env.pickFiles({ accept: '.csv,text/csv', multiple: false });
+        if (!file) return;
+        const result = await api.post('/admin/members/import', { csv: await file.text() });
+        done.textContent = tr('{0} added, {1} updated, {2} skipped.', result.added, result.updated, result.skipped);
+        again();
+      })),
+      ' ',
+      button('Download people as a spreadsheet', () => guard(async () => save(app, 'members.csv', await api.get('/admin/export/members')))),
+    );
+  }
+
+  function activity(log, api) {
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'Who opened what'),
+      log.items.length ? h('ul', { class: 'inbox__list' }, log.items.map((l) => h('li', {}, raw(`${when(l.at)} · ${l.email} · ${tr(l.what)} ${l.target}`)))) : h('p', { class: 'help' }, 'Nothing yet.'),
+      log.items.length ? button('Download as a spreadsheet', () => guard(async () => save(app, 'access-log.csv', await api.get('/admin/export/access-log')))) : null,
+    );
+  }
+
+  function setup(info) {
+    const line = (ok, label) => h('li', {}, `${ok ? '✓' : '–'} ${tr(label)}`);
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'Set up'),
+      h('ul', { class: 'inbox__list' }, line(info.mail, 'Email for sign-in links'), line(info.stripe, 'Stripe sales and renewals'), line(info.gumroad, 'Gumroad sales'), line(info.hook, 'Other payment providers')),
+      info.mail ? null : h('p', { class: 'help' }, 'Sign-in links are sent by email, through a mail service of your own. Add one in the Helper’s “Members” settings.'),
+    );
+  }
+
+  let current = null;
+  function render() {
+    if (!current) return;
+    const { api, found, log, info } = current;
+    const again = () => load();
+    body.replaceChildren(setup(info), levels(), content(), people(found, api, again), activity(log, api));
+  }
+
+  async function load() {
+    problem.textContent = '';
+    if (!server()) {
+      problem.textContent = tr('Add your server address above first.');
+      return;
+    }
+    const api = client();
+    try {
+      const [info, found, log] = await Promise.all([api.get('/admin/members/settings'), api.get(`/admin/members?limit=50&q=${encodeURIComponent(query)}`), api.get('/admin/members/log?limit=50')]);
+      remember(window, keep ? key : '');
+      settings = { plans: info.plans };
+      current = { api, found, log, info };
+      render();
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  holder.append(
+    field('Admin key', input(key, (v) => { key = v.trim(); }, { type: 'password', autocomplete: 'off', placeholder: 'lp_…' }), 'The same key as for your inbox.'),
+    check('Remember the key on this computer', keep, (on) => { keep = on; }),
+    button('Open the members area', load),
+    problem,
+    done,
+    body,
+  );
+  return holder;
+}

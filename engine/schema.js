@@ -567,6 +567,30 @@ export const SECTIONS = {
     ],
     sample: { heading: 'How can we *help?*', text: 'Tell us what you need. We will answer here, and you can come back any time with your private link.' },
   },
+  account: {
+    label: 'Member account', icon: 'heart', description: 'Visitors sign up and sign in, see their details, orders and subscription. Needs your own Lightpost server (Grow tab).',
+    fields: [
+      heading, intro,
+      toggle('password', 'Let people also sign in with a password', true),
+      toggle('orders', 'Show their orders and downloads', true),
+      toggle('subscriptions', 'Show their subscriptions', true),
+      area('profile', 'Extra details to ask for (one per line)', { placeholder: 'City\nPhone', help: 'People can fill these in on their account page.' }),
+    ],
+    sample: { heading: 'Your *account*', text: 'Sign in with your email. No password to remember.' },
+  },
+  memberfiles: {
+    label: 'Downloads', icon: 'download', description: 'A list of files to download. Set “Who can see this” to keep them for members.',
+    fields: [
+      heading, intro,
+      list('items', 'Files', 'file', [text('label', 'Name'), f('file', 'file', 'The file')], { max: 50 }),
+    ],
+    sample: { heading: 'Member *downloads*', items: [] },
+  },
+  memberlock: {
+    label: 'Members-only section', icon: 'heart', internal: true, description: 'Stands in for words and files kept on your own server.',
+    fields: [text('label', 'What is here'), text('scope', 'Section or page'), text('frames', 'Sites it shows'), text('forms', 'Sites it posts to')],
+    sample: { label: 'Members only', scope: 'section', frames: '', forms: '' },
+  },
   cta: {
     label: 'Call to action', icon: 'gift', description: 'A bold nudge to do one thing.',
     fields: [
@@ -585,6 +609,13 @@ Object.assign(SECTIONS, playSections({ text, area, toggle, select, list, image, 
 
 const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'], ['rise', 'Rise up'], ['zoom', 'Zoom in'], ['left', 'Slide from the left'], ['right', 'Slide from the right']];
 
+/** Who may see a section or a page. Anything but "everyone" is kept on the owner's own server, never in the published files. */
+export const ACCESS_MODES = [['', 'Everyone'], ['members', 'Signed-in members'], ['tier', 'Members on a level or higher'], ['group', 'Members in a group'], ['product', 'People who bought something']];
+export const ACCESS_FIELDS = [
+  select('access', 'Who can see this', ACCESS_MODES, { help: 'Locked words, photos and files are not published with your site. They stay on your own Lightpost server and are handed only to people who may open them. Needs the members area (Grow tab).' }),
+  text('accessName', 'Level, group or product name', { placeholder: 'For example: plus', help: 'Letters, numbers and dashes. Several names with commas mean any of them. Levels are set up in the Grow tab.' }),
+];
+
 /** Design controls every section has, whatever its type. */
 export const STYLE_FIELDS = [
   color('bgColor', 'Background colour', { help: 'Pick any colour. Text and buttons adjust themselves, and a mid-tone is nudged lighter or darker, so everything stays readable.' }),
@@ -599,6 +630,7 @@ export const STYLE_FIELDS = [
   select('height', 'Height', [['', 'Fits the content'], ['tall', 'Tall'], ['screen', 'Fills the screen']]),
   select('edge', 'Top edge', [['', 'Straight'], ['line', 'Thin dividing line'], ['slant', 'Slanted'], ['curve', 'Curved'], ['wave', 'Wavy'], ['arch', 'Arched']]),
   select('align', 'Heading position', [['', 'Theme default'], ['left', 'Left'], ['center', 'Centred']]),
+  ...ACCESS_FIELDS,
 ];
 
 export function fieldDefault(field) {

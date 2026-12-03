@@ -1,7 +1,7 @@
 // The site document: creation, clean-up and the few operations on it.
 
 import { isHex, normalizeHex } from './color.js';
-import { MENU_FIELDS, SECTIONS, STYLE_FIELDS, cleanFields } from './schema.js';
+import { ACCESS_MODES, MENU_FIELDS, SECTIONS, STYLE_FIELDS, cleanFields } from './schema.js';
 import { cleanUrl, slugify } from './safe.js';
 import { cleanLayout } from './layouts.js';
 import { cleanMark } from './watermark.js';
@@ -65,7 +65,7 @@ export function uniqueSlug(wanted, taken) {
 }
 
 export function createPage(title, sections = []) {
-  return { id: newId('p'), title, slug: slugify(title), seoTitle: '', description: '', inNav: true, focus: false, unlisted: false, private: false, protected: null, look: null, menu: blankPageMenu(), noCheer: false, sections };
+  return { id: newId('p'), title, slug: slugify(title), seoTitle: '', description: '', inNav: true, focus: false, unlisted: false, private: false, protected: null, look: null, menu: blankPageMenu(), noCheer: false, access: '', accessName: '', sections };
 }
 
 const B64 = /^[\w-]+$/;
@@ -184,7 +184,7 @@ export function customDomains(text) {
 }
 
 /** Media entries only ever point at files we created under media/. */
-export const MEDIA_PATH = /^media\/[a-z0-9][a-z0-9._-]{0,120}\.(avif|webp|jpg|jpeg|png|gif|ico|mp4|webm|mp3|m4a|ogg|wav|woff2|woff|ttf|otf|pdf|lock)$/;
+export const MEDIA_PATH = /^media\/[a-z0-9][a-z0-9._-]{0,120}\.(avif|webp|jpg|jpeg|png|gif|ico|mp4|webm|mp3|m4a|ogg|wav|woff2|woff|ttf|otf|pdf|zip|epub|txt|csv|lock)$/;
 
 /** Who took a stock photo, so the website can say so. */
 function cleanCredit(raw) {
@@ -270,6 +270,9 @@ export function normalizeSite(input) {
       protected: cleanProtected(p.protected),
       look: cleanLook(p.look),
       noCheer: p.noCheer === true,
+      // Who may see the page: everyone, or members (see engine/members.js).
+      access: oneOf(p.access, ACCESS_MODES.map(([v]) => v), ''),
+      accessName: accessNames(p.accessName),
       // A locked page keeps its words sealed, so it cannot carry a menu of its own.
       menu: p.private === true || cleanProtected(p.protected) !== null ? blankPageMenu() : cleanPageMenu(p.menu),
       sections: arr(p.sections).map(cleanSection).filter(Boolean),
@@ -335,6 +338,7 @@ export function normalizeSite(input) {
     },
     // The owner's own edge Worker (forms, sign-ups, visit counts, help desk): only a secure origin is kept.
     edge: { url: edgeOrigin(obj(s.edge).url), adminUrl: edgeOrigin(obj(s.edge).adminUrl), count: obj(s.edge).count === true },
+    members: cleanMembers(s.members),
     footer: {
       text: str(footer.text),
       showCredit: footer.showCredit === true,
@@ -444,6 +448,20 @@ export function postPages(site, { today = new Date().toISOString().slice(0, 10),
   }
   const dated = out.filter((p) => p.day).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
   return [...dated, ...out.filter((p) => !p.day)];
+}
+
+/** Level, group or product names: lower-case letters, digits and dashes, separated by commas. */
+export function accessNames(value) {
+  return str(value).toLowerCase().split(',').map((x) => x.trim()).filter((x) => /^[a-z0-9][a-z0-9-]{0,29}$/.test(x)).slice(0, 10).join(',');
+}
+
+/** The members area's levels (in order, lowest first), each with the owner's own payment link for it. */
+function cleanMembers(raw) {
+  const m = obj(raw);
+  const seen = new Set();
+  const tiers = arr(m.tiers).map((t) => ({ id: accessNames(obj(t).id).split(',')[0] ?? '', label: str(obj(t).label).trim().slice(0, 60), url: /^https:\/\/[^\s"<>]{1,500}$/.test(str(obj(t).url).trim()) ? t.url.trim() : '' }))
+    .filter((t) => t.id && !seen.has(t.id) && seen.add(t.id)).map((t) => ({ ...t, label: t.label || t.id })).slice(0, 20);
+  return { tiers, signup: m.signup !== false };
 }
 
 /** The origin of an edge Worker address (https only), or ''. */

@@ -9,8 +9,8 @@ import { customDomains } from '../../../engine/model.js';
 import { MIN_PASSWORD, openMedia, openPage } from '../../../engine/private.js';
 import { coachResume } from '../../../engine/resume-coach.js';
 import { slugify } from '../../../engine/safe.js';
-import { SECTIONS, cleanFields } from '../../../engine/schema.js';
-import { button, check, field, h, input, textarea } from '../dom.js';
+import { ACCESS_MODES, SECTIONS, cleanFields } from '../../../engine/schema.js';
+import { button, check, field, h, input, select, textarea } from '../dom.js';
 
 const toggleOpen = (app, key) => (event) => {
   if (event.target === event.currentTarget) app.open[event.target.open ? 'add' : 'delete'](key);
@@ -172,6 +172,12 @@ export function privacyControls(app, page) {
     check('Unlisted: only people with the address will find it', page.unlisted, (on) => edit((p) => {
       p.unlisted = on;
     })),
+    field('Who can see this page', select(ACCESS_MODES.map(([v, label]) => [v, label]), page.access, (v) => edit((p) => {
+      p.access = v;
+    }))),
+    page.access && page.access !== 'members' ? field('Level, group or product name', input(page.accessName, (v) => edit((p) => {
+      p.accessName = v.toLowerCase().replace(/[^a-z0-9,-]/g, '');
+    }), { placeholder: 'plus' })) : null,
     check('Landing page: hide the menu so there is one clear action', page.focus, (on) => edit((p) => {
       p.focus = on;
     })),
