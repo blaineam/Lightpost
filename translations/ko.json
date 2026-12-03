@@ -3447,5 +3447,8 @@
  "For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.": "이 행사에 관한 안내 전용입니다(시간·장소 변경, 주차, 알림 등). 광고나 뉴스레터에는 사용하지 마세요. 손님은 이 행사를 위해 주소를 알려 주었으며, 모든 이메일에는 받게 된 이유가 적힙니다.",
  "Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.": "손님이 이메일에 답장하면 이 주소로 갑니다. 사이트 이름이 제목과 모든 이메일 하단에 추가됩니다.",
  "Replies go to": "답장 받는 주소",
- "Too many messages today or this hour. Try again later.": "오늘 또는 지난 한 시간 동안 메시지가 너무 많습니다. 나중에 다시 시도하세요."
+ "Too many messages today or this hour. Try again later.": "오늘 또는 지난 한 시간 동안 메시지가 너무 많습니다. 나중에 다시 시도하세요.",
+ "Your progress": "나의 진행 상황",
+ "Mark as done": "완료로 표시",
+ "Done. Mark as not done": "완료됨. 미완료로 표시"
 }

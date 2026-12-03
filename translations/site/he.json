@@ -438,5 +438,8 @@
  "Your shopping list is kept on this device only.": "רשימת הקניות שלכם נשמרת במכשיר הזה בלבד.",
  "Your subscription is still running. Cancel it first, then delete your account.": "המנוי שלך עדיין פעיל. בטל אותו קודם ואז מחק את החשבון.",
  "Your subscriptions": "המנויים שלך",
- "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה."
+ "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
+ "Your progress": "ההתקדמות שלך",
+ "Mark as done": "סימון כהושלם",
+ "Done. Mark as not done": "הושלם. סימון כלא הושלם"
 }

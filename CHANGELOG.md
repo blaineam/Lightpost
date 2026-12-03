@@ -18,6 +18,11 @@
 ## Reset a quiz's top scores board
 
 - **Reset the top scores board** in Results and answers empties the board for a new round and keeps every answer and score. Edge: `DELETE /admin/play/<id>/board`. Wording in all nine languages.
+## Course progress
+
+- Each lesson (locked post) a member opens has a **Mark as done** button, with a state that screen readers hear (`aria-pressed`). Their account
+  page lists **Your progress**. Kept on your own server (migration `0026_member_progress`), checked against what the member may
+  open, erased with the account and included in **Download my data**. Translated into all nine languages, with tests.
 
 ## Recipes: a week planner
 

@@ -59,6 +59,7 @@ function setup({ url = 'https://rosa.example/account/', html = HTML, session, ra
     if (!authed) return reply(401, { error: 'signin_required' });
     if (path === '/m/me' && init.method === 'GET') return state.signedIn ? reply(200, { member: state.me, access: state.access, csrf: 'c' }) : reply(401, { error: 'signin_required' });
     if (path === '/m/orders') return reply(200, { items: state.orders });
+    if (path === '/m/progress' && init.method === 'GET') return reply(200, { items: [] });
     if (path === '/m/subscriptions') return reply(200, { items: state.subs });
     if (path.startsWith('/m/c/')) {
       const id = path.slice(5);
@@ -455,4 +456,42 @@ test('the account page downloads the member\'s own data as a file, and says when
   await until(() => bad.q('[data-lp-pane=out]').hidden === false, 'in');
   bad.click('[data-lp-export]');
   await until(() => /Something went wrong/.test(bad.q('[data-lp-export]').closest('section').querySelector('[data-lp-note]').textContent), 'failed');
+});
+
+test('a lesson opens with a button to mark it done, which keeps its state, and the account lists what is done', async () => {
+  const gate = `<section class="section"><div class="wrap paywall" data-lp-lock="o-lesson" data-lp-edge="${EDGE}" data-lp-page="0"><p data-lp-note></p></div></section>`;
+  const html = `<!doctype html><html lang="en"><body><main>${gate}</main></body></html>`;
+  let done = [{ id: 'o-lesson', title: 'Lesson one', at: 1700000000000 }];
+  let fail = false;
+  const server = { content: { 'o-lesson': [200, { kind: 'post', title: 'x', html: '<p id="body">Words</p>' }] }, reply: (path, method, body) => {
+    if (path === '/m/progress' && method === 'GET') return [200, { items: done }];
+    if (path === '/m/progress' && method === 'POST') { if (fail) return [500, {}]; done = body.done ? [{ id: body.id, title: 'L', at: 1 }] : []; return [200, { ok: true }]; }
+    return null;
+  } };
+  const t = setup({ html, session: SIGNED_IN, server });
+  await until(() => t.q('.progress button'), 'button');
+  const button = t.q('.progress button');
+  assert.equal(button.textContent, 'Done. Mark as not done');
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+  button.click();
+  await until(() => button.textContent === 'Mark as done', 'unmarked');
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(t.calls.find((c) => c.method === 'POST' && c.path === '/m/progress').body, { id: 'o-lesson', done: false });
+  fail = true;
+  button.click();
+  await until(() => /Something went wrong/.test(t.q('.progress [role=status]').textContent), 'failed');
+  assert.equal(button.textContent, 'Mark as done', 'the state does not change when saving failed');
+  // The next visit starts from what the server says; a failed read counts as not done.
+  const again = setup({ html, session: SIGNED_IN, server: { content: server.content, reply: (path) => (path === '/m/progress' ? [500, {}] : null) } });
+  await until(() => again.q('.progress button'), 'button again');
+  assert.equal(again.q('.progress button').textContent, 'Mark as done');
+
+  const acc = setup({ session: SIGNED_IN, server: { reply: (path) => (path === '/m/progress' ? [200, { items: [{ id: 'o-1', title: 'Lesson one', at: 1700000000000 }] }] : null) } });
+  await until(() => acc.q('[data-lp-progress] li'), 'listed');
+  assert.match(acc.q('[data-lp-progress] li').textContent, /^Lesson one · /);
+  assert.equal(acc.q('[data-lp-progress]').closest('section').hidden, false);
+  const none = setup({ session: SIGNED_IN });
+  await until(() => none.q('[data-lp-pane=out]').hidden === false, 'in');
+  await tick(20);
+  assert.equal(none.q('[data-lp-progress]').closest('section').hidden, true, 'nothing done: nothing to show');
 });

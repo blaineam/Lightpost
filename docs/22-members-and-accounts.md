@@ -57,6 +57,10 @@ When someone pays, they get access by themselves. A subscription keeps access un
 
 **Cancel, resume and update payment details** on the account page work like this: with your Stripe secret key in the Helper, your server cancels or resumes at the end of the period itself and opens Stripe's customer portal. Without it, the buttons open your own billing page (Stripe portal link or Gumroad membership page) that you give the Helper. Your server then learns the result from the provider's next message.
 
+## Course progress
+
+In a course or publication, each locked post (lesson) a member opens ends with a **Mark as done** button, which they can undo. Their account page lists what they have done under **Your progress**. Only lessons they can open can be marked, and the list goes with their account if they delete it.
+
 ## Notices to members
 
 When your payment provider reports it, your server emails the member: a **welcome** the first time a plan opens something for them, a note when a **payment fails** (access stays open a few days; the note points to their account to update payment details), and a note when their **membership ends** or is refunded. Each is sent once: a repeated message from the provider says nothing new. They are written in your site's language and link only to the account page, never with a sign-in secret. Turn them off with **Email people when…** in the members panel. In the same panel, **Send a test email** shows whether your mail service accepts a message.

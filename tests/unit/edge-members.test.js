@@ -1030,3 +1030,30 @@ test('members can download everything held about them, and nothing secret or abo
   assert.ok(!/other@example|sub_1|sub_2|cus_1|pw_|hash|salt/i.test(text), 'nothing secret, nothing about anyone else');
   assert.equal((await call('GET', '/m/export')).status, 401);
 });
+
+test('lessons can be marked done by those who may open them, and only those', real, async () => {
+  const { call, admin, signIn, json, time, env } = await setup();
+  await admin('POST', '/admin/members/settings', { tiers: [{ id: 'free', label: 'Free' }, { id: 'paid', label: 'Paid' }] });
+  const put = (id, rule, kind = 'post') => admin('PUT', `/admin/members/content/${id}`, { kind, title: `Lesson ${id}`, rule, html: '<p>x</p>', meta: { url: '/l/' }, ...(kind === 'page' && { source: '{}' }) });
+  await put('o-one', { mode: 'members' });
+  await put('o-paid', { mode: 'tier', name: 'paid' });
+  await put('o-later', { mode: 'members', from: NOW + DAY });
+  await put('p-page', { mode: 'members' }, 'page');
+  assert.equal((await call('POST', '/m/progress', { body: { id: 'o-one' } })).status, 401);
+  assert.equal((await call('GET', '/m/progress')).status, 401);
+  const ann = await signIn('ann@example.com');
+  assert.deepEqual(await json(await ann.me('GET', '/m/progress')), { items: [] });
+  assert.equal((await ann.me('POST', '/m/progress', { id: 'o-one', done: true })).status, 200);
+  assert.equal((await ann.me('POST', '/m/progress', { id: 'o-one', done: true })).status, 200, 'twice is the same as once');
+  // Not a lesson, not allowed, not open yet, or not there: all look alike.
+  for (const id of ['p-page', 'o-paid', 'o-later', 'o-none', 5, undefined]) assert.equal((await ann.me('POST', '/m/progress', { id, done: true })).status, 404, String(id));
+  const list = (await json(await ann.me('GET', '/m/progress'))).items;
+  assert.deepEqual(list.map((p) => [p.id, p.title]), [['o-one', 'Lesson o-one']]);
+  assert.ok((await json(await ann.me('GET', '/m/export'))).lessonsDone.some((p) => p.title === 'Lesson o-one'));
+  assert.equal((await ann.me('POST', '/m/progress', { id: 'o-one', done: false })).status, 200);
+  assert.deepEqual((await json(await ann.me('GET', '/m/progress'))).items, []);
+  // Erasing the account takes the progress with it.
+  await ann.me('POST', '/m/progress', { id: 'o-one', done: true });
+  await ann.me('DELETE', '/m/me', { confirm: true });
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM member_progress').first()).n, 0);
+});

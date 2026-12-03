@@ -3447,5 +3447,8 @@
  "For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.": "Uniquement pour des messages sur cet événement : changement d’heure ou de lieu, stationnement, rappel. Pas pour de la publicité ni des newsletters. Les invités vous ont donné leur adresse pour cet événement, et chaque e-mail leur explique pourquoi ils le reçoivent.",
  "Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.": "Les invités qui répondent à l’e-mail vous joignent à cette adresse. Le nom de votre site est ajouté à l’objet et au bas de chaque e-mail.",
  "Replies go to": "Les réponses vont à",
- "Too many messages today or this hour. Try again later.": "Trop de messages aujourd’hui ou cette heure-ci. Réessayez plus tard."
+ "Too many messages today or this hour. Try again later.": "Trop de messages aujourd’hui ou cette heure-ci. Réessayez plus tard.",
+ "Your progress": "Votre progression",
+ "Mark as done": "Marquer comme terminé",
+ "Done. Mark as not done": "Terminé. Marquer comme non terminé"
 }

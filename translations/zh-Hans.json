@@ -3447,5 +3447,8 @@
  "For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.": "仅用于与此活动有关的消息，例如时间或地点变更、停车、提醒。不得用于营销或通讯邮件。宾客是为这次活动把地址给你的，每封邮件都会说明他们为何收到。",
  "Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.": "宾客回复邮件时会发到此地址。你的网站名称会加在每封邮件的主题和末尾。",
  "Replies go to": "回复发送至",
- "Too many messages today or this hour. Try again later.": "今天或这一小时内发送的消息过多，请稍后再试。"
+ "Too many messages today or this hour. Try again later.": "今天或这一小时内发送的消息过多，请稍后再试。",
+ "Your progress": "你的进度",
+ "Mark as done": "标记为已完成",
+ "Done. Mark as not done": "已完成。标记为未完成"
 }

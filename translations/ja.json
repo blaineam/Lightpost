@@ -3447,5 +3447,8 @@
  "For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.": "このイベントに関する連絡専用です（時間や場所の変更、駐車場、リマインダーなど）。宣伝やニュースレターには使わないでください。ゲストはこのイベントのためにアドレスを教えており、各メールにはお届けする理由が書かれます。",
  "Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.": "ゲストがメールに返信すると、このアドレスに届きます。サイト名は件名と各メールの末尾に加えられます。",
  "Replies go to": "返信先",
- "Too many messages today or this hour. Try again later.": "本日またはこの1時間に送信しすぎです。後でもう一度お試しください。"
+ "Too many messages today or this hour. Try again later.": "本日またはこの1時間に送信しすぎです。後でもう一度お試しください。",
+ "Your progress": "進捗",
+ "Mark as done": "完了にする",
+ "Done. Mark as not done": "完了済み。未完了に戻す"
 }

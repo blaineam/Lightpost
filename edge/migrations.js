@@ -120,4 +120,11 @@ export const MIGRATIONS = [
       'CREATE INDEX rsvps_by_token ON rsvps (cfg, token_hash)',
     ],
   },
+  {
+    // Course progress: which lessons (locked posts) a member has marked done.
+    name: '0026_member_progress',
+    statements: [
+      'CREATE TABLE member_progress (member_id INTEGER NOT NULL, content_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (member_id, content_id))',
+    ],
+  },
 ];

@@ -438,5 +438,8 @@
  "Your shopping list is kept on this device only.": "تُحفظ قائمة التسوق على هذا الجهاز فقط.",
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
- "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب."
+ "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
+ "Your progress": "تقدمك",
+ "Mark as done": "وضع علامة كمكتمل",
+ "Done. Mark as not done": "مكتمل. إلغاء علامة الإكمال"
 }

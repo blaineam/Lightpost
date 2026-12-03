@@ -1459,7 +1459,7 @@ export const MEMBER_SQL = {
   MEMBER_DELETE: 'DELETE FROM members WHERE id = ?',
   MEMBER_ERASE: [
     'DELETE FROM member_access WHERE member_id = ?', 'DELETE FROM member_logins WHERE member_id = ?', 'DELETE FROM member_sessions WHERE member_id = ?',
-    'DELETE FROM member_orders WHERE member_id = ?', 'DELETE FROM member_subs WHERE member_id = ?', 'DELETE FROM member_log WHERE member_id = ?',
+    'DELETE FROM member_orders WHERE member_id = ?', 'DELETE FROM member_subs WHERE member_id = ?', 'DELETE FROM member_log WHERE member_id = ?', 'DELETE FROM member_progress WHERE member_id = ?',
     // A redeemed code stays used, with nobody's id on it.
     'UPDATE member_gifts SET redeemed_by = -1 WHERE redeemed_by = ?',
   ],
@@ -1506,6 +1506,9 @@ export const MEMBER_SQL = {
   SUB_OF: 'SELECT id, provider, ext, customer, plan FROM member_subs WHERE member_id = ? AND id = ?',
   SUB_FLAG: 'UPDATE member_subs SET cancel_at_end = ? WHERE id = ?',
   SUBS_BILLING: "SELECT id, provider, ext FROM member_subs WHERE member_id = ? AND status IN ('active', 'past_due') AND cancel_at_end = 0",
+  PROGRESS_OF: "SELECT p.content_id AS id, c.title, p.at FROM member_progress p JOIN member_content c ON c.id = p.content_id WHERE p.member_id = ? ORDER BY p.at DESC LIMIT 500",
+  PROGRESS_SET: 'INSERT OR IGNORE INTO member_progress (member_id, content_id, at) VALUES (?, ?, ?)',
+  PROGRESS_CLEAR: 'DELETE FROM member_progress WHERE member_id = ? AND content_id = ?',
   GIFT_ADD: 'INSERT INTO member_gifts (code_hash, kind, name, days, note, created, expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
   GIFT_TAKE: 'UPDATE member_gifts SET redeemed_by = ?, redeemed_at = ? WHERE code_hash = ? AND redeemed_by = 0 AND (expires = 0 OR expires > ?) RETURNING id, kind, name, days',
   GIFT_LIST: 'SELECT g.id, g.kind, g.name, g.days, g.note, g.created, g.expires, g.redeemed_by, g.redeemed_at, m.email AS redeemer FROM member_gifts g LEFT JOIN members m ON m.id = g.redeemed_by ORDER BY g.id DESC LIMIT 200',
@@ -1986,6 +1989,7 @@ const memberExport = signedIn(async ({ request, env, member, now }) => {
     access: (await rows(env, SQL.ACCESS_OF, member.id)).map((a) => ({ kind: a.kind, name: a.name, until: day(a.until), from: a.source })),
     orders: (await rows(env, SQL.ORDERS_OF, member.id)).map((o) => ({ title: o.title, amount: o.amount, currency: o.currency, status: o.status, at: day(o.at) })),
     subscriptions: (await rows(env, SQL.SUBS_OF, member.id)).map((s) => ({ plan: s.plan, status: s.status, renews: day(s.renews), endsAtPeriodEnd: s.cancel_at_end === 1, since: day(s.at) })),
+    lessonsDone: (await rows(env, SQL.PROGRESS_OF, member.id)).map((p) => ({ title: p.title, at: day(p.at) })),
     activity: (await rows(env, SQL.LOG_LIST, member.id, member.id, '', '', 200)).map((l) => ({ at: day(l.at), what: l.what, target: l.target })),
   }, { 'content-disposition': 'attachment; filename="my-data.json"' }];
 });
@@ -1996,6 +2000,25 @@ const memberErase = signedIn(async ({ env, member, request, now, fetch }) => {
   await limit(request, env, now, 'mwrite');
   await removeMember(env, fetch, member);
   return [200, { ok: true }, { 'set-cookie': cookie('', 0) }];
+});
+
+/** Which lessons (locked posts) this member has marked done. */
+const memberProgress = signedIn(async ({ request, env, member, now }) => {
+  await limit(request, env, now, 'mread');
+  return [200, { items: (await rows(env, SQL.PROGRESS_OF, member.id)).map((p) => ({ id: p.id, title: p.title, at: p.at })) }];
+});
+
+/** Mark a lesson done, or not done. Only a lesson this member may open can be marked, so ids cannot be probed. */
+const memberProgressSet = signedIn(async ({ request, env, member, now }) => {
+  const data = await readBody(request, MAX.member);
+  await limit(request, env, now, 'mwrite');
+  const item = typeof data.id === 'string' ? await one(env, SQL.CONTENT_GET, data.id) : null;
+  if (!item || item.kind !== 'post') fail(404, 'not_found');
+  const rule = json(item.rule, { mode: 'members', name: '' });
+  const config = await settings(env);
+  if (!permits(rule, unexpired(await rows(env, SQL.ACCESS_OF, member.id), now), config) || !released(rule, member, now).ok) fail(404, 'not_found');
+  await run(env, data.done === false ? SQL.PROGRESS_CLEAR : SQL.PROGRESS_SET, ...(data.done === false ? [member.id, item.id] : [member.id, item.id, now]));
+  return [200, { ok: true }];
 });
 
 const memberOrders = signedIn(async ({ env, member, now }) => {
@@ -2575,6 +2598,8 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/portal'), run: subPortal },
   { method: 'POST', path: P('/m/redeem'), run: memberRedeem },
   { method: 'GET', path: P('/m/export'), run: memberExport },
+  { method: 'GET', path: P('/m/progress'), run: memberProgress },
+  { method: 'POST', path: P('/m/progress'), run: memberProgressSet },
   { method: 'GET', path: P('/m/c/(?<id>[A-Za-z0-9][A-Za-z0-9_.-]{0,79})'), run: memberContent },
   { method: 'POST', path: P('/m/feed'), run: memberFeedMake },
   { method: 'DELETE', path: P('/m/feed'), run: memberFeedStop },
