@@ -373,6 +373,82 @@ export const SECTIONS = {
     ],
     sample: { heading: 'Opening *hours*', caption: 'Opening hours', data: 'Day | Opens | Closes\nMonday | 9:00 | 17:00\nTuesday | 9:00 | 17:00\nSaturday | 10:00 | 14:00', rowHeads: true },
   },
+  events: {
+    label: 'Events', icon: 'calendar', description: 'Dates, times and places, each with an Add to calendar file.',
+    fields: [
+      heading, intro,
+      list('items', 'Events', 'event', [
+        text('title', 'Name'),
+        text('date', 'Date', { placeholder: '2027-06-14', help: 'Year-month-day. Events with no readable date are left out.' }),
+        text('time', 'Starts at (optional)', { placeholder: '17:30' }),
+        text('endTime', 'Ends at (optional)', { placeholder: '21:00' }),
+        text('place', 'Place'),
+        text('address', 'Address (optional)'),
+        area('text', 'About it'),
+        link('href', 'More information (optional)'),
+      ], { max: 60 }),
+      toggle('calendar', 'Offer an Add to calendar file', true),
+      toggle('showPast', 'Keep events that are over', false),
+    ],
+    sample: { heading: 'Coming *up*', items: [{ title: 'Open evening', date: '2030-06-14', time: '17:30', endTime: '20:00', place: 'The Old Mill', address: '1 Mill Lane', text: 'Come and say hello.', href: '' }] },
+  },
+  booking: {
+    label: 'Booking', icon: 'clock', description: 'Visitors pick a free time for an appointment or a room. Needs your own Lightpost server (Grow tab).',
+    fields: [
+      heading, intro,
+      text('zone', 'Your time zone', { placeholder: 'America/New_York', help: 'The place name from the list of time zones, such as Europe/Paris or Asia/Tokyo. Times are shown as they are on your clock.' }),
+      select('slot', 'Length of each time', [['15', '15 minutes'], ['20', '20 minutes'], ['30', '30 minutes'], ['45', '45 minutes'], ['60', '1 hour'], ['90', '90 minutes'], ['120', '2 hours'], ['240', '4 hours']], { default: '30' }),
+      area('hours', 'Opening hours', { rows: 5, placeholder: 'Mon-Fri 9:00-12:00, 13:00-17:00\nSat 10:00-14:00', help: 'One line for each group of days.' }),
+      area('closed', 'Days off (optional)', { rows: 2, placeholder: '2027-12-25', help: 'Dates as year-month-day, one per line.' }),
+      area('rooms', 'Rooms or people (optional)', { rows: 3, placeholder: 'Room A\nRoom B', help: 'Leave empty for a single calendar. Each line can be booked on its own.' }),
+      select('capacity', 'Bookings at the same time', [['1', 'One'], ['2', 'Two'], ['3', 'Three'], ['5', 'Five'], ['10', 'Ten']]),
+      select('lead', 'Notice needed', [['2', 'Two hours'], ['0', 'None'], ['1', 'One hour'], ['4', 'Four hours'], ['12', 'Half a day'], ['24', 'One day'], ['48', 'Two days']]),
+      select('ahead', 'How far ahead people can book', [['60', 'Two months'], ['14', 'Two weeks'], ['30', 'One month'], ['90', 'Three months'], ['180', 'Six months'], ['365', 'A year']]),
+      text('buttonLabel', 'Button text', { placeholder: 'Book this time' }),
+    ],
+    sample: { heading: 'Book a *time*', intro: 'Pick a day, then a time that suits you.', zone: 'America/New_York', hours: 'Mon-Fri 9:00-12:00, 13:00-17:00' },
+  },
+  rsvp: {
+    label: 'RSVP', icon: 'heart', description: 'Guests say yes, no or maybe, with the number coming and their meals. Needs your own Lightpost server (Grow tab).',
+    fields: [
+      heading, intro,
+      select('maxGuests', 'Most people in one answer', [['1', 'Just the guest'], ['2', 'Two (a plus-one)'], ['3', 'Three'], ['4', 'Four'], ['6', 'Six'], ['10', 'Ten']], { help: 'Counting the guest. More than one lets them add the names of the people coming with them.' }),
+      text('capacity', 'Most people in all (optional)', { placeholder: '120', help: 'When this many are coming, new yeses are turned away. Leave empty for no limit.' }),
+      text('deadline', 'Answer by (optional)', { placeholder: '2027-05-01', help: 'Year-month-day. After this day the form closes.' }),
+      area('meals', 'Meal choices (optional)', { rows: 3, placeholder: 'Chicken\nFish\nVegetarian', help: 'One per line. Each person picks one.' }),
+      text('buttonLabel', 'Button text', { placeholder: 'Send my answer' }),
+    ],
+    sample: { heading: 'Will you *come?*', intro: 'Please let us know by the date below.', maxGuests: '2', meals: 'Chicken\nFish\nVegetarian' },
+  },
+  eventtickets: {
+    label: 'Event tickets', icon: 'gift', description: 'Ticket types with limits, a code for each order and a check-in list. Needs your own Lightpost server (Grow tab).',
+    fields: [
+      heading, intro,
+      list('types', 'Ticket types', 'ticket type', [
+        text('name', 'Name', { placeholder: 'General admission' }),
+        text('price', 'Price in words', { placeholder: '$20' }),
+        toggle('free', 'This ticket is free', false),
+        text('limit', 'How many in all (optional)', { placeholder: '100' }),
+        text('perOrder', 'Most in one order', { placeholder: '10' }),
+        link('payUrl', 'Payment link (optional)', { help: 'Your own Stripe, PayPal or similar link. Lightpost never takes the payment: you mark each order paid in the editor.' }),
+      ], { max: 20 }),
+      text('buttonLabel', 'Button text', { placeholder: 'Get tickets' }),
+    ],
+    sample: { heading: 'Get your *tickets*', types: [{ name: 'General admission', price: '$20', free: false, limit: '100', perOrder: '6', payUrl: '' }] },
+  },
+  registry: {
+    label: 'Gift registry', icon: 'gift', description: 'A wish list where guests mark a gift as reserved or bought, so nobody buys it twice. Needs your own Lightpost server (Grow tab).',
+    fields: [
+      heading, intro,
+      list('items', 'Gifts', 'gift', [
+        text('name', 'Name'),
+        link('url', 'Where to buy it (optional)'),
+        text('price', 'Price in words (optional)'),
+        text('wanted', 'How many you would like', { placeholder: '1' }),
+      ], { max: 200 }),
+    ],
+    sample: { heading: 'Our *gift list*', items: [{ name: 'Casserole dish', url: '', price: '$60', wanted: '1' }] },
+  },
   resume: {
     label: 'Résumé', icon: 'star', description: 'An online CV that also saves as a clean PDF, with a built-in coach.',
     fields: [
