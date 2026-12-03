@@ -308,6 +308,12 @@ test('the key is only remembered when asked, and a missing one is just empty', a
   assert.equal(kept.panel.querySelector('input[type=password]').value, 'lp_good');
   await kept.open();
   assert.equal(kept.window.localStorage.getItem('lightpost-edge-key'), 'lp_good');
+  const forget = setup();
+  const box = [...forget.panel.querySelectorAll('label.check')].find((l) => l.textContent === 'Remember the key on this computer').querySelector('input');
+  box.checked = false;
+  box.dispatchEvent(new forget.window.Event('change'));
+  await forget.open();
+  assert.equal(forget.window.localStorage.getItem('lightpost-edge-key'), null, 'not kept when asked not to');
 });
 
 test('a locked post goes to the server with what a feed needs, and its rule says when it opens', async () => {
