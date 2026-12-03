@@ -426,6 +426,8 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
 - **Printing events and registries:** the live booking and ticket boxes and the answer form stay
   off paper (they cannot be used there); event and gift lists print as plain rows that do not split
   across pages.
+- Sortable tables now sort dates by the day they name (2026-03-05, 5 March 2026 and Mar 5, 2026
+  all sort together), as well as numbers and prices.
 - **Table totals:** switch on "Last row is a total" and the last row becomes a bold footer that
   stays at the bottom when visitors sort or search, and prints as part of the table.
 - **Searchable tables:** switch on "Let visitors search the table" and a search box hides the

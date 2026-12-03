@@ -104,6 +104,14 @@ test('a table filter with no table beside it is left alone', () => {
   assert.equal(document.querySelector('[data-filter]').hidden, true);
 });
 
+test('dates sort by the day they name, whatever way they are written', () => {
+  const rows = ['5 March 2026', '2026-01-09', 'Feb 3, 2026', 'Soon', 'Smarch 3, 2026'];
+  const page = `<table data-sort><thead><tr><th>When</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r}</td></tr>`).join('')}</tbody></table>`;
+  const { document, click } = setup({ page });
+  click(document.querySelector('th button'));
+  assert.deepEqual([...document.querySelectorAll('tbody td')].map((td) => td.textContent), ['2026-01-09', 'Feb 3, 2026', '5 March 2026', 'Smarch 3, 2026', 'Soon']);
+});
+
 test('a table without a sort switch is left alone', () => {
   const { document } = setup({ page: '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>' });
   assert.equal(document.querySelector('button'), null);

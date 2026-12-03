@@ -324,8 +324,11 @@ export function enhance(window, scope) {
     const heads = [...table.querySelectorAll('thead th')];
     const original = [...body.rows];
     const plain = /^[-+−(]?[$€£¥]?\s?[-+−]?\d[\d,.\s']*%?\)?$/;
+    // 2026-03-05, 5 March 2026, Mar 5, 2026: dates sort by the day they name, not by spelling.
+    const dated = /^(\d{4}-\d{2}-\d{2}([T ][\d:]+)?|\d{1,2} [A-Za-z]{3,9}\.? \d{4}|[A-Za-z]{3,9}\.? \d{1,2},? \d{4})$/;
     const value = (row, at) => {
       const text = (row.cells[at]?.textContent ?? '').trim();
+      if (dated.test(text) && !Number.isNaN(Date.parse(text))) return Date.parse(text);
       return plain.test(text) ? Number(text.replace(/^\((.*)\)$/, '-$1').replace('−', '-').replace(/[^\d.-]/g, '')) : text;
     };
     heads.forEach((head, at) => {
