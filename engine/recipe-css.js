@@ -73,6 +73,11 @@ li.is-done{text-decoration:line-through;opacity:.65}
 .shoplist__from li{display:flex;gap:.6rem;align-items:center;justify-content:space-between}
 .shoplist__tools{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
 .shoplist__tools[hidden]{display:none}
+.shoplist__plan[hidden]{display:none}
+.shoplist__day{display:grid;grid-template-columns:8rem minmax(0,1fr);gap:.5rem;align-items:center;margin:0 0 .4rem}
+.shoplist__day label{font-weight:700}
+.shoplist__day select{font:inherit;min-height:2.75rem;max-width:100%;padding:.4rem .6rem;color:var(--text);background:var(--bg);border:1px solid var(--control);border-radius:var(--radius)}
+@media (max-width:480px){.shoplist__day{grid-template-columns:minmax(0,1fr)}}
 .recipe-filter{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:end;margin:0 0 1.5rem}
 .recipe-filter[hidden],.recipe-filter__none[hidden]{display:none}
 .recipe-filter__field{display:grid;gap:.25rem;font-weight:700}
@@ -107,5 +112,6 @@ body:has(.shoplist[data-standalone]) main>.section:not(.recipe-list-section){dis
 .recipe__ing,.recipe__how li,.recipe__notes,.recipe__nutrition{break-inside:avoid}
 .recipe__nutrition,.recipe__notes{padding-top:6pt}
 li.is-done{text-decoration:none;opacity:1}
+.shoplist__day select{appearance:none;border:0;padding:0}
 }
 `;

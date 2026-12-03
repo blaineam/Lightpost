@@ -20,7 +20,7 @@ export const RECIPE_SITE_STRINGS = [
   'Save as a favourite', 'Saved as a favourite', 'Print recipe', 'Rate this recipe', '{0} star', '{0} stars', 'Your comment', 'Send feedback', 'Thank you for your feedback.',
   'Search recipes', 'Course', 'Cuisine', 'Diet', 'Any', 'Only my favourites', 'Clear filters', '1 recipe shown', '{0} recipes shown', 'No recipes match. Try fewer filters.', 'No recipes yet.',
   'Shopping list', 'Your shopping list is kept on this device only.', 'Nothing here yet. Open a recipe and choose “Add to shopping list”.', 'Copy list', 'Print list', 'Clear list', 'Copied to your clipboard.',
-  'Your list was cleared.', 'Remove {0}', 'From these recipes', 'This list needs JavaScript. Open each recipe to read its ingredients.', 'Recipe photo', 'Tags',
+  'Your list was cleared.', 'Remove {0}', 'From these recipes', 'This list needs JavaScript. Open each recipe to read its ingredients.', 'Recipe photo', 'Tags', 'Plan the week', 'Nothing planned',
 ];
 
 // ---- numbers, units and times --------------------------------------------------------------
@@ -598,9 +598,17 @@ export function renderRecipeIndex(h, s, head) {
 export function renderRecipeList(h, s, head) {
   const t = h.t;
   const empty = s.empty.trim() || t('Nothing here yet. Open a recipe and choose “Add to shopping list”.');
+  const days = Array.from({ length: 7 }, (_, i) => {
+    try {
+      return new Intl.DateTimeFormat(h.site.meta.language, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i)));
+    } catch {
+      return String(i + 1);
+    }
+  });
+  const plan = s.plan ? `<div class="shoplist__plan" data-plan data-days="${esc(JSON.stringify(days))}" data-none="${esc(t('Nothing planned'))}" hidden><h3>${esc(t('Plan the week'))}</h3><div data-plan-days></div></div>` : '';
   return {
     cls: 'recipe-list-section',
-    html: `<div class="wrap wrap--narrow">${head}<div class="shoplist" data-shoplist data-merge="${s.merge ? 1 : 0}" data-empty="${esc(empty)}" data-standalone><p class="empty">${esc(empty)}</p></div><p class="smallprint">${esc(t('Your shopping list is kept on this device only.'))}</p><noscript><p>${esc(t('This list needs JavaScript. Open each recipe to read its ingredients.'))}</p></noscript></div>`,
+    html: `<div class="wrap wrap--narrow">${head}<div class="shoplist" data-shoplist data-merge="${s.merge ? 1 : 0}" data-empty="${esc(empty)}" data-standalone><p class="empty">${esc(empty)}</p></div>${plan}<p class="smallprint">${esc(t('Your shopping list is kept on this device only.'))}</p><noscript><p>${esc(t('This list needs JavaScript. Open each recipe to read its ingredients.'))}</p></noscript></div>`,
   };
 }
 

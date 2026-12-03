@@ -69,6 +69,7 @@ export function recipeSections({ text, area, rich, toggle, select, list, image, 
       fields: [
         heading, intro,
         toggle('merge', 'Add up the same ingredient from different recipes', true),
+        toggle('plan', 'Show a week planner for the recipes on the list', false),
         text('empty', 'Words while the list is empty', { placeholder: 'Nothing here yet. Open a recipe and choose “Add to shopping list”.' }),
       ],
       sample: { heading: 'Your *shopping list*' },

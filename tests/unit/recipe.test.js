@@ -330,6 +330,15 @@ test('the shopping list page names its empty state and says it stays on the devi
   assert.equal(custom.querySelector('[data-shoplist]').dataset.merge, '0');
 });
 
+test('the shopping list page can carry a week planner, with day names in the site’s language', () => {
+  const planner = (extra, language = 'en') => doc(html(siteOf([createSection('recipelist', { plan: true })], { meta: { name: 'Cook', language, ...extra } }))).querySelector('[data-plan]');
+  assert.deepEqual(JSON.parse(planner().dataset.days), ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+  assert.equal(JSON.parse(planner({}, 'de').dataset.days)[0], 'Montag');
+  assert.deepEqual(JSON.parse(planner({}, 'en-aaaa-bbbb').dataset.days), ['1', '2', '3', '4', '5', '6', '7']);
+  assert.ok(planner().hasAttribute('hidden'));
+  assert.equal(doc(html(siteOf([createSection('recipelist', {})]))).querySelector('[data-plan]'), null);
+});
+
 test('the check-up asks for what search engines need from a recipe', () => {
   const none = (extra) => recipeProblems(siteOf([]), { ...recipe(extra), ingredients: '1 egg', steps: [{ text: 'Cook', image: '' }], image: 'dish', prepTime: '', cookTime: '', servings: '', heading: 'X', ...extra });
   assert.deepEqual(none({}), []);

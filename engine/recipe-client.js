@@ -238,6 +238,7 @@ export function initRecipes(window) {
     const items = keep('lp-recipe-list', []);
     const done = keep('lp-recipe-done', {});
     all('.recipe__viewlist').forEach((a) => { a.hidden = !items.length; });
+    renderPlan(items);
     for (const box of all('[data-shoplist]')) {
       const standalone = box.hasAttribute('data-standalone');
       const wrap = box.closest('[data-shopping]');
@@ -304,6 +305,32 @@ export function initRecipes(window) {
       box.append(list, make('h3', { className: 'shoplist__fromhead' }, say('From these recipes')), from, tools, status);
     }
   }
+
+  /** The week planner: each day takes one of the recipes on the list. */
+  const renderPlan = (items) => {
+    for (const box of all('[data-plan]')) {
+      box.hidden = !items.length;
+      const holder = box.querySelector('[data-plan-days]');
+      holder.textContent = '';
+      const plan = keep('lp-recipe-plan', {});
+      JSON.parse(box.dataset.days).forEach((day, i) => {
+        const row = make('p', { className: 'shoplist__day' });
+        const id = `plan-${i}`;
+        const select = make('select', { id });
+        select.append(make('option', { value: '' }, box.dataset.none), ...items.map((item) => make('option', { value: item.url }, item.title)));
+        select.value = items.some((item) => item.url === plan[i]) ? plan[i] : '';
+        select.addEventListener('change', () => {
+          const now = keep('lp-recipe-plan', {});
+          if (select.value) now[i] = select.value;
+          else delete now[i];
+          save('lp-recipe-plan', now);
+        });
+        const label = make('label', { htmlFor: id }, day);
+        row.append(label, select);
+        holder.append(row);
+      });
+    }
+  };
 
   // ---- the index ----------------------------------------------------------------------------
   const setupIndex = (form) => {

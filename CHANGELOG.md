@@ -11,6 +11,10 @@
 
 - **Reset the top scores board** in Results and answers empties the board for a new round and keeps every answer and score. Edge: `DELETE /admin/play/<id>/board`. Wording in all nine languages.
 
+## Recipes: a week planner
+
+- The **Shopping list** section can show a **week planner**: each day takes one of the recipes on the visitor's list. Day names come from the site's language, choices are kept on the device and print with the list. The *Recipe blog* starter has it on.
+
 ## What the extras need, and a mail-records check
 
 - The last screen of the first-run questions now says what each extra you ticked needs (your small server, and a mail service for members) before you build.

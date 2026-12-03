@@ -322,6 +322,24 @@ test('the shopping list adds recipes up, ticks, removes, copies, prints and clea
   assert.equal(m.$('.recipe .recipe__live').textContent, 'Your list was cleared.');
 });
 
+test('the week planner offers the recipes on the list, remembers the choices and forgets removed recipes', () => {
+  const m = mount([createSection('recipelist', { plan: true })], { storage: { 'lp-recipe-list': [seeded([FLOUR]), seeded([EGGS], 'third/')], 'lp-recipe-plan': { 0: 'third/', 1: 'gone/' } } });
+  assert.ok(!m.$('[data-plan]').hidden);
+  const selects = m.$$('.shoplist__day select');
+  assert.equal(selects.length, 7);
+  assert.deepEqual([...selects[0].options].map((o) => o.textContent), ['Nothing planned', 'Other dish', 'Other dish']);
+  assert.equal(selects[0].value, 'third/');
+  assert.equal(selects[1].value, '', 'a recipe that left the list is not planned');
+  assert.equal(m.$('label[for="plan-2"]').textContent, 'Wednesday');
+  selects[2].value = 'other/';
+  selects[2].dispatchEvent(new m.window.Event('change', { bubbles: true }));
+  selects[0].value = '';
+  selects[0].dispatchEvent(new m.window.Event('change', { bubbles: true }));
+  assert.deepEqual(JSON.parse(m.window.localStorage.getItem('lp-recipe-plan')), { 1: 'gone/', 2: 'other/' });
+  const empty = mount([createSection('recipelist', { plan: true })]);
+  assert.ok(empty.$('[data-plan]').hidden);
+});
+
 test('copying falls back to showing the words, and a list can keep every line apart', async () => {
   const m = mount([createSection('recipelist', { merge: false })], { storage: { 'lp-recipe-list': [seeded([FLOUR]), seeded([FLOUR], 'third/')] } });
   assert.equal(m.$$('.shoplist__items li').length, 2);

@@ -316,7 +316,7 @@ export const STARTERS = {
         ],
         notes: '', nutrition: '',
       })], { slug: 'sandwich-plate' }],
-      ['Shopping list', [s('recipelist', { heading: 'Your *shopping list*', intro: 'Open a recipe and choose “Add to shopping list”. It is kept on this device. Tick things off in the shop.' })], { slug: 'shopping-list' }],
+      ['Shopping list', [s('recipelist', { plan: true, heading: 'Your *shopping list*', intro: 'Open a recipe and choose “Add to shopping list”. It is kept on this device. Tick things off in the shop.' })], { slug: 'shopping-list' }],
     ]), 0, 1), 0, 5, 1),
   },
   blank: {

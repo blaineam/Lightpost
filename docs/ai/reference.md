@@ -885,6 +885,7 @@ The shopping list visitors build from your recipes. It is kept on their own devi
 - `heading`: text. Heading.
 - `intro`: text (may have new lines). Short introduction.
 - `merge`: true or false. Add up the same ingredient from different recipes.
+- `plan`: true or false. Show a week planner for the recipes on the list.
 - `empty`: text. Words while the list is empty.
 
 ## Main menu
