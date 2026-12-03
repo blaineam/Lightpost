@@ -1792,6 +1792,13 @@ test('history lists published versions and drafts, previews them and restores wi
   boxes[1].click();
   boxes[0].click();
   boxes[1].click();
+  // A draft can be compared with a published version too.
+  boxes[0].click();
+  boxes.at(-1).click();
+  await t.click(both);
+  await until(() => /From .+ to Idea/.test(t.$('.compare-two', t.dialog()).textContent), 'draft compared');
+  boxes[0].click();
+  boxes.at(-1).click();
 
   // Restore asks first; declining changes nothing.
   await t.click(t.findButton(/^Restore \d/, first));
