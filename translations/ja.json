@@ -3483,5 +3483,6 @@
  "A subscription still bills this member, so nothing was erased. End it first.": "この会員にはまだ定期購入の請求が続いているため、何も消去していません。先に定期購入を終了してください。",
  "Email an invitation to the new people in the file (up to 50 at a time)": "ファイルにいる新しい人にメールで招待を送る（一度に最大50人）",
  "{0} invited.": "{0}人を招待しました。",
- "{0} more were not invited. Invite them from the list.": "さらに{0}人は招待されませんでした。一覧から招待してください。"
+ "{0} more were not invited. Invite them from the list.": "さらに{0}人は招待されませんでした。一覧から招待してください。",
+ "Working on photo {0} of {1}…": "写真 {0}/{1} を処理しています…"
 }

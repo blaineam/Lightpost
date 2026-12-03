@@ -4,7 +4,7 @@
 
 import { createSection } from '../../../engine/model.js';
 import { DEFAULT_MARK, cleanMark, paintMark } from '../../../engine/watermark.js';
-import { raw } from '../i18n.js';
+import { raw, tr } from '../i18n.js';
 import { button, check, field, h, input, select, uid } from '../dom.js';
 import { mimeOf } from '../project.js';
 import { remakePhoto } from '../media.js';
@@ -39,7 +39,7 @@ const galleries = (app) => app.site.pages.flatMap((page) => page.sections
  * Put a watermark on photos, or take it off (mark = null), by drawing their
  * web copies again from the untouched original kept on this device.
  */
-export async function applyMark(app, ids, mark, preset) {
+export async function applyMark(app, ids, mark, preset, onProgress = () => {}) {
   const clean = cleanMark(mark);
   const logo = clean?.mode === 'image' ? await app.loadPicture(clean.logo) : null;
   if (clean?.mode === 'image' && !logo) {
@@ -48,10 +48,10 @@ export async function applyMark(app, ids, mark, preset) {
   }
   const changes = [];
   let missing = 0;
-  for (const id of ids) {
+  const todo = ids.filter((id) => markable(app, id) && id !== clean?.logo && (clean || app.site.media[id].mark));
+  for (const id of todo) {
+    onProgress(changes.length + missing + 1, todo.length);
     const entry = app.site.media[id];
-    if (!markable(app, id) || id === clean?.logo) continue;
-    if (!clean && !entry.mark) continue;
     const path = entry.source ?? entry.files.at(-1).path;
     const bytes = await app.project.read(path);
     // On a second device the kept original is not there, and the marked copy cannot be undone.
@@ -239,7 +239,9 @@ export function photoHelper(app, targets = null) {
             return;
           }
           status.textContent = 'Working on your photos…';
-          const count = await applyMark(app, scopeIds(), mark, state.preset);
+          const count = await applyMark(app, scopeIds(), mark, state.preset, (n, total) => {
+            if (total > 1) status.textContent = tr('Working on photo {0} of {1}…', n, total);
+          });
           if (state.remember) await app.savePhotoSettings({ preset: state.preset, mark });
           status.textContent = count === 1 ? 'Done: 1 photo.' : `Done: ${count} photos.`;
           app.refresh();

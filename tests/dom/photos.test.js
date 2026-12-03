@@ -274,3 +274,17 @@ test('a photo that is large for a web page gets a plain warning', async () => {
   assert.ok(!cards[0].textContent.includes('is large'));
   assert.match(cards[1].textContent, /This photo is large \(3\.0 MB\) and slows your page/);
 });
+
+test('applying a watermark reports which photo it is on', async () => {
+  const t = await boot();
+  await addPhoto(t, 'one.jpg', 'two.jpg', 'three.jpg');
+  const { applyMark } = await import('../../studio/js/panels/photos.js');
+  const ids = Object.keys(t.app.site.media).filter((k) => !t.app.site.media[k].sample);
+  const seen = [];
+  assert.equal(await applyMark(t.app, ids, { mode: 'text', text: '© Rosa' }, 'standard', (n, total) => seen.push([n, total])), 3);
+  assert.deepEqual(seen, [[1, 3], [2, 3], [3, 3]]);
+  // Taking it off only visits the photos that have one.
+  seen.length = 0;
+  assert.equal(await applyMark(t.app, ids.slice(0, 2), null, 'standard', (n, total) => seen.push([n, total])), 2);
+  assert.deepEqual(seen, [[1, 2], [2, 2]]);
+});

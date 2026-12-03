@@ -23,6 +23,11 @@
   account is removed only if you tick its box. If a subscription still bills them, nothing is erased and you are told why.
   Translated into all eight languages; the address is sent in the request body, never in a web address.
 
+## The photo helper shows its progress
+
+- Applying a watermark or a new size to many photos now says which one it is on ("Working on photo 3 of 40…"), so a long gallery no longer looks stuck. Translated into all nine languages.
+- The command line (`scripts/photo.mjs`) still only removes hidden details and reads sizes. Watermarks need to redraw the picture, which takes the editor's canvas; the command line has none, and Lightpost adds no tools to fake one. Use the Photo helper in the editor for watermarks.
+
 ## The weekly check-up finds dead links to other websites
 
 - The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone

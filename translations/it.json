@@ -3483,5 +3483,6 @@
  "A subscription still bills this member, so nothing was erased. End it first.": "Un abbonamento viene ancora addebitato a questo socio, quindi non è stato cancellato nulla. Terminalo prima.",
  "Email an invitation to the new people in the file (up to 50 at a time)": "Invia un invito per e-mail alle persone nuove nel file (fino a 50 alla volta)",
  "{0} invited.": "{0} invitate.",
- "{0} more were not invited. Invite them from the list.": "{0} in più non sono state invitate. Invitale dall’elenco."
+ "{0} more were not invited. Invite them from the list.": "{0} in più non sono state invitate. Invitale dall’elenco.",
+ "Working on photo {0} of {1}…": "Foto {0} di {1} in elaborazione…"
 }

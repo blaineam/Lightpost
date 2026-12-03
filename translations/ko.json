@@ -3483,5 +3483,6 @@
  "A subscription still bills this member, so nothing was erased. End it first.": "이 회원에게 아직 구독 요금이 청구되고 있어 아무것도 삭제하지 않았습니다. 먼저 구독을 종료하세요.",
  "Email an invitation to the new people in the file (up to 50 at a time)": "파일의 새 사람들에게 초대 이메일 보내기 (한 번에 최대 50명)",
  "{0} invited.": "{0}명을 초대했습니다.",
- "{0} more were not invited. Invite them from the list.": "{0}명은 초대되지 않았습니다. 목록에서 초대하세요."
+ "{0} more were not invited. Invite them from the list.": "{0}명은 초대되지 않았습니다. 목록에서 초대하세요.",
+ "Working on photo {0} of {1}…": "사진 {0}/{1} 처리 중…"
 }

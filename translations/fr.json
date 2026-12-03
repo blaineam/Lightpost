@@ -3483,5 +3483,6 @@
  "A subscription still bills this member, so nothing was erased. End it first.": "Un abonnement est encore facturé à ce membre, donc rien n’a été effacé. Mettez-y fin d’abord.",
  "Email an invitation to the new people in the file (up to 50 at a time)": "Envoyer une invitation par e-mail aux nouvelles personnes du fichier (jusqu’à 50 à la fois)",
  "{0} invited.": "{0} invitées.",
- "{0} more were not invited. Invite them from the list.": "{0} de plus n’ont pas été invitées. Invitez-les depuis la liste."
+ "{0} more were not invited. Invite them from the list.": "{0} de plus n’ont pas été invitées. Invitez-les depuis la liste.",
+ "Working on photo {0} of {1}…": "Photo {0} sur {1} en cours…"
 }
