@@ -2452,5 +2452,9 @@
  "Export table (CSV)": "导出表格（CSV）",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "已经在电子表格里了？导入 CSV 文件，或把单元格粘贴到下面的框中。",
  "Import a CSV file": "导入 CSV 文件",
- "Table imported.": "表格已导入。"
+ "Table imported.": "表格已导入。",
+ "Compare {0} with my site": "将 {0} 与我的网站比较",
+ "Compare with my site": "与我的网站比较",
+ "Restoring this version would change:": "恢复此版本会更改：",
+ "This version is the same as what you have now.": "此版本与你现在的内容相同。"
 }

@@ -21,7 +21,7 @@ On the **Publish** tab, press **See earlier versions and drafts**. The list has:
 - **Drafts on this device**, the named copies you saved, each with a summary of what opening it would change.
 - **From your last backup**, the list of published versions that was saved in your most recent backup file.
 
-**Preview** opens a read-only outline of the version's pages and sections. **Restore** loads that version into the editor after asking you first. It never changes what is online, and **Undo** brings back what you had. Press **Publish my website** if you want the restored version to go live.
+**Compare with my site** lists, in the same plain words as the publish review, what restoring that version would change in what you have now (with **Show me** buttons). **Preview** opens a read-only outline of the version's pages and sections. **Restore** loads that version into the editor after asking you first. It never changes what is online, and **Undo** brings back what you had. Press **Publish my website** if you want the restored version to go live.
 
 ## Back up my whole site
 

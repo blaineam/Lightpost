@@ -1766,6 +1766,17 @@ test('history lists published versions and drafts, previews them and restores wi
   await t.click(t.findButton(/^Preview \d/, first));
   assert.ok(first.querySelector('.outline'));
 
+  // Compare lists what restoring would change, with the same Show me buttons.
+  const compareFirst = t.findButton(/^Compare \d.* with my site/, first);
+  await t.click(compareFirst);
+  await until(() => first.querySelector('.compare .changes'), 'comparison');
+  assert.match(first.querySelector('.compare').textContent, /Restoring this version would change/);
+  await t.click(compareFirst);
+  assert.ok(first.querySelector('.compare[hidden]'));
+  // A draft equal to the site has nothing to compare.
+  await t.click(t.findButton(/^Compare Idea/, t.dialog()));
+  await until(() => t.dialog().querySelector('.compare:not([hidden])'), 'draft comparison');
+
   // Restore asks first; declining changes nothing.
   await t.click(t.findButton(/^Restore \d/, first));
   await t.answer('no');
@@ -1792,6 +1803,8 @@ test('history lists published versions and drafts, previews them and restores wi
   await until(() => /Could not read this version/.test(t.dialog().textContent), 'unreadable');
   await t.click(t.findButton(/^Preview \d/, t.dialog()));
   assert.match(t.dialog().textContent, /GitHub said: broken/);
+  await t.click(t.findButton(/^Compare \d/, t.dialog()));
+  await until(() => t.dialog().querySelector('.compare .problem'), 'comparison problem');
   await t.click('Close', t.dialog());
   server.failures.clear();
   server.failures.set('GET /commits', { status: 500, message: 'no history' });

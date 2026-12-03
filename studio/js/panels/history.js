@@ -71,6 +71,7 @@ export function reviewPublish(app) {
 /** One line in the timeline. */
 function revision(app, close, { title, detail, summary, load, restore, label }) {
   const preview = h('div', { class: 'preview', hidden: true });
+  const compare = h('div', { class: 'compare', hidden: true });
   const line = h('small', {}, summary ?? '');
   const entry = h(
     'li',
@@ -94,6 +95,22 @@ function revision(app, close, { title, detail, summary, load, restore, label }) 
           }
           preview.hidden = false;
         }, { 'aria-label': `Preview ${label}` }),
+        button('Compare with my site', async () => {
+          if (!compare.hidden) {
+            compare.hidden = true;
+            return;
+          }
+          try {
+            const result = diffSites(await app.project.seal(app.site), await load());
+            compare.replaceChildren(
+              result.empty ? h('p', { class: 'help' }, 'This version is the same as what you have now.') : h('p', { class: 'help' }, 'Restoring this version would change:'),
+              result.empty ? null : changeList(app, result, close),
+            );
+          } catch (error) {
+            compare.replaceChildren(h('p', { class: 'problem' }, raw(tr(error.message))));
+          }
+          compare.hidden = false;
+        }, { 'aria-label': `Compare ${label} with my site` }),
         restore ? button('Restore', async () => {
           if (!(await app.confirm('Load this version into the editor? What is on screen now stays one Undo away, and nothing goes online until you publish.', 'Restore'))) return;
           close();
@@ -102,6 +119,7 @@ function revision(app, close, { title, detail, summary, load, restore, label }) 
       ),
     ),
     preview,
+    compare,
   );
   return { entry, line };
 }

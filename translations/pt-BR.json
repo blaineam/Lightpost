@@ -2452,5 +2452,9 @@
  "Export table (CSV)": "Exportar tabela (CSV)",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "Está numa planilha? Importe o arquivo CSV ou cole as células na caixa abaixo.",
  "Import a CSV file": "Importar um arquivo CSV",
- "Table imported.": "Tabela importada."
+ "Table imported.": "Tabela importada.",
+ "Compare {0} with my site": "Comparar {0} com o meu site",
+ "Compare with my site": "Comparar com o meu site",
+ "Restoring this version would change:": "Restaurar esta versão mudaria:",
+ "This version is the same as what you have now.": "Esta versão é igual à que você tem agora."
 }

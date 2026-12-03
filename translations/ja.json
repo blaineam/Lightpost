@@ -2452,5 +2452,9 @@
  "Export table (CSV)": "表をエクスポート (CSV)",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "表計算ソフトにありますか？ CSV ファイルを読み込むか、下のボックスにセルを貼り付けてください。",
  "Import a CSV file": "CSV ファイルを読み込む",
- "Table imported.": "表を読み込みました。"
+ "Table imported.": "表を読み込みました。",
+ "Compare {0} with my site": "{0}を現在のサイトと比較",
+ "Compare with my site": "現在のサイトと比較",
+ "Restoring this version would change:": "このバージョンを復元すると、次のように変わります：",
+ "This version is the same as what you have now.": "このバージョンは現在の内容と同じです。"
 }

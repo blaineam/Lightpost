@@ -2452,5 +2452,9 @@
  "Export table (CSV)": "표 내보내기 (CSV)",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "스프레드시트에 있나요? CSV 파일을 가져오거나 아래 상자에 셀을 붙여넣으세요.",
  "Import a CSV file": "CSV 파일 가져오기",
- "Table imported.": "표를 가져왔습니다."
+ "Table imported.": "표를 가져왔습니다.",
+ "Compare {0} with my site": "{0}을(를) 내 사이트와 비교",
+ "Compare with my site": "내 사이트와 비교",
+ "Restoring this version would change:": "이 버전을 복원하면 다음이 바뀝니다:",
+ "This version is the same as what you have now.": "이 버전은 지금 가진 내용과 같습니다."
 }
