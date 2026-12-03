@@ -24,7 +24,7 @@ export function copyRow(app, label, value) {
 
 /* ---------- locked downloads ---------- */
 
-function sellerKeySetup(app, done) {
+export function sellerKeySetup(app, done) {
   app.openDialog('Your seller key', (close) => {
     const fresh = unlocker.createSellerKey();
     const problem = h('p', { class: 'problem', role: 'alert' });

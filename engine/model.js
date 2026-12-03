@@ -4,6 +4,7 @@ import { isHex, normalizeHex } from './color.js';
 import { MENU_FIELDS, SECTIONS, STYLE_FIELDS, cleanFields } from './schema.js';
 import { cleanUrl, slugify } from './safe.js';
 import { cleanLayout } from './layouts.js';
+import { cleanMark } from './watermark.js';
 import { cleanCheer } from './cheer.js';
 import { isSiteLanguage } from './languages.js';
 import { EYEBROWS, FONT_PAIRS, HEADLINE_SIZES, TONES, findTheme } from './theme.js';
@@ -219,6 +220,11 @@ export function cleanMedia(raw) {
       // Main colours of see-through artwork, used to keep logos visible.
       inks: arr(e.inks).map(hexOrEmpty).filter(Boolean).slice(0, 6),
       ...(cleanCredit(e.credit) && { credit: cleanCredit(e.credit) }),
+      // Kept only on this device: the untouched picture a watermark can be taken off again from.
+      ...(e.kind === 'image' && MEDIA_PATH.test(str(e.source)) && { source: e.source }),
+      ...(e.kind === 'image' && cleanMark(e.mark) && { mark: cleanMark(e.mark) }),
+      // The locked download that sells this photo's full version.
+      ...(e.kind === 'image' && safeId(str(e.original)) && { original: e.original }),
       files,
     };
   }

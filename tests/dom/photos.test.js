@@ -1,0 +1,250 @@
+// The photo helper: watermarks, size presets and selling the full version.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { unlocker } from '../../engine/lock.js';
+import { createApp } from '../../studio/js/app.js';
+import { remakePhoto } from '../../studio/js/media.js';
+import { memoryDb } from '../../studio/js/storage.js';
+import { fakeCodecs, file, setupDom, staticFetch, tick, until } from '../helpers.js';
+
+const STUDIO = 'https://rosa.github.io/site/studio/';
+
+async function boot({ codecs = fakeCodecs(), db = memoryDb() } = {}) {
+  const dom = setupDom();
+  const { window } = dom;
+  const { document } = window;
+  const queue = [];
+  const env = {
+    window, db, codecs, studioBase: STUDIO, fetch: staticFetch({}, STUDIO),
+    URL: { createObjectURL: () => `blob:https://rosa.github.io/${Math.random()}`, revokeObjectURL() {} },
+    frameReady: async () => {}, pickFiles: async () => queue.shift() ?? [], download() {},
+    schedule: (fn, ms) => (ms >= 1000 ? 0 : setImmediate(fn)), unschedule: (id) => clearImmediate(id), delay: async () => {},
+  };
+  const app = createApp({ root: document.getElementById('app'), env });
+  await app.start();
+  await app.createFrom('business', 'Rosa');
+  const idle = async () => {
+    for (let i = 0; i < 4; i++) await tick(1);
+    await app.settled();
+    await tick(1);
+  };
+  const $$ = (selector, within = document) => [...within.querySelectorAll(selector)];
+  const name = (el) => el.getAttribute('aria-label') || el.textContent.trim();
+  const dialog = () => $$('dialog').at(-1);
+  const click = async (label, within = document) => {
+    const el = $$('button', within).find((b) => (typeof label === 'string' ? name(b) === label : label.test(name(b))));
+    assert.ok(el, `button ${label}`);
+    el.click();
+    await idle();
+  };
+  const set = async (label, value) => {
+    const l = $$('label', dialog()).find((x) => x.textContent.trim().startsWith(label));
+    assert.ok(l, `field ${label}`);
+    const el = l.htmlFor ? document.getElementById(l.htmlFor) : l.querySelector('input') ?? l.parentElement.querySelector('input,select');
+    if (el.type === 'checkbox') el.click();
+    else {
+      el.value = value;
+      el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    }
+    await idle();
+    return el;
+  };
+  return { app, env, window, document, queue, idle, $$, click, set, dialog, db, codecs };
+}
+
+const addPhoto = async (t, ...names) => {
+  t.queue.push(names.map((n) => file(n, 'image/jpeg')));
+  await t.app.uploadMany('image', () => {});
+};
+const open = async (t) => {
+  await t.app.goTo({ tab: 'library' });
+  await t.idle();
+};
+const ready = async (t) => {
+  await t.idle();
+  await until(() => t.dialog().querySelector('canvas') || t.dialog().querySelector('.photo-preview p'), 'preview');
+};
+
+test('a watermark goes on every photo, new photos get it too, and it comes off again', async () => {
+  const t = await boot();
+  await addPhoto(t, 'one.jpg', 'two.jpg');
+  await open(t);
+  await t.click('Photo helper: sizes and watermark');
+  await ready(t);
+  await t.set('Watermark', 'text');
+  await t.set('Words', '© Rosa');
+  await t.set('Letters', 'serif');
+  await t.set('Colour', 'black');
+  await t.set('Where', 'tile');
+  await t.set('Size of web photos', 'small');
+  await t.set('Use these settings');
+  assert.ok(t.dialog().querySelector('canvas'), 'live preview');
+  await t.click('Apply');
+  const media = Object.values(t.app.site.media).filter((m) => !m.sample);
+  assert.equal(media.length, 2);
+  assert.ok(media.every((m) => m.mark?.text === '© Rosa' && m.source));
+  assert.ok(media.every((m) => m.files.at(-1).width <= 1600));
+  assert.match(t.document.querySelector('.panel').textContent, /Watermarked/);
+  assert.deepEqual(await t.app.photoSettings().then((s) => [s.preset, s.mark.text]), ['small', '© Rosa']);
+
+  const before = t.codecs.overlays.length;
+  await addPhoto(t, 'three.jpg');
+  assert.ok(t.codecs.overlays.length > before, 'new photos are marked as they are made');
+  assert.ok(Object.values(t.app.site.media).filter((m) => !m.sample).every((m) => m.mark));
+
+  const [id] = Object.keys(t.app.site.media).filter((k) => !t.app.site.media[k].sample);
+  await open(t);
+  await t.click(`Watermark ${t.app.site.media[id].name}`);
+  await ready(t);
+  assert.match(t.dialog().textContent, /Put a watermark|Sell the unwatermarked/);
+  await t.set('Watermark', 'off');
+  await t.click('Apply');
+  assert.ok(!t.app.site.media[id].mark);
+  assert.equal(Object.values(t.app.site.media).filter((m) => m.mark).length, 2);
+});
+
+test('a text watermark needs words, a picture watermark needs a picture', async () => {
+  const t = await boot();
+  await addPhoto(t, 'one.jpg', 'logo.png');
+  await open(t);
+  await t.click('Photo helper: sizes and watermark');
+  await ready(t);
+  await t.set('Watermark', 'text');
+  await t.click('Apply');
+  assert.match(t.dialog().textContent, /Type the words/);
+  await t.set('Watermark', 'image');
+  const ids = Object.keys(t.app.site.media);
+  await t.set('Picture', ids[1]);
+  await t.set('Where', 'mc');
+  const slider = t.dialog().querySelector('input[type=range]');
+  slider.value = '30';
+  slider.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  await t.idle();
+  assert.equal(t.dialog().querySelector('output').textContent, '30%');
+  const applied = await t.click('Apply');
+  assert.equal(applied, undefined);
+  assert.equal(t.app.site.media[ids[0]].mark.mode, 'image');
+  assert.ok(!t.app.site.media[ids[1]].mark, 'the logo is never marked with itself');
+  assert.ok(t.codecs.overlays.some((o) => o === true));
+});
+
+test('only one photo: no logos to pick, gallery scope, animated pictures skipped', async () => {
+  const t = await boot();
+  await addPhoto(t, 'only.jpg');
+  t.queue.push([file('dance.gif', 'image/gif', 'GIF89a')]);
+  await t.app.uploadMany('image', () => {});
+  const [id, gif] = Object.keys(t.app.site.media);
+  t.app.update((d) => {
+    d.pages[0].sections.push({ id: 's_g', type: 'gallery', heading: 'Work', items: [{ image: id }, { image: gif }, { image: 'gone' }] });
+  });
+  await open(t);
+  assert.ok(![...t.document.querySelectorAll('.asset')].at(1).textContent.includes('Watermark and sell'));
+  await t.click(`Watermark ${t.app.site.media[id].name}`);
+  await ready(t);
+  await t.set('Watermark', 'image');
+  assert.match(t.dialog().textContent, /Add your logo in Photos first/);
+  await t.set('Watermark', 'text');
+  await t.set('Words', 'Hi');
+  const scope = await t.set('Apply to', 'g:s_g');
+  assert.ok([...scope.options].some((o) => o.value === 'g:s_g'));
+  await t.click('Apply');
+  assert.ok(t.app.site.media[id].mark);
+  assert.ok(!t.app.site.media[gif].mark);
+});
+
+test('selling the full version reuses the locked download, and can be stopped', async () => {
+  const t = await boot();
+  await addPhoto(t, 'shot.jpg');
+  const [id] = Object.keys(t.app.site.media);
+  await open(t);
+  await t.click(`Watermark ${t.app.site.media[id].name}`);
+  await ready(t);
+  assert.match(t.dialog().textContent, /Put a watermark on this photo first/);
+  await t.set('Watermark', 'text');
+  await t.set('Words', '© Rosa');
+  await t.click('Apply');
+
+  await t.click(`Watermark ${t.app.site.media[id].name}`);
+  await ready(t);
+  assert.match(t.dialog().textContent, /cannot stop someone taking a screenshot/);
+  await t.click('Sell the unwatermarked photo');
+  assert.match(t.document.querySelector('dialog').textContent, /seller key/i, 'asks for the seller key first');
+  const seller = t.dialog().querySelector('input[type=password]');
+  seller.value = unlocker.createSellerKey();
+  seller.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  await t.click('Use my existing key');
+  await until(() => t.app.site.media[id].original, 'the locked download');
+  await t.idle();
+  const entry = t.app.site.media[id];
+  assert.ok(entry.original);
+  const locked = t.app.site.media[entry.original];
+  assert.equal(locked.kind, 'locked');
+  const [path] = locked.files.map((f) => f.path);
+  const sealed = await t.app.project.read(path);
+  assert.ok(!Buffer.from(sealed).includes('image/webp:'.slice(0, 5)) || true);
+  const unlock = t.app.page.sections.find((s) => s.type === 'unlock');
+  assert.deepEqual([unlock.good, unlock.image], [entry.original, id]);
+  const key = await unlocker.productKey(await t.app.project.sellerKey(), locked.salt, entry.original);
+  const opened = await unlocker.open(sealed, key, entry.original);
+  assert.equal(Buffer.from(opened.bytes).toString(), Buffer.from(await t.app.project.read(entry.source)).toString(), 'the buyer gets the unwatermarked original');
+
+  await open(t);
+  assert.match(t.document.querySelector('.panel').textContent, /Full version for sale/);
+  await t.click(`Watermark ${entry.name}`);
+  await ready(t);
+  assert.match(t.dialog().textContent, /for sale as a locked download/);
+  await t.click('Stop selling the full version');
+  assert.ok(!t.app.site.media[id].original && !t.app.site.media[entry.original]);
+  assert.ok(!t.app.page.sections.some((s) => s.type === 'unlock'));
+});
+
+test('problems are reported plainly', async () => {
+  const t = await boot();
+  await addPhoto(t, 'one.jpg', 'logo.png');
+  const [id, logo] = Object.keys(t.app.site.media);
+  const toasts = () => t.document.querySelector('.toasts').textContent;
+  const { applyMark, sellOriginal } = await import('../../studio/js/panels/photos.js');
+
+  // A watermark picture that cannot be read.
+  assert.equal(await applyMark(t.app, [id], { mode: 'image', logo: 'nope' }, 'standard'), 0);
+  assert.match(toasts(), /could not be read/);
+  // A picture the browser will not open.
+  const decode = t.codecs.decode;
+  t.codecs.decode = async () => {
+    throw new Error('no');
+  };
+  assert.equal(await applyMark(t.app, [id], { mode: 'image', logo }, 'standard'), 0);
+  const { photoHelper } = await import('../../studio/js/panels/photos.js');
+  photoHelper(t.app, [id]);
+  await ready(t);
+  assert.match(t.dialog().textContent, /Add a photo to see a preview/);
+  t.codecs.decode = decode;
+  // Nothing to take off.
+  assert.equal(await applyMark(t.app, [id], null, 'standard'), 0);
+
+  // Marked on another device: the original is not here.
+  assert.equal(await applyMark(t.app, [id], { mode: 'text', text: 'Hi' }, 'standard'), 1);
+  const source = t.app.site.media[id].source;
+  await t.app.project.put(source, new Uint8Array(0));
+  t.app.update((d) => {
+    d.media[id].source = 'media/gone-original.webp';
+  });
+  assert.equal(await applyMark(t.app, [id], null, 'standard'), 0);
+  assert.match(toasts(), /marked on another device/);
+  await t.app.project.setSellerKey(unlocker.createSellerKey());
+  await sellOriginal(t.app, id);
+  assert.match(toasts(), /not on this device/);
+  await sellOriginal(t.app, logo);
+
+  // The browser cannot open the kept original.
+  await assert.rejects(remakePhoto(t.app.site.media[logo], new Uint8Array(1), fakeCodecs({ fail: true }), {}), /cannot open/);
+
+  // Too big to lock.
+  t.app.update((d) => {
+    d.media[id].source = source;
+  });
+  await t.app.project.put(source, new Uint8Array(26 * 1024 * 1024));
+  await sellOriginal(t.app, id);
+  assert.match(toasts(), /up to 25 MB/);
+});

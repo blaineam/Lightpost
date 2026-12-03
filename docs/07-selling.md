@@ -62,6 +62,28 @@ and the page removes it from the address bar immediately.
 **By hand:** type the buyer's email and **Make their code**. Send the code to
 them. It works only together with that email.
 
+### Sell a photo's full version
+
+Show a watermarked photo on your site and sell the clean, full-size original as
+a locked download. It uses exactly the system above: the same encryption, the
+same seller key, the same unlock links and personal codes.
+
+1. Put a watermark on the photo (see
+   [Photo helper](06-design-photos-video.md#photo-helper-sizes-and-watermarks)).
+2. In **Photos**, press **Watermark and sell…** under it, then **Sell the
+   unwatermarked photo**. The photo is encrypted on your device, and a **Locked
+   download** section with the photo as its cover is added to the current page.
+3. In that section, add your price and your own payment link, then follow
+   **Deliver it** above.
+4. **Stop selling the full version** removes the locked file and its buy
+   sections.
+
+**What this protects:** the original file. It is never on your website in the
+clear, and only people you give a code or unlock link to can open it.
+**What it cannot do:** stop anyone taking a screenshot of the watermarked copy
+that visitors see, or cropping a small mark out of it. The photo is kept at up to
+4000 pixels wide, with hidden location data removed.
+
 ### What this can and cannot do
 
 | It does | It cannot |

@@ -131,6 +131,39 @@ words and punctuation slips.
 - A see-through logo that would be hard to see on a background gets a backing
   plate automatically.
 
+### Photo helper: sizes and watermarks
+
+Open **Photos → Photo helper: sizes and watermark**, or **Watermark and sell…**
+under one photo. Everything happens in your browser. No photo is uploaded.
+
+- **Size of web photos.** Standard (up to 2400 pixels wide), Smaller files
+  (1600), Tiny (960) or Largest (4000). Hidden camera details such as location
+  are still removed.
+- **Watermark.** Put your name, a © line or your logo on the copy visitors see.
+  Choose the letters, size, place (a corner, the middle, or repeated across the
+  whole photo), how strong it is and, for words, the colour. **Automatic** looks
+  at the spot behind the words and picks light or dark, with a soft outline, so
+  it stays readable on any photo. A live preview shows the result before you
+  apply it.
+- **Apply to.** One photo, every photo in a gallery, or every photo on the site.
+  Tick **Use these settings for photos I add from now on** to mark new photos
+  as they are added.
+- **Taking it off.** Choose **No watermark (take it off)** and apply. Lightpost
+  keeps your untouched original on this device and draws the web copies again,
+  so you never need to add the photo a second time. On another computer the
+  original is not there, so add that photo again to change its watermark. The
+  kept original is never published.
+
+A watermark is a deterrent, not a lock. Anyone can take a screenshot of the
+photo visitors see, and a small mark in a corner can be cropped out. A mark
+repeated across the photo is harder to remove. To protect the original file
+itself, see [Selling a photo's full version](07-selling.md#sell-a-photos-full-version).
+Animated GIFs and your logo are never watermarked.
+
+Command line: `node scripts/ai.mjs photo` resizes and strips location data but does not
+draw watermarks, because Node has no way to draw on a picture without extra
+software. Use the editor for watermarks.
+
 ### Free photos
 
 **Find a free photo** (in the picture chooser and on the Photos tab) searches

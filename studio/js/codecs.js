@@ -4,13 +4,15 @@
 export function browserCodecs(window) {
   const { document } = window;
 
-  const draw = (image, width, height) => {
+  const draw = (image, width, height, overlay) => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, width, height);
+    // A watermark is painted before the picture is saved, so it cannot be peeled off.
+    if (overlay) overlay(context, width, height);
     return { canvas, context };
   };
 
@@ -45,7 +47,9 @@ export function browserCodecs(window) {
 
   return {
     decode,
-    encode: (image, width, height, type, quality) => toBytes(draw(image, width, height).canvas, type, quality),
+    encode: (image, width, height, type, quality, overlay) => toBytes(draw(image, width, height, overlay).canvas, type, quality),
+    /** A canvas showing the picture with the watermark, for the live preview. */
+    render: (image, width, height, overlay) => draw(image, width, height, overlay).canvas,
     pixels: async (image, width, height) => draw(image, width, height).context.getImageData(0, 0, width, height).data,
     /** Render an SVG string to image bytes (QR codes and business cards). */
     async rasterize(markup, width, height, type = 'image/png', quality = undefined) {

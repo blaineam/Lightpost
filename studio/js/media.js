@@ -6,6 +6,7 @@ import { shortHash } from '../../engine/build.js';
 import { unlocker } from '../../engine/lock.js';
 import { newId } from '../../engine/model.js';
 import { slugify } from '../../engine/safe.js';
+import { SOURCE_WIDTH, cleanMark, paintMark, presetOf } from '../../engine/watermark.js';
 
 export const IMAGE_WIDTHS = [480, 960, 1600, 2400];
 export const MAX_FILE = 25 * 1024 * 1024;
@@ -28,9 +29,9 @@ export const ACCEPT = {
 
 const extensionOf = (name) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';
 
-export function planWidths(width) {
-  const out = IMAGE_WIDTHS.filter((w) => w < width * 0.9);
-  out.push(Math.min(width, IMAGE_WIDTHS.at(-1)));
+export function planWidths(width, cap = IMAGE_WIDTHS.at(-1)) {
+  const out = [...IMAGE_WIDTHS.filter((w) => w < cap), cap].filter((w) => w < width * 0.9);
+  out.push(Math.min(width, cap));
   return [...new Set(out)];
 }
 
@@ -110,12 +111,64 @@ export async function lockDownload(file, title, sellerKey) {
   };
 }
 
+/** The web copies of one picture, each with the watermark (if any) painted in. */
+export async function encodeVariants(codecs, image, { sourceWidth, sourceHeight, keepAlpha, preset, mark, logo, store }) {
+  const { width: cap, quality } = presetOf(preset);
+  const overlay = mark ? (context, width, height) => paintMark(context, width, height, mark, logo) : undefined;
+  const variants = [];
+  for (const width of planWidths(sourceWidth, cap)) {
+    const height = Math.max(1, Math.round((width * sourceHeight) / sourceWidth));
+    let out = await codecs.encode(image, width, height, 'image/webp', quality, overlay);
+    // Safari cannot write WebP and silently returns PNG instead.
+    if (out.type !== 'image/webp') out = await codecs.encode(image, width, height, keepAlpha ? 'image/png' : 'image/jpeg', quality + 0.02, overlay);
+    const path = await store(out.bytes, `-${width}`, EXTENSIONS[out.type] ?? 'png');
+    variants.push({ path, width, type: out.type });
+  }
+  return variants;
+}
+
+/** The clean, unmarked copy kept for later. Never published unless the owner sells it. */
+async function keepSource(codecs, image, sourceWidth, sourceHeight, keepAlpha, store) {
+  const width = Math.min(sourceWidth, SOURCE_WIDTH);
+  const height = Math.max(1, Math.round((width * sourceHeight) / sourceWidth));
+  let out = await codecs.encode(image, width, height, 'image/webp', 0.92);
+  if (out.type !== 'image/webp') out = await codecs.encode(image, width, height, keepAlpha ? 'image/png' : 'image/jpeg', 0.92);
+  return store(out.bytes, '-original', EXTENSIONS[out.type] ?? 'png');
+}
+
+/**
+ * Make a photo's web copies again from its kept original, with a different
+ * watermark (or none). Returns the new files and the entry fields to replace.
+ */
+export async function remakePhoto(entry, source, codecs, { mark, logo, preset }) {
+  let image;
+  try {
+    image = await codecs.decode(new Blob([source], { type: entry.files.at(-1).type || 'image/webp' }));
+  } catch {
+    throw new Error(`This browser cannot open “${entry.name}” again.`);
+  }
+  const base = slugify(entry.name.replace(/\.[a-z0-9]+$/i, ''), 'file').replace(/[^a-z0-9-]/g, '').slice(0, 40).replace(/^-+/, '') || 'file';
+  const files = new Map();
+  const store = async (bytes, suffix, extension) => {
+    const path = `media/${base}-${await shortHash(bytes)}${suffix}.${extension}`;
+    files.set(path, bytes);
+    return path;
+  };
+  const sourceHeight = Math.max(1, image.height);
+  const alpha = entry.files.some((f) => f.type === 'image/png');
+  const variants = await encodeVariants(codecs, image, { sourceWidth: image.width, sourceHeight, keepAlpha: alpha, preset, mark, logo, store });
+  image.close?.();
+  const largest = variants.at(-1).width;
+  return { files, fields: { files: variants, width: largest, height: Math.max(1, Math.round((largest * sourceHeight) / image.width)) } };
+}
+
 /**
  * @param {File} file
  * @param {object} codecs  browser image functions (see codecs.js)
+ * @param {{preset?: string, mark?: object, logo?: object}} options  size preset, and a watermark for the web copy
  * @returns {Promise<{id: string, entry: object, files: Map<string, Uint8Array>, colors: string[]}>}
  */
-export async function processFile(file, codecs) {
+export async function processFile(file, codecs, options = {}) {
   const ext = extensionOf(file.name);
   const base = slugify(file.name.replace(/\.[a-z0-9]+$/i, ''), 'file')
     .replace(/[^a-z0-9-]/g, '')
@@ -152,15 +205,10 @@ export async function processFile(file, codecs) {
     const sample = await codecs.pixels(image, 200, Math.max(1, Math.round((200 * image.height) / image.width)));
     const { transparent, inks } = analysePixels(sample);
     const keepAlpha = transparent || vector;
-    const variants = [];
-    for (const width of planWidths(sourceWidth)) {
-      const height = Math.max(1, Math.round((width * sourceHeight) / sourceWidth));
-      let out = await codecs.encode(image, width, height, 'image/webp', 0.82);
-      // Safari cannot write WebP and silently returns PNG instead.
-      if (out.type !== 'image/webp') out = await codecs.encode(image, width, height, keepAlpha ? 'image/png' : 'image/jpeg', 0.84);
-      const path = await store(out.bytes, `-${width}`, EXTENSIONS[out.type] ?? 'png');
-      variants.push({ path, width, type: out.type });
-    }
+    const mark = vector ? null : cleanMark(options.mark);
+    const variants = await encodeVariants(codecs, image, { sourceWidth, sourceHeight, keepAlpha, preset: options.preset, mark, logo: options.logo, store });
+    // The untouched picture stays on this device, so the watermark can come off again.
+    const source = mark ? await keepSource(codecs, image, sourceWidth, sourceHeight, keepAlpha, store) : '';
     image.close?.();
     const largest = variants.at(-1).width;
     return {
@@ -172,6 +220,7 @@ export async function processFile(file, codecs) {
         width: largest, height: Math.max(1, Math.round((largest * sourceHeight) / sourceWidth)),
         // Only see-through artwork can clash with the page behind it.
         inks: transparent ? inks : [],
+        ...(mark && { mark, source }),
         files: variants,
       },
     };

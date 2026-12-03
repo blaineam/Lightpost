@@ -181,11 +181,26 @@ export function createApp({ root, env }) {
 
     /* ---------- media ---------- */
 
+    /** How new photos are sized and watermarked on this device. */
+    async photoSettings() {
+      return { preset: 'standard', mark: null, ...(await env.db.get('photoDefaults')) };
+    },
+    savePhotoSettings: (settings) => env.db.set('photoDefaults', settings),
+    /** A library picture decoded for drawing, or null when it cannot be read. */
+    async loadPicture(id) {
+      const file = store.site.media[id]?.files.at(-1);
+      const bytes = file && (await project.read(file.path));
+      if (!bytes) return null;
+      return env.codecs.decode(new Blob([bytes], { type: file.type })).catch(() => null);
+    },
     async addFiles(files, kind) {
       const ids = [];
+      const settings = kind === 'image' ? await app.photoSettings() : {};
+      const logo = settings.mark?.mode === 'image' ? await app.loadPicture(settings.mark.logo) : null;
+      const mark = settings.mark?.mode === 'image' && !logo ? null : settings.mark;
       for (const file of files) {
         try {
-          const result = await processFile(file, env.codecs);
+          const result = await processFile(file, env.codecs, { preset: settings.preset, mark, logo });
           if (result.entry.kind !== kind) throw new Error(`“${file.name}” is the wrong kind of file for this spot.`);
           for (const [path, bytes] of result.files) await project.put(path, bytes);
           await project.prepare([...result.files.keys()]);
@@ -198,6 +213,7 @@ export function createApp({ root, env }) {
           app.toast(error.message, { tone: 'bad' });
         }
       }
+      logo?.close?.();
       return ids;
     },
     async uploadMany(kind, done) {

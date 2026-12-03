@@ -201,6 +201,10 @@ test('canvas codecs draw, encode and rasterise', async () => {
   assert.deepEqual(revoked, ['blob:1']);
   assert.equal((await codecs.encode(image, 10, 5, 'image/webp', 0.8)).type, 'image/webp');
   assert.deepEqual(await codecs.pixels(image, 2, 2), [1, 2, 3, 4]);
+  let painted = 0;
+  assert.ok(codecs.render(image, 10, 5, () => painted++));
+  await codecs.encode(image, 10, 5, 'image/webp', 0.8, () => painted++);
+  assert.equal(painted, 2, 'a watermark is painted before the picture is saved');
   assert.equal(decode(await codecs.rasterize('<svg/>', 4, 4)), 'x');
   blobOk = false;
   await assert.rejects(codecs.encode(image, 10, 5, 'image/png'), /too large/);

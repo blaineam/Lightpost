@@ -1,5 +1,22 @@
 # Changes
 
+## Photo helper: watermarks and selling the original
+
+- A **Photo helper** on the Photos tab: choose how large web photos are, and put a
+  watermark (your words or your logo) on the copy visitors see. Pick font, size,
+  place, strength and colour, with a live preview. **Automatic** colour stays
+  readable on any photo.
+- Apply it to one photo, a gallery or the whole site, or to every photo you add
+  from now on, and take it off again without re-adding photos. The untouched
+  original stays on your device and is never published.
+- **Sell the full version:** make the unwatermarked original a paid, encrypted
+  download with the existing locked-download system (same seller key, unlock links
+  and codes). The editor says plainly that this protects the original file, not
+  screenshots of the watermarked copy.
+- Everything runs in your browser; no photo is uploaded. The command line does
+  not draw watermarks.
+- Translated into the eight editor languages.
+
 ## News and blog
 
 - A new **News and blog** section: posts with a page of their own each, newest first, with a date,

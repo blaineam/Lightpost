@@ -31,6 +31,21 @@ export function pixels(parts) {
   return Uint8ClampedArray.from(out);
 }
 
+/** A canvas context that only remembers what was drawn on it. */
+export function fakeContext() {
+  const drawn = [];
+  const record = (name) => (...args) => {
+    drawn.push([name, ...args]);
+  };
+  return {
+    drawn,
+    save: record('save'), restore: record('restore'), translate: record('translate'), rotate: record('rotate'),
+    fillText: record('fillText'), strokeText: record('strokeText'), drawImage: record('drawImage'),
+    measureText: (t) => ({ width: t.length * 10 }),
+    getImageData: () => ({ data: Uint8ClampedArray.from([20, 20, 20, 255]) }),
+  };
+}
+
 export function fakeCodecs({ width = 2000, height = 1000, webp = true, sample = pixels([[100, 200, 60, 20]]), fail = false } = {}) {
   let n = 0;
   return {
@@ -39,8 +54,15 @@ export function fakeCodecs({ width = 2000, height = 1000, webp = true, sample = 
       if (fail) throw new Error('nope');
       return { width, height, close() {} };
     },
-    async encode(_image, w, h, type) {
+    overlays: [],
+    render(_image, w, h, overlay) {
+      this.overlays.push(overlay?.(fakeContext(), w, h));
+      return Object.assign(globalThis.document.createElement('canvas'), { width: w, height: h });
+    },
+    async encode(_image, w, h, type, _quality, overlay) {
+      if (overlay) this.overlays.push(overlay(fakeContext(), w, h));
       this.calls.push([w, h, type]);
+      if (overlay) this.overlays.push(overlay);
       const actual = type === 'image/webp' && !webp ? 'image/png' : type;
       return { type: actual, bytes: text.encode(`${actual}:${w}x${h}:${n++}`) };
     },
