@@ -23,6 +23,28 @@ function control(question, answers, id, describedBy, save) {
       )),
     );
   }
+  if (question.kind === 'multi') {
+    const ticked = new Set(String(answer).split(',').filter(Boolean));
+    return h(
+      'div',
+      { class: 'interview__choices', role: 'group', ...common },
+      question.options.map(([value, label]) => h(
+        'label',
+        { class: 'interview__choice' },
+        h('input', {
+          type: 'checkbox',
+          name: question.id,
+          value,
+          checked: ticked.has(value),
+          onchange: (event) => {
+            ticked[event.target.checked ? 'add' : 'delete'](value);
+            save([...ticked].join(','));
+          },
+        }),
+        h('span', {}, label),
+      )),
+    );
+  }
   if (question.kind === 'area') return textarea(answer, save, { rows: 4, ...common });
   return input(answer, save, { ...common, autocomplete: pick(question.autocomplete) ?? 'off', ...(question.inputmode && { inputmode: pick(question.inputmode) }) });
 }

@@ -22,7 +22,7 @@ The weekly check-up cannot see inside your server, because that needs your admin
 
 ## A few questions to start
 
-The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Booking a time, answering a poll or signing in to a members area each add one real section to your home page. They need your own small server, and the editor's check-up and the checklist say so until you set it up.
+The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Tick any of booking a time, answering a poll or signing in to a members area (or none). Each one you tick adds one real section to your home page. They need your own small server, and the editor's check-up and the checklist say so until you set it up.
 
 ## Updating Lightpost
 

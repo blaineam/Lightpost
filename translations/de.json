@@ -1695,7 +1695,6 @@
  "No translations were found in that file.": "In dieser Datei wurden keine Übersetzungen gefunden.",
  "No watermark (take it off)": "Kein Wasserzeichen (entfernen)",
  "No, I cannot come": "Nein, ich kann nicht kommen",
- "No, just the basics": "Nein, nur das Nötigste",
  "Nobody yet.": "Noch niemand.",
  "None": "Keine",
  "None: one flat colour": "Keine: eine ruhige Farbe",
@@ -2828,7 +2827,6 @@
  "There are no free times in the coming weeks.": "In den nächsten Wochen sind keine Termine frei.",
  "There is a space before punctuation": "Vor einem Satzzeichen steht ein Leerzeichen",
  "These are complete sample sites. Choose the one that feels closest; every word, picture and colour is yours to change.": "Das sind vollständige Beispiel-Websites. Wähle die, die am besten passt; jedes Wort, jedes Bild und jede Farbe kannst du ändern.",
- "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "Dafür brauchen Sie Ihren eigenen kleinen Server, den die Checkliste Sie später einrichten lässt. Wählen Sie eines zum Start.",
  "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "Das öffnet die Seite Ihrer Website auf GitHub. Ein Klick auf Run workflow dort startet es. Nichts ändert sich, bevor Sie ein Update zusammenführen.",
  "These two are the same.": "Diese beiden sind gleich.",
  "Thin dividing line": "Dünne Trennlinie",
@@ -3358,5 +3356,6 @@
  "A member account is kept. Tick “Also remove their member account” to remove it too.": "Ein Mitgliedskonto bleibt bestehen. Setze das Häkchen bei „Auch das Mitgliedskonto entfernen“, um es ebenfalls zu entfernen.",
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "Es läuft noch ein Abonnement, daher wurde nichts gelöscht. Beende es zuerst und lösche dann erneut.",
  "Also remove their member account": "Auch das Mitgliedskonto entfernen",
- "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Zeigt oder löscht, was dieser Server unter einer E-Mail-Adresse speichert: in Formularen, Anmeldungen, Anfragen, Buchungen, Antworten, Bestellungen und Geschenken. Ein Mitgliedskonto wird nur entfernt, wenn du das Häkchen setzt."
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Zeigt oder löscht, was dieser Server unter einer E-Mail-Adresse speichert: in Formularen, Anmeldungen, Anfragen, Buchungen, Antworten, Bestellungen und Geschenken. Ein Mitgliedskonto wird nur entfernt, wenn du das Häkchen setzt.",
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Dafür brauchen Sie Ihren eigenen kleinen Server, den die Checkliste Sie später einrichten lässt. Haken Sie an, was Sie möchten, oder überspringen Sie die Frage."
 }

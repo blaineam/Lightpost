@@ -1695,7 +1695,6 @@
  "No translations were found in that file.": "그 파일에서 번역을 찾을 수 없습니다.",
  "No watermark (take it off)": "워터마크 없음(없애기)",
  "No, I cannot come": "아니요, 참석할 수 없습니다",
- "No, just the basics": "아니요, 기본만",
  "Nobody yet.": "아직 아무도 없습니다.",
  "None": "없음",
  "None: one flat colour": "없음: 단색",
@@ -2828,7 +2827,6 @@
  "There are no free times in the coming weeks.": "앞으로 몇 주 동안 빈 시간이 없습니다.",
  "There is a space before punctuation": "문장 부호 앞에 띄어쓰기가 있어요",
  "These are complete sample sites. Choose the one that feels closest; every word, picture and colour is yours to change.": "모두 완성된 예시 사이트예요. 원하는 느낌에 가장 가까운 것을 고르세요. 모든 글, 사진, 색상을 바꿀 수 있어요.",
- "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "나만의 작은 서버가 필요하며, 체크리스트가 나중에 설정을 도와드립니다. 시작할 하나를 고르세요.",
  "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHub에 있는 웹사이트 페이지가 열립니다. 거기서 Run workflow를 누르면 시작됩니다. 업데이트를 병합하기 전에는 아무것도 바뀌지 않습니다.",
  "These two are the same.": "이 둘은 같습니다.",
  "Thin dividing line": "얇은 구분선",
@@ -3358,5 +3356,6 @@
  "A member account is kept. Tick “Also remove their member account” to remove it too.": "회원 계정은 남아 있습니다. 함께 삭제하려면 ‘회원 계정도 삭제’를 선택하세요.",
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "진행 중인 구독이 있어 아무것도 삭제되지 않았습니다. 먼저 구독을 해지한 뒤 다시 삭제하세요.",
  "Also remove their member account": "회원 계정도 삭제",
- "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "이메일 주소 하나로 이 서버가 보관 중인 내용(양식, 가입, 요청, 예약, 답장, 주문, 선물)을 보거나 삭제합니다. 회원 계정은 체크한 경우에만 삭제됩니다."
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "이메일 주소 하나로 이 서버가 보관 중인 내용(양식, 가입, 요청, 예약, 답장, 주문, 선물)을 보거나 삭제합니다. 회원 계정은 체크한 경우에만 삭제됩니다.",
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "나만의 작은 서버가 필요하며, 체크리스트가 나중에 설정을 도와드립니다. 원하는 것을 선택하거나 이 질문을 건너뛰세요."
 }

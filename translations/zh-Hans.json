@@ -1695,7 +1695,6 @@
  "No translations were found in that file.": "在该文件中没有找到翻译。",
  "No watermark (take it off)": "无水印(取消水印)",
  "No, I cannot come": "不，我无法参加",
- "No, just the basics": "不用，只要基础功能",
  "Nobody yet.": "还没有人。",
  "None": "无",
  "None: one flat colour": "无：纯色背景",
@@ -2828,7 +2827,6 @@
  "There are no free times in the coming weeks.": "未来几周没有空闲时间。",
  "There is a space before punctuation": "标点前多了一个空格",
  "These are complete sample sites. Choose the one that feels closest; every word, picture and colour is yours to change.": "这些都是完整的示例网站。选一个最接近你想法的，其中的每段文字、每张图片和每种颜色都可以随意更改。",
- "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "这需要你自己的小型服务器，清单稍后会帮你设置。请先选一项开始。",
  "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "这会打开你的网站在 GitHub 上的页面。在那里点击 Run workflow 即可开始。在你合并更新之前不会有任何变化。",
  "These two are the same.": "这两项相同。",
  "Thin dividing line": "细分隔线",
@@ -3358,5 +3356,6 @@
  "A member account is kept. Tick “Also remove their member account” to remove it too.": "会员账户已保留。勾选“同时删除其会员账户”即可一并删除。",
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "对方仍有进行中的订阅，因此没有删除任何内容。请先取消订阅，然后再次删除。",
  "Also remove their member account": "同时删除其会员账户",
- "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "查看或删除此服务器按一个邮箱地址保存的内容：表单、订阅、求助请求、预约、回复、订单和礼物。只有勾选后才会删除会员账户。"
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "查看或删除此服务器按一个邮箱地址保存的内容：表单、订阅、求助请求、预约、回复、订单和礼物。只有勾选后才会删除会员账户。",
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "这需要你自己的小型服务器，清单稍后会帮你设置。勾选你想要的，或跳过这个问题。"
 }

@@ -62,7 +62,10 @@ test('an extra adds one real section, once, and the health check explains what i
     assert.deepEqual(issues.filter((i) => i.level === 'error'), [], extra);
     assert.ok(issues.some((i) => /Lightpost server/.test(i.message)), `${extra} says it needs the server`);
   }
-  for (const extra of ['none', undefined, 'nonsense']) {
+  const several = buildFromInterview({ ...ALL, extra: 'booking,poll,members,booking' }).pages[0].sections.map((s) => s.type);
+  assert.deepEqual(['booking', 'poll', 'account'].map((t) => several.filter((x) => x === t).length), [1, 1, 1]);
+  assert.deepEqual(reviewLines({ extra: 'poll,members,zzz' }).at(-1), ['Should visitors be able to do anything more than read?', 'Answer a question (a poll), Sign in to a members area']);
+  for (const extra of ['none', undefined, 'nonsense', '__proto__', 'constructor,toString']) {
     const types = buildFromInterview({ ...ALL, extra }).pages[0].sections.map((s) => s.type);
     assert.ok(!types.some((t) => ['booking', 'poll', 'account'].includes(t)), String(extra));
   }
@@ -168,7 +171,20 @@ test('the interview walks one question at a time and builds a site from the answ
   assert.equal(t.$('.interview input[type="text"]').value, '555 0100');
   await t.submit();
   assert.match(t.$('.interview h2').textContent, /more than read/);
-  await t.choose('booking');
+  assert.equal(t.$('.interview [role="group"]').getAttribute('aria-labelledby'), t.$('.interview h2').id);
+  const tick = (value) => {
+    const box = t.$(`.interview input[value="${value}"]`);
+    box.checked = !box.checked;
+    box.dispatchEvent(new t.window.Event('change', { bubbles: true }));
+  };
+  tick('booking');
+  tick('members');
+  tick('members');
+  tick('poll');
+  await t.submit();
+  await t.click('Back');
+  assert.deepEqual([...t.document.querySelectorAll('.interview input:checked')].map((b) => b.value), ['booking', 'poll'], 'ticks are kept');
+  await t.submit();
   await t.choose('dark');
   assert.match(t.$('.interview h2').textContent, /favourite colour/);
   await t.click('Skip this question');
@@ -179,7 +195,8 @@ test('the interview walks one question at a time and builds a site from the answ
   assert.match(t.$('.interview h2').textContent, /favourite colour/);
   await t.click('Review my answers');
   await t.click('Build my site');
-  assert.ok(t.app.site.pages[0].sections.some((s) => s.type === 'booking'));
+  const types = t.app.site.pages[0].sections.map((s) => s.type);
+  assert.ok(types.includes('booking') && types.includes('poll') && !types.includes('account'));
   assert.equal(t.app.site.meta.name, 'Rosa’s Bakery');
   assert.equal(t.app.site.meta.description, 'We bake bread every morning.');
   assert.equal(await t.db.get('interview'), null);

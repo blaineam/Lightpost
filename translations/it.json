@@ -1695,7 +1695,6 @@
  "No translations were found in that file.": "Nessuna traduzione trovata in quel file.",
  "No watermark (take it off)": "Nessuna filigrana (toglila)",
  "No, I cannot come": "No, non posso venire",
- "No, just the basics": "No, solo l’essenziale",
  "Nobody yet.": "Ancora nessuno.",
  "None": "Nessuno",
  "None: one flat colour": "Nessuna: un colore unico",
@@ -2828,7 +2827,6 @@
  "There are no free times in the coming weeks.": "Non ci sono orari liberi nelle prossime settimane.",
  "There is a space before punctuation": "C'è uno spazio prima della punteggiatura",
  "These are complete sample sites. Choose the one that feels closest; every word, picture and colour is yours to change.": "Questi sono siti di esempio completi. Scegli quello che si avvicina di più; puoi cambiare ogni parola, immagine e colore.",
- "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "Serve un tuo piccolo server, che l’elenco ti aiuta a configurare più tardi. Scegline uno per iniziare.",
  "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "Si apre la pagina del tuo sito su GitHub. Premendo Run workflow lì si avvia. Non cambia nulla finché non unisci un aggiornamento.",
  "These two are the same.": "Queste due sono uguali.",
  "Thin dividing line": "Linea divisoria sottile",
@@ -3358,5 +3356,6 @@
  "A member account is kept. Tick “Also remove their member account” to remove it too.": "Un account di membro viene conservato. Spunta «Rimuovi anche il suo account di membro» per rimuoverlo.",
  "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "Ha ancora un abbonamento attivo, quindi non è stato eliminato nulla. Annullalo prima, poi elimina di nuovo.",
  "Also remove their member account": "Rimuovi anche il suo account di membro",
- "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Mostra o elimina ciò che questo server conserva per un indirizzo email: moduli, iscrizioni, richieste, prenotazioni, risposte, ordini e regali. Un account di membro viene rimosso solo se spunti la casella."
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Mostra o elimina ciò che questo server conserva per un indirizzo email: moduli, iscrizioni, richieste, prenotazioni, risposte, ordini e regali. Un account di membro viene rimosso solo se spunti la casella.",
+ "These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.": "Serve un tuo piccolo server, che l’elenco ti aiuta a configurare più tardi. Spunta quelle che vuoi, oppure salta questa domanda."
 }
