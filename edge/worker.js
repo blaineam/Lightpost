@@ -1055,6 +1055,35 @@ async function adminDeleteConfig({ env, params }) {
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
 }
 
+// -- the owner's calendar: a private address a calendar app can subscribe to --
+
+/** The secret in a calendar address. It cannot be guessed, and changes if the server's SALT does. */
+const calendarToken = (env, id) => hmac(env.SALT, `calendar|${id}`);
+const icsText = (text) => String(text ?? '').replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+const icsLine = (line) => (line.length <= 70 ? line : `${line.slice(0, 70)}${line.slice(70).match(/.{1,69}/g).map((part) => `\r\n ${part}`).join('')}`);
+
+async function adminCalendar({ env, url }) {
+  const id = key(forId(url));
+  await loadConfig(env, 'booking', id);
+  return [200, { path: `/cal/${id}/${await calendarToken(env, id)}.ics` }];
+}
+
+/** Upcoming bookings as a calendar file, for the owner's phone or computer. Opened by the secret address alone. */
+async function calendarFeed({ env, now, params, request }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'booking', params.id);
+  if (!(await safeEqual(params.token, await calendarToken(env, params.id)))) fail(404, 'not_found');
+  const from = plusDays(wall(now, config.zone).day, -1);
+  const events = (await rows(env, BOOK_SQL.BOOKING_LIST, params.id, params.id, from, 1000)).filter((b) => b.status === 'booked').map((b) => {
+    const start = Date.parse(`${b.day}T${b.time}:00Z`);
+    const local = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '').slice(0, 15);
+    return ['BEGIN:VEVENT', `UID:booking-${b.id}-${params.id}@lightpost`, `DTSTAMP:${local(now)}Z`, `DTSTART:${local(start)}`, `DTEND:${local(start + config.slot * 60000)}`,
+      icsLine(`SUMMARY:${icsText(b.resource ? `${b.name} · ${b.resource}` : b.name)}`), icsLine(`DESCRIPTION:${icsText([b.email, b.phone, b.note].filter(Boolean).join('\n'))}`), 'END:VEVENT'].join('\r\n');
+  });
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lightpost//Bookings//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${icsText(config.title || params.id)}`, `X-WR-TIMEZONE:${config.zone}`, ...events, 'END:VCALENDAR', ''].join('\r\n');
+  return [200, { binary: body, headers: { 'content-type': 'text/calendar; charset=utf-8' } }];
+}
+
 const forId = (url) => url.searchParams.get('id') ?? '';
 
 async function adminBookings({ env, url }) {
@@ -2347,6 +2376,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/cancel'), run: cancelBooking },
   { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/move'), run: moveBooking },
   { method: 'GET', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[^/]+)'), run: getMyBooking },
+  { method: 'GET', path: P('/cal/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[0-9a-f]{64})\\.ics'), open: true, run: calendarFeed },
   { method: 'POST', path: P('/wait/(?<kind>booking|rsvp|tickets)/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postWait },
   { method: 'GET', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRsvp },
   { method: 'POST', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postRsvp },
@@ -2369,6 +2399,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/cancel'), admin: true, run: orderStatus('cancelled') },
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/checkin'), admin: true, run: adminCheckIn },
   { method: 'POST', path: P('/admin/checkin'), admin: true, run: adminCheckInCode },
+  { method: 'GET', path: P('/admin/calendar'), admin: true, run: adminCalendar },
   { method: 'GET', path: P('/admin/waitlist'), admin: true, run: adminWaitlist },
   { method: 'DELETE', path: P('/admin/waitlist/(?<n>\\d{1,15})'), admin: true, run: adminDeleteWait },
   { method: 'GET', path: P('/admin/claims'), admin: true, run: adminClaims },

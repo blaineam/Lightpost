@@ -3320,5 +3320,7 @@
  "Thank you. We will email you if a place opens up.": "谢谢。有空位时我们会发邮件通知你。",
  "Answered before? Send this again with the same email to change your answer.": "已经回复过？用同一个邮箱再提交一次即可更改回复。",
  "Too many tries. Please wait a little and try again.": "尝试次数过多，请稍等片刻再试。",
- "{0}: the day of the event should look like 2027-06-14.": "{0}：活动日期应类似 2027-06-14。"
+ "{0}: the day of the event should look like 2027-06-14.": "{0}：活动日期应类似 2027-06-14。",
+ "Calendar address": "日历地址",
+ "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "将此地址添加到 Apple 日历、Google 日历或 Outlook，即可在其中查看你的预约。任何拥有该地址的人都能读取预约信息，请妥善保密。"
 }

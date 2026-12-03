@@ -248,6 +248,8 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 | `POST /admin/orders/<n>/paid`, `/unpaid`, `/cancel` | `{ ok }`; cancelling gives the tickets back |
 | `POST /admin/orders/<n>/checkin` | body `{ people? }` (default everyone) → `{ ok, checkedIn, quantity }`; `400` past the order or when cancelled |
 | `POST /admin/checkin` | body `{ code, id?, people? }`, the door: finds the order by its code → the same plus `{ name, type, status, already }` |
+| `GET /admin/calendar?id=` | `{ path: "/cal/<id>/<secret>.ics" }` for a booking section: add it to the Worker's address to get the owner's private calendar address |
+| `GET /cal/<id>/<secret>.ics` | no key (a calendar app cannot send one; the secret is in the address): the section's upcoming, uncancelled bookings as a calendar file, names and contact details in the description. The secret is made from the Worker's `SALT`, so changing `SALT` changes every address |
 | `GET /admin/waitlist?id=` | `{ items: [{ id, cfg, kind, item, quantity, name, email, at, notified }] }`; `notified` is when the person was told, or 0 |
 | `DELETE /admin/waitlist/<n>` | `{ ok }` |
 | `GET /admin/claims?id=`, `DELETE /admin/claims/<n>` | who chose which gift (the owner only) |

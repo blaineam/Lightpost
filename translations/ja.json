@@ -3320,5 +3320,7 @@
  "Thank you. We will email you if a place opens up.": "ありがとうございます。空きが出たらメールでお知らせします。",
  "Answered before? Send this again with the same email to change your answer.": "回答済みですか？ 同じメールアドレスでもう一度送信すると、回答を変更できます。",
  "Too many tries. Please wait a little and try again.": "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
- "{0}: the day of the event should look like 2027-06-14.": "{0}: イベントの日は 2027-06-14 の形式で入力してください。"
+ "{0}: the day of the event should look like 2027-06-14.": "{0}: イベントの日は 2027-06-14 の形式で入力してください。",
+ "Calendar address": "カレンダーのアドレス",
+ "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "このアドレスを Apple カレンダー、Google カレンダー、Outlook に追加すると、予約をそこで確認できます。アドレスを知っている人は誰でも予約を読めるため、非公開にしてください。"
 }

@@ -115,6 +115,10 @@ export function eventsPanel(app) {
       : h('p', { class: 'help' }, 'Nothing yet.');
     const waiting = item.kind === 'registry' ? [] : (await api.get(`/admin/waitlist?id=${item.id}&limit=200`)).items.filter((w) => w.kind === item.kind);
     const line = h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, WAIT_HEAD.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, waiting.map((w) => h('tr', {}, [w.name, w.email, w.item, w.quantity, w.notified ? tr('Told') : ''].map((c) => h('td', {}, raw(c))), h('td', {}, act('Remove', () => api.remove(`/admin/waitlist/${w.id}`)))))));
+    // The owner's own calendar: a private address a calendar app can subscribe to.
+    const feed = item.kind === 'booking' ? `${app.site.edge.url.replace(/\/$/, '')}${(await api.get(`/admin/calendar?id=${item.id}`)).path}` : '';
+    const feedBox = feed ? h('input', { type: 'text', readonly: '', value: feed, class: 'help__link' }) : null;
+    if (feedBox) feedBox.addEventListener('focus', () => feedBox.select());
     const code = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
     const door = h('p', { role: 'status' }, raw(doorNote));
     body.replaceChildren(
@@ -134,6 +138,7 @@ export function eventsPanel(app) {
       waiting.length ? h('h4', {}, 'Waiting list') : null,
       waiting.length ? line : null,
       waiting.length ? h('p', {}, button('Download waiting list', () => attempt(async (c) => save(app, 'waitlist.csv', await c.get(`/admin/export/waitlist?id=${item.id}`))))) : null,
+      feed ? field('Calendar address', feedBox, 'Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.') : null,
       kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', () => attempt(async (c) => {
         try {
           const done = await c.post('/admin/checkin', { code: code.value.trim(), id: item.id });

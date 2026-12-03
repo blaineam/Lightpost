@@ -38,6 +38,10 @@ At the event open the panel, pick the section, type or scan the **Code at the do
 
 Add **Gift registry** and list the gifts: name, a link to where to buy it, a price in words and how many you would like. Guests press **Reserve this gift** or **I bought this gift** and give their name and email. Nobody can take more than are left, so a gift is not bought twice. The page shows only what is left, never who chose it, so a gift can stay a surprise. Their browser remembers the choice so they can mark a reserved gift as bought or give it back. You see every choice, with names, in the editor. A gift is kept by its name: renaming one counts as a new gift.
 
+## Your own calendar
+
+Under a Booking section's list, **Calendar address** is a private web address. Add it to Apple Calendar, Google Calendar or Outlook (as a subscribed calendar) and every booking shows up there, with the guest's name, room and contact details, and cancelled ones disappear. Anyone who has the address can read the bookings, so treat it like a password.
+
 ## Emails and reminders
 
 If your server can send email (the same service as for members: set it up in the Helper) the guest gets a **confirmation** of a booking with their link, **one reminder the day before**, and a **place opened up** message from a waiting list, in their own language. For this, set the section's address (the editor does it from your site's address when you **Send my setup**), and for RSVP and tickets type the **Day of the event**. Without email nothing is sent and everything else still works.

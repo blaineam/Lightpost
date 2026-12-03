@@ -3320,5 +3320,7 @@
  "Thank you. We will email you if a place opens up.": "Gracias. Te escribiremos si queda un lugar libre.",
  "Answered before? Send this again with the same email to change your answer.": "¿Ya respondiste? Envía esto de nuevo con el mismo correo para cambiar tu respuesta.",
  "Too many tries. Please wait a little and try again.": "Demasiados intentos. Espera un poco e inténtalo de nuevo.",
- "{0}: the day of the event should look like 2027-06-14.": "{0}: el día del evento debe verse así: 2027-06-14."
+ "{0}: the day of the event should look like 2027-06-14.": "{0}: el día del evento debe verse así: 2027-06-14.",
+ "Calendar address": "Dirección del calendario",
+ "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "Añade esta dirección a Calendario de Apple, Google Calendar u Outlook para ver tus reservas allí. Quien tenga la dirección puede leer las reservas, así que mantenla privada."
 }

@@ -299,3 +299,38 @@ test('the scheduled run tidies up and sends reminders', async () => {
   worker.scheduled({}, env, { waitUntil: (p) => work.push(p) });
   assert.deepEqual(await work[0], [true, 0]);
 });
+
+test('the owner can subscribe a calendar app to the bookings, by a secret address', async () => {
+  const { admin, pub, call } = await setup();
+  assert.equal((await admin('GET', '/admin/calendar?id=clinic')).status, 404, 'no setup, no calendar');
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  await pub('POST', '/b/clinic', { ...ann, phone: '555 0100', note: 'Bring; the, form', day: '2026-12-07', time: '09:00' });
+  const gone = await pub('POST', '/b/clinic', { ...bo, day: '2026-12-07', time: '10:00' });
+  await pub('POST', '/b/clinic/cancel', { token: gone.token });
+  const { path } = await admin('GET', '/admin/calendar?id=clinic');
+  assert.match(path, /^\/cal\/clinic\/[0-9a-f]{64}\.ics$/);
+  // Opened by the address alone, with no key and no page origin, like a calendar app does.
+  const feed = await call('GET', path, { origin: null });
+  assert.equal(feed.status, 200);
+  assert.match(feed.headers.get('content-type'), /^text\/calendar/);
+  const text = await feed.text();
+  assert.match(text, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(text, /X-WR-CALNAME:Consultations\r\nX-WR-TIMEZONE:America\/Los_Angeles/);
+  assert.match(text, /DTSTART:20261207T090000\r\nDTEND:20261207T100000/);
+  assert.match(text, /SUMMARY:Ann Lee/);
+  assert.ok(text.includes('Bring\\; the\\, form'));
+  assert.equal(text.includes('Bo Ray'), false, 'cancelled bookings are not shown');
+  // Long text is folded, and a booking in a room names it.
+  const rooms = await admin('POST', '/admin/cfg/booking/rooms', { ...BOOKING, resources: ['Room A'] });
+  assert.equal(rooms.ok, true);
+  await pub('POST', '/b/rooms', { ...ann, note: 'x'.repeat(200), day: '2026-12-07', time: '09:00', resource: 'Room A' });
+  const other = await admin('GET', '/admin/calendar?id=rooms');
+  const roomText = await (await call('GET', other.path, { origin: null })).text();
+  assert.match(roomText, /SUMMARY:Ann Lee · Room A/);
+  assert.match(roomText, /DESCRIPTION:[^\r]{0,70}\r\n [x]/);
+  // Not the right secret, another section's secret, or nothing set up.
+  assert.equal((await call('GET', `/cal/clinic/${'0'.repeat(64)}.ics`, { origin: null })).status, 404);
+  assert.equal((await call('GET', path.replace('clinic', 'rooms'), { origin: null })).status, 404);
+  assert.equal((await call('GET', `/cal/nothing/${'0'.repeat(64)}.ics`, { origin: null })).status, 404);
+  assert.equal((await call('GET', '/cal/clinic/short.ics', { origin: null })).status, 404);
+});

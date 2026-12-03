@@ -1,5 +1,12 @@
 # Changes
 
+## Your bookings in your own calendar
+
+- A Booking section now has a **Calendar address** in the editor: subscribe to it from Apple Calendar, Google Calendar or Outlook and
+  upcoming bookings (names, rooms, contact details) appear there, cancelled ones drop out. It is a private address made on your own
+  server, readable by anyone who has it.
+- Edge: `GET /admin/calendar`, `GET /cal/<id>/<secret>.ics`. Documented in the edge API page and the booking guide; translated into all nine languages.
+
 ## A recipe blog: recipes, an index, cook mode and a shopping list
 
 - **Recipe section** with photo, description, times, servings, ingredients in groups ("# For the sauce"), numbered steps with optional photos, notes, tips and nutrition. Everything reads and prints without JavaScript.

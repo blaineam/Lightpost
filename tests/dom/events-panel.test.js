@@ -41,6 +41,7 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
     if (down) return reply({ error: 'server' }, { status: 500 });
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv; charset=utf-8' });
     if (path.startsWith('/admin/checkin')) return init.body.includes('NOPE') ? reply({ error: 'not_found' }, { status: 404 }) : reply({ ok: true, checkedIn: 1, quantity: 2, name: 'Ann', already: 1 });
+    if (init.method === 'GET' && path.startsWith('/admin/calendar?')) return reply({ path: `/cal/s_book/${'a'.repeat(64)}.ics` });
     if (init.method === 'GET' && path.startsWith('/admin/waitlist?')) return reply({ items: waiting ? WAITING : [] });
     for (const [kind, name] of [['booking', 'bookings'], ['rsvp', 'rsvps'], ['tickets', 'orders'], ['registry', 'claims']]) {
       if (init.method === 'GET' && path.startsWith(`/admin/${name}?`)) return reply(empty ? { items: [], attending: 0 } : data[kind]);
@@ -227,4 +228,19 @@ test('the setup carries the address of the page, so the server can email links b
   known.press('Send my setup to my server');
   await until(() => /Your server now knows/.test(known.text()), 'sent with an address');
   assert.equal(known.seen[0].body.page, 'https://rosa.example/');
+});
+
+test('a booking section shows a private calendar address to subscribe to', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.press('Show guests and orders');
+  await until(() => t.panel.querySelector('input[readonly]'), 'address');
+  const box = t.panel.querySelector('input[readonly]');
+  assert.equal(box.value, `${EDGE}/cal/s_book/${'a'.repeat(64)}.ics`);
+  assert.match(t.text(), /Calendar address/);
+  box.dispatchEvent(new t.window.Event('focus'));
+  t.choose('rsvp/s_rsvp');
+  t.press('Show guests and orders');
+  await until(() => /People coming/.test(t.text()), 'rsvp');
+  assert.equal(t.panel.querySelector('input[readonly]'), null, 'only bookings have a calendar');
 });
