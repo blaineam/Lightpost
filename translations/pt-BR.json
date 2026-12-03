@@ -3416,5 +3416,7 @@
  "DMARC for {0} is in place.": "O DMARC de {0} está configurado.",
  "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0} não tem registro DMARC. Não é obrigatório, mas ajuda seus e-mails a chegarem à caixa de entrada.",
  "The signing record (DKIM) for {0} is in place.": "O registro de assinatura (DKIM) de {0} está configurado.",
- "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "O registro de assinatura (DKIM) de {0} está faltando. Seu serviço de e-mail mostra o que deve ser adicionado."
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "O registro de assinatura (DKIM) de {0} está faltando. Seu serviço de e-mail mostra o que deve ser adicionado.",
+ "Last row is a total": "A última linha é um total",
+ "It stays at the bottom when visitors sort or search.": "Ela fica no fim quando os visitantes ordenam ou pesquisam."
 }

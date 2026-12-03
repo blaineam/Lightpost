@@ -387,6 +387,8 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
 - **Printing events and registries:** the live booking and ticket boxes and the answer form stay
   off paper (they cannot be used there); event and gift lists print as plain rows that do not split
   across pages.
+- **Table totals:** switch on "Last row is a total" and the last row becomes a bold footer that
+  stays at the bottom when visitors sort or search, and prints as part of the table.
 - **Searchable tables:** switch on "Let visitors search the table" and a search box hides the
   rows that do not match, with a "No rows match" note and a spoken count. Printing is unaffected.
 - **Sortable columns:** switch on "Let visitors sort by a column" and the column names become

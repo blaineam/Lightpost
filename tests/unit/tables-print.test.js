@@ -119,3 +119,12 @@ test('print rules leave out the live booking and ticket boxes and keep events to
   assert.match(css, /\.book,\.tix,\.book__wait/);
   assert.match(css, /\.event,\.gift\{break-inside:avoid/);
 });
+
+test('a total row becomes the table footer, and only when there is something to total', () => {
+  const page = doc(site([table({ data: 'a,b\nx,1\ny,2\nTotal,3', totals: true, rowHeads: true })]));
+  assert.equal(page.querySelectorAll('tbody tr').length, 2);
+  assert.equal(page.querySelector('tfoot th[scope=row]').textContent, 'Total');
+  assert.equal(page.querySelector('tfoot td').getAttribute('data-label'), 'b');
+  assert.ok(!doc(site([table({ data: 'a,b\nTotal,3', totals: true })])).querySelector('tfoot'));
+  assert.ok(!doc(site([table({ data: 'a,b\nx,1\nTotal,3', totals: false })])).querySelector('tfoot'));
+});

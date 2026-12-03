@@ -3416,5 +3416,7 @@
  "DMARC for {0} is in place.": "{0}의 DMARC가 설정되어 있습니다.",
  "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0}에 DMARC 레코드가 없습니다. 필수는 아니지만 메일이 받은편지함에 도착하는 데 도움이 됩니다.",
  "The signing record (DKIM) for {0} is in place.": "{0}의 서명 레코드(DKIM)가 설정되어 있습니다.",
- "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0}의 서명 레코드(DKIM)가 없습니다. 추가할 레코드는 메일 서비스에서 알려 줍니다."
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0}의 서명 레코드(DKIM)가 없습니다. 추가할 레코드는 메일 서비스에서 알려 줍니다.",
+ "Last row is a total": "마지막 행은 합계",
+ "It stays at the bottom when visitors sort or search.": "방문자가 정렬하거나 검색해도 맨 아래에 남습니다."
 }

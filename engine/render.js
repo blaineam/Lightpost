@@ -655,7 +655,9 @@ const RENDER = {
   datatable(h, s) {
     const rows = parseTable(s.data);
     const head = s.header ? rows[0] : null;
-    const body = s.header ? rows.slice(1) : rows;
+    const all = s.header ? rows.slice(1) : rows;
+    const foot = s.totals && all.length > 1 ? all.at(-1) : null;
+    const body = foot ? all.slice(0, -1) : all;
     const width = rows[0]?.length ?? 0;
     const align = alignments(s.align, body, width).map((a) => ({ left: 'start', right: 'end', center: 'center' })[a]);
     const cls = (i) => ` class="t-${align[i]}"`;
@@ -667,9 +669,10 @@ const RENDER = {
     const tbody = body
       .map((row) => `<tr>${row.map((x, i) => (s.rowHeads && i === 0 ? rowHead(x, i) : cell(x, i, labelled(i)))).join('')}</tr>`)
       .join('');
+    const tfoot = foot ? `<tfoot><tr>${foot.map((x, i) => (i === 0 ? rowHead(x, i) : cell(x, i, labelled(i)))).join('')}</tr></tfoot>` : '';
     const label = s.caption || plainText(s.heading) || h.t('Table');
     const table = width
-      ? `<div class="table-scroll data-scroll" tabindex="0" role="region" aria-label="${esc(plainText(label))}"><table class="data-table${s.sortable && head ? ' is-sortable' : ''}${s.striped ? ' is-striped' : ''}${s.phone === 'stack' ? ' is-stacked' : ''}"${s.sortable && head ? ' data-sort' : ''}>${caption}${thead}<tbody>${tbody}</tbody></table></div>`
+      ? `<div class="table-scroll data-scroll" tabindex="0" role="region" aria-label="${esc(plainText(label))}"><table class="data-table${s.sortable && head ? ' is-sortable' : ''}${s.striped ? ' is-striped' : ''}${s.phone === 'stack' ? ' is-stacked' : ''}"${s.sortable && head ? ' data-sort' : ''}>${caption}${thead}<tbody>${tbody}</tbody>${tfoot}</table></div>`
       : '';
     const finder = width && s.filterable && body.length > 1
       ? `<div class="table-filter" data-filter hidden><label>${esc(h.t('Search this table'))}<input type="search" autocomplete="off"></label><p class="table-filter__none" hidden>${esc(h.t('No rows match.'))}</p><p class="sr-only" role="status" data-count="${esc(h.t('{n} rows shown'))}"></p></div>`

@@ -3416,5 +3416,7 @@
  "DMARC for {0} is in place.": "{0}のDMARCは設定済みです。",
  "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0}にDMARCレコードがありません。必須ではありませんが、メールが受信トレイに届きやすくなります。",
  "The signing record (DKIM) for {0} is in place.": "{0}の署名レコード（DKIM）は設定済みです。",
- "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0}の署名レコード（DKIM）がありません。追加するレコードはメールサービスで確認できます。"
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0}の署名レコード（DKIM）がありません。追加するレコードはメールサービスで確認できます。",
+ "Last row is a total": "最後の行は合計",
+ "It stays at the bottom when visitors sort or search.": "訪問者が並べ替えや検索をしても、一番下に残ります。"
 }

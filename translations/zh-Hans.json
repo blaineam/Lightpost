@@ -3416,5 +3416,7 @@
  "DMARC for {0} is in place.": "{0} 的 DMARC 已就绪。",
  "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0} 没有 DMARC 记录。它不是必需的，但有助于邮件进入收件箱。",
  "The signing record (DKIM) for {0} is in place.": "{0} 的签名记录（DKIM）已就绪。",
- "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0} 缺少签名记录（DKIM）。你的邮件服务会显示需要添加哪一条。"
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0} 缺少签名记录（DKIM）。你的邮件服务会显示需要添加哪一条。",
+ "Last row is a total": "最后一行是合计",
+ "It stays at the bottom when visitors sort or search.": "访客排序或搜索时，它会保持在底部。"
 }
