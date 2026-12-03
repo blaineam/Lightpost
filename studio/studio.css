@@ -419,3 +419,17 @@ textarea.code { font: 0.82rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, mono
 a.linkbutton { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.4rem 0.95rem; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); box-shadow: var(--lift); font-weight: 560; color: inherit; text-decoration: none; }
 a.linkbutton.primary { background: linear-gradient(180deg, var(--lamp-hi), var(--lamp)); border-color: #2fa9a5; color: var(--lamp-ink); font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 6px 16px -8px rgb(20 140 140 / 0.85); }
 a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
+
+/* First-run interview and the update note */
+.interview { max-width: 40rem; }
+.interview__choices { display: grid; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+.interview__choice { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; padding: 0.55rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-m, 12px); background: var(--card); cursor: pointer; }
+.interview__choice:has(input:checked) { border-color: var(--accent, currentColor); box-shadow: 0 0 0 2px var(--accent, currentColor); }
+.interview__choice input { width: 1.2rem; height: 1.2rem; flex: none; }
+.interview input[type="text"], .interview textarea { width: 100%; margin: 0.75rem 0 1rem; }
+.interview__review { display: grid; gap: 0.2rem 1rem; margin: 0 0 1rem; }
+.interview__review dt { font-weight: 650; }
+.interview__review dd { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
+.interview__buttons button { min-height: 2.75rem; }
+@media (max-width: 560px) { .interview__buttons { flex-direction: column; align-items: stretch; } }
+.box[data-update] { margin: 0 0 1rem; }

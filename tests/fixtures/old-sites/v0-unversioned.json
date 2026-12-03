@@ -1,0 +1,6 @@
+{
+  "meta": { "name": "Rosa's Bakery", "description": "Bread and buns." },
+  "pages": [
+    { "id": "p1", "title": "Home", "sections": [ { "id": "s1", "type": "hero", "heading": "Fresh *bread*", "text": "Baked every morning." } ] }
+  ]
+}

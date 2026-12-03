@@ -1,5 +1,8 @@
-# Brings the newest Lightpost into your copy. Your website (the content folder)
-# is never touched. Run it from the Actions tab when you want new features.
+# Brings the newest Lightpost into your copy as a pull request you can read first.
+# Your website (the content folder) is never touched. Run it from the Actions tab
+# ("Update Lightpost", Run workflow). Nothing changes until you press Merge.
+# If GitHub says it may not open pull requests: Settings, Actions, General, then tick
+# "Allow GitHub Actions to create and approve pull requests".
 name: Update Lightpost
 
 on:
@@ -12,7 +15,7 @@ jobs:
   update:
     permissions:
       contents: write
-      actions: write
+      pull-requests: write
     if: github.repository != 'blaineam/lightpost'
     runs-on: ubuntu-latest
     steps:
@@ -24,31 +27,44 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: Fetch the newest version
-        run: git clone --depth 1 https://github.com/blaineam/lightpost.git "$RUNNER_TEMP/lightpost"
-      - name: Copy the program (never your content)
         run: |
           set -euo pipefail
-          for folder in engine studio scripts translations docs tests; do
-            rsync -a --delete "$RUNNER_TEMP/lightpost/$folder/" "$folder/"
-          done
-          for file in AGENTS.md CLAUDE.md LICENSE LICENSING.md SECURITY.md CHANGELOG.md package.json package-lock.json playwright.config.js; do
-            cp "$RUNNER_TEMP/lightpost/$file" "$file"
-          done
+          git clone --depth 1 https://github.com/blaineam/lightpost.git "$RUNNER_TEMP/lightpost"
+          cp CHANGELOG.md "$RUNNER_TEMP/CHANGELOG.old"
+          echo "FROM_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "TO_VERSION=$(node -p "require('$RUNNER_TEMP/lightpost/package.json').version")" >> "$GITHUB_ENV"
+      # The newer copy does the copying, so improvements to how updates work arrive with the update.
+      - name: Copy the program (never your content)
+        run: node "$RUNNER_TEMP/lightpost/scripts/update.mjs" apply --from "$RUNNER_TEMP/lightpost" --to .
+      - name: Check that your content was not touched
+        run: test -z "$(git status --porcelain -- content)"
       - name: Make sure your website still builds
+        id: build
+        continue-on-error: true
         run: node scripts/build.mjs
-      - name: Save the update
+      - name: Open the pull request
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ steps.build.outcome == 'success' && 'ok' || 'failed' }}
         run: |
           set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "You already have the newest version."
+            exit 0
+          fi
+          node scripts/update.mjs summary --old "$RUNNER_TEMP/CHANGELOG.old" --new CHANGELOG.md \
+            --from-version "$FROM_VERSION" --to-version "$TO_VERSION" --build "$BUILD" > "$RUNNER_TEMP/body.md"
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine studio scripts translations docs tests AGENTS.md CLAUDE.md LICENSE LICENSING.md SECURITY.md CHANGELOG.md package.json package-lock.json playwright.config.js
-          if git diff --cached --quiet; then
-            echo "You already have the newest version."
-          else
-            git commit -m "Update Lightpost"
-            gh auth setup-git
-            git push origin "HEAD:$GITHUB_REF_NAME"
-            gh workflow run publish.yml --ref main
+          git checkout -b lightpost-update
+          git add -A -- engine studio scripts translations docs tests AGENTS.md CLAUDE.md LICENSE LICENSING.md SECURITY.md CHANGELOG.md package.json package-lock.json playwright.config.js
+          git commit -m "Update Lightpost to $TO_VERSION"
+          gh auth setup-git
+          git push --force origin lightpost-update
+          if gh pr view lightpost-update --json state --jq '.state' 2>/dev/null | grep -q OPEN; then
+            gh pr edit lightpost-update --title "Update Lightpost to $TO_VERSION" --body-file "$RUNNER_TEMP/body.md"
+          elif ! gh pr create --head lightpost-update --base "$GITHUB_REF_NAME" --title "Update Lightpost to $TO_VERSION" --body-file "$RUNNER_TEMP/body.md"; then
+            echo "::error::The update is ready on a branch called lightpost-update, but GitHub would not let this workflow open the pull request. Open Settings, Actions, General, tick “Allow GitHub Actions to create and approve pull requests”, and run this again. Or open the pull request yourself from the branch."
+            exit 1
           fi
+          if [ "$BUILD" != ok ]; then echo "::warning::Your website did not build with this update. The pull request says so. Do not merge it yet."; fi

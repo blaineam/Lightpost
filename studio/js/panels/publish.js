@@ -7,6 +7,7 @@ import { button, check, field, h, input } from '../dom.js';
 import { guessRepo, tokenUrl } from '../github.js';
 import { helperCard } from './helper.js';
 import { onlineBox } from './online.js';
+import { updateNote } from '../update-note.js';
 
 export const GUIDES = 'https://github.com/blaineam/lightpost/blob/main/docs';
 
@@ -193,6 +194,7 @@ export function publishPanel(app) {
 
   return [
     h('h2', {}, 'Publish'),
+    updateNote(app),
     h('h3', {}, 'Check-up'),
     checkup(app, issues),
     h('p', {}, button('See accessibility, search and speed scores', () => app.showTab('scores'))),

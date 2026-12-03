@@ -30,6 +30,21 @@
   screenshots of the watermarked copy.
 - Everything runs in your browser; no photo is uploaded. The command line does
   not draw watermarks.
+## Weekly check-up, gentler updates, and a first-run interview
+
+- **Weekly check-up.** A new workflow checks your live website every Monday (and on demand): broken
+  links and pictures, the sitemap, the security certificate, the domain's renewal date, small
+  accessibility and size problems, and the editor's own check-up. It keeps one issue in plain words
+  and closes it when all is well. Turn it off with a `HEALTHCHECK` variable set to `off`.
+- **Updates open a pull request.** "Update Lightpost" no longer pushes straight to your site. It opens
+  a pull request that lists what is new from this changelog, says whether your website still builds,
+  never touches `content/`, and explains how to revert. Existing copies keep their old workflow file.
+- **Update note in the editor.** Publish and Settings quietly say when a newer Lightpost exists.
+- **Old sites keep working.** `content/site.json` is upgraded in memory by a tested migration layer;
+  sites from a newer version are refused rather than guessed at.
+- **A few questions to start.** An optional, skippable, resumable interview before the goal picker
+  builds a starter site from your own words, inventing nothing.
+- README corrected: sites can be published in several languages, and site search exists.
 - Translated into the eight editor languages.
 
 ## Tables and printing

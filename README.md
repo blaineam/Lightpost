@@ -40,6 +40,11 @@ everything yourself in the editor.
 | **Growth** | Landing pages, funnels, campaign links, optional cookie-free analytics, search-console links, IndexNow. |
 | **Scores** | Built-in accessibility, SEO, speed and best-practice checks with one-tap fixes. |
 | **Extras** | Branded QR codes, business cards for print shops and Avery sheets, résumé builder with a writing coach and PDF export. |
+| **A few questions to start** | An optional, skippable interview (what it is for, who for, its name, what you offer, how people reach you, the feel you like) that builds a starter site from your own words and invents nothing. |
+| **Several languages** | Publish the same site in as many languages as you like, each at its own address (`/es/`, `/fr/about/`), with a language menu and the right tags for search engines. Translate in the editor, with a spreadsheet, or with machine drafts you review. See [More than one language](docs/18-more-than-one-language.md). |
+| **Site search** | An optional search box on every page that looks through your public pages and products, in the browser, with nothing sent anywhere. See [Visitor tools](docs/14-visitor-tools.md). |
+| **News and blog** | Posts with a page each, a feed, drafts and posts dated for later. |
+| **Check-ups and updates** | A weekly check of your live site (links, pictures, certificate, domain renewal, sitemap, accessibility basics) that opens one plain-words GitHub issue and closes it when all is well. Updates arrive as a pull request that explains what changed and leaves your content alone. |
 | **Languages** | Editor and built-in site wording in English, 简体中文, 日本語, Deutsch, Français, Español, 한국어, Português (Brasil) and Italiano. |
 
 ## Make your own website
@@ -94,10 +99,17 @@ repository. There is no Lightpost server.
 - Free GitHub Pages needs a public repository.
 - Score numbers are Lightpost's own estimates, not Google Lighthouse. Automatic
   checks cannot prove a site is fully accessible.
-- Published sites are in one language each; there is no multi-language site
-  feature. Sample website text and these guides are in English. Translations of
-  the interface were produced by AI and have not been reviewed by native
-  speakers; corrections are welcome.
+- Several languages are supported, but you or a translator must write the
+  translations. Machine drafts are marked until you review them, and anything
+  left untranslated shows in your own language. Password pages exist in one
+  language only. Sample website text and these guides are in English.
+  Translations of the interface were produced by AI and have not been reviewed
+  by native speakers; corrections are welcome.
+- Site search runs in the visitor's browser over pages that are public. Hidden,
+  private and locked pages are never searchable, and search matches words in
+  the site's own language, not across translations.
+- The weekly check-up and updates use GitHub. The check-up looks at your live
+  site from outside, so it cannot see problems behind a password page.
 
 ## Documentation
 

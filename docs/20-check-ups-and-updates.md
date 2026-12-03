@@ -1,0 +1,39 @@
+# Check-ups and updates
+
+Two things happen on GitHub so you do not have to remember them: a weekly check of your live website, and updates to Lightpost itself. Both are written in plain words and neither changes your words or photos.
+
+## The weekly check-up
+
+Every Monday, and whenever you choose **Actions, Check my website, Run workflow**, Lightpost visits your published website the way a visitor would and looks at:
+
+- every page, picture and file your site links to, for ones that do not open;
+- your sitemap, and whether every address in it works;
+- the security certificate (**HTTPS**) and, for your own domain, the date it must be renewed;
+- small accessibility and speed basics: pages with no title or language, pictures with no description, links with no words, very large pictures;
+- the same check-up the editor shows under **Publish**, run on `content/site.json`.
+
+It then opens **one** issue in your repository called "Your website check-up", with what to fix, most urgent first. The next week it updates that same issue, and when everything is fine it adds a note and closes it. You are never sent a new issue each week.
+
+It does nothing until your site is published, and it does not run in copies that are not websites. To turn it off, add a repository variable named `HEALTHCHECK` with the value `off` (Settings, Secrets and variables, Actions, Variables). If it cannot find your address, add a variable named `SITE_URL`.
+
+## Updating Lightpost
+
+When a newer Lightpost exists, the editor shows a note in **Publish** and **Settings**. It only looks; it never gets in the way, and shows nothing if you are offline.
+
+To update: **Actions, Update Lightpost, Run workflow**. This opens a **pull request**, a page on GitHub that shows the update before it happens. It says what is new in plain words and whether your website still builds with it. Press **Merge pull request** to accept (your website publishes again by itself) or **Close pull request** to skip. Nothing changes until you merge.
+
+Updates replace the program (`engine`, `studio`, `scripts`, `translations`, `docs`, `tests` and a few top-level files) and **never** `content/`, where your words, pictures and settings live.
+
+If GitHub says the workflow may not open pull requests, go to **Settings, Actions, General** and tick **Allow GitHub Actions to create and approve pull requests**, then run it again.
+
+### If something looks wrong afterwards
+
+Open **Pull requests, Closed**, open the update, and press **Revert**. GitHub makes a new pull request that puts the old version back; merge it. Because updates never touch `content/`, nothing you wrote is lost either way.
+
+The workflow files in `.github/workflows` are not changed by an update (GitHub does not allow that). Copies made before these features existed keep their old update workflow; to get the new ones, copy `update.yml` and `healthcheck.yml` from the Lightpost repository into yours.
+
+## Old websites keep working
+
+Your `content/site.json` records which format it is in (`version`). When Lightpost's format changes, the editor and the builder upgrade an older file in memory the next time they open it, and your file on disk only changes when you save. A file saved by a newer Lightpost than yours is refused with a clear message instead of being guessed at; update Lightpost, then open it again.
+
+For developers: see "Changing the site format" in [DEVELOPING.md](DEVELOPING.md).

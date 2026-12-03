@@ -46,7 +46,7 @@ Yes. Give your assistant the repository and ask it to follow [Build with AI](ai/
 
 ## How do I get the latest version?
 
-Use the **Update** action in your repository, or pull the latest `engine/`, `studio/` and `scripts/`. Your `content/` folder is never touched.
+Open your repository's **Actions** tab, choose **Update Lightpost**, and press **Run workflow**. It opens a pull request that lists what is new, tells you whether your website still builds, and leaves your `content/` folder untouched. Press **Merge** to accept it or **Close** to skip it. If something looks wrong afterwards, press **Revert** on the merged pull request. The editor also shows a quiet note in Publish and Settings when a newer version exists. See [Check-ups and updates](20-check-ups-and-updates.md).
 
 ## Where do I report a problem?
 

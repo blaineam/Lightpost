@@ -100,3 +100,13 @@ language is incomplete.
   Playwright.
 - The QR test pins version 23-L, which the jsQR decoder cannot read; the output
   was verified with Apple's Vision framework.
+
+## Changing the site format
+
+`content/site.json` carries `version`, and `engine/model.js` exports `SCHEMA_VERSION`. Adding an optional field needs no migration, because `normalizeSite` fills in defaults and ignores what it does not know. For a change that moves or renames things:
+
+1. Raise `SCHEMA_VERSION`.
+2. Add a step `{ from, to, run }` to `MIGRATIONS` in `engine/migrations.js`. It receives a copy, never the original, and returns the upgraded site.
+3. Add an example of the old format to `tests/fixtures/old-sites/` and a test that opens it.
+
+Sites from a newer version than the code are refused, never downgraded. `VERSION` in `engine/version.js` must equal `package.json`'s version (a test checks); the editor compares it to the newest GitHub release to show the update note. `scripts/healthcheck.mjs` (the weekly check) and `scripts/update.mjs` (the update pull request) take an injectable `fetch`, so their tests never touch the network.

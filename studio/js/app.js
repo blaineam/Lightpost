@@ -27,6 +27,7 @@ import { openHistory, reviewPublish } from './panels/history.js';
 import { publishPanel } from './panels/publish.js';
 import { qrPanel } from './panels/qr.js';
 import { settingsPanel } from './panels/settings.js';
+import { buildFromInterview } from '../../engine/interview.js';
 import { welcomeScreen } from './panels/welcome.js';
 import { growPanel, scoresPanel } from './panels/insights.js';
 import { cardsPanel } from './panels/cards.js';
@@ -572,6 +573,15 @@ export function createApp({ root, env }) {
       await app.keepSamples(site);
       await app.openSite(site, { dirty: true });
       app.toast('Your sample site is ready. The checklist will help you make it yours.');
+    },
+    /** The interview's answers become a starter site. */
+    async createFromInterview(answers) {
+      const site = buildFromInterview(answers);
+      app.guideHidden = false;
+      await env.db.set('interview', null).catch(() => {});
+      await app.keepSamples(site);
+      await app.openSite(site, { dirty: true });
+      app.toast('Your starter site is ready, written from your answers. The checklist will help you finish it.');
     },
     hideGuide(hidden) {
       app.guideHidden = hidden;

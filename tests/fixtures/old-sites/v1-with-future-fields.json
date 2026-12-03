@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "meta": { "name": "Tidewater", "description": "Boat hire.", "someFutureSetting": true },
+  "pages": [
+    { "id": "p1", "title": "Home", "futureThing": [1, 2], "sections": [ { "id": "s1", "type": "hero", "heading": "Out on the *water*", "newOption": "x" } ] }
+  ]
+}

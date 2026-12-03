@@ -7,6 +7,7 @@ import { cleanLayout } from './layouts.js';
 import { cleanMark } from './watermark.js';
 import { cleanCheer } from './cheer.js';
 import { isSiteLanguage } from './languages.js';
+import { migrateSite } from './migrations.js';
 import { EYEBROWS, FONT_PAIRS, HEADLINE_SIZES, TONES, findTheme } from './theme.js';
 
 export const SCHEMA_VERSION = 1;
@@ -232,7 +233,7 @@ export function cleanMedia(raw) {
 }
 
 export function normalizeSite(input) {
-  const s = obj(input);
+  const s = obj(migrateSite(input, { target: SCHEMA_VERSION }));
   if (Number(s.version) > SCHEMA_VERSION) {
     throw new Error('This site was saved by a newer version of Lightpost. Update Lightpost, then try again.');
   }

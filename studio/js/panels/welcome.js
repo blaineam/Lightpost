@@ -6,6 +6,7 @@ import { STARTERS, createStarter } from '../../../engine/starters.js';
 import { findTheme } from '../../../engine/theme.js';
 import { button, field, h, input, svg } from '../dom.js';
 import { raw } from '../i18n.js';
+import { interviewBlock } from './interview.js';
 import { thumbnail, thumbnailHtml } from '../thumbnail.js';
 import { connectSteps } from './publish.js';
 
@@ -112,6 +113,7 @@ export function welcomeScreen(app, { published }) {
     h('h1', {}, 'Let’s get your website online'),
     h('p', { class: 'lead' }, 'No code. No monthly fee. Choose your goal, pick a design, make it yours. You can change every choice later.'),
     existing,
+    interviewBlock(app),
     goalPicker(app, name),
     everything,
     h(

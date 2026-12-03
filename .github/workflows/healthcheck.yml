@@ -1,0 +1,39 @@
+# Checks your live website every Monday and keeps ONE issue up to date, in plain words,
+# with anything to fix (broken links or pictures, an expiring certificate or domain,
+# the editor's check-up, accessibility and size basics). It closes the issue by itself
+# when all is well. Run it any time from the Actions tab: "Check my website".
+# Turn it off with a repository variable named HEALTHCHECK set to "off".
+name: Check my website
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # The main Lightpost repository is the program, not somebody's website.
+    if: github.repository != 'blaineam/lightpost' && vars.HEALTHCHECK != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check the live website
+        run: node scripts/healthcheck.mjs
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
