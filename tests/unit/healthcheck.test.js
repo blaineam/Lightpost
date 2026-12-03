@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { LABEL, MARKER, checkSitemap, crawl, domainExpiry, extractLinks, fail, githubApi, internal, main, pageNotes, readCertificate, renderReport, runChecks, sitemapPages, syncIssue } from '../../scripts/healthcheck.mjs';
+import { LABEL, MARKER, checkSitemap, crawl, domainExpiry, extractLinks, fail, githubApi, internal, main, outside, pageNotes, readCertificate, renderReport, runChecks, sitemapPages, syncIssue } from '../../scripts/healthcheck.mjs';
 import { kitchenSink } from '../fixtures.js';
 
 const BASE = 'https://rosa.example/';
@@ -70,7 +70,7 @@ test('a healthy site crawls clean, following every page once', async () => {
   });
   const { pageCount, problems } = await crawl(BASE, fetchFn);
   assert.equal(pageCount, 2);
-  assert.deepEqual(problems, { pages: [], assets: [], notes: [], heavy: [] });
+  assert.deepEqual(problems, { pages: [], assets: [], notes: [], heavy: [], outside: [] });
 });
 
 test('broken links, pictures, heavy pictures and notes are found', async () => {
@@ -365,4 +365,22 @@ test('structured data: damaged blocks and kinds missing what they need are named
   assert.deepEqual(pageNotes(GOOD(ld({ '@graph': [{ '@type': 'Event', name: 'Fair' }, { '@type': 'WebSite' }, null] }))), ['has Event data without startDate, so search engines may not show it']);
   assert.deepEqual(pageNotes(GOOD(ld({ '@type': 'Product', name: 'Mug', offers: { price: 5 } }) + ld('null'))), []);
   assert.deepEqual(pageNotes(GOOD(ld({ '@type': 'FAQPage', mainEntity: null }))), ['has FAQPage data without mainEntity, so search engines may not show it']);
+});
+
+test('links to other websites are flagged only when that website says the page is gone', async () => {
+  assert.equal(outside('https://other.test/a#x', BASE, 'https://rosa.example'), 'https://other.test/a');
+  assert.equal(outside('/a', BASE, 'https://rosa.example'), null);
+  assert.equal(outside('mailto:a@b.test', BASE, 'https://rosa.example'), null);
+  assert.equal(outside('http://[bad', BASE, 'https://rosa.example'), null);
+  const mine = site({ '/': GOOD('<a href="https://gone.test/x">a</a> <a href="https://moved.test/">b</a> <a href="https://busy.test/">c</a> <a href="https://blocked.test/">d</a> <a href="https://dead.test/">e</a> <a href="https://fine.test/">f</a>') });
+  const answers = { 'gone.test': 404, 'moved.test': 410, 'busy.test': 503, 'blocked.test': 403, 'fine.test': 200 };
+  const fetchFn = async (url, init) => {
+    const host = new URL(url).hostname;
+    if (host in answers) return { status: answers[host], headers: new Map() };
+    return mine(url, init);
+  };
+  const { problems } = await crawl(BASE, fetchFn);
+  assert.deepEqual(problems.outside.map((o) => [new URL(o.url).hostname, o.status]).sort(), [['gone.test', 404], ['moved.test', 410]]);
+  const findings = await runChecks({ siteUrl: BASE, fetch: fetchFn, certificate: async () => null });
+  assert.match(findings.find((f) => /other websites/.test(f.title)).title, /^2 links to other websites/);
 });

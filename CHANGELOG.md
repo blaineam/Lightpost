@@ -1,5 +1,11 @@
 # Changes
 
+## The weekly check-up finds dead links to other websites
+
+- The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone
+  (not found, or gone for good). A site that is busy, blocks robots or cannot be reached is never reported, so it only says what it
+  knows. Pictures and files on your own site were already checked, including pictures over 1.5 MB. Documented.
+
 ## The update notice says what changed, in plain words
 
 - When a newer Lightpost is ready, the notice in Publish and Settings now lists the first few lines of the release's description under

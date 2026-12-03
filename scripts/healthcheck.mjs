@@ -18,13 +18,26 @@ export const MARKER = '<!-- lightpost-check-up -->';
 export const LABEL = 'site check-up';
 export const TITLE = 'Your website check-up: a few things to fix';
 
-const LIMITS = { pages: 150, assets: 400, htmlBytes: 600 * 1024, imageBytes: 1.5 * 1024 * 1024, certDays: 21, domainDays: 45, listed: 25 };
+const LIMITS = { pages: 150, assets: 400, htmlBytes: 600 * 1024, imageBytes: 1.5 * 1024 * 1024, outside: 60, certDays: 21, domainDays: 45, listed: 25 };
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Links and pictures found in a page of HTML. */
 export function extractLinks(html) {
   const find = (tag, attr) => [...html.matchAll(new RegExp(`<${tag}\\s[^>]*?${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'gi'))].map((m) => (m[1] ?? m[2]).trim()).filter(Boolean);
   return { links: find('a', 'href'), images: find('img', 'src').filter((s) => !s.startsWith('data:')) };
+}
+
+/** An address on another website (http or https), without the #part, or null. */
+export function outside(href, from, origin) {
+  let url;
+  try {
+    url = new URL(href.replaceAll('&amp;', '&'), from);
+  } catch {
+    return null;
+  }
+  if (url.origin === origin || !/^https?:$/.test(url.protocol)) return null;
+  url.hash = '';
+  return url.href;
 }
 
 /** The address on this site, without the #part, or null for other sites and mail/phone links. */
@@ -126,7 +139,8 @@ export async function crawl(base, fetchFn) {
   const origin = new URL(base).origin;
   const pages = new Map();
   const assets = new Map();
-  const problems = { pages: [], assets: [], notes: [], heavy: [] };
+  const problems = { pages: [], assets: [], notes: [], heavy: [], outside: [] };
+  const elsewhere = new Map();
   const seen = new Set([new URL(base).href]);
   const queue = [new URL(base).href];
   while (queue.length && pages.size < LIMITS.pages) {
@@ -142,7 +156,11 @@ export async function crawl(base, fetchFn) {
       const found = extractLinks(html);
       for (const href of found.links) {
         const target = internal(href, url, origin);
-        if (!target) continue;
+        if (!target) {
+          const far = outside(href, url, origin);
+          if (far && elsewhere.size < LIMITS.outside) elsewhere.set(far, elsewhere.get(far) ?? url);
+          continue;
+        }
         // Links to files (documents, pictures) are checked as files; the rest are pages.
         if (/\.(pdf|zip|docx?|xlsx?|pptx?|mp3|mp4|m4a|mov|txt|csv|xml|json|ics|vcf)$/i.test(new URL(target).pathname)) assets.set(target, assets.get(target) ?? url);
         else if (!seen.has(target)) {
@@ -165,6 +183,12 @@ export async function crawl(base, fetchFn) {
       const size = Number(response.headers?.get?.('content-length')) || 0;
       if (size > LIMITS.imageBytes && /\.(jpe?g|png|gif|webp|avif|svg)$/i.test(new URL(url).pathname)) problems.heavy.push({ url, from, size });
     }
+  });
+  // Links to other websites: only an answer of "not found" or "gone" counts. A site that is busy,
+  // blocks robots or cannot be reached right now is not proof the link is dead, so it is left alone.
+  await pool([...elsewhere], 8, async ([url, from]) => {
+    const response = await probe(fetchFn, url, { method: 'HEAD' });
+    if (response && (response.status === 404 || response.status === 410)) problems.outside.push({ url, from, status: response.status });
   });
   return { pageCount: pages.size, problems };
 }
@@ -247,6 +271,7 @@ export async function runChecks({ siteUrl, fetch: fetchFn, now = new Date(), cer
     if (problems.pages.length) add('fix', `${plural(problems.pages.length, 'page')} linked from your site did not open`, 'Fix the link in the editor (Show me in the check-up), or restore the page.', problems.pages.map((p) => `${path(p.url)}${p.status ? ` (error ${p.status})` : ' (could not be reached)'}`));
     if (problems.assets.length) add('fix', `${plural(problems.assets.length, 'picture or file')} did not load`, 'The picture or file may have been deleted or renamed. Add it again in Photos & files, then publish.', problems.assets.map((a) => `${path(a.url)}, used on ${path(a.from)}`));
     if (problems.notes.length) add('soon', `${plural(new Set(problems.notes.map((n) => n.url)).size, 'page')} can be easier to use`, 'These small things help visitors using screen readers and slow phones. Pictures are described in Photos & files.', problems.notes.map((n) => `${path(n.url)} ${n.note}`));
+    if (problems.outside.length) add('soon', `${plural(problems.outside.length, 'link')} to other websites no longer open`, 'The other website says the page is gone. Change or remove the link in the editor.', problems.outside.map((o) => `${path(o.from)} links to ${o.url} (error ${o.status})`));
     if (problems.heavy.length) add('soon', `${plural(problems.heavy.length, 'picture')} are heavy`, 'Pictures over 1.5 MB make pages slow on a phone. Replace them with smaller ones.', problems.heavy.map((a) => `${path(a.url)} (${(a.size / 1024 / 1024).toFixed(1)} MB)`));
     if (pageCount >= LIMITS.pages) add('tip', 'Your site is large', `We looked at the first ${LIMITS.pages} pages only.`);
 

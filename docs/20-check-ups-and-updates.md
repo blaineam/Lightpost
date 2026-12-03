@@ -7,6 +7,7 @@ Two things happen on GitHub so you do not have to remember them: a weekly check 
 Every Monday, and whenever you choose **Actions, Check my website, Run workflow**, Lightpost visits your published website the way a visitor would and looks at:
 
 - every page, picture and file your site links to, for ones that do not open;
+- up to 60 links to other websites, flagged only when that website says the page is gone (“not found” or “gone”). A site that is busy, blocks robots or cannot be reached that day is left alone, so a link is never reported on a guess;
 - your sitemap, and whether every address in it works;
 - the security certificate (**HTTPS**) and, for your own domain, the date it must be renewed;
 - the hidden facts search engines read about your recipes, events, products, questions and posts: whether they are readable, and whether each has what it needs (a recipe needs ingredients and steps, an event needs a start date, a product needs a price, and so on). A post with no date is mentioned here, because search engines like a date;
