@@ -18,7 +18,7 @@ node scripts/docs.mjs --check       # build the documentation site into docs-sit
 
 ## Releasing the Helper
 
-Push a tag like `helper-v0.3.0`. The `Build Helper` workflow builds the desktop app on a Mac (Apple silicon and Intel disk images, signed and notarized in the same step), on Windows (one program) and on Linux (an AppImage), takes the version from the tag, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
+Push a tag like `helper-v0.3.0`. The `Build Helper` workflow builds the desktop app on a Mac (Apple silicon and Intel disk images with Lightpost's own artwork, from `helper-app/dmg/`, signed and notarized), on Windows (one program) and on Linux (an AppImage), takes the version from the tag, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
 
 - `MACOS_CERTIFICATE`: your "Developer ID Application" certificate with its private key, exported from Keychain Access as a `.p12`, then base64 encoded.
 - `MACOS_CERTIFICATE_PASSWORD`: the password you gave that export.

@@ -4,8 +4,9 @@
 
 - The Lightpost Helper no longer runs in a terminal and opens a web page. It is a desktop app
   with its own window, Dock or taskbar icon, menus and Quit, made with Tauri: about 10 MB
-  instead of 70 to 100 MB. Mac gets a signed, notarized disk image (Apple silicon and Intel),
-  Windows a program, Linux an AppImage.
+  instead of 70 to 100 MB. Mac gets a signed, notarized disk image (Apple silicon and Intel)
+  with Lightpost's own artwork behind the icons and an arrow to Applications, Windows a program,
+  Linux an AppImage.
 - **Choose a folder…** opens the system folder chooser for building and publishing a folder. The
   editor and the preview of a folder open in windows of their own.
 - Safer than before: there is no local web server and no per-run key any more. The Helper's
