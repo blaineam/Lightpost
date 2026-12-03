@@ -3452,5 +3452,6 @@
  "Mark as done": "标记为已完成",
  "Done. Mark as not done": "已完成。标记为未完成",
  "Download thank-you list": "下载感谢名单",
- "Print the thank-you list": "打印感谢名单"
+ "Print the thank-you list": "打印感谢名单",
+ "To add it, make a TXT record named {0} with this value: {1}": "要添加它，请创建名为 {0} 的 TXT 记录，值为：{1}"
 }

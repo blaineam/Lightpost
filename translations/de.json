@@ -3452,5 +3452,6 @@
  "Mark as done": "Als erledigt markieren",
  "Done. Mark as not done": "Erledigt. Als nicht erledigt markieren",
  "Download thank-you list": "Dankesliste herunterladen",
- "Print the thank-you list": "Dankesliste drucken"
+ "Print the thank-you list": "Dankesliste drucken",
+ "To add it, make a TXT record named {0} with this value: {1}": "Zum Hinzufügen legen Sie einen TXT-Eintrag mit dem Namen {0} und diesem Wert an: {1}"
 }

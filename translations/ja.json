@@ -3452,5 +3452,6 @@
  "Mark as done": "完了にする",
  "Done. Mark as not done": "完了済み。未完了に戻す",
  "Download thank-you list": "お礼リストをダウンロード",
- "Print the thank-you list": "お礼リストを印刷"
+ "Print the thank-you list": "お礼リストを印刷",
+ "To add it, make a TXT record named {0} with this value: {1}": "追加するには、名前が{0}、値が次のTXTレコードを作成してください：{1}"
 }
