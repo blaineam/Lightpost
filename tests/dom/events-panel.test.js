@@ -379,3 +379,13 @@ test('the thank-you list groups each guest\'s gifts, by name, with how many and 
   ];
   assert.deepEqual(thanksOf(claims, section), [['Ann', 'a@b.co', 'Pan ×2; pan-2 (Reserved)'], ['Bo', 'b@b.co', 'Trip (Chipping in); gone']]);
 });
+
+test('a blocked pop-up is told when printing the thank-you list', async () => {
+  const t = setup({ popups: false });
+  t.key('lp_good');
+  t.choose('registry/s_gifts');
+  t.press('Show guests and orders');
+  await until(() => /Surprise/.test(t.text()), 'claims');
+  t.press('Print the thank-you list');
+  assert.match(t.text(), /Allow pop-ups to print/);
+});
