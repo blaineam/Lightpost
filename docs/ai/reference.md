@@ -648,6 +648,7 @@ Visitors sign up and sign in, see their details, orders and subscription. Needs 
 - `password`: true or false. Let people also sign in with a password.
 - `orders`: true or false. Show their orders and downloads.
 - `subscriptions`: true or false. Show their subscriptions.
+- `gifts`: true or false. Let people enter a gift code.
 - `feed`: true or false. Offer a private feed of the posts they may read.
 - `profile`: text (may have new lines). Extra details to ask for (one per line).
 

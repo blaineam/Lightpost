@@ -855,6 +855,19 @@ a.card__row:hover .card__title{text-decoration:underline}
 .gate{min-height:70vh;display:flex;align-items:center;text-align:center}
 .gate__form .btn{align-self:stretch}
 .gate__status,.unlock__status{margin-top:1rem;font-weight:700;color:var(--accent)}
+.account__who{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;overflow-wrap:anywhere}
+.account__block{padding:1.25rem 0;border-top:1px solid var(--line)}
+.account__block h3{margin:0 0 .75rem}
+.account__list{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+.account__list li{overflow-wrap:anywhere}
+.account__more{margin:1.25rem 0}
+.account__more summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center}
+.account .btn,.member-gate .btn{min-height:2.75rem}
+.help__link{width:100%;box-sizing:border-box;font:inherit;padding:.6rem .75rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit}
+.gate__actions{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center}
+.paywall{border-top:1px solid var(--line);padding-top:1.5rem;text-align:center}
+.member-gate .empty{text-align:center}
+@media (max-width:520px){.account .form .btn{width:100%}}
 .unlock__grid{display:grid;gap:clamp(2rem,5vw,4.5rem);align-items:center}
 @media (min-width:900px){.unlock__grid{grid-template-columns:.85fr 1.15fr}}
 .unlock__media{max-width:26rem;width:100%;justify-self:center}

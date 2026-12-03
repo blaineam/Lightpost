@@ -470,3 +470,4 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .outline ul { margin: 0.15rem 0 0.4rem 1rem; color: var(--muted); }
 .preview[hidden], .compare[hidden], .compare-two[hidden] { display: none; }
 @media (max-width: 520px) { .revision .row { width: 100%; } .revision .row button { flex: 1; } }
+.members__codes{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;margin:.5rem 0}

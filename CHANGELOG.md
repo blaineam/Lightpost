@@ -15,6 +15,19 @@
 - **Top scores board** for a quiz: visitors may give a name, and the ten best scores show under their result. New `GET /p/<id>/top` on the edge; names are cleaned on the server and a score above its maximum is refused.
 - **Same name on several pages**: copies of a poll, quiz, survey or picker with the same name share answers, totals and the one vote.
 - Editor results mark the right answer in a quiz's bars, show the name given for the board and add a name column to the spreadsheet. The check-up warns when a top scores board has no server. Wording in all nine languages.
+## Gift codes, and a security pass over members
+
+- **Gift codes.** Make up to 100 single-use codes that open a level, group or product for a number of days (or for good), set how long
+  a code can be used, and email one to a person with a line of your own in their language. People enter it under **Redeem a gift
+  code** on their account page. The days run on from a membership they already have. Only a scrambled form of each code is kept, so a
+  code is shown once; used codes show who used them, and an unused one can be withdrawn. Wrong guesses are limited per person and per
+  visitor, and every refusal looks the same.
+- **Deleting an account no longer leaves a subscription charging.** A running Stripe subscription is set to end with the paid
+  period first; if one cannot be stopped from the server, the account stays and the person is asked to cancel it first.
+- **Sign-in code check takes the same time for every address**, known or not.
+- **Account page layout**: the account, gate and paywall blocks now have their own spacing, wrapping and touch-sized buttons for
+  small screens.
+- All new wording is translated into the nine languages, with new unit and page tests. Migration `0023_member_gifts`.
 
 ## Subscriber publications and courses
 

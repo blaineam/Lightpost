@@ -834,3 +834,109 @@ test('each subscriber has a private feed of the posts they may read, behind a se
   assert.equal((await call('GET', again, { origin: null, ip: '192.0.2.77' })).status, 429);
   assert.equal((await post('o-x', { mode: 'members' }, meta, { kind: 'post' })).status, 200);
 });
+
+test('gift codes: made by the owner, kept as hashes, single use, and extending what a member already has', real, async () => {
+  const { admin, signIn, json, call, env, mails, last, time } = await setup();
+  const ann = await signIn('ann@example.com');
+  assert.equal((await call('POST', '/m/redeem', { body: { code: 'x' } })).status, 401);
+
+  const made = await json(await admin('POST', '/admin/members/gifts', { kind: 'tier', name: 'paid', days: 30, count: 2, note: 'Happy birthday' }));
+  assert.equal(made.codes.length, 2);
+  assert.match(made.codes[0], /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+  const stored = await env.DB.prepare('SELECT code_hash FROM member_gifts').all();
+  assert.ok(stored.results.every((g) => /^[0-9a-f]{64}$/.test(g.code_hash) && !made.codes.join('').replaceAll('-', '').includes(g.code_hash)), 'only hashes are kept');
+  const shown = JSON.stringify(await json(await admin('GET', '/admin/members/gifts')));
+  assert.ok(!made.codes.some((c) => shown.includes(c.replaceAll('-', ''))), 'the list never shows a code');
+
+  // A wrong or malformed code answers like a used one.
+  for (const code of ['', 'AAAA-AAAA-AAAA', 5, 'short']) assert.deepEqual(await json(await ann.me('POST', '/m/redeem', { code })), { error: 'invalid_code' });
+  const good = await ann.me('POST', '/m/redeem', { code: made.codes[0].toLowerCase().replaceAll('-', ' ') });
+  assert.equal(good.status, 200);
+  const { access } = await json(good);
+  assert.equal(access[0].name, 'paid');
+  assert.equal(access[0].until, NOW + 30 * DAY);
+  assert.equal((await ann.me('POST', '/m/redeem', { code: made.codes[0] })).status, 404, 'a code works once');
+  // A second code adds its days after the end of what is still open.
+  const more = await json(await ann.me('POST', '/m/redeem', { code: made.codes[1] }));
+  assert.equal(more.access[0].until, NOW + 60 * DAY);
+  const list = (await json(await admin('GET', '/admin/members/gifts'))).items;
+  assert.deepEqual(list.map((g) => [g.by, g.days, g.note]), [['ann@example.com', 30, 'Happy birthday'], ['ann@example.com', 30, 'Happy birthday']]);
+
+  // A permanent gift stays permanent, and a permanent membership is never shortened.
+  const forever = (await json(await admin('POST', '/admin/members/gifts', { kind: 'group', name: 'club' }))).codes[0];
+  assert.equal((await json(await ann.me('POST', '/m/redeem', { code: forever }))).access.find((a) => a.name === 'club').until, 0);
+  const again = (await json(await admin('POST', '/admin/members/gifts', { kind: 'group', name: 'club', days: 5 }))).codes[0];
+  assert.equal((await json(await ann.me('POST', '/m/redeem', { code: again }))).access.find((a) => a.name === 'club').until, 0);
+
+  // Codes can be limited in time and withdrawn while unused.
+  const short = (await json(await admin('POST', '/admin/members/gifts', { kind: 'product', name: 'book', days: 1, validDays: 2 }))).codes[0];
+  time.now += 3 * DAY;
+  assert.equal((await ann.me('POST', '/m/redeem', { code: short })).status, 404, 'an expired code is the same as an unknown one');
+  const open = (await json(await admin('POST', '/admin/members/gifts', { kind: 'product', name: 'book' }))).codes[0];
+  const row = (await json(await admin('GET', '/admin/members/gifts'))).items[0];
+  assert.equal((await admin('DELETE', `/admin/members/gifts/${row.id}`)).status, 200);
+  assert.equal((await ann.me('POST', '/m/redeem', { code: open })).status, 404);
+  assert.ok((await json(await admin('GET', '/admin/members/log'))).items.some((l) => l.what === 'gift'));
+
+  // Mailing a gift to someone: the code goes in the message, in their language, with the owner's note.
+  const before = mails().length;
+  await admin('POST', '/admin/members/gifts', { kind: 'tier', name: 'paid', to: 'Bea@Example.com', lang: 'de', note: 'Viel Spaß' });
+  assert.equal(mails().length, before + 1);
+  assert.equal(last().to, 'bea@example.com');
+  assert.match(last().subject, /^Ein Geschenk/);
+  assert.match(last().text, /Viel Spaß\n\nMelde dich/);
+  assert.match(last().text, /https:\/\/rosa\.example\/account\/ an/);
+  assert.match(last().text, /[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/);
+  await admin('POST', '/admin/members/gifts', { kind: 'tier', name: 'paid', to: 'bea@example.com' });
+  assert.ok(!/\{note\}/.test(last().text));
+
+  for (const body of [{}, { kind: 'members' }, { kind: 'tier', name: 'a,b' }, { kind: 'tier', name: 'x', count: 0 }, { kind: 'tier', name: 'x', count: 101 }, { kind: 'tier', name: 'x', days: -1 }, { kind: 'tier', name: 'x', days: 1.5 }, { kind: 'tier', name: 'x', validDays: 99999 }, { kind: 'tier', name: 'x', count: 2, to: 'a@example.com' }]) {
+    assert.equal((await admin('POST', '/admin/members/gifts', body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await call('POST', '/admin/members/gifts', { body: { kind: 'tier', name: 'x' } })).status, 401);
+});
+
+test('wrong gift codes are counted per member and per visitor', real, async () => {
+  const { signIn, env } = await setup();
+  const ann = await signIn('ann@example.com');
+  for (let i = 0; i < LIMITS.giftfail; i++) assert.equal((await ann.me('POST', '/m/redeem', { code: 'AAAA-AAAA-AAAA' })).status, 404);
+  assert.equal((await ann.me('POST', '/m/redeem', { code: 'AAAA-AAAA-AAAA' })).status, 429);
+  await env.DB.prepare('DELETE FROM rate').run();
+  assert.equal((await ann.me('POST', '/m/redeem', { code: 'AAAA-AAAA-AAAA' })).status, 404);
+});
+
+test('deleting an account never leaves a subscription charging, and a used gift keeps no name', real, async () => {
+  const { admin, signIn, json, call, sent, env } = await setup({ STRIPE_KEY: 'sk_test_fake', MANAGE_URL_GUMROAD: 'https://app.gumroad.com/library' });
+  await admin('POST', '/admin/members/settings', { plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }, { plan: 'club', kind: 'group', name: 'club' }] });
+  await call('POST', '/m/hook/stripe', stripeSigned('whsec_test', { type: 'invoice.paid', data: { object: { id: 'in_1', customer_email: 'pat@example.com', subscription: 'sub_1', customer: 'cus_1', lines: { data: [{ price: { id: 'price_plus' }, period: { end: 2_000_000_000 } }] } } } }));
+  const pat = await signIn('pat@example.com');
+  const gift = (await json(await admin('POST', '/admin/members/gifts', { kind: 'tier', name: 'plus', days: 3 }))).codes[0];
+  await pat.me('POST', '/m/redeem', { code: gift });
+  // Stripe is asked to stop the subscription at the end of the period, and then the account goes.
+  assert.equal((await pat.me('DELETE', '/m/me', { confirm: true })).status, 200);
+  assert.equal(sent.at(-1).url, 'https://api.stripe.com/v1/subscriptions/sub_1');
+  assert.equal(sent.at(-1).body, 'cancel_at_period_end=true');
+  assert.equal((await env.DB.prepare('SELECT redeemed_by FROM member_gifts').first()).redeemed_by, -1);
+  assert.equal((await json(await admin('GET', '/admin/members/gifts'))).items[0].by, '');
+});
+
+test('an account with a subscription this Worker cannot stop is not deleted', real, async () => {
+  const stuck = await setup({ STRIPE_KEY: 'sk_test_fake' }, { fetchStatus: 500 });
+  await stuck.admin('POST', '/admin/members/settings', { plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }] });
+  await stuck.call('POST', '/m/hook/stripe', stripeSigned('whsec_test', { type: 'invoice.paid', data: { object: { id: 'in_1', customer_email: 'pat@example.com', subscription: 'sub_1', customer: 'cus_1', lines: { data: [{ price: { id: 'price_plus' }, period: { end: 2_000_000_000 } }] } } } }));
+  const pat = await stuck.signIn('pat@example.com');
+  const refused = await pat.me('DELETE', '/m/me', { confirm: true });
+  assert.equal(refused.status, 409);
+  assert.deepEqual(await refused.json(), { error: 'subscription_active' });
+  assert.equal((await pat.me('GET', '/m/me')).status, 200, 'still signed in, still a member');
+
+  // Without the owner's Stripe key there is nothing to call, so it also waits for the member to cancel on the provider's page.
+  const noKey = await setup();
+  await noKey.admin('POST', '/admin/members/settings', { plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }] });
+  await noKey.call('POST', '/m/hook/stripe', stripeSigned('whsec_test', { type: 'invoice.paid', data: { object: { id: 'in_1', customer_email: 'pat@example.com', subscription: 'sub_1', customer: 'cus_1', lines: { data: [{ price: { id: 'price_plus' }, period: { end: 2_000_000_000 } }] } } } }));
+  const lee = await noKey.signIn('pat@example.com');
+  assert.equal((await lee.me('DELETE', '/m/me', { confirm: true })).status, 409);
+  // A subscription already set to end does not hold the account back.
+  await noKey.env.DB.prepare('UPDATE member_subs SET cancel_at_end = 1').run();
+  assert.equal((await lee.me('DELETE', '/m/me', { confirm: true })).status, 200);
+});

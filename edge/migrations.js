@@ -90,4 +90,11 @@ export const MIGRATIONS = [
       "ALTER TABLE member_content ADD COLUMN meta TEXT NOT NULL DEFAULT ''",
     ],
   },
+  {
+    // Gift codes: single-use vouchers that open a membership for a while. Only a hash of each code is kept.
+    name: '0023_member_gifts',
+    statements: [
+      "CREATE TABLE member_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, name TEXT NOT NULL, days INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, expires INTEGER NOT NULL DEFAULT 0, redeemed_by INTEGER NOT NULL DEFAULT 0, redeemed_at INTEGER NOT NULL DEFAULT 0)",
+    ],
+  },
 ];

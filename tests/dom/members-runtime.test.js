@@ -408,3 +408,37 @@ test('an answer that is not JSON is treated as trouble, not a crash', async () =
   t.submit('[data-lp-login]');
   await until(() => /Something went wrong/.test(t.q('[data-lp-login] [data-lp-note]').textContent), 'trouble');
 });
+
+test('a gift code is redeemed from the account page, and each way it can fail is said plainly', async () => {
+  const t = setup({ session: SIGNED_IN, server: { reply: (path, method, body) => (path === '/m/redeem' ? (body.code === 'GOOD' ? [200, { ok: true }] : body.code === 'MANY' ? [429, {}] : body.code === 'DOWN' ? [500, {}] : [404, { error: 'invalid_code' }]) : null) } });
+  await until(() => t.q('[data-lp-pane=out]').hidden === false, 'in');
+  const redeem = async (code, pattern) => {
+    t.set('[data-lp-redeem] [name=code]', code);
+    t.submit('[data-lp-redeem]');
+    await until(() => pattern.test(t.q('[data-lp-redeem] [data-lp-note]').textContent), code);
+  };
+  await redeem('BAD', /did not work/);
+  assert.ok(t.q('[data-lp-redeem] [data-lp-note]').classList.contains('is-bad'));
+  await redeem('MANY', /Too many tries/);
+  await redeem('DOWN', /Something went wrong/);
+  const before = t.calls.filter((c) => c.path === '/m/me' && c.method === 'GET').length;
+  await redeem('GOOD', /gift was added/);
+  assert.equal(t.q('[data-lp-redeem] [name=code]').value, '', 'the field is cleared');
+  await until(() => t.calls.filter((c) => c.path === '/m/me' && c.method === 'GET').length > before, 'account refreshed');
+  assert.equal(t.calls.find((c) => c.path === '/m/redeem').headers.authorization, 'Bearer s1.token');
+});
+
+test('deleting an account with a subscription still running says to cancel it first', async () => {
+  const t = setup({ session: SIGNED_IN, server: { reply: (path, method) => (method === 'DELETE' && path === '/m/me' ? [409, { error: 'subscription_active' }] : null) } });
+  await until(() => t.q('[data-lp-pane=out]').hidden === false, 'in');
+  t.click('[data-lp-delete]');
+  await until(() => /Cancel it first/.test(t.q('[data-lp-note]').textContent), 'said');
+  assert.equal(t.q('[data-lp-pane=out]').hidden, false, 'still signed in');
+});
+
+test('an account page without gift codes offers none', async () => {
+  const bare = normalizeSite({ edge: { url: EDGE }, pages: [{ id: 'home', title: 'Home', sections: [{ type: 'account', id: 'acc', gifts: false }] }] });
+  const t = setup({ session: SIGNED_IN, html: renderPage(bare, bare.pages[0], { asset: (p) => p, page: () => '/account/' }) });
+  await until(() => t.q('[data-lp-pane=out]').hidden === false, 'in');
+  assert.equal(t.q('[data-lp-redeem]'), null);
+});

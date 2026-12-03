@@ -26,6 +26,8 @@ export function membersPanel(app) {
   let keep = Boolean(key);
   let query = '';
   let settings = { plans: [] };
+  // Gift codes just made: shown until the next time the panel is opened.
+  let fresh = '';
   const server = () => app.site.edge.adminUrl || app.site.edge.url;
   const client = () => edgeClient({ fetch: app.env.fetch, base: server(), key });
   const fail = (error) => {
@@ -161,6 +163,55 @@ export function membersPanel(app) {
     );
   }
 
+  // ---- gift codes ----
+  function gifts(items, api) {
+    const form = { kind: 'tier', name: '', days: '30', valid: '', count: '1', to: '', note: '' };
+    const shown = h('textarea', { class: 'members__codes', readonly: '', rows: 4, 'aria-label': 'New gift codes' });
+    shown.value = fresh;
+    shown.hidden = !fresh;
+    const list = items.map((g) => h(
+      'li',
+      {},
+      raw(`${g.kind}: ${g.name} · ${g.days ? tr('{0} days', g.days) : tr('no end')} · ${g.redeemed ? `${tr('Used')}${g.by ? ` · ${g.by}` : ''}` : g.expires && g.expires < Date.now() ? tr('Expired') : tr('Not used yet')}`),
+      ' ',
+      g.redeemed ? null : button('Withdraw', () => guard(async () => {
+        await api.remove(`/admin/members/gifts/${g.id}`);
+        await load();
+      }), { class: 'quiet', 'aria-label': `Withdraw this ${g.kind} ${g.name} gift code` }),
+    ));
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'Gift codes'),
+      h('p', { class: 'help' }, 'A gift code opens a level, group or product for a number of days, once. Sell or give them yourself, or have one emailed to a person. People enter it on their account page. Only the first time is the code shown.'),
+      h(
+        'div',
+        { class: 'row' },
+        select(KINDS, form.kind, (v) => { form.kind = v; }, { 'aria-label': 'Opens' }),
+        input(form.name, (v) => { form.name = v.toLowerCase(); }, { 'aria-label': 'Level, group or product', placeholder: 'plus' }),
+        input(form.days, (v) => { form.days = v; }, { type: 'number', min: '0', max: '3650', 'aria-label': 'Days it opens it for (0 for good)' }),
+        input(form.count, (v) => { form.count = v; }, { type: 'number', min: '1', max: '100', 'aria-label': 'How many codes' }),
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        input(form.valid, (v) => { form.valid = v; }, { type: 'number', min: '0', max: '3650', 'aria-label': 'Days the code can be used for (empty for always)' }),
+        input(form.to, (v) => { form.to = v; }, { type: 'email', 'aria-label': 'Email the code to (one code only)', placeholder: 'friend@example.com' }),
+        input(form.note, (v) => { form.note = v; }, { 'aria-label': 'A line for the message', maxlength: '300' }),
+      ),
+      button('Make gift codes', () => guard(async () => {
+        const made = await api.post('/admin/members/gifts', {
+          kind: form.kind, name: form.name, days: Number(form.days) || 0, count: Number(form.count) || 1, ...(form.valid && { validDays: Number(form.valid) }),
+          ...(form.to && { to: form.to }), ...(form.note && { note: form.note }), lang: window.document.documentElement.lang || 'en',
+        });
+        fresh = made.codes.join('\n');
+        await load();
+      }, 'Gift codes made. Copy them now: they are not shown again.')),
+      shown,
+      list.length ? h('ul', { class: 'inbox__list' }, list) : h('p', { class: 'help' }, 'No gift codes yet.'),
+    );
+  }
+
   // ---- people ----
   function person(m, api, again) {
     const kind = h('select', { 'aria-label': 'Kind' }, KINDS.map(([v, label]) => h('option', { value: v }, label)));
@@ -265,9 +316,9 @@ export function membersPanel(app) {
   let current = null;
   function render() {
     if (!current) return;
-    const { api, found, log, info } = current;
+    const { api, found, log, info, presents } = current;
     const again = () => load();
-    body.replaceChildren(setup(info), levels(), content(), people(found, api, again), activity(log, api));
+    body.replaceChildren(setup(info), levels(), content(), people(found, api, again), gifts(presents, api), activity(log, api));
   }
 
   async function load() {
@@ -278,10 +329,10 @@ export function membersPanel(app) {
     }
     const api = client();
     try {
-      const [info, found, log] = await Promise.all([api.get('/admin/members/settings'), api.get(`/admin/members?limit=50&q=${encodeURIComponent(query)}`), api.get('/admin/members/log?limit=50')]);
+      const [info, found, log, presents] = await Promise.all([api.get('/admin/members/settings'), api.get(`/admin/members?limit=50&q=${encodeURIComponent(query)}`), api.get('/admin/members/log?limit=50'), api.get('/admin/members/gifts')]);
       remember(window, keep ? key : '');
       settings = { plans: info.plans };
-      current = { api, found, log, info };
+      current = { api, found, log, info, presents: presents.items };
       render();
     } catch (error) {
       fail(error);

@@ -246,7 +246,7 @@ Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, â€
 ## Members and customer accounts
 
 Visitors sign up to the owner's site, sign in without a password (or with one), open locked content and see
-their orders and subscriptions. Migrations `0020_members` and `0022_member_feed`. Settings (all optional):
+their orders and subscriptions. Migrations `0020_members`, `0022_member_feed` and `0023_member_gifts`. Settings (all optional):
 
 | Binding | Kind | Meaning |
 |---|---|---|
@@ -279,7 +279,8 @@ All of these answer only to the website's origins. A **session** is returned as 
 | `POST /m/me` `{ name?, profile? }` | profile: up to 10 keys (letters, digits, space, `_`, `-`) with values up to 200 characters |
 | `POST /m/password` `{ password, current? }` | 10 to 200 characters; `current` is required when there already is a password; other sessions end |
 | `POST /m/email` `{ email, next?, lang? }` | `202` always; a confirmation link goes to the **new** address (nothing changes until it is opened) |
-| `DELETE /m/me` `{ confirm: true }` | erases the member, sessions, orders, subscriptions and log entries |
+| `DELETE /m/me` `{ confirm: true }` | erases the member, sessions, orders, subscriptions and log entries. Any subscription still billing is first set to end at the period's close (Stripe with `STRIPE_KEY`); if one cannot be stopped from here the answer is `409 subscription_active` and nothing is deleted, so a deleted account is never left being charged. A gift code the member used stays used, with no id on it |
+| `POST /m/redeem` `{ code }` | `{ ok, access }`. Opens the code's level, group or product for its days (added to the end of a membership still open; a permanent one stays permanent). Unknown, mistyped, used, withdrawn and expired codes all answer `404 invalid_code`; 20 tries an hour per visitor and 10 wrong tries an hour per member |
 | `GET /m/orders` | `{ items: [{ id, title, amount, currency, status: "paid" \| "refunded", at, downloads: [{ id, title }] }] }`; `amount` is in the currency's smallest unit |
 | `GET /m/subscriptions` | `{ items: [{ id, provider, plan, status: "active" \| "past_due" \| "cancelled", renews, cancelAtEnd, direct, manage }] }` |
 | `POST /m/subscriptions/<id>/cancel`, `/resume` | `{ ok, mode: "done" }` (Stripe, with `STRIPE_KEY`: cancel at period end, or resume) or `{ ok, mode: "link", url }`; `404 no_portal`, `502 provider_error` |
@@ -321,6 +322,7 @@ products the plan is set to give, until `renews` plus three days (35 days from n
 | `POST /admin/members/<id>/invite`, `POST /admin/members/invite` `{ ids: [up to 25] }` | `{ ok, sent, mail }` |
 | `POST /admin/members/import` `{ csv }` | columns `email name tier group product until` (commas or semicolons, several names separated by `;` or `|`), up to 2 000 rows; `{ added, updated, skipped, errors: [{ row }] }`; nobody is emailed |
 | `GET /admin/export/members`, `GET /admin/export/access-log` | CSV files (cells that start with `=`, `+`, `-` or `@` are prefixed with `'`) |
+| `POST /admin/members/gifts` `{ kind: "tier" \| "group" \| "product", name, days?, validDays?, count?, to?, note?, lang? }`, `GET /admin/members/gifts`, `DELETE /admin/members/gifts/<id>` | make 1 to 100 gift codes (`days` of access, 0 for good; `validDays` for how long a code can be redeemed, 0 for always); the codes (12 letters, shown as `XXXX-XXXX-XXXX`) are returned once, `201 { ok, codes }`, and kept only as `SHA-256(SALT \| "gift" \| code)`. With `to` (one code only) the code is emailed in `lang`, with `note`. The list never shows a code: `{ items: [{ id, kind, name, days, note, created, expires, redeemed, by }] }`; an unused code can be withdrawn. Migration `0023_member_gifts` |
 | `GET /admin/members/log?member=&target=&limit=100` | `{ items: [{ id, at, memberId, email, what: "login" \| "logout" \| "view" \| "download" \| "denied", target }] }` |
 | `GET /admin/members/settings`, `POST /admin/members/settings` | `{ signup, accountPath, siteName, tiers: [{ id, label }], plans: [{ plan, kind, name }] }` plus what is configured (`mail`, `mailer`, `stripe`, `gumroad`, `hook`) |
 | `GET /admin/members/content`, `PUT/GET/DELETE /admin/members/content/<id>` | the locked pieces: `PUT { kind: "page" \| "section", title, rule, html, source }`, a post `{ kind: "post", title, rule, html, meta: { url, date?, summary?, author? } }` (`url` starts with `/`; used by the private feed), or for a file `{ kind: "file", title, rule, type, total, n, data }` in pieces of base64 (up to 8; piece 0 starts it afresh); `GET` returns `source` for bringing the words back to the editor |
@@ -345,6 +347,8 @@ products the plan is set to give, until `renews` plus three days (35 days from n
 - **Privacy.** No personal data in any URL: sign-in secrets travel after `#` (never sent to a server) and are removed from the
   address bar, emails are in bodies, members have numeric ids. Nothing is logged by the Worker. The access log holds the member,
   what and which piece, with no address or browser, and ages out after 180 days. A member can erase themselves.
+- **Gift codes.** 60 random bits from a 32-letter alphabet, stored as a salted hash and shown once. A redemption is one atomic update (`redeemed_by = 0` and not expired), so two people cannot both use a code, and wrong guesses are limited per member as well as per visitor. Every refusal looks alike.
+- **Deleting an account** never leaves a subscription charging (see `DELETE /m/me`). The sign-in code check hashes the guess for every address, known or not, so its time tells nothing.
 - **Private feeds.** The feed address holds 256 random bits and is stored only as a SHA-256 hash, so it cannot be shown again; a new address ends the old one. Because it is a bearer secret in a URL it is sent with `no-referrer`, `noindex` and `no-store`, and a blocked member's feed answers `404`. Anyone holding the address can read what that member may read, so it is as private as a password.
 - **Webhooks.** Signatures are checked over the raw body with a five-minute tolerance; Gumroad's ping has no signature, so its
   secret is in the address and compared in constant time. Events are applied idempotently.

@@ -133,7 +133,7 @@ export function sqliteD1(DatabaseSync, migrations) {
       bind: (...values) => { args = values; return self; },
       run: async () => {
         const stmt = sqlite.prepare(sql);
-        const out = /^\s*select/i.test(sql) ? { results: read(stmt), meta: { changes: 0, last_row_id: 0 } } : (({ changes, lastInsertRowid }) => ({ results: [], meta: { changes: Number(changes), last_row_id: Number(lastInsertRowid) } }))(stmt.run(...args));
+        const out = /^\s*select|\sreturning\s/i.test(sql) ? { results: read(stmt), meta: { changes: 0, last_row_id: 0 } } : (({ changes, lastInsertRowid }) => ({ results: [], meta: { changes: Number(changes), last_row_id: Number(lastInsertRowid) } }))(stmt.run(...args));
         return out;
       },
       first: async () => (await self.run()).results[0] ?? null,

@@ -57,9 +57,17 @@ When someone pays, they get access by themselves. A subscription keeps access un
 
 **Cancel, resume and update payment details** on the account page work like this: with your Stripe secret key in the Helper, your server cancels or resumes at the end of the period itself and opens Stripe's customer portal. Without it, the buttons open your own billing page (Stripe portal link or Gumroad membership page) that you give the Helper. Your server then learns the result from the provider's next message.
 
+## Gift codes
+
+A **gift code** opens a level, group or product for a number of days, once. In the **Gift codes** part of the members panel choose what it opens and for how long (0 days is for good), how many to make (up to 100), and, if you like, for how many days the code itself can be used. To send one to a person, type their email address and a line of your own: your server emails the code in the language your editor is set to. Otherwise copy the codes and sell or hand them out yourself.
+
+The codes are shown **once**, when you make them: your server keeps only a scrambled form of each, so nobody (including you) can read them back. The list shows each code's level, length, whether it was used and by whom, and lets you withdraw one that is not used yet.
+
+People type the code under **Redeem a gift code** on their account page (turn it off in the account section if you do not want it). The days are added to the end of a membership they already have; a membership that is for good stays for good. A wrong, used or expired code all say the same thing, and too many wrong tries wait an hour.
+
 ## Managing people
 
-**Members and customer accounts** lists everyone, with a search. For each person you can give or take away access (a level, a group or a product, optionally until a date), send an invitation, block them (which ends their sessions at once), or delete them. **Add someone** invites them by email. **Import** takes a spreadsheet (columns `email`, `name`, `tier`, `group`, `product`, `until`); **Download people** exports one. **Who opened what** lists the latest sign-ins and page views, and downloads as a spreadsheet. It holds no addresses or browser details, and entries older than six months are removed.
+**Members and customer accounts** lists everyone, with a search. For each person you can give or take away access (a level, a group or a product, optionally until a date), send an invitation, block them (which ends their sessions at once), or delete them. A person can also delete their own account from their account page. If they still have a subscription running, your server stops it at the end of the period when it can (Stripe with your key), and otherwise asks them to cancel it first, so nobody is charged after they leave. **Add someone** invites them by email. **Import** takes a spreadsheet (columns `email`, `name`, `tier`, `group`, `product`, `until`); **Download people** exports one. **Who opened what** lists the latest sign-ins and page views, and downloads as a spreadsheet. It holds no addresses or browser details, and entries older than six months are removed.
 
 ## Privacy and safety
 

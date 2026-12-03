@@ -1047,7 +1047,7 @@ const MEMBER_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const NAME = /^[a-z0-9][a-z0-9-]{0,29}$/;
 const ACCESS_KINDS = ['tier', 'group', 'product'];
 
-Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60 });
+Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60, redeem: 20, giftfail: 10 });
 Object.assign(MAX, { member: 5_000, hook: 200_000, content: 800_000, import: 400_000 });
 
 export const MEMBER_SQL = {
@@ -1066,6 +1066,8 @@ export const MEMBER_SQL = {
   MEMBER_ERASE: [
     'DELETE FROM member_access WHERE member_id = ?', 'DELETE FROM member_logins WHERE member_id = ?', 'DELETE FROM member_sessions WHERE member_id = ?',
     'DELETE FROM member_orders WHERE member_id = ?', 'DELETE FROM member_subs WHERE member_id = ?', 'DELETE FROM member_log WHERE member_id = ?',
+    // A redeemed code stays used, with nobody's id on it.
+    'UPDATE member_gifts SET redeemed_by = -1 WHERE redeemed_by = ?',
   ],
   ACCESS_OF: 'SELECT kind, name, until, source FROM member_access WHERE member_id = ?',
   ACCESS_RANGE: 'SELECT member_id, kind, name, until, source FROM member_access WHERE member_id >= ? AND member_id <= ?',
@@ -1109,6 +1111,11 @@ export const MEMBER_SQL = {
   SUBS_OF: 'SELECT id, provider, ext, customer, plan, status, renews, cancel_at_end, at FROM member_subs WHERE member_id = ? ORDER BY id DESC',
   SUB_OF: 'SELECT id, provider, ext, customer, plan FROM member_subs WHERE member_id = ? AND id = ?',
   SUB_FLAG: 'UPDATE member_subs SET cancel_at_end = ? WHERE id = ?',
+  SUBS_BILLING: "SELECT id, provider, ext FROM member_subs WHERE member_id = ? AND status IN ('active', 'past_due') AND cancel_at_end = 0",
+  GIFT_ADD: 'INSERT INTO member_gifts (code_hash, kind, name, days, note, created, expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  GIFT_TAKE: 'UPDATE member_gifts SET redeemed_by = ?, redeemed_at = ? WHERE code_hash = ? AND redeemed_by = 0 AND (expires = 0 OR expires > ?) RETURNING id, kind, name, days',
+  GIFT_LIST: 'SELECT g.id, g.kind, g.name, g.days, g.note, g.created, g.expires, g.redeemed_by, g.redeemed_at, m.email AS redeemer FROM member_gifts g LEFT JOIN members m ON m.id = g.redeemed_by ORDER BY g.id DESC LIMIT 200',
+  GIFT_DELETE: 'DELETE FROM member_gifts WHERE id = ? AND redeemed_by = 0',
 };
 Object.assign(SQL, MEMBER_SQL);
 
@@ -1148,6 +1155,17 @@ const MAIL_TEXT = {
     ko: ['{site}의 새 이메일 확인', '{site} 계정에 이 주소를 사용하려면 아래 링크를 여세요:\n\n{link}\n\n또는 이 코드를 입력하세요: {code}\n\n요청하지 않으셨다면 무시하세요. 아무것도 바뀌지 않습니다.'],
     'pt-BR': ['Confirme seu novo e-mail para {site}', 'Abra este link para confirmar este endereço na sua conta de {site}:\n\n{link}\n\nOu digite este código: {code}\n\nSe você não pediu, ignore esta mensagem e nada muda.'],
     'zh-Hans': ['确认你在 {site} 的新邮箱', '打开此链接，将此邮箱用于你的 {site} 账户：\n\n{link}\n\n或输入此验证码：{code}\n\n如果这不是你本人的操作，请忽略此邮件，账户不会有任何变化。'],
+  },
+  gift: {
+    en: ["A gift for you from {site}", "Someone has given you a membership at {site}.{note}\n\nTo use it, sign in at {link} and enter this gift code in \"Redeem a gift code\":\n\n{code}\n\nThe code works once."],
+    de: ["Ein Geschenk für dich von {site}", "Jemand hat dir eine Mitgliedschaft bei {site} geschenkt.{note}\n\nMelde dich zum Einlösen unter {link} an und gib diesen Geschenkcode unter „Geschenkcode einlösen“ ein:\n\n{code}\n\nDer Code gilt einmal."],
+    es: ["Un regalo para ti de {site}", "Alguien te ha regalado una membresía en {site}.{note}\n\nPara usarla, entra en {link} e introduce este código de regalo en «Canjear un código de regalo»:\n\n{code}\n\nEl código sirve una sola vez."],
+    fr: ["Un cadeau pour vous de la part de {site}", "Quelqu’un vous offre un abonnement à {site}.{note}\n\nPour en profiter, connectez-vous sur {link} et saisissez ce code cadeau dans « Utiliser un code cadeau » :\n\n{code}\n\nLe code ne sert qu’une fois."],
+    it: ["Un regalo per te da {site}", "Qualcuno ti ha regalato un abbonamento a {site}.{note}\n\nPer usarlo, accedi su {link} e inserisci questo codice regalo in «Riscatta un codice regalo»:\n\n{code}\n\nIl codice vale una volta sola."],
+    ja: ["{site} からのギフト", "{site} のメンバーシップがプレゼントされました。{note}\n\n使うには {link} にログインし、「ギフトコードを使う」に次のコードを入力してください:\n\n{code}\n\nコードは1回のみ有効です。"],
+    ko: ["{site}에서 보낸 선물", "누군가 {site} 멤버십을 선물했습니다.{note}\n\n사용하려면 {link}에 로그인한 뒤 '선물 코드 사용'에 아래 코드를 입력하세요:\n\n{code}\n\n코드는 한 번만 사용할 수 있습니다."],
+    'pt-BR': ["Um presente para você de {site}", "Alguém lhe deu uma assinatura de {site}.{note}\n\nPara usar, entre em {link} e digite este código de presente em “Resgatar um código de presente”:\n\n{code}\n\nO código funciona uma vez."],
+    'zh-Hans': ["来自 {site} 的礼物", "有人送了你 {site} 的会员资格。{note}\n\n请在 {link} 登录，并在“兑换礼品码”中输入以下礼品码：\n\n{code}\n\n礼品码仅可使用一次。"],
   },
 };
 
@@ -1391,8 +1409,10 @@ async function memberVerify({ request, env, now }) {
     await limitBy(env, now, 'pwfail', address);
     member = await one(env, SQL.MEMBER_BY_EMAIL, address);
     found = member && await one(env, SQL.LOGIN_OF, member.id);
+    // The code is hashed for every address, known or not, so the time taken tells nothing.
+    const guess = await sha256(`${env.SALT}|${address}|${typedCode(data.code)}`);
     if (found) {
-      const good = found.tries < 5 && same(await sha256(`${env.SALT}|${address}|${typedCode(data.code)}`), found.code_hash);
+      const good = found.tries < 5 && same(guess, found.code_hash);
       if (!good) {
         await run(env, SQL.LOGIN_TRY, member.id);
         found = null;
@@ -1476,10 +1496,17 @@ const memberEmail = signedIn(async ({ request, env, ctx, member, now, fetch }) =
   return [202, { ok: true }];
 });
 
-const memberErase = signedIn(async ({ env, member, request, now }) => {
+const memberErase = signedIn(async ({ env, member, request, now, fetch }) => {
   const data = await readBody(request, MAX.member);
   if (data.confirm !== true) fail(400, 'bad_request');
   await limit(request, env, now, 'mwrite');
+  // Deleting the account must not leave a card being charged: stop what this Worker can stop, and refuse if anything else still bills.
+  let billing = 0;
+  for (const sub of await rows(env, SQL.SUBS_BILLING, member.id)) {
+    if (sub.provider === 'stripe' && env.STRIPE_KEY && await stripe(env, fetch, `subscriptions/${encodeURIComponent(sub.ext)}`, { cancel_at_period_end: 'true' })) await run(env, SQL.SUB_FLAG, 1, sub.id);
+    else billing += 1;
+  }
+  if (billing) fail(409, 'subscription_active');
   await batch(env, [...SQL.MEMBER_ERASE.map((sql) => [sql, member.id]), [SQL.MEMBER_DELETE, member.id]]);
   return [200, { ok: true }, { 'set-cookie': cookie('', 0) }];
 });
@@ -1754,6 +1781,30 @@ async function memberWebhook({ request, env, now, params }) {
   return [200, { ok: true, received: Boolean(ev) }];
 }
 
+// ---- gift codes -----------------------------------------------------------------------
+
+const GIFT_LETTERS = 12;
+const giftCode = () => [...crypto.getRandomValues(new Uint8Array(GIFT_LETTERS))].map((b) => MEMBER_CODE_LETTERS[b % 32]).join('');
+const giftHash = async (env, text) => sha256(`${env.SALT}|gift|${typedCode(text)}`);
+
+/** Redeem a gift code. Unknown, used and expired codes all answer the same, and wrong guesses are counted per member. */
+const memberRedeem = signedIn(async ({ request, env, member, now }) => {
+  const data = await readBody(request, MAX.member);
+  await limit(request, env, now, 'redeem');
+  await limitBy(env, now, 'giftfail', member.email);
+  const text = typedCode(data.code);
+  if (text.length !== GIFT_LETTERS) fail(404, 'invalid_code');
+  const hash = await giftHash(env, text);
+  const gift = await one(env, SQL.GIFT_TAKE, member.id, now, hash, now);
+  if (!gift) fail(404, 'invalid_code');
+  const have = (await rows(env, SQL.ACCESS_OF, member.id)).find((a) => a.kind === gift.kind && a.name === gift.name);
+  // A gift adds to what the member already has: days run on from the end of a membership still open, and a permanent one stays permanent.
+  const until = !gift.days || (have && have.until === 0) ? 0 : Math.max(now, have?.until ?? 0) + gift.days * DAY;
+  await run(env, SQL.ACCESS_SET, member.id, gift.kind, gift.name, until, 'gift', `gift:${gift.id}`);
+  await run(env, SQL.LOG_ADD, now, member.id, 'gift', String(gift.id));
+  return [200, { ok: true, access: await accessOf(env, member.id, now) }];
+});
+
 // ---- the owner's admin calls ----------------------------------------------------------
 
 const when = (ms) => (ms ? new Date(ms).toISOString() : '');
@@ -2013,6 +2064,7 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/cancel'), run: changeSub(true) },
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/resume'), run: changeSub(false) },
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/portal'), run: subPortal },
+  { method: 'POST', path: P('/m/redeem'), run: memberRedeem },
   { method: 'GET', path: P('/m/c/(?<id>[A-Za-z0-9][A-Za-z0-9_.-]{0,79})'), run: memberContent },
   { method: 'POST', path: P('/m/feed'), run: memberFeedMake },
   { method: 'DELETE', path: P('/m/feed'), run: memberFeedStop },
@@ -2025,6 +2077,9 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/admin/members/invite'), admin: true, run: adminInvite },
   { method: 'GET', path: P('/admin/members/settings'), admin: true, run: adminSettings },
   { method: 'POST', path: P('/admin/members/settings'), admin: true, run: adminSaveSettings },
+  { method: 'POST', path: P('/admin/members/gifts'), admin: true, run: adminGiftMake },
+  { method: 'GET', path: P('/admin/members/gifts'), admin: true, run: adminGiftList },
+  { method: 'DELETE', path: P('/admin/members/gifts/(?<id>\\d{1,15})'), admin: true, run: adminGiftDelete },
   { method: 'GET', path: P('/admin/members/log'), admin: true, run: adminLog },
   { method: 'GET', path: P('/admin/members/content'), admin: true, run: adminContentList },
   { method: 'PUT', path: P('/admin/members/content/(?<id>[^/]{1,80})'), admin: true, run: adminContentPut },
@@ -2039,6 +2094,43 @@ const MEMBER_ROUTES = [
   { method: 'GET', path: P('/admin/export/members'), admin: true, run: exportMembers },
   { method: 'GET', path: P('/admin/export/access-log'), admin: true, run: exportLog },
 ];
+
+/** Make gift codes. They are shown once, here, and kept only as hashes. */
+async function adminGiftMake({ request, env, ctx, now, fetch }) {
+  const data = await readBody(request, MAX.admin);
+  const rule = cleanRule({ mode: data.kind, name: data.name });
+  if (rule.mode === 'members' || rule.name.includes(',')) fail(400, 'bad_request');
+  const count = Number.isInteger(data.count) ? data.count : 1;
+  const days = data.days === undefined ? 0 : data.days;
+  const valid = data.validDays === undefined ? 0 : data.validDays;
+  if (count < 1 || count > 100 || !Number.isInteger(days) || days < 0 || days > 3650 || !Number.isInteger(valid) || valid < 0 || valid > 3650) fail(400, 'bad_request');
+  const to = data.to ? email(data.to) : '';
+  if (to && count !== 1) fail(400, 'bad_request');
+  const note = str(data.note, 300, { optional: true });
+  const codes = [];
+  for (let i = 0; i < count; i += 1) {
+    const text = giftCode();
+    await run(env, SQL.GIFT_ADD, await giftHash(env, text), rule.mode, rule.name, days, note, now, valid ? now + valid * DAY : 0);
+    codes.push(`${text.slice(0, 4)}-${text.slice(4, 8)}-${text.slice(8)}`);
+  }
+  if (to) {
+    const sets = await settings(env);
+    const base = siteBase(request, env);
+    const [subject, body] = MAIL_TEXT.gift[lang(data.lang)].map((part) => part.replaceAll('{site}', sets.siteName || new URL(base).hostname)
+      .replaceAll('{link}', `${base}${sets.accountPath}`).replaceAll('{code}', codes[0]).replaceAll('{note}', note ? `\n\n${note}` : ''));
+    await later(ctx, sendMail(env, fetch, { to, subject, text: body }));
+  }
+  return [201, { ok: true, codes }];
+}
+
+async function adminGiftList({ env }) {
+  return [200, { items: (await rows(env, SQL.GIFT_LIST)).map((g) => ({ id: g.id, kind: g.kind, name: g.name, days: g.days, note: g.note, created: g.created, expires: g.expires, redeemed: g.redeemed_at, by: g.redeemed_by === -1 ? '' : g.redeemer ?? '' })) }];
+}
+
+async function adminGiftDelete({ env, params }) {
+  await run(env, SQL.GIFT_DELETE, Number(params.id));
+  return [200, { ok: true }];
+}
 
 export const ROUTES = [
   { method: 'GET', path: P('/'), open: true, run: () => [200, { ok: true, name: 'lightpost-edge', version: VERSION }] },

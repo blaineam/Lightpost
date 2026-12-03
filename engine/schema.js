@@ -589,6 +589,7 @@ export const SECTIONS = {
       toggle('password', 'Let people also sign in with a password', true),
       toggle('orders', 'Show their orders and downloads', true),
       toggle('subscriptions', 'Show their subscriptions', true),
+      toggle('gifts', 'Let people enter a gift code', true),
       toggle('feed', 'Offer a private feed of the posts they may read', false),
       area('profile', 'Extra details to ask for (one per line)', { placeholder: 'City\nPhone', help: 'People can fill these in on their account page.' }),
     ],

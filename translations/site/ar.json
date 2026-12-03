@@ -353,5 +353,11 @@
  "Your private feed is switched off.": "تم إيقاف خلاصتك الخاصة.",
  "Your reply": "ردّك",
  "Your subscriptions": "اشتراكاتك",
- "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب."
+ "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
+ "Redeem a gift code": "استخدم رمز هدية",
+ "Gift code": "رمز الهدية",
+ "Redeem": "استخدام",
+ "Your gift was added.": "تمت إضافة هديتك.",
+ "That gift code did not work. It may be mistyped, used or expired.": "لم يعمل رمز الهدية هذا. ربما كُتب بشكل خاطئ أو استُخدم من قبل أو انتهت صلاحيته.",
+ "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك."
 }

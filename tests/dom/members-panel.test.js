@@ -22,6 +22,7 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
     members: { items: [person(), person({ id: 2, email: 'bob@example.com', name: '', status: 'blocked', seen: 0, access: [] })], total: 2 },
     log: { items: [{ id: 1, at: 1700000000000, memberId: 1, email: 'ann@example.com', what: 'view', target: 's-x' }] },
     content: { items: [{ id: 'old-one' }] },
+    gifts: { items: [{ id: 5, kind: 'tier', name: 'plus', days: 30, note: '', created: 1, expires: 0, redeemed: 0, by: '' }, { id: 6, kind: 'group', name: 'club', days: 0, note: '', created: 1, expires: 0, redeemed: 7, by: 'bea@example.com' }, { id: 7, kind: 'product', name: 'book', days: 1, note: '', created: 1, expires: 5, redeemed: 0, by: '' }] },
     bytes: new Uint8Array(600_000).fill(7),
     ...answers,
   };
@@ -35,6 +36,8 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
     if (path === '/admin/members/settings' && init.method === 'GET') return reply(state.settings);
     if (path.startsWith('/admin/members?')) return reply(state.members);
     if (path.startsWith('/admin/members/log')) return reply(state.log);
+    if (path === '/admin/members/gifts' && init.method === 'GET') return reply(state.gifts);
+    if (path === '/admin/members/gifts' && init.method === 'POST') return reply({ ok: true, codes: ['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF'] }, { status: 201 });
     if (path === '/admin/members/content' && init.method === 'GET') return reply(state.content);
     if (path.startsWith('/admin/members/content/') && init.method === 'GET') {
       const got = state.source?.[path.slice(23)];
@@ -85,7 +88,7 @@ test('opening shows what is set up, the levels, the people and who opened what',
   assert.match(text, /2 in all/);
   assert.match(text, /view s-x/);
   assert.equal(t.seen[0].auth, undefined);
-  assert.deepEqual(t.seen.map((s) => s.path), ['/admin/members/settings', '/admin/members?limit=50&q=', '/admin/members/log?limit=50']);
+  assert.deepEqual(t.seen.map((s) => s.path), ['/admin/members/settings', '/admin/members?limit=50&q=', '/admin/members/log?limit=50', '/admin/members/gifts']);
   const without = setup({ answers: { settings: { signup: true, plans: [], mail: false, stripe: false, gumroad: false, hook: false } } });
   await without.open();
   assert.match(without.text(), /Sign-in links are sent by email/);
@@ -328,4 +331,46 @@ test('a locked post goes to the server with what a feed needs, and its rule says
   assert.equal(put.path, '/admin/members/content/o-paid-piece');
   assert.deepEqual([put.body.kind, put.body.rule, put.body.meta], ['post', { mode: 'tier', name: 'paid', drip: 7 }, { url: '/blog/post/paid-piece/', date: '2026-11-10', summary: 'Teaser', author: '' }]);
   assert.equal(put.body.html, '<div class="rich"><p>Rest.</p></div>');
+});
+
+test('gift codes: made here, shown once, listed with who used them, and withdrawn while unused', async () => {
+  const t = setup();
+  await t.open();
+  const text = t.text();
+  assert.match(text, /tier: plus · 30 days · Not used yet/);
+  assert.match(text, /group: club · no end · Used · bea@example\.com/);
+  assert.match(text, /product: book · 1 days · Expired/);
+  assert.equal(t.panel.querySelector('.members__codes').hidden, true);
+  assert.equal([...t.panel.querySelectorAll('button')].filter((b) => /^Withdraw this/.test(b.getAttribute('aria-label') ?? '')).length, 2, 'a used code cannot be withdrawn');
+
+  const named = [...t.panel.querySelectorAll('.inbox__section')].find((x) => x.querySelector('h4')?.textContent === 'Gift codes');
+  t.type('[aria-label="Level, group or product"]', 'Plus', named);
+  t.type('[aria-label="Opens"]', 'group', named);
+  t.type('[aria-label="How many codes"]', '2', named);
+  t.type('[aria-label="Days the code can be used for (empty for always)"]', '14', named);
+  t.type('[aria-label="Email the code to (one code only)"]', 'friend@example.com', named);
+  t.type('[aria-label="A line for the message"]', 'Enjoy', named);
+  t.press('Make gift codes', named);
+  await until(() => t.panel.querySelector('.members__codes')?.value, 'codes shown');
+  const made = t.seen.find((s) => s.method === 'POST' && s.path === '/admin/members/gifts').body;
+  assert.deepEqual(made, { kind: 'group', name: 'plus', days: 30, count: 2, validDays: 14, to: 'friend@example.com', note: 'Enjoy', lang: 'en' });
+  assert.equal(t.panel.querySelector('.members__codes').value, 'AAAA-BBBB-CCCC\nDDDD-EEEE-FFFF');
+  assert.equal(t.panel.querySelector('.members__codes').hidden, false);
+  assert.match(t.text(), /Copy them now/);
+
+  const before = t.seen.length;
+  t.panel.querySelector('[aria-label="Withdraw this tier plus gift code"]').click();
+  await until(() => t.seen.some((s) => s.method === 'DELETE' && s.path === '/admin/members/gifts/5'), 'withdrawn');
+  await until(() => t.seen.length > before + 1, 'reloaded');
+
+  const empty = setup({ answers: { gifts: { items: [] } } });
+  await empty.open();
+  assert.match(empty.text(), /No gift codes yet/);
+  // Left empty, a code is one that lasts for good with no end date and no message.
+  const plain = [...empty.panel.querySelectorAll('.inbox__section')].find((x) => x.querySelector('h4')?.textContent === 'Gift codes');
+  empty.type('[aria-label="Days it opens it for (0 for good)"]', '', plain);
+  empty.type('[aria-label="How many codes"]', '', plain);
+  empty.press('Make gift codes', plain);
+  await until(() => empty.seen.some((s) => s.method === 'POST' && s.path === '/admin/members/gifts'), 'posted');
+  assert.deepEqual(empty.seen.find((s) => s.method === 'POST' && s.path === '/admin/members/gifts').body, { kind: 'tier', name: '', days: 0, count: 1, lang: 'en' });
 });

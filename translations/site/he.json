@@ -353,5 +353,11 @@
  "Your private feed is switched off.": "הפיד הפרטי שלך כובה.",
  "Your reply": "התשובה שלכם",
  "Your subscriptions": "המנויים שלך",
- "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה."
+ "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
+ "Redeem a gift code": "מימוש קוד מתנה",
+ "Gift code": "קוד מתנה",
+ "Redeem": "מימוש",
+ "Your gift was added.": "המתנה שלך נוספה.",
+ "That gift code did not work. It may be mistyped, used or expired.": "קוד המתנה הזה לא עבד. ייתכן שהוא הוקלד שגוי, כבר נוצל או שפג תוקפו.",
+ "Your subscription is still running. Cancel it first, then delete your account.": "המנוי שלך עדיין פעיל. בטל אותו קודם ואז מחק את החשבון."
 }

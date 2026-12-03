@@ -1369,6 +1369,15 @@ export function initMembers(window, enhanceScope = enhance) {
       const got = await call(edge, 'POST', '/m/email', { email: event.target.elements.email.value.trim(), next: home, lang: document.documentElement.lang });
       note(event.target, got.ok ? say('Check the new address for a confirmation link.') : failure(), !got.ok);
     });
+    form('data-lp-redeem')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const got = await call(edge, 'POST', '/m/redeem', { code: event.target.elements.code.value });
+      note(event.target, got.ok ? say('Your gift was added.') : got.status === 404 ? say('That gift code did not work. It may be mistyped, used or expired.') : got.status === 429 ? say('Too many tries. Please wait a while.') : failure(), !got.ok);
+      if (got.ok) {
+        event.target.reset();
+        fill();
+      }
+    });
     const leave = async (path, method = 'POST', body) => {
       const got = await call(edge, method, path, body);
       forget();
@@ -1399,7 +1408,7 @@ export function initMembers(window, enhanceScope = enhance) {
         forget();
         show(false);
         note(pane('in'), say('Your account was deleted.'));
-      } else note(app, failure(), true);
+      } else note(app, got.status === 409 ? say('Your subscription is still running. Cancel it first, then delete your account.') : failure(), true);
     });
 
     // A sign-in link: the secret is in the part of the address the server never sees, and goes at once.
