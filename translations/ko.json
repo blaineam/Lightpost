@@ -3118,5 +3118,6 @@
  "Adds a box that hides the rows that do not match.": "일치하지 않는 행을 숨기는 입력란을 추가합니다.",
  "Search this table": "이 표 검색",
  "No rows match.": "일치하는 행이 없습니다.",
- "{n} rows shown": "{n}개 행 표시 중"
+ "{n} rows shown": "{n}개 행 표시 중",
+ "The database is missing updates: {0}. Run the setup again.": "데이터베이스에 적용되지 않은 업데이트가 있습니다: {0}. 설정을 다시 실행하세요."
 }

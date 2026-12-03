@@ -41,7 +41,7 @@ export const CLIENT_TEXT = [
   'Worth a look',
   'Fix this first',
   'Setting up…',
-  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
+  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
   'Your Worker is ready at:', 'The editor reads your inbox at this address:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
@@ -398,7 +398,9 @@ $('inboxTest').addEventListener('click', async () => {
     if (!found.key) { say('p', tr('Your server did not answer. Check the address.'), 'bad'); return; }
     const c = found.settings;
     say('p', tr('The admin key works.'), 'good');
-    say('p', c.database ? tr('The database is ready.') : tr('The database is not ready. Run the setup again.'), c.database ? 'good' : 'bad');
+    if (c.database && !c.pending.length) say('p', tr('The database is ready.'), 'good');
+    else if (c.database) say('p', tr('The database is missing updates: {0}. Run the setup again.', c.pending.join(', ')), 'bad');
+    else say('p', tr('The database is not ready. Run the setup again.'), 'bad');
     say('p', tr('Websites allowed to use it: {0}', c.sites));
     say('p', c.newsletter ? tr('Sign-ups are passed on to {0}.', c.newsletter) : tr('Sign-ups are only kept on your server.'));
     if (c.webhook) say('p', tr('Form messages are also sent to your webhook.'));

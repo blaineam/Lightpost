@@ -3118,5 +3118,6 @@
  "Adds a box that hides the rows that do not match.": "一致しない行を隠す入力欄を追加します。",
  "Search this table": "この表を検索",
  "No rows match.": "一致する行はありません。",
- "{n} rows shown": "{n} 行を表示中"
+ "{n} rows shown": "{n} 行を表示中",
+ "The database is missing updates: {0}. Run the setup again.": "データベースに未適用の更新があります: {0}。セットアップをもう一度行ってください。"
 }

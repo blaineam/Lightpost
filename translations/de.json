@@ -3118,5 +3118,6 @@
  "Adds a box that hides the rows that do not match.": "Fügt ein Feld hinzu, das nicht passende Zeilen ausblendet.",
  "Search this table": "Diese Tabelle durchsuchen",
  "No rows match.": "Keine passenden Zeilen.",
- "{n} rows shown": "{n} Zeilen angezeigt"
+ "{n} rows shown": "{n} Zeilen angezeigt",
+ "The database is missing updates: {0}. Run the setup again.": "Der Datenbank fehlen Aktualisierungen: {0}. Führe die Einrichtung erneut aus."
 }

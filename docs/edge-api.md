@@ -159,7 +159,7 @@ in `SITE_ORIGINS` or `ADMIN_ORIGINS`.
 | Call | Answer |
 |---|---|
 | `GET /live` | `{ now, live, today: { views, visitors }, topPages: [{ path, views, visitors }], topReferrers: [{ referrer, views, visitors }], topCountries: [{ country, views, visitors }] }`; `live` is distinct visitors in the last 5 minutes; tops are today's, 10 each (`referrer: ""` is direct, `country: "XX"` unknown) |
-| `GET /admin/check` | `{ ok, version, database, sites, editors, webhook, newsletter, keepDays }`: what is set up, never a secret. The Helper's **Check my server** button uses it |
+| `GET /admin/check` | `{ ok, version, database, migrations, sites, editors, webhook, newsletter, keepDays }`: what is set up, never a secret. `migrations` lists the database updates applied (from `_migrations`); the Helper compares it with the updates this version needs and names any that are missing. The Helper's **Check my server** button uses it |
 | `GET /admin/stats?days=30` | `{ days: [{ day, views, visitors }], topPages, topReferrers, topCountries }`, 1 to 90 days, oldest first, zero-filled; tops sum the days (visitors are summed per day, so not unique across days) |
 | `GET /admin/forms?formId=&limit=50` | `{ items: [{ id, formId, fields, at, forwarded }] }` newest first, `limit` up to 200 |
 | `GET /admin/export/forms?formId=` | a CSV file (up to 10 000 newest posts, one column per field name); text starting with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet never runs it |
@@ -369,7 +369,18 @@ This works the same for a `workers.dev` address and for a name of your own.
 
 **The editor** (Grow → Your inbox and visitors) is a web page with a fixed connection rule in `studio/index.html`, which allows `https://*.workers.dev` and cannot name a domain the owner picks later (a page cannot widen its own rule). So it reads the server at `site.edge.adminUrl` (a `workers.dev` address) when that is set, otherwise at `site.edge.url`, and says so plainly when neither is a `workers.dev` address. Published sites are different: their rule is built per site and allows exactly `site.edge.url`. The deploy form's optional "editor address" becomes `ADMIN_ORIGINS`.
 
+## Rules every route follows
+
+A test walks the whole route table (`ROUTES`, exported from `edge/worker.js`) and checks each one, so a new feature cannot skip them:
+
+- A visitor's call from another website, or with no `Origin`, is refused (`403`). The owner's `/admin/*` calls and `/live` need the admin key (`401`), and are refused from another website. (Payment-provider webhooks, marked `hook`, prove themselves by signature instead.)
+- Every body a visitor can send has a size limit (`MAX`). The body is read as it arrives and cut off with `413` as soon as it is too long, so a long or endless upload is never held in memory. Calls that need a signed-in member answer `401` first.
+- Visitors are rate limited per hash and per hour (`LIMITS`), after the body has been checked: a request that is plainly wrong costs no database work.
+
 ## Changing the database
+
+Every step is run once and then recorded. If a step stops half way (a lost connection, say), the Helper runs it again from its start and ignores "already exists" and "duplicate column" answers, so a step can be repeated safely; any other error stops the deploy and the step is not marked done.
+
 
 Add a new entry to `MIGRATIONS` in `edge/migrations.js`; never edit an old one. The Helper applies it on the
 next deploy. Every statement the Worker runs is listed in `SQL` in `edge/worker.js`.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import worker, { LIMITS, MAX, PROVIDERS, cleanup, handle, sha256 } from '../../edge/worker.js';
+import worker, { LIMITS, ROUTES, SQL, MAX, PROVIDERS, cleanup, handle, sha256 } from '../../edge/worker.js';
 import { fakeD1, sqliteD1 } from '../edge-fakes.js';
 
 const SITE = 'https://rosa.example';
@@ -374,11 +374,65 @@ for (const [label, makeDb] of databases) {
     const { call, env } = await setup({ WEBHOOK_URL: 'https://hooks.example/in', NEWSLETTER_PROVIDER: 'kit', NEWSLETTER_KEY: 'secret-key', RETENTION_DAYS: '45' });
     assert.equal((await call('GET', '/admin/check', { origin: null })).status, 401);
     const found = await (await admin({ call }, 'GET', '/admin/check')).json();
-    assert.deepEqual(found, { ok: true, version: 1, database: true, sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45 });
+    assert.deepEqual(found, { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45 });
     assert.equal(JSON.stringify(found).includes('secret-key'), false);
     const bare = await setup({ ADMIN_ORIGINS: '' });
-    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0 });
-    void env;
+    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0 });
+    // A database that never recorded its updates (no table for them) still answers, with none listed.
+    const old = { ...env, DB: { ...env.DB, prepare: (sql) => { if (sql === SQL.CHECK_MIGRATIONS) throw new Error('no such table: _migrations'); return env.DB.prepare(sql); } } };
+    const answer = await (await handle(new Request('https://edge.example/admin/check', { headers: { authorization: `Bearer ${KEY}` } }), old, {})).json();
+    assert.deepEqual(answer.migrations, []);
+    assert.equal(answer.database, true);
+  });
+
+  test(`${label}: every route keeps to the rules: allowed sites only, the key for the owner's calls, a size limit on what visitors send`, async () => {
+    const { env } = await setup();
+    const fill = (source) => source
+      .replace(/\(\?<(\w+)>(?:[^()]|\([^()]*\))*\)/g, (match, name) => (match.includes('\\d') ? '1' : { id: 'abc1', token: 'T'.repeat(43), item: 'i1', n: '1', entry: '1', email: 'a%40b.co', kind: 'rsvp', provider: 'stripe', secret: 'S'.repeat(20) }[name] ?? 'x1'))
+      .replace(/^\^|\$$/g, '').replaceAll('\\/', '/');
+    const ask = (route, { origin, key, body } = {}) => handle(new Request(`https://edge.example${fill(route.path.source)}`, {
+      method: route.method,
+      headers: { ...(origin && { origin }), ...(key && { authorization: `Bearer ${key}` }), 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' },
+      ...(route.method === 'POST' || route.method === 'PUT' ? { body: body ?? '{}' } : {}),
+    }), env, {});
+    const checked = { admin: 0, visitor: 0, bodies: 0 };
+    for (const route of ROUTES.filter((r) => !r.open && !r.hook)) {
+      const where = `${route.method} ${route.path.source}`;
+      if (route.admin) {
+        assert.equal((await ask(route, { origin: null })).status, 401, `${where} without the key`);
+        assert.equal((await ask(route, { origin: null, key: 'lp_wrong-key-wrong-key-wrong' })).status, 401, `${where} with a wrong key`);
+        assert.equal((await ask(route, { origin: 'https://evil.example', key: KEY })).status, 403, `${where} from another website`);
+        checked.admin += 1;
+      } else {
+        assert.equal((await ask(route, { origin: 'https://evil.example' })).status, 403, `${where} from another website`);
+        assert.equal((await ask(route, { origin: null })).status, 403, `${where} with no origin`);
+        checked.visitor += 1;
+        if (route.method === 'POST') {
+          const huge = await ask(route, { origin: SITE, body: JSON.stringify({ x: 'A'.repeat(300_000) }) });
+          // Either too large, or the visitor must be signed in first: never accepted and never an error.
+          assert.ok([413, 401].includes(huge.status), `${where} answered ${huge.status} to a huge body`);
+          checked.bodies += 1;
+        }
+      }
+    }
+    assert.ok(checked.admin > 25 && checked.visitor > 20 && checked.bodies > 10, JSON.stringify(checked));
+  });
+
+  test(`${label}: a long upload is cut off as soon as it is too long, without reading the rest`, async () => {
+    const { call } = await setup();
+    let pulled = 0;
+    const chunk = new TextEncoder().encode('{"fields":{"A":"' + 'x'.repeat(4000));
+    const body = new ReadableStream({ pull(controller) { pulled += 1; if (pulled > 200) controller.close(); else controller.enqueue(chunk); } });
+    const response = await handle(new Request('https://edge.example/f/contact', { method: 'POST', body, duplex: 'half', headers: { origin: SITE, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' } }), (await setup()).env, {});
+    assert.equal(response.status, 413);
+    assert.ok(pulled < 20, `read ${pulled} chunks`);
+    // Many small pieces that add up to a fitting body still work, and so do multi-byte characters.
+    const pieces = ['{"fields":{"Mes', 'sage":"h', 'é', '€', 'llo"}}'].map((x) => new TextEncoder().encode(x));
+    let n = 0;
+    const small = new ReadableStream({ pull(controller) { if (n < pieces.length) controller.enqueue(pieces[n++]); else controller.close(); } });
+    const ok = await handle(new Request('https://edge.example/f/contact', { method: 'POST', body: small, duplex: 'half', headers: { origin: SITE, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10' } }), (await setup()).env, {});
+    assert.equal(ok.status, 201);
+    void call;
   });
 
   test(`${label}: only the owner's key opens the admin endpoints`, async () => {

@@ -13,7 +13,7 @@ const BASE = 'https://api.cloudflare.com/client/v4';
 const counter = () => { let n = 0; return (size) => new Uint8Array(size).fill(++n); };
 
 /** A fake Cloudflare account: remembers the database, its rows and the uploaded Worker. */
-function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = null, fail = null } = {}) {
+function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = null, fail = null, failSql = null } = {}) {
   const state = { calls: [], queries: [], upload: null, applied: [], database, workers: [...workers], subdomain, domains: [], enabled: [], schedules: [] };
   const fetch = async (url, init = {}) => {
     const path = url.replace(BASE, '');
@@ -28,6 +28,7 @@ function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = 
     if (path === '/accounts/acc/d1/database/db1/query') {
       const { sql, params } = JSON.parse(init.body);
       state.queries.push(sql);
+      if (failSql && failSql[0].test(sql)) return json({ success: false, errors: [{ message: failSql[1] }] }, 400);
       if (/^SELECT name FROM _migrations/.test(sql)) return json({ success: true, result: [{ results: state.applied.map((name) => ({ name })) }] });
       if (/^INSERT INTO _migrations/.test(sql)) state.applied.push(params[0]);
       return json({ success: true, result: [{}] });
@@ -288,14 +289,14 @@ const test_server = (overrides = {}) => async (url, init = {}) => {
   if (path === '/admin/check') {
     if (init.headers.authorization !== 'Bearer lp_ok') return new Response('{}', { status: 401 });
     if (overrides.broken) return new Response('{}', { status: 500 });
-    return json({ ok: true, version: 4, database: true, sites: 2, editors: 0, webhook: false, newsletter: 'kit', keepDays: 90 });
+    return json({ ok: true, version: 4, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: 'kit', keepDays: 90 });
   }
   return new Response('{}', { status: 404 });
 };
 
 test('self-test: the server answers, the key opens it, and what is set up is reported', async () => {
   const full = await selfTest({ fetch: test_server(), edgeUrl: edge, key: ' lp_ok ' });
-  assert.deepEqual(full, { version: 4, key: true, settings: { ok: true, version: 4, database: true, sites: 2, editors: 0, webhook: false, newsletter: 'kit', keepDays: 90 } });
+  assert.deepEqual(full, { version: 4, key: true, settings: { ok: true, version: 4, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: 'kit', keepDays: 90, pending: [] } });
   assert.deepEqual(await selfTest({ fetch: test_server(), edgeUrl: edge, key: '' }), { version: 4, key: null, settings: null });
   assert.deepEqual(await selfTest({ fetch: test_server({ broken: true }), edgeUrl: edge, key: 'lp_ok' }), { version: 4, key: false, settings: null });
   const bad = (options, code) => assert.rejects(selfTest({ fetch: test_server(), edgeUrl: edge, key: 'lp_ok', ...options }), (e) => e.code === code);
@@ -360,4 +361,28 @@ test('the Helper page asks for the members settings and sends them with the depl
   const html = helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'z' } });
   for (const id of ['membersMail', 'membersFrom', 'membersKey', 'membersStripe', 'membersGumroad', 'membersHook', 'membersManageStripe']) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(html.includes('Resend') && html.includes('mailProvider: value(\'membersMail\')'));
+});
+
+test('deploy: a database update that stopped half way is run again without complaint, but a real error stops it', async () => {
+  const partial = fakeAccount({ failSql: [/^CREATE TABLE rate /, 'table rate already exists: SQLITE_ERROR'] });
+  assert.equal((await deployEdge({ ...base, cloudflare: partial.cloudflare })).updated, false);
+  assert.deepEqual(partial.state.applied.slice(0, 1), ['0001_init']);
+  const column = fakeAccount({ failSql: [/^ALTER TABLE members ADD COLUMN feed_hash/, 'duplicate column name: feed_hash: SQLITE_ERROR'] });
+  await deployEdge({ ...base, cloudflare: column.cloudflare });
+  assert.ok(column.state.applied.includes('0022_member_feed'));
+  const broken = fakeAccount({ failSql: [/^CREATE TABLE rate /, 'near "CREATE": syntax error'] });
+  await assert.rejects(deployEdge({ ...base, cloudflare: broken.cloudflare }), { name: 'CloudflareError' });
+  assert.deepEqual(broken.state.applied, [], 'nothing is marked done after a real error');
+});
+
+test('self-test: a database that lacks updates the Worker needs is reported by name', async () => {
+  const server = (migrations) => async (url, init = {}) => {
+    const path = url.replace(edge, '');
+    if (path === '/') return json({ ok: true, name: 'lightpost-edge', version: 4 });
+    return json({ ok: true, database: true, migrations, sites: 1, editors: 0, webhook: false, newsletter: '', keepDays: 0 });
+  };
+  const all = MIGRATIONS.map((m) => m.name);
+  assert.deepEqual((await selfTest({ fetch: server(all), edgeUrl: edge, key: 'k' })).settings.pending, []);
+  assert.deepEqual((await selfTest({ fetch: server(all.slice(0, 2)), edgeUrl: edge, key: 'k' })).settings.pending, all.slice(2));
+  assert.deepEqual((await selfTest({ fetch: server(undefined), edgeUrl: edge, key: 'k' })).settings.pending, all, 'an older Worker that does not say is treated as missing them all');
 });

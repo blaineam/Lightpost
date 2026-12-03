@@ -2,6 +2,7 @@
 // runs (keyed on its exact text), over plain in-memory tables. The same scenarios also
 // run against real SQLite when this Node has it (see edge.test.js).
 
+import { MIGRATIONS, MIGRATION_DONE, MIGRATION_TABLE } from '../edge/migrations.js';
 import { SQL } from '../edge/worker.js';
 
 export function fakeD1() {
@@ -23,6 +24,7 @@ export function fakeD1() {
     [SQL.FORM_ADD]: ([form_id, fields, at]) => { t.forms.push({ id: t.forms.length + 1, form_id, fields, at, forwarded: 0 }); return done({ changes: 1, last_row_id: t.forms.length }); },
     [SQL.FORM_FORWARDED]: ([id]) => { t.forms.find((f) => f.id === id).forwarded = 1; return done({ changes: 1 }); },
     [SQL.FORM_LIST]: ([, form, n]) => ({ results: t.forms.filter((f) => !form || f.form_id === form).sort((a, b) => b.id - a.id).slice(0, n) }),
+    [SQL.CHECK_MIGRATIONS]: () => ({ results: MIGRATIONS.map((m) => ({ name: m.name })) }),
     [SQL.CHECK_TABLES]: () => ({ results: ['forms', 'subscribers', 'tickets', 'daily'].map((name) => ({ name })) }),
     [SQL.FORM_EXPIRE]: ([cutoff]) => removeWhere(t.forms, (f) => f.at < cutoff),
     [SQL.MESSAGES_EXPIRE]: ([cutoff]) => removeWhere(t.messages, (m) => t.tickets.some((x) => x.id === m.ticket && x.status === 'closed' && x.updated < cutoff)),
@@ -115,7 +117,11 @@ export function fakeD1() {
 /** The same interface over real SQLite (node:sqlite), made from the real migrations. */
 export function sqliteD1(DatabaseSync, migrations) {
   const sqlite = new DatabaseSync(':memory:');
-  for (const migration of migrations) for (const sql of migration.statements) sqlite.exec(sql);
+  sqlite.exec(MIGRATION_TABLE);
+  for (const migration of migrations) {
+    for (const sql of migration.statements) sqlite.exec(sql);
+    sqlite.prepare(MIGRATION_DONE).run(migration.name);
+  }
   const statement = (sql) => {
     let args = [];
     const read = (stmt) => stmt.all(...args);

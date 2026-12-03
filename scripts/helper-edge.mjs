@@ -138,7 +138,14 @@ export async function deployEdge({
     await cloudflare.query(account, databaseId, MIGRATION_TABLE);
     const applied = new Set((await cloudflare.query(account, databaseId, MIGRATION_LIST)).map((row) => row.name));
     for (const migration of MIGRATIONS.filter((m) => !applied.has(m.name))) {
-      for (const sql of migration.statements) await cloudflare.query(account, databaseId, sql);
+      for (const sql of migration.statements) {
+        // A step that stopped half way is run again from its start: what it already made is not an error.
+        try {
+          await cloudflare.query(account, databaseId, sql);
+        } catch (error) {
+          if (!/already exists|duplicate column name/i.test(String(error.message))) throw error;
+        }
+      }
       await cloudflare.query(account, databaseId, MIGRATION_DONE, [migration.name]);
     }
 
@@ -201,6 +208,8 @@ export async function selfTest({ fetch, edgeUrl, key }) {
     if (response?.status === 401) throw new EdgeError('That admin key is not right.', 'key');
     result.key = Boolean(response?.ok);
     result.settings = response?.ok ? await response.json() : null;
+    // Updates this version of the Worker needs that the database has not had yet.
+    if (result.settings) result.settings.pending = MIGRATIONS.map((m) => m.name).filter((n) => !(result.settings.migrations ?? []).includes(n));
   }
   return result;
 }

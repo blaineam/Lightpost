@@ -3118,5 +3118,6 @@
  "Adds a box that hides the rows that do not match.": "Ajoute un champ qui masque les lignes sans correspondance.",
  "Search this table": "Rechercher dans ce tableau",
  "No rows match.": "Aucune ligne ne correspond.",
- "{n} rows shown": "{n} lignes affichées"
+ "{n} rows shown": "{n} lignes affichées",
+ "The database is missing updates: {0}. Run the setup again.": "Il manque des mises à jour à la base de données : {0}. Relancez la configuration."
 }

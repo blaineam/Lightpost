@@ -34,6 +34,7 @@ export const SQL = {
   FORM_ADD: 'INSERT INTO forms (form_id, fields, at, forwarded) VALUES (?, ?, ?, 0)',
   FORM_FORWARDED: 'UPDATE forms SET forwarded = 1 WHERE id = ?',
   FORM_LIST: "SELECT id, form_id, fields, at, forwarded FROM forms WHERE (? = '' OR form_id = ?) ORDER BY id DESC LIMIT ?",
+  CHECK_MIGRATIONS: 'SELECT name FROM _migrations ORDER BY name',
   CHECK_TABLES: "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('forms', 'subscribers', 'tickets', 'daily')",
   FORM_EXPIRE: 'DELETE FROM forms WHERE at < ?',
   MESSAGES_EXPIRE: "DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)",
@@ -122,9 +123,28 @@ const email = (value) => {
   return text;
 };
 
+/** The body as text, stopping as soon as it is clearly too long instead of reading all of it. */
+async function readText(request, max) {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let text = '';
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.length;
+    // A character takes at most four bytes, so more than this cannot fit.
+    if (bytes > max * 4) { await reader.cancel(); fail(413, 'too_large'); }
+    text += decoder.decode(value, { stream: true });
+    if (text.length > max) { await reader.cancel(); fail(413, 'too_large'); }
+  }
+  return text + decoder.decode();
+}
+
 async function readBody(request, max, { form = false } = {}) {
   if (Number(request.headers.get('content-length') ?? 0) > max) fail(413, 'too_large');
-  const text = await request.text();
+  const text = await readText(request, max);
   if (text.length > max) fail(413, 'too_large');
   if (form && (request.headers.get('content-type') ?? '').startsWith('application/x-www-form-urlencoded')) {
     const fields = Object.fromEntries(new URLSearchParams(text));
@@ -421,10 +441,13 @@ async function adminCheck({ env }) {
   const kept = Number(env.RETENTION_DAYS);
   // A real read, so a database that was never migrated shows up here and not on a visitor's first message.
   const tables = (await rows(env, SQL.CHECK_TABLES)).length;
+  // Which database updates have been applied, so the Helper can say when one is missing.
+  const migrations = await rows(env, SQL.CHECK_MIGRATIONS).then((found) => found.map((x) => x.name), () => []);
   return [200, {
     ok: true,
     version: VERSION,
     database: tables > 0,
+    migrations,
     sites: list(env.SITE_ORIGINS).length,
     editors: list(env.ADMIN_ORIGINS).length,
     webhook: Boolean(env.WEBHOOK_URL),
@@ -2000,7 +2023,7 @@ const MEMBER_ROUTES = [
   { method: 'GET', path: P('/admin/export/access-log'), admin: true, run: exportLog },
 ];
 
-const ROUTES = [
+export const ROUTES = [
   { method: 'GET', path: P('/'), open: true, run: () => [200, { ok: true, name: 'lightpost-edge', version: VERSION }] },
   { method: 'POST', path: P('/f/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postForm },
   { method: 'POST', path: P('/n'), run: postNewsletter },

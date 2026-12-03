@@ -3118,5 +3118,6 @@
  "Adds a box that hides the rows that do not match.": "添加一个输入框，隐藏不匹配的行。",
  "Search this table": "搜索此表格",
  "No rows match.": "没有匹配的行。",
- "{n} rows shown": "显示 {n} 行"
+ "{n} rows shown": "显示 {n} 行",
+ "The database is missing updates: {0}. Run the setup again.": "数据库缺少更新：{0}。请重新运行设置。"
 }
