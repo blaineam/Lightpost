@@ -790,3 +790,28 @@ test('a result can be saved as a plain picture, for a quiz and a "which one are 
   const noShare = mount([['quiz', { ...QUIZ, share: false }]]);
   assert.equal(noShare.$('[data-card]'), null);
 });
+
+test('a quiz reward is shown only to people who reach the pass mark', () => {
+  const run = (props, picks) => {
+    const m = mount([['quiz', { ...QUIZ, ...props }]]);
+    m.type(m.$('.play__input'), picks.text);
+    m.pick(m.$$('.play__q')[2].querySelectorAll('input')[picks.single]);
+    m.submit(m.$('form'));
+    return m;
+  };
+  const reward = 'Use code **SMART** for a treat';
+  const pass = run({ reward, pass: '60' }, { text: 'Paris', single: 0 });
+  assert.equal(pass.$('[data-reward]').hidden, true);
+  const wins = mount([['quiz', { ...QUIZ, reward, pass: '60' }]]);
+  wins.type(wins.$('.play__input'), 'Paris');
+  wins.pick(wins.$$('.play__q')[1].querySelectorAll('input')[0]);
+  wins.pick(wins.$$('.play__q')[1].querySelectorAll('input')[2]);
+  wins.pick(wins.$$('.play__q')[2].querySelectorAll('input')[0]);
+  wins.submit(wins.$('form'));
+  assert.equal(wins.$('[data-reward]').hidden, false);
+  const everyone = run({ reward, pass: '0' }, { text: 'x', single: 0 });
+  assert.equal(everyone.$('[data-reward]').hidden, false);
+  assert.match(everyone.$('[data-reward]').innerHTML, /<strong>SMART<\/strong>/);
+  const none = run({ reward: '', pass: '0' }, { text: 'x', single: 0 });
+  assert.equal(none.$('[data-reward]'), null);
+});

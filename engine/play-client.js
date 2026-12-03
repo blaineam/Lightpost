@@ -363,6 +363,8 @@ export function initPlay(window) {
       const tier = cfg.tiers.findIndex((t) => percent >= t.from);
       const words = (timedOut ? `${fmt(cfg, 'Time is up.')} ` : '') + fmt(cfg, 'You scored {0} of {1}', score, questions.length);
       const box = resultFor(app, tier, words);
+      const prize = box.querySelector('[data-reward]');
+      if (prize) prize.hidden = percent < cfg.pass;
       const review = box.querySelector('[data-review]');
       review.replaceChildren();
       if (cfg.review) {

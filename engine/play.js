@@ -209,14 +209,15 @@ const RENDER = {
         : q.options.map((o, j) => choice(q.type === 'single' ? 'radio' : 'checkbox', name, j, o)).join('');
       return `<li class="play__q" data-q="${i}"><fieldset><legend>${esc(text(q.question))}</legend>${field}</fieldset><p class="play__why" hidden></p></li>`;
     }).join('');
+    const prize = plainText(s.reward) ? `<div class="play__reward" data-reward hidden>${inline(s.reward)}</div>` : '';
     const blocks = tiers.map((t, i) => `<div class="play__tier" data-tier="${i}" hidden>${t.title ? `<h3>${esc(plainText(t.title))}</h3>` : ''}${t.text ? `<p>${inline(t.text)}</p>` : ''}</div>`).join('');
     const live = Boolean(edgeUrl(h, s));
     const time = Number(s.time) || 0;
     const timer = time ? `<div class="play__timer" hidden><p class="play__clock" role="timer"><span data-clock></span></p><label class="play__choice"><input type="checkbox" data-moretime><span>${esc(h.t('I need more time (turn the clock off)'))}</span></label></div>` : '';
     const name = s.board && live ? `<p class="play__name"><label>${esc(h.t('Your name for the top scores (optional)'))}<input class="play__input" name="nick" type="text" maxlength="20" autocomplete="nickname"></label></p>` : '';
     const board = s.board && live ? `<div class="play__board" data-board hidden><h3>${esc(h.t('Top scores'))}</h3><ol></ol></div>` : '';
-    const body = `${timer}<form class="play__form" novalidate>${name}<ol class="play__list">${list}</ol>${stepBar(h, s.buttonLabel || h.t('Check my answers'))}</form><div class="play__result" hidden tabindex="-1"><p class="play__score" data-score></p>${blocks}<ol class="play__review" data-review></ol>${board}<div class="play__actions">${s.share ? button(h.t('Share'), 'data-share') + button(h.t('Save a picture of my result'), 'data-card', 'btn btn--ghost') : ''}${button(h.t('Try again'), 'data-again', 'btn btn--ghost')}</div></div>`;
-    const cfg = { title: plainText(s.heading), mode: s.mode, shuffle: Boolean(s.shuffle), pick: Number(s.pick) || 0, review: s.review, share: s.share, time, board: Boolean(board), questions: questions.map(({ type, ok, answer, explain, options }) => ({ type, ok, answer, explain, options })), tiers: tiers.map((t) => ({ from: t.from, title: plainText(t.title) })) };
+    const body = `${timer}<form class="play__form" novalidate>${name}<ol class="play__list">${list}</ol>${stepBar(h, s.buttonLabel || h.t('Check my answers'))}</form><div class="play__result" hidden tabindex="-1"><p class="play__score" data-score></p>${blocks}<ol class="play__review" data-review></ol>${prize}${board}<div class="play__actions">${s.share ? button(h.t('Share'), 'data-share') + button(h.t('Save a picture of my result'), 'data-card', 'btn btn--ghost') : ''}${button(h.t('Try again'), 'data-again', 'btn btn--ghost')}</div></div>`;
+    const cfg = { title: plainText(s.heading), pass: Number(s.pass) || 0, mode: s.mode, shuffle: Boolean(s.shuffle), pick: Number(s.pick) || 0, review: s.review, share: s.share, time, board: Boolean(board), questions: questions.map(({ type, ok, answer, explain, options }) => ({ type, ok, answer, explain, options })), tiers: tiers.map((t) => ({ from: t.from, title: plainText(t.title) })) };
     return frame(h, s, head, 'quiz', cfg, body, { edge: true });
   },
 

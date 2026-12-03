@@ -11,6 +11,10 @@
 - A test fails if the server counts a kind of request under a name that has no limit (it would then never be limited), or if a limit is
   never used. Another floods every public lookup route from one address and checks that each one is stopped with "too many requests".
 
+## A reward for passing a quiz
+
+- A quiz can show a **reward message** (a code, a link or a kind word) to everyone who finishes or only to people who reach a pass mark of 50 to 100 percent. It is part of the page, so it is a treat and not a secret. Wording in all nine languages.
+
 ## Emails for answers and tickets, and a calendar button
 
 - A guest's first RSVP answer is now emailed back with the personal link to it, and a ticket order is emailed with its check-in code and the

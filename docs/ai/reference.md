@@ -727,6 +727,8 @@ Scored questions with right and wrong answers, result tiers and a score to share
   - `from`: text. From this many percent.
   - `title`: text. Title.
   - `text`: text (may have new lines). Words.
+- `reward`: text (may have new lines). Reward message (optional).
+- `pass`: one of `0` `50` `60` `70` `80` `90` `100`. Who sees the reward.
 - `share`: true or false. Offer a button to share the score.
 - `time`: one of `0` `30` `60` `120` `300` `600`. Time limit.
 - `shuffle`: true or false. Mix up the order of the questions and their choices each time.
