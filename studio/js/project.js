@@ -295,6 +295,27 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
       return { zip: createZip(backupFiles({ site: clean, media, drafts, revisions })), missing, drafts: drafts.length };
     },
 
+    /**
+     * Make sure these pictures are on this device, fetching any that are only in an
+     * earlier published version. Returns the paths that could not be found.
+     */
+    async bringPictures(paths, ref) {
+      const lost = [];
+      let loaded = null;
+      for (const path of paths) {
+        if (await read(path)) continue;
+        try {
+          loaded ??= await github.load(ref);
+          const bytes = await loaded.media(path);
+          if (bytes) await put(path, bytes);
+          else lost.push(path);
+        } catch {
+          lost.push(path);
+        }
+      }
+      return lost;
+    },
+
     /** Check a backup file completely. Changes nothing. */
     async inspectBackup(bytes) {
       return readBackup(await readZip(bytes));

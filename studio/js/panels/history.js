@@ -69,7 +69,7 @@ export function reviewPublish(app) {
 }
 
 /** One line in the timeline. */
-function revision(app, close, { title, detail, summary, load, restore, label, onPick }) {
+function revision(app, close, { title, detail, summary, load, restore, label, onPick, ref }) {
   const preview = h('div', { class: 'preview', hidden: true });
   const compare = h('div', { class: 'compare', hidden: true });
   const pagesBox = h('div', { class: 'pages', hidden: true });
@@ -134,7 +134,7 @@ function revision(app, close, { title, detail, summary, load, restore, label, on
                 button('Restore this page', async () => {
                   if (!(await app.confirm('Put this page back the way it was in that version? The rest of your site is left alone, and Undo brings back what you had.', 'Restore page'))) return;
                   close();
-                  await app.restorePage(from, page.id);
+                  await app.restorePage(from, page.id, ref);
                 }, { 'aria-label': `Restore the page ${page.title}` }),
               ))),
             );
@@ -247,6 +247,7 @@ export function openHistory(app) {
           title: when(v.date), detail: v.message, label: when(v.date),
           load: () => siteAt(v.sha),
           restore: () => app.restoreVersion(v.sha),
+          ref: v.sha,
           onPick: pick({ label: when(v.date), load: () => siteAt(v.sha) }),
         });
         published.append(entry);

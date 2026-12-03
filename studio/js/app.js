@@ -6,7 +6,7 @@ import { restorePage } from '../../engine/diff.js';
 import { createFromDesign } from '../../engine/goals.js';
 import { samplePath } from '../../engine/samples.js';
 import { createStarter } from '../../engine/starters.js';
-import { createPage, createSection, newId, uniqueSlug } from '../../engine/model.js';
+import { createPage, createSection, mediaPaths, newId, uniqueSlug } from '../../engine/model.js';
 import { findSecrets } from '../../engine/secrets.js';
 import { checkSite, canPublish } from '../../engine/health.js';
 import { slugify } from '../../engine/safe.js';
@@ -650,11 +650,14 @@ export function createApp({ root, env }) {
       }
     },
     /** Bring one page back from an earlier version or draft; the rest of the site stays as it is. */
-    async restorePage(from, pageId) {
+    async restorePage(from, pageId, ref) {
       const result = restorePage(store.site, from, pageId);
       if (!result) return;
       store.replace(result.site);
       app.toast(result.replaced ? 'That page was put back the way it was. Everything else is unchanged.' : 'That page was added back to your site.', { action: 'Undo', onAction: () => app.undo() });
+      // Its pictures may only exist in the earlier published version.
+      const lost = ref && project.github ? await project.bringPictures(mediaPaths(result.site, result.pictures), ref) : [];
+      if (lost.length) app.toast(`${lost.length} picture(s) from that page could not be found. Add them again before you publish.`, { tone: 'bad' });
     },
     async disconnect() {
       if (!(await app.confirm('Disconnect from GitHub on this device? Your website stays online.', 'Disconnect'))) return;

@@ -3387,5 +3387,6 @@
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
  "Zoom in": "放大",
- "Forget the settings I leave empty (otherwise an update keeps them)": "清除我留空的设置（否则更新时会保留它们）"
+ "Forget the settings I leave empty (otherwise an update keeps them)": "清除我留空的设置（否则更新时会保留它们）",
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "找不到该页面中的 {0} 张图片。请在发布前重新添加。"
 }

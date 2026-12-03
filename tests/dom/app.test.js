@@ -2009,3 +2009,28 @@ test('one page can be brought back from an earlier version without touching the 
   server.failures.clear();
   await t.app.restorePage({ pages: [] }, 'missing');
 });
+
+test('restoring a page fetches its pictures from the old version, and says when one is gone', async () => {
+  const old = plain('Old');
+  const entry = (path) => ({ kind: 'image', name: path, alt: 'x', files: [{ path, width: 10, height: 10, type: 'image/webp' }] });
+  old.media = { pic: entry('media/pic.webp'), gone: entry('media/gone.webp') };
+  old.pages[0].sections[0].image = 'pic';
+  old.pages[0].sections[0].bgImage = 'gone';
+  const server = fakeGitHub({ site: old, files: { 'content/media/pic.webp': 'bytes' } });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  await t.tab('publish');
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  const row = t.$$('.history .versions li', t.dialog())[0];
+  await t.click(t.findButton(/^Restore one page from/, row));
+  await until(() => row.querySelector('.pages li'), 'pages listed');
+  await t.click(t.findButton(`Restore the page ${old.pages[0].title}`, row));
+  await t.answer('yes');
+  await until(() => /could not be found/.test(t.toasts()), 'missing picture');
+  assert.match(t.toasts(), /1 picture\(s\) from that page could not be found/);
+  assert.ok(t.app.site.media.pic);
+  assert.deepEqual(await t.app.project.bringPictures(['media/pic.webp'], server.head), []);
+  assert.deepEqual(await t.app.project.bringPictures(['media/gone.webp'], server.head), ['media/gone.webp']);
+});

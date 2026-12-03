@@ -3387,5 +3387,6 @@
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
  "Zoom in": "확대",
- "Forget the settings I leave empty (otherwise an update keeps them)": "비워 둔 설정은 지우기 (선택하지 않으면 업데이트해도 유지됩니다)"
+ "Forget the settings I leave empty (otherwise an update keeps them)": "비워 둔 설정은 지우기 (선택하지 않으면 업데이트해도 유지됩니다)",
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "그 페이지의 사진 {0}개를 찾을 수 없습니다. 게시하기 전에 다시 추가하세요."
 }

@@ -192,7 +192,7 @@ export function outline(site) {
  * here is replaced where it stands; one that was removed is added at the end,
  * with an address nobody else uses. The page's pictures come along if the
  * current site no longer lists them. Nothing else changes.
- * @returns {{site: object, replaced: boolean}|null} null when that version has no such page.
+ * @returns {{site: object, replaced: boolean, pictures: string[]}|null} null when that version has no such page.
  */
 export function restorePage(site, from, pageId) {
   const page = from?.pages?.find((p) => p.id === pageId);
@@ -200,7 +200,8 @@ export function restorePage(site, from, pageId) {
   const copy = structuredClone(page);
   const media = { ...site.media };
   const mini = { ...from, pages: [copy], media: from.media ?? {}, header: {}, footer: {}, actionBar: {}, banner: {}, menu: {}, meta: {}, brand: {}, links: [] };
-  for (const id of usedMediaIds(mini)) if (!media[id]) media[id] = structuredClone(from.media[id]);
+  const pictures = [...usedMediaIds(mini)];
+  for (const id of pictures) if (!media[id]) media[id] = structuredClone(from.media[id]);
   const at = site.pages.findIndex((p) => p.id === pageId);
   const pages = [...site.pages];
   if (at >= 0) pages[at] = copy;
@@ -208,5 +209,5 @@ export function restorePage(site, from, pageId) {
     copy.slug = uniqueSlug(copy.title, pages.map((p) => p.slug));
     pages.push(copy);
   }
-  return { site: { ...site, pages, media }, replaced: at >= 0 };
+  return { site: { ...site, pages, media }, replaced: at >= 0, pictures };
 }

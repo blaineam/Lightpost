@@ -3387,5 +3387,6 @@
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou um clipe curto seu.",
  "Zine": "Zine",
  "Zoom in": "Ampliar",
- "Forget the settings I leave empty (otherwise an update keeps them)": "Esquecer as configurações que deixo vazias (senão uma atualização as mantém)"
+ "Forget the settings I leave empty (otherwise an update keeps them)": "Esquecer as configurações que deixo vazias (senão uma atualização as mantém)",
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "Não foi possível encontrar {0} imagem(ns) dessa página. Adicione-as novamente antes de publicar."
 }
