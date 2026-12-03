@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import { checkSite } from '../../engine/health.js';
@@ -99,4 +100,9 @@ test('the check-up says when a form or help desk has no server to talk to', () =
   assert.equal(without.filter((m) => /set up your Lightpost server/.test(m)).length, 3);
   assert.equal(without.some((m) => /mailing service/.test(m)), false, 'a server-backed sign-up needs no service address');
   assert.equal(said(make({ edge: { url: EDGE }, sections })).some((m) => /Lightpost server/.test(m)), false);
+});
+
+test('the editor may reach a server at workers.dev, so the inbox works in the real editor', async () => {
+  const page = await readFile(new URL('../../studio/index.html', import.meta.url), 'utf8');
+  assert.match(/Content-Security-Policy" content="([^"]*)"/.exec(page)[1], /connect-src [^;]*https:\/\/\*\.workers\.dev/);
 });

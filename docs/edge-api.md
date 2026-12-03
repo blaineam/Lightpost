@@ -216,7 +216,7 @@ upload the Worker with its settings and secrets in one request, and enable `<nam
 (`adminKey` is `null`) unless `rotateKey` is set. Settings the owner changes in the Helper (origins,
 webhook, newsletter) are re-sent every time.
 
-The Helper can attach the Worker to a name on one of your own Cloudflare websites (for example `edge.rosasbakery.com`; the website must be active at Cloudflare). The Helper's own window may only reach `*.workers.dev`, so for a custom name use the editor's inbox for reading, and note that **Check my server** and the inbox buttons in the Helper need the workers.dev address.
+The Helper can attach the Worker to a name on one of your own Cloudflare websites (for example `edge.rosasbakery.com`; the website must be active at Cloudflare). The Helper's own window may only reach `*.workers.dev`, so for a custom name use the editor's inbox for reading is not possible either (the editor's connection rule allows `*.workers.dev` only), and note that **Check my server** and the inbox buttons in the Helper need the workers.dev address.
 
 The Helper's second section reads the server with the admin key (`readInbox`): the two CSV exports,
 and the ticket list, thread, reply, close and reopen calls above, from the Helper's own window (which

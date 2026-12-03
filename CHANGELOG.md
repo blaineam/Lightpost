@@ -32,6 +32,7 @@
   Cloudflare), and a **Check my server** button: it says whether the server answers, the admin key
   works, the database is ready and what is switched on (allowed websites, sign-up service, webhook,
   how long things are kept). The check shows no secrets.
+- The editor's connection rule now allows `*.workers.dev`, so the inbox can reach your server.
 - Optional tidy-up: the Helper can set how many days form messages and closed help requests are kept;
   older ones are deleted once a day. Sign-ups and open requests are never deleted this way.
 - Forms and subscribers can be downloaded as spreadsheets (CSV); a visitor's text that would run as a
