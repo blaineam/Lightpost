@@ -40,6 +40,36 @@ export function internal(href, from, origin) {
   return url.href;
 }
 
+const NEEDS = {
+  Recipe: ['name', 'recipeIngredient', 'recipeInstructions'],
+  Event: ['name', 'startDate'],
+  Product: ['name', 'offers'],
+  FAQPage: ['mainEntity'],
+  BlogPosting: ['headline', 'datePublished'],
+};
+const filled = (v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && String(typeof v === 'object' ? JSON.stringify(v) : v).trim() !== '');
+
+/** The page's structured data (the hidden facts search engines read): is it readable, and does each kind have what that kind needs? */
+export function structuredNotes(html) {
+  const notes = [];
+  for (const [, body] of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      notes.push('has structured data that is damaged, so search engines ignore it');
+      continue;
+    }
+    for (const node of [data].flat().flatMap((d) => d?.['@graph'] ?? [d])) {
+      for (const kind of [node?.['@type']].flat().filter((k) => Object.hasOwn(NEEDS, k))) {
+        const missing = NEEDS[kind].filter((key) => !filled(node[key]));
+        if (missing.length) notes.push(`has ${kind} data without ${missing.join(' or ')}, so search engines may not show it`);
+      }
+    }
+  }
+  return notes;
+}
+
 /** Plain accessibility and weight basics that need nothing but the page's own HTML. */
 export function pageNotes(html) {
   const notes = [];
@@ -52,6 +82,7 @@ export function pageNotes(html) {
   if (noAlt) notes.push(`has ${noAlt} picture${noAlt === 1 ? '' : 's'} with no description for blind visitors`);
   const empty = (html.match(/<a\b[^>]*>\s*<\/a>/gi) ?? []).filter((a) => !/aria-label/i.test(a)).length;
   if (empty) notes.push(`has ${empty} link${empty === 1 ? '' : 's'} with no words, so a screen reader cannot say where ${empty === 1 ? 'it goes' : 'they go'}`);
+  notes.push(...structuredNotes(html));
   if (Buffer.byteLength(html) > LIMITS.htmlBytes) notes.push('is very large and will be slow on a phone');
   return notes;
 }

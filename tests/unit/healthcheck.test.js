@@ -352,3 +352,17 @@ test('the edge server is checked only when the site uses one', async () => {
   assert.ok((await titles(() => { throw new Error('never asked'); }, sample)).every((t) => !/forms and sign-ups/.test(t)));
   assert.ok((await titles(() => ({ status: 404 }), { ...sample, version: 99, edge: 'x' })).every((t) => !/forms and sign-ups/.test(t)));
 });
+
+test('structured data: damaged blocks and kinds missing what they need are named, good ones are quiet', () => {
+  const ld = (x) => `<script type="application/ld+json">${typeof x === 'string' ? x : JSON.stringify(x)}</script>`;
+  const good = { '@type': 'Recipe', name: 'Bread', recipeIngredient: ['flour'], recipeInstructions: [{ text: 'bake' }] };
+  assert.deepEqual(pageNotes(GOOD(ld(good))), []);
+  assert.deepEqual(pageNotes(GOOD(ld({ '@graph': [good, { '@type': ['Event', 'Thing'], name: 'Fair', startDate: '2027-05-01' }] }))), []);
+  assert.deepEqual(pageNotes(GOOD(ld([good]))), []);
+  assert.deepEqual(pageNotes(GOOD('')), []);
+  assert.deepEqual(pageNotes(GOOD(ld('{not json'))), ['has structured data that is damaged, so search engines ignore it']);
+  assert.deepEqual(pageNotes(GOOD(ld({ '@type': 'Recipe', name: 'Bread', recipeIngredient: [], recipeInstructions: ' ' }))), ['has Recipe data without recipeIngredient or recipeInstructions, so search engines may not show it']);
+  assert.deepEqual(pageNotes(GOOD(ld({ '@graph': [{ '@type': 'Event', name: 'Fair' }, { '@type': 'WebSite' }, null] }))), ['has Event data without startDate, so search engines may not show it']);
+  assert.deepEqual(pageNotes(GOOD(ld({ '@type': 'Product', name: 'Mug', offers: { price: 5 } }) + ld('null'))), []);
+  assert.deepEqual(pageNotes(GOOD(ld({ '@type': 'FAQPage', mainEntity: null }))), ['has FAQPage data without mainEntity, so search engines may not show it']);
+});

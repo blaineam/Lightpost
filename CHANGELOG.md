@@ -3,6 +3,9 @@
 ## Answers by day
 
 - **Results and answers** in the editor now shows how many answers came in on each of the latest 14 days, in words and bars, once there are answers from more than one day. Wording in all nine languages.
+## Check-up reads your structured data
+
+- The weekly check-up now looks at each page's structured data (the hidden facts for recipes, events, products, questions and posts) and says in plain words when it is damaged or missing something search engines need, such as a recipe with no steps or an event with no start date.
 
 ## Phone layout of booking, RSVP, tickets and gifts, made sturdier
 
