@@ -3384,5 +3384,6 @@
  "{0} chipping in": "{0}명이 함께 냄",
  "I will chip in": "저도 함께 낼게요",
  "What you will give (optional)": "낼 금액이나 선물 (선택)",
- "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "이 브라우저는 카메라로 QR 코드를 읽을 수 없습니다. 대신 티켓의 QR 코드 아래에 인쇄된 짧은 코드를 입력하거나 붙여넣으세요."
+ "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "이 브라우저는 카메라로 QR 코드를 읽을 수 없습니다. 대신 티켓의 QR 코드 아래에 인쇄된 짧은 코드를 입력하거나 붙여넣으세요.",
+ "This photo is large ({0}) and slows your page. Choose “Smaller files” or “Tiny” in the Photo helper, then add it again.": "이 사진은 용량이 커서({0}) 페이지가 느려집니다. 사진 도우미에서 ‘더 작은 파일’ 또는 ‘아주 작음’을 고른 다음 다시 추가하세요."
 }

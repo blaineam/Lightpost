@@ -498,6 +498,9 @@ export function renderRecipe(h, s, { first }) {
   const groups = parseIngredients(s.ingredients);
   const steps = recipeSteps(s);
   const tag = first ? 'h1' : 'h2';
+  // The card's headings sit one level below the recipe's name, whichever level that is.
+  const sub = first ? 'h2' : 'h3';
+  const sub2 = first ? 'h3' : 'h4';
   const name = h.title(tag, 'section__title recipe__title', `${s.id}.heading`, s.heading, 'Recipe name');
   const desc = h.field('p', 'recipe__desc', `${s.id}.intro`, s.intro, 'Short description');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(s.date.trim()) ? s.date.trim() : '';
@@ -518,18 +521,18 @@ export function renderRecipe(h, s, { first }) {
   const photo = h.image(s.image, { cls: 'recipe__photo', eager: first, sizes: '(min-width: 900px) 880px, 100vw' });
   const story = s.story.trim() || h.ctx.editing ? h.rich('recipe__story rich', `${s.id}.story`, s.story) : '';
   const ingredients = groups.length
-    ? groups.map((g) => `${g.title ? `<h4 class="recipe__group">${esc(g.title)}</h4>` : ''}<ul class="recipe__ingredients">${g.items.map((i) => `<li>${ingredientHtml(i)}</li>`).join('')}</ul>`).join('')
+    ? groups.map((g) => `${g.title ? `<${sub2} class="recipe__group">${esc(g.title)}</${sub2}>` : ''}<ul class="recipe__ingredients">${g.items.map((i) => `<li>${ingredientHtml(i)}</li>`).join('')}</ul>`).join('')
     : '<p class="empty">Add the ingredients.</p>';
   const method = steps.length
     ? `<ol class="recipe__steps">${steps.map((x, i) => `<li><div class="recipe__text">${inline(x.text)}</div>${h.image(x.image, { cls: 'recipe__stepphoto', sizes: '(min-width: 900px) 420px, 100vw', alt: stepAlt(h, x.image, i) })}</li>`).join('')}</ol>`
     : '<p class="empty">Add the steps.</p>';
-  const notes = s.notes.trim() ? `<div class="recipe__notes"><h3>${esc(t('Notes and tips'))}</h3>${h.rich('rich', `${s.id}.notes`, s.notes)}</div>` : '';
+  const notes = s.notes.trim() ? `<div class="recipe__notes"><${sub}>${esc(t('Notes and tips'))}</${sub}>${h.rich('rich', `${s.id}.notes`, s.notes)}</div>` : '';
   const facts2 = parseNutrition(s.nutrition);
-  const nutrition = facts2.length ? `<div class="recipe__nutrition"><h3>${esc(t('Nutrition (per serving)'))}</h3><dl>${facts2.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>` : '';
+  const nutrition = facts2.length ? `<div class="recipe__nutrition"><${sub}>${esc(t('Nutrition (per serving)'))}</${sub}><dl>${facts2.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>` : '';
   const shop = shopHref(h);
   const attrs = `data-recipe data-servings="${people}" data-title="${esc(plainText(s.heading))}" data-url="${esc(h.ctx.page(h.page))}"`;
-  const cardHtml = `<div class="recipe__card" id="${esc(card)}" tabindex="-1"><div class="recipe__cols"><div class="recipe__ing"><h3>${esc(t('Ingredients'))}</h3>${ingredients}</div><div class="recipe__how"><h3>${esc(t('Steps'))}</h3>${method}</div></div>${notes}${nutrition}</div>`;
-  const list = s.shopping ? `<div class="recipe__shopping" data-shopping hidden><h3>${esc(t('Shopping list'))}</h3><div class="shoplist" data-shoplist></div></div>` : '';
+  const cardHtml = `<div class="recipe__card" id="${esc(card)}" tabindex="-1"><div class="recipe__cols"><div class="recipe__ing"><${sub}>${esc(t('Ingredients'))}</${sub}>${ingredients}</div><div class="recipe__how"><${sub}>${esc(t('Steps'))}</${sub}>${method}</div></div>${notes}${nutrition}</div>`;
+  const list = s.shopping ? `<div class="recipe__shopping" data-shopping hidden><${sub}>${esc(t('Shopping list'))}</${sub}><div class="shoplist" data-shoplist></div></div>` : '';
   const nojs = `<noscript><p class="recipe__nojs">${esc(t('This recipe needs JavaScript for the servings box, cook mode and shopping list. You can still read all of it.'))}</p></noscript>`;
   return {
     cls: 'recipe-section',

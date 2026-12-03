@@ -512,7 +512,7 @@ export function initPlay(window) {
     }
     for (const box of boxes) box.addEventListener('change', update);
     app.querySelector('[data-clear]').addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); update(); });
-    app.querySelector('[data-print]').addEventListener('click', () => window.print());
+    app.querySelector('[data-print-list]').addEventListener('click', () => window.print());
     update();
   };
 
@@ -527,6 +527,9 @@ export function initPlay(window) {
     const side = make('span', 'sr-only');
     const face = make('span', 'play__face');
     card.append(side, face);
+    // The card's own words are its name (so they can be spoken to a screen reader or voice control); what pressing does is a hint.
+    const hint = make('span', 'sr-only', '', { id: `${cfg.key}-hint` });
+    card.setAttribute('aria-describedby', hint.id);
     const count = make('p', 'play__progress');
     const row = make('div', 'play__actions');
     const act = (words, handler, cls = 'btn btn--ghost') => {
@@ -543,7 +546,7 @@ export function initPlay(window) {
       const c = cards[order[at]];
       face.textContent = flipped ? c.back : c.front;
       side.textContent = fmt(cfg, flipped ? 'Answer' : 'Question');
-      card.setAttribute('aria-label', fmt(cfg, flipped ? 'Show the question' : 'Show the answer'));
+      hint.textContent = fmt(cfg, flipped ? 'Show the question' : 'Show the answer');
       count.textContent = fmt(cfg, 'Card {0} of {1}', at + 1, order.length);
       card.classList.toggle('is-back', flipped);
     };
@@ -573,7 +576,7 @@ export function initPlay(window) {
     card.addEventListener('click', () => { flipped = !flipped; paint(); });
     const missed = act('Practise the ones I missed', () => start(order.filter((i) => !known.has(i))));
     row.append(act('Previous card', () => move(-1)), act('Next card', () => move(1)), act('I knew it', () => mark(true), 'btn'), act('Not yet', () => mark(false)), act('Shuffle', () => { order = shuffled(order); at = 0; flipped = false; paint(); }), missed, act('Start again', () => start(cards.map((_, i) => i))));
-    deck.append(count, card, summary, row);
+    deck.append(count, card, hint, summary, row);
     list.after(deck);
     start(cards.map((_, i) => i));
   };

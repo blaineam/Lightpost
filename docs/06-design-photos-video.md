@@ -128,6 +128,9 @@ words and punctuation slips.
 - SVG drawings are converted to PNG, because SVG files can contain scripts.
 - If your browser cannot open a photo (some iPhone HEIC files), save it as JPG.
 - **Describe your photos.** It helps blind visitors and search engines.
+- A photo whose largest web copy is over 1 MB is marked as large in
+  **Photos & files**, with a hint to choose a smaller size in the Photo helper
+  and add it again.
 - A see-through logo that would be hard to see on a background gets a backing
   plate automatically.
 

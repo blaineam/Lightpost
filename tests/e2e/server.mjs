@@ -9,6 +9,7 @@ import { FAMILIES, STYLES } from '../../engine/catalog.js';
 import { createFromDesign } from '../../engine/goals.js';
 import { unlocker } from '../../engine/lock.js';
 import { createSection, normalizeSite } from '../../engine/model.js';
+import { SECTIONS } from '../../engine/schema.js';
 import { sealMembers } from '../../engine/members.js';
 import { sealSite } from '../../engine/private.js';
 import { samplePath } from '../../engine/samples.js';
@@ -129,6 +130,16 @@ for (const family of Object.keys(FAMILIES)) {
   ];
   site.banner = { text: 'A banner that should not print', href: '', };
   await make('tables', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections }] }));
+}
+
+// Every section type on a page of its own, with its sample content, light and dark.
+// The accessibility audit loops over these (tests/e2e/features.a11y.spec.js).
+for (const type of Object.keys(SECTIONS)) {
+  for (const mode of ['light', 'dark']) {
+    const site = createStarter('blank', `About ${SECTIONS[type].label}`);
+    site.design = { ...site.design, mode };
+    await make(`feature-${type}-${mode}`, normalizeSite({ ...site, pages: [{ ...site.pages[0], sections: [createSection(type)] }] }));
+  }
 }
 
 // The finer design features together, light and dark.

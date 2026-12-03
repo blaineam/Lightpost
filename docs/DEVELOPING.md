@@ -96,6 +96,11 @@ language is incomplete.
   checks the saved editor's contents instead). The editor's full accessibility audit runs on
   Chromium only; the page-level audits run on all three.
 
+- `tests/e2e/features.a11y.spec.js` audits every section type (WCAG 2.1 AA, light and dark,
+  desktop and phone width) on a page of its own, and the editor's form for each type. A new
+  section type is covered automatically: `server.mjs` builds a `feature-<type>-<mode>` site for
+  every entry in `SECTIONS`, using its `sample`. Firefox does not launch on every machine, so
+  that spec skips it.
 - Playwright's WebKit build can stall loading many ES modules (a bare page of 40
   empty modules does too). The WebKit project therefore fetches through
   Playwright.

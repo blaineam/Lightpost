@@ -263,3 +263,14 @@ test('problems are reported plainly', async () => {
   await sellOriginal(t.app, id);
   assert.match(toasts(), /up to 25 MB/);
 });
+
+test('a photo that is large for a web page gets a plain warning', async () => {
+  const t = await boot();
+  await addPhoto(t, 'small.jpg', 'huge.jpg');
+  const [, huge] = Object.keys(t.app.site.media);
+  await t.app.project.put(t.app.site.media[huge].files.at(-1).path, new Uint8Array(3 * 1024 * 1024));
+  await open(t);
+  const cards = t.$$('.asset');
+  assert.ok(!cards[0].textContent.includes('is large'));
+  assert.match(cards[1].textContent, /This photo is large \(3\.0 MB\) and slows your page/);
+});

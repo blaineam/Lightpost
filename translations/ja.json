@@ -3384,5 +3384,6 @@
  "{0} chipping in": "{0}人が出資中",
  "I will chip in": "私も出資する",
  "What you will give (optional)": "出す金額や品（任意）",
- "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "このブラウザはカメラで QR コードを読み取れません。代わりに、チケットの QR コードの下に表示されている短いコードを入力または貼り付けてください。"
+ "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "このブラウザはカメラで QR コードを読み取れません。代わりに、チケットの QR コードの下に表示されている短いコードを入力または貼り付けてください。",
+ "This photo is large ({0}) and slows your page. Choose “Smaller files” or “Tiny” in the Photo helper, then add it again.": "この写真は大きく({0})、ページが遅くなります。写真ヘルパーで「小さめのファイル」か「極小」を選び、もう一度追加してください。"
 }

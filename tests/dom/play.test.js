@@ -121,7 +121,7 @@ test('a checklist counts ticks, remembers them on this device and prints', () =>
   assert.equal(m.$('[data-count]').textContent, '1 of 3 done');
   assert.equal(m.$('progress').value, 1);
   assert.equal(m.window.localStorage.getItem('lightpost-check-' + m.$('[data-play]').dataset.cfg.match(/"key":"([^"]+)"/)[1]), '[false,true,false]');
-  click(m, '[data-print]');
+  click(m, '[data-print-list]');
   assert.ok(m.calls.some((c) => c.printed));
   click(m, '[data-clear]');
   assert.equal(m.$('[data-count]').textContent, '0 of 3 done');
@@ -159,7 +159,8 @@ test('flashcards flip, move, keep score and practise the ones missed', () => {
   assert.equal(card.textContent.trim(), 'QuestionOne');
   m.click(card);
   assert.match(card.textContent, /AnswerUno/);
-  assert.equal(card.getAttribute('aria-label'), 'Show the question');
+  assert.equal(card.hasAttribute('aria-label'), false, 'the card’s own words are its name');
+  assert.equal(m.$('#' + card.getAttribute('aria-describedby')).textContent, 'Show the question');
   m.click(buttonLabelled(m, 'Next card'));
   assert.equal(m.$('.play__progress').textContent, 'Card 2 of 4');
   m.click(buttonLabelled(m, 'Previous card'));

@@ -817,7 +817,7 @@ a.card__row:hover .card__title{text-decoration:underline}
 .help__message p{margin:.25rem 0 0;white-space:pre-wrap}
 .events{list-style:none;padding:0;margin:0;display:grid;gap:1rem}
 .event{display:grid;grid-template-columns:4.5rem 1fr;gap:1rem;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.event__date{display:grid;align-content:center;justify-items:center;border-radius:var(--radius);background:var(--accent);color:var(--btn-text,#fff);padding:.4rem;line-height:1.1}
+.event__date{display:grid;align-content:center;justify-items:center;border-radius:var(--radius);background:var(--btn-bg);color:var(--btn-text);padding:.4rem;line-height:1.1}
 .event__date b{font-size:1.6rem}
 .event__date span{text-transform:uppercase;font-size:.8rem;letter-spacing:.06em}
 .event__title{margin:0 0 .25rem}

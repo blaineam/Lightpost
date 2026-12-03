@@ -3384,5 +3384,6 @@
  "{0} chipping in": "{0} legen zusammen",
  "I will chip in": "Ich lege mit zusammen",
  "What you will give (optional)": "Was du gibst (optional)",
- "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "Dieser Browser kann QR-Codes nicht mit der Kamera lesen. Gib stattdessen den kurzen Code ein oder füge ihn ein, der unter dem QR-Code auf dem Ticket steht."
+ "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "Dieser Browser kann QR-Codes nicht mit der Kamera lesen. Gib stattdessen den kurzen Code ein oder füge ihn ein, der unter dem QR-Code auf dem Ticket steht.",
+ "This photo is large ({0}) and slows your page. Choose “Smaller files” or “Tiny” in the Photo helper, then add it again.": "Dieses Foto ist groß ({0}) und macht deine Seite langsam. Wähle im Foto-Helfer „Kleinere Dateien“ oder „Winzig“ und füge es dann erneut hinzu."
 }

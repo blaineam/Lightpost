@@ -281,7 +281,7 @@ const RENDER = {
     const total = groups.reduce((sum, g) => sum + g.items.length, 0);
     let n = 0;
     const block = (g) => `<div class="play__group">${g.title ? `<h3>${esc(plainText(g.title))}</h3>` : ''}<ul class="play__checks">${g.items.map((item) => `<li>${choice('checkbox', `${s.id}-i`, n++, item)}</li>`).join('')}</ul></div>`;
-    const body = `<div class="play__bar"><progress class="play__meter" max="${total}" value="0" aria-label="${esc(h.t('{0} of {1} done', 0, total))}"></progress><p class="play__progress" data-count>${esc(h.t('{0} of {1} done', 0, total))}</p></div>${groups.map(block).join('')}<div class="play__actions">${button(h.t('Clear all ticks'), 'data-clear', 'btn btn--ghost')}${button(h.t('Print this list'), 'data-print', 'btn btn--ghost')}</div>`;
+    const body = `<div class="play__bar"><progress class="play__meter" max="${total}" value="0" aria-label="${esc(h.t('{0} of {1} done', 0, total))}"></progress><p class="play__progress" data-count>${esc(h.t('{0} of {1} done', 0, total))}</p></div>${groups.map(block).join('')}<div class="play__actions">${button(h.t('Clear all ticks'), 'data-clear', 'btn btn--ghost')}${button(h.t('Print this list'), 'data-print-list', 'btn btn--ghost')}</div>`;
     return frame(h, s, head, 'checklist', { total, remember: s.remember }, body);
   },
 

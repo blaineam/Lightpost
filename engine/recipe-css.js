@@ -34,7 +34,8 @@ export const RECIPE_CSS = `
 .recipe__card:focus{outline:3px solid var(--focus)}
 .recipe__cols{display:grid;gap:2rem;grid-template-columns:minmax(0,1fr)}
 @media (min-width:760px){.recipe__cols{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
-.recipe__card h3{margin:0 0 .6rem}
+.recipe__card :is(h2,h3){margin:0 0 .6rem;font-size:calc(clamp(1.3rem,1.12rem + .65vw,1.7rem) * var(--scale));letter-spacing:calc(var(--tracking) * .55);line-height:1.18}
+.recipe__shopping :is(h2,h3){font-size:calc(clamp(1.3rem,1.12rem + .65vw,1.7rem) * var(--scale));line-height:1.18}
 .recipe__group{margin:1rem 0 .4rem;font-size:1em}
 .recipe__ingredients,.recipe__steps{margin:0;padding:0 0 0 1.3rem;display:grid;gap:.55rem}
 .recipe__ingredients{list-style:none;padding:0}

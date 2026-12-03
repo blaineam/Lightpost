@@ -50,6 +50,15 @@
 
 - The first-run question about booking, polls and members areas now uses tick boxes, so you can start with any combination. Skipping it adds nothing.
 
+## Accessibility audit of every section, and a large-photo warning
+
+- Every section type is now audited (WCAG 2.1 AA, light and dark, phone and desktop), and so is the editor's form for each one. The audit found and fixed four real problems:
+  - A checklist's "Print this list" button broke the script that makes the other buttons on the page work (a console error that could stop later features starting). It no longer clashes.
+  - A flashcard was announced as "Show the answer" instead of its own words, and voice control could not say the words on it. The card is now named by its words, with the instruction as a hint.
+  - The date badge in the events list was hard to read in dark mode.
+  - A recipe's "Ingredients" and "Steps" headings skipped a level when the recipe opens the page.
+- **Large-photo warning:** in Photos & files, a photo whose web copy is over 1 MB says so, and says how to make it smaller. Translated into the eight editor languages.
+
 ## A recipe blog: recipes, an index, cook mode and a shopping list
 
 - **Recipe section** with photo, description, times, servings, ingredients in groups ("# For the sauce"), numbered steps with optional photos, notes, tips and nutrition. Everything reads and prints without JavaScript.
