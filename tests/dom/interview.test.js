@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { QUESTIONS, activeQuestions, buildFromInterview, pickDesign, reviewLines } from '../../engine/interview.js';
+import { QUESTIONS, activeQuestions, buildFromInterview, extraNotes, pickDesign, reviewLines } from '../../engine/interview.js';
 import { GOALS } from '../../engine/goals.js';
 import { checkSite } from '../../engine/health.js';
 import { normalizeSite } from '../../engine/model.js';
@@ -72,6 +72,12 @@ test('an extra adds one real section, once, and the health check explains what i
   const twice = buildFromInterview({ ...ALL, extra: 'poll', goal: 'brand' });
   assert.equal(buildFromInterview({ ...ALL, extra: 'poll' }).pages[0].sections.filter((s) => s.type === 'poll').length, 1);
   assert.ok(twice);
+});
+
+test('each extra they ticked gets one plain note about what it needs', () => {
+  assert.equal(extraNotes({ extra: 'booking,poll,members,booking,zzz' }).length, 3);
+  assert.deepEqual(extraNotes({ extra: 'poll' }), ['Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.']);
+  assert.deepEqual([extraNotes({}), extraNotes({ extra: '__proto__' })], [[], []]);
 });
 
 test('the feel picks a design, dark when asked and light otherwise', () => {
@@ -190,6 +196,8 @@ test('the interview walks one question at a time and builds a site from the answ
   await t.click('Skip this question');
   assert.match(t.$('.interview h2').textContent, /Here is what you told us/);
   assert.match(t.$('.interview dl').textContent, /Rosa’s Bakery/);
+  assert.match(t.$('.interview').textContent, /What your extras need/);
+  assert.equal(t.document.querySelectorAll('.interview ul li').length, 2);
   assert.match(t.$('.interview').textContent, /We do not make anything up/);
   await t.click('Go back');
   assert.match(t.$('.interview h2').textContent, /favourite colour/);

@@ -3405,5 +3405,16 @@
  "Website addresses": "Website-Adressen",
  "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "Die aktuellen Einstellungen deines Servers konnten nicht gelesen werden, deshalb wurde nichts geändert. Versuche es gleich noch einmal.",
  "Download my data": "Meine Daten herunterladen",
- "Your data was downloaded.": "Deine Daten wurden heruntergeladen."
+ "Your data was downloaded.": "Deine Daten wurden heruntergeladen.",
+ "What your extras need": "Was Ihre Extras brauchen",
+ "Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.": "Buchung: Besucher wählen auf Ihrer Seite einen Termin. Dafür brauchen Sie Ihren eigenen kleinen Server, den der Helper für Sie einrichtet.",
+ "Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.": "Umfrage: Besucher stimmen auf Ihrer Seite ab. Dafür brauchen Sie Ihren eigenen kleinen Server, den der Helper für Sie einrichtet.",
+ "Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.": "Mitgliederbereich: Besucher melden sich an, um private Seiten zu sehen. Dafür brauchen Sie Ihren eigenen kleinen Server und einen Mail-Dienst für die Anmelde-E-Mails.",
+ "SPF for {0} is in place.": "SPF für {0} ist eingerichtet.",
+ "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} hat mehr als einen SPF-Eintrag. Behalten Sie nur einen, sonst werden E-Mails womöglich abgelehnt.",
+ "{0} has no SPF record. Your mail service shows the one to add.": "{0} hat keinen SPF-Eintrag. Ihr Mail-Dienst zeigt, welchen Sie ergänzen müssen.",
+ "DMARC for {0} is in place.": "DMARC für {0} ist eingerichtet.",
+ "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0} hat keinen DMARC-Eintrag. Er ist nicht Pflicht, hilft aber, dass Ihre E-Mails im Posteingang landen.",
+ "The signing record (DKIM) for {0} is in place.": "Der Signatur-Eintrag (DKIM) für {0} ist eingerichtet.",
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "Der Signatur-Eintrag (DKIM) für {0} fehlt. Ihr Mail-Dienst zeigt, welchen Sie ergänzen müssen."
 }

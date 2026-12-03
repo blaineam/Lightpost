@@ -493,6 +493,8 @@ async function adminCheck({ env }) {
     newsletter: env.NEWSLETTER_PROVIDER ? String(env.NEWSLETTER_PROVIDER) : '',
     keepDays: Number.isFinite(kept) && kept >= 1 ? kept : 0,
     mail: env.MAIL_PROVIDER ? String(env.MAIL_PROVIDER) : '',
+    // Only the domain after the @, so the Helper can look up its public mail records. Never the full address.
+    mailDomain: /@([a-z0-9.-]+\.[a-z]{2,})>?\s*$/i.exec(String(env.MAIL_FROM ?? ''))?.[1]?.toLowerCase() ?? '',
     stripe: Boolean(env.STRIPE_WEBHOOK_SECRET),
     gumroad: Boolean(env.GUMROAD_SECRET),
   }];

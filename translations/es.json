@@ -3405,5 +3405,16 @@
  "Website addresses": "Direcciones del sitio web",
  "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "No se pudieron leer los ajustes actuales de tu servidor, así que no se cambió nada. Inténtalo de nuevo en un momento.",
  "Download my data": "Descargar mis datos",
- "Your data was downloaded.": "Tus datos se descargaron."
+ "Your data was downloaded.": "Tus datos se descargaron.",
+ "What your extras need": "Lo que necesitan tus extras",
+ "Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.": "Reservas: la gente elige una hora en tu página. Necesita tu propio servidor pequeño, que el Helper prepara por ti.",
+ "Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.": "Encuesta: los visitantes votan en tu página. Necesita tu propio servidor pequeño, que el Helper prepara por ti.",
+ "Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.": "Área de miembros: los visitantes inician sesión para ver páginas privadas. Necesita tu propio servidor pequeño y un servicio de correo para los correos de acceso.",
+ "SPF for {0} is in place.": "SPF de {0} está configurado.",
+ "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} tiene más de un registro SPF. Deja solo uno, o el correo podría ser rechazado.",
+ "{0} has no SPF record. Your mail service shows the one to add.": "{0} no tiene registro SPF. Tu servicio de correo te muestra el que debes añadir.",
+ "DMARC for {0} is in place.": "DMARC de {0} está configurado.",
+ "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0} no tiene registro DMARC. No es obligatorio, pero ayuda a que tu correo llegue a la bandeja de entrada.",
+ "The signing record (DKIM) for {0} is in place.": "El registro de firma (DKIM) de {0} está configurado.",
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "Falta el registro de firma (DKIM) de {0}. Tu servicio de correo te muestra el que debes añadir."
 }

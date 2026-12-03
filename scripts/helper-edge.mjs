@@ -249,7 +249,7 @@ function planOf(existing, settings, carried, forget, rotateKey) {
  * The self-test: is the Worker there, does the admin key open it, and is it set up the way the owner
  * chose? Answers a list of plain facts; the page words them.
  */
-export async function selfTest({ fetch, edgeUrl, key }) {
+export async function selfTest({ fetch, edgeUrl, key, dns = null }) {
   const origin = edgeOriginOf(edgeUrl);
   if (!origin) throw new EdgeError('Type the address of your Lightpost server, like https://lightpost-edge.you.workers.dev.', 'origin');
   let health;
@@ -264,10 +264,32 @@ export async function selfTest({ fetch, edgeUrl, key }) {
     if (response?.status === 401) throw new EdgeError('That admin key is not right.', 'key');
     result.key = Boolean(response?.ok);
     result.settings = response?.ok ? await response.json() : null;
+    if (dns && result.settings?.mailDomain) result.mailDns = await mailDns({ fetch: dns, domain: result.settings.mailDomain, provider: result.settings.mail });
     // Updates this version of the Worker needs that the database has not had yet.
     if (result.settings) result.settings.pending = MIGRATIONS.map((m) => m.name).filter((n) => !(result.settings.migrations ?? []).includes(n));
   }
   return result;
+}
+
+const TXT = async (fetch, name) => {
+  const response = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=TXT`, { headers: { accept: 'application/dns-json' } });
+  if (!response.ok) throw new Error('dns');
+  return ((await response.json()).Answer ?? []).filter((a) => a.type === 16).map((a) => String(a.data).replace(/^"|"$/g, '').replace(/"\s*"/g, ''));
+};
+
+/**
+ * Are the public records that keep member mail out of spam in place? SPF and DMARC for the sending
+ * domain, and DKIM where the service's record name is known (Resend). Answers null when DNS cannot be asked.
+ */
+export async function mailDns({ fetch, domain, provider = '' }) {
+  try {
+    const spf = (await TXT(fetch, domain)).filter((t) => /^v=spf1\b/i.test(t)).length;
+    const dmarc = (await TXT(fetch, `_dmarc.${domain}`)).some((t) => /^v=DMARC1\b/i.test(t));
+    const dkim = provider === 'resend' ? ((await TXT(fetch, `resend._domainkey.${domain}`)).some((t) => /\bp=/.test(t)) ? 'ok' : 'missing') : 'unknown';
+    return { domain, spf: spf === 1 ? 'ok' : spf ? 'many' : 'missing', dmarc: dmarc ? 'ok' : 'missing', dkim };
+  } catch {
+    return null;
+  }
 }
 
 /** The https origin of a server address, or ''. */

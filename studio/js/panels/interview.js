@@ -1,7 +1,7 @@
 // The first-run interview: a few plain questions, one at a time, that become a starter site.
 // Optional at every step, saved as you go so it can be picked up later.
 
-import { QUESTIONS, activeQuestions, reviewLines } from '../../../engine/interview.js';
+import { QUESTIONS, activeQuestions, extraNotes, reviewLines } from '../../../engine/interview.js';
 import { button, h, input, textarea, uid } from '../dom.js';
 import { raw, tr } from '../i18n.js';
 
@@ -77,12 +77,15 @@ export function interviewBlock(app) {
 
   const review = () => {
     const rows = reviewLines(state.answers);
+    const needs = extraNotes(state.answers);
     const heading = h('h2', { tabindex: '-1' }, 'Here is what you told us');
     holder.replaceChildren(
       heading,
       rows.length
         ? h('dl', { class: 'interview__review' }, rows.map(([question, answer]) => [h('dt', {}, question), h('dd', {}, raw(answer))]))
         : h('p', {}, 'You skipped every question, so we will start from a friendly sample.'),
+      needs.length ? h('h3', {}, 'What your extras need') : null,
+      needs.length ? h('ul', { class: 'help' }, needs.map((line) => h('li', {}, line))) : null,
       h('p', { class: 'help' }, 'We will write your words into a sample site exactly as you typed them. We do not make anything up. Anything you skipped keeps sample words that the checklist helps you replace.'),
       h('div', { class: 'row' }, button('Build my site', () => app.createFromInterview(state.answers), { class: 'primary', dataset: { interview: 'build' } }), button('Go back', () => {
         state.index = activeQuestions(state.answers).length - 1;

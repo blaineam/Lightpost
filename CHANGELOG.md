@@ -1,5 +1,10 @@
 # Changes
 
+## What the extras need, and a mail-records check
+
+- The last screen of the first-run questions now says what each extra you ticked needs (your small server, and a mail service for members) before you build.
+- **Check my server** in the Helper also looks up the public mail records for the domain your member mail is sent from, through the Helper's existing public DNS access: SPF and DMARC, and DKIM for Resend. It says which are missing, and that a doubled SPF record can get mail rejected. `/admin/check` reports only the domain (`mailDomain`), never the address. Translated into all eight languages.
+
 ## Answers by day
 
 - **Results and answers** in the editor now shows how many answers came in on each of the latest 14 days, in words and bars, once there are answers from more than one day. Wording in all nine languages.

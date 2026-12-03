@@ -3405,5 +3405,16 @@
  "Website addresses": "Endereços do site",
  "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "Não foi possível ler as configurações atuais do seu servidor, então nada foi alterado. Tente de novo em instantes.",
  "Download my data": "Baixar meus dados",
- "Your data was downloaded.": "Seus dados foram baixados."
+ "Your data was downloaded.": "Seus dados foram baixados.",
+ "What your extras need": "O que os seus extras precisam",
+ "Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.": "Agendamento: as pessoas escolhem um horário na sua página. Precisa do seu próprio servidor pequeno, que o Helper configura para você.",
+ "Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.": "Enquete: os visitantes votam na sua página. Precisa do seu próprio servidor pequeno, que o Helper configura para você.",
+ "Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.": "Área de membros: os visitantes entram para ver páginas privadas. Precisa do seu próprio servidor pequeno e de um serviço de e-mail para os e-mails de acesso.",
+ "SPF for {0} is in place.": "O SPF de {0} está configurado.",
+ "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} tem mais de um registro SPF. Mantenha só um, ou os e-mails podem ser rejeitados.",
+ "{0} has no SPF record. Your mail service shows the one to add.": "{0} não tem registro SPF. Seu serviço de e-mail mostra o que deve ser adicionado.",
+ "DMARC for {0} is in place.": "O DMARC de {0} está configurado.",
+ "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0} não tem registro DMARC. Não é obrigatório, mas ajuda seus e-mails a chegarem à caixa de entrada.",
+ "The signing record (DKIM) for {0} is in place.": "O registro de assinatura (DKIM) de {0} está configurado.",
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "O registro de assinatura (DKIM) de {0} está faltando. Seu serviço de e-mail mostra o que deve ser adicionado."
 }

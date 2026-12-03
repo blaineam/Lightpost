@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
-import { EdgeError, MAIL_PROVIDERS, NEWSLETTER_PROVIDERS, cleanMembers, cleanNewsletter, cleanOrigin, deployEdge, readInbox, selfTest } from '../../scripts/helper-edge.mjs';
+import { EdgeError, MAIL_PROVIDERS, NEWSLETTER_PROVIDERS, cleanMembers, cleanNewsletter, cleanOrigin, deployEdge, mailDns, readInbox, selfTest } from '../../scripts/helper-edge.mjs';
 import { createRoutes } from '../../scripts/helper-routes.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
 import { MIGRATIONS } from '../../edge/migrations.js';
@@ -545,4 +545,36 @@ test('route: an update asks first, and only the answer yes changes anything; a s
   const failed = [];
   await createRoutes({ fetch: broken.fetch, files: nodeFiles, edgeSource: async () => 'x' }).edgeDeploy({ cloudflareToken: 'T', lang: 'de', confirm: true }, (m) => failed.push(m));
   assert.match(failed.at(-1).error, /nichts geändert/);
+});
+
+const dnsFor = (records, { fail = false } = {}) => async (url) => {
+  if (fail) throw new Error('offline');
+  const name = new URL(url).searchParams.get('name');
+  if (records === 500) return new Response('{}', { status: 500 });
+  return json({ Answer: (records[name] ?? []).map((data) => ({ type: 16, data })) });
+};
+
+test('mail records: SPF, DMARC and (for Resend) DKIM are looked up, and trouble is named', async () => {
+  const good = { 'rosas.com': ['"v=spf1 include:amazonses.com ~all"'], '_dmarc.rosas.com': ['"v=DMARC1; p=none"'], 'resend._domainkey.rosas.com': ['"p=MIGf" "MA0GCS"'] };
+  assert.deepEqual(await mailDns({ fetch: dnsFor(good), domain: 'rosas.com', provider: 'resend' }), { domain: 'rosas.com', spf: 'ok', dmarc: 'ok', dkim: 'ok' });
+  assert.deepEqual(await mailDns({ fetch: dnsFor(good), domain: 'rosas.com', provider: 'postmark' }), { domain: 'rosas.com', spf: 'ok', dmarc: 'ok', dkim: 'unknown' });
+  assert.deepEqual(await mailDns({ fetch: dnsFor({ 'a.com': ['"v=spf1 a"', '"v=spf1 mx"', '"google-site-verification=x"'] }), domain: 'a.com', provider: 'resend' }), { domain: 'a.com', spf: 'many', dmarc: 'missing', dkim: 'missing' });
+  assert.deepEqual(await mailDns({ fetch: dnsFor({}), domain: 'b.com' }), { domain: 'b.com', spf: 'missing', dmarc: 'missing', dkim: 'unknown' });
+  assert.equal(await mailDns({ fetch: dnsFor({}, { fail: true }), domain: 'c.com' }), null);
+  assert.equal(await mailDns({ fetch: dnsFor(500), domain: 'c.com' }), null);
+  const noAnswers = async () => json({ Status: 3 });
+  assert.equal((await mailDns({ fetch: noAnswers, domain: 'd.com' })).spf, 'missing');
+});
+
+test('self-test: with a sending domain it also reports the mail records, and without it nothing extra', async () => {
+  const withDomain = async (url, init) => {
+    const response = await test_server()(url, init);
+    if (!url.endsWith('/admin/check') || !response.ok) return response;
+    return json({ ...(await response.json()), mail: 'resend', mailDomain: 'rosas.com' });
+  };
+  const dns = dnsFor({ 'rosas.com': ['v=spf1 -all'] });
+  const found = await selfTest({ fetch: withDomain, edgeUrl: edge, key: 'lp_ok', dns });
+  assert.deepEqual(found.mailDns, { domain: 'rosas.com', spf: 'ok', dmarc: 'missing', dkim: 'missing' });
+  assert.equal('mailDns' in await selfTest({ fetch: withDomain, edgeUrl: edge, key: 'lp_ok' }), false);
+  assert.equal('mailDns' in await selfTest({ fetch: test_server(), edgeUrl: edge, key: 'lp_ok', dns }), false);
 });

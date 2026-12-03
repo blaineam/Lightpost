@@ -3405,5 +3405,16 @@
  "Website addresses": "ウェブサイトのアドレス",
  "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "サーバーの現在の設定を読み込めなかったため、何も変更していません。しばらくしてからもう一度お試しください。",
  "Download my data": "自分のデータをダウンロード",
- "Your data was downloaded.": "データをダウンロードしました。"
+ "Your data was downloaded.": "データをダウンロードしました。",
+ "What your extras need": "追加機能に必要なもの",
+ "Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.": "予約：訪問者があなたのページで時間を選びます。あなた専用の小さなサーバーが必要で、Helperが設定します。",
+ "Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.": "アンケート：訪問者があなたのページで投票します。あなた専用の小さなサーバーが必要で、Helperが設定します。",
+ "Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.": "会員エリア：訪問者がログインして非公開ページを見ます。あなた専用の小さなサーバーと、ログイン用メールのためのメールサービスが必要です。",
+ "SPF for {0} is in place.": "{0}のSPFは設定済みです。",
+ "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0}にSPFレコードが複数あります。1つだけにしないと、メールが拒否されることがあります。",
+ "{0} has no SPF record. Your mail service shows the one to add.": "{0}にSPFレコードがありません。追加するレコードはメールサービスで確認できます。",
+ "DMARC for {0} is in place.": "{0}のDMARCは設定済みです。",
+ "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0}にDMARCレコードがありません。必須ではありませんが、メールが受信トレイに届きやすくなります。",
+ "The signing record (DKIM) for {0} is in place.": "{0}の署名レコード（DKIM）は設定済みです。",
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0}の署名レコード（DKIM）がありません。追加するレコードはメールサービスで確認できます。"
 }

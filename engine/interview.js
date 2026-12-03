@@ -105,3 +105,14 @@ export function reviewLines(answers) {
     .filter((q) => clean(answers[q.id]))
     .map((q) => [q.labelFor?.(answers) ?? q.label, label(q, answers[q.id])]);
 }
+
+const EXTRA_NOTES = {
+  booking: 'Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.',
+  poll: 'Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.',
+  members: 'Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.',
+};
+
+/** What each extra they ticked will need, in plain words, for the last look before building. */
+export function extraNotes(answers) {
+  return [...new Set(String(answers.extra ?? '').split(','))].filter((key) => Object.hasOwn(EXTRA_NOTES, key)).map((key) => EXTRA_NOTES[key]);
+}

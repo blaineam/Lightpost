@@ -3405,5 +3405,16 @@
  "Website addresses": "网站地址",
  "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "无法读取你服务器当前的设置，因此没有做任何更改。请稍后再试。",
  "Download my data": "下载我的数据",
- "Your data was downloaded.": "你的数据已下载。"
+ "Your data was downloaded.": "你的数据已下载。",
+ "What your extras need": "你的附加功能需要什么",
+ "Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.": "预约：访客在你的页面上选择时间。需要你自己的小型服务器，由 Helper 为你设置。",
+ "Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.": "投票：访客在你的页面上投票。需要你自己的小型服务器，由 Helper 为你设置。",
+ "Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.": "会员专区：访客登录后查看私密页面。需要你自己的小型服务器，以及发送登录邮件的邮件服务。",
+ "SPF for {0} is in place.": "{0} 的 SPF 已就绪。",
+ "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} 有多条 SPF 记录。只保留一条，否则邮件可能被拒收。",
+ "{0} has no SPF record. Your mail service shows the one to add.": "{0} 没有 SPF 记录。你的邮件服务会显示需要添加哪一条。",
+ "DMARC for {0} is in place.": "{0} 的 DMARC 已就绪。",
+ "{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.": "{0} 没有 DMARC 记录。它不是必需的，但有助于邮件进入收件箱。",
+ "The signing record (DKIM) for {0} is in place.": "{0} 的签名记录（DKIM）已就绪。",
+ "The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.": "{0} 缺少签名记录（DKIM）。你的邮件服务会显示需要添加哪一条。"
 }
