@@ -128,3 +128,10 @@ test('a total row becomes the table footer, and only when there is something to 
   assert.ok(!doc(site([table({ data: 'a,b\nTotal,3', totals: true })])).querySelector('tfoot'));
   assert.ok(!doc(site([table({ data: 'a,b\nx,1\nTotal,3', totals: false })])).querySelector('tfoot'));
 });
+
+test('a pinned first column is marked, except in the stacked phone layout', () => {
+  assert.ok(doc(site([table({ data: 'a,b\n1,2', pinFirst: true })])).querySelector('.data-table.is-pinned'));
+  assert.ok(!doc(site([table({ data: 'a,b\n1,2', pinFirst: true, phone: 'stack' })])).querySelector('.is-pinned'));
+  assert.ok(!doc(site([table({ data: 'a,b\n1,2', pinFirst: false })])).querySelector('.is-pinned'));
+  assert.match(buildCss(site([table({ data: 'a,b\n1,2' })])), /is-pinned :is\(th,td\):first-child\{position:static!important/);
+});

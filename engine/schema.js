@@ -383,6 +383,7 @@ export const SECTIONS = {
       toggle('rowHeads', 'First column names each row', false),
       toggle('striped', 'Shade every other row', false),
       toggle('filterable', 'Let visitors search the table', false, { help: 'Adds a box that hides the rows that do not match.' }),
+      toggle('pinFirst', 'Keep the first column in view when scrolling sideways', false, { help: 'Helps on phones when the table is wider than the screen.' }),
       toggle('totals', 'Last row is a total', false, { help: 'It stays at the bottom when visitors sort or search.' }),
       toggle('sortable', 'Let visitors sort by a column', false, { help: 'The column names become buttons. Needs a header row.' }),
       text('align', 'Column alignment (optional)', { placeholder: 'left | right | center', help: 'One word per column, separated by |. Columns of numbers line up on the right by themselves.' }),

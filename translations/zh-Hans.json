@@ -3467,5 +3467,7 @@
  "This file has no list of contents, so it may be an older kind of backup.": "此文件没有内容清单，可能是较旧类型的备份。",
  "To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.": "添加方法：打开 {0}，进入它的域名页面，把它为 {1} 列出的每条记录复制到你域名的 DNS 设置中。然后再次点击“检查我的服务器”。",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} 为每个账户提供各自的签名记录，所以助手无法检查。请打开 {0}，进入域名页面，确认 {1} 显示为已验证。",
- "What changed": "更新内容"
+ "What changed": "更新内容",
+ "Keep the first column in view when scrolling sideways": "横向滚动时保持第一列可见",
+ "Helps on phones when the table is wider than the screen.": "当表格比屏幕宽时，在手机上很有用。"
 }

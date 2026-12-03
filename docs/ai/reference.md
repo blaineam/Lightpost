@@ -401,6 +401,7 @@ Rows and columns of words or numbers. Paste straight from a spreadsheet.
 - `rowHeads`: true or false. First column names each row.
 - `striped`: true or false. Shade every other row.
 - `filterable`: true or false. Let visitors search the table.
+- `pinFirst`: true or false. Keep the first column in view when scrolling sideways.
 - `totals`: true or false. Last row is a total.
 - `sortable`: true or false. Let visitors sort by a column.
 - `align`: text. Column alignment (optional).

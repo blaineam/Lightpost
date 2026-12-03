@@ -3467,5 +3467,7 @@
  "This file has no list of contents, so it may be an older kind of backup.": "このファイルには内容の一覧がないため、古い形式のバックアップかもしれません。",
  "To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.": "追加するには、{0} を開いてドメインのページに進み、{1} について表示されるレコードを、ドメインの DNS 設定にそれぞれコピーします。そのあと「サーバーを確認」をもう一度押してください。",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} はアカウントごとに別の署名レコードを使うため、ヘルパーでは確認できません。{0} を開いてドメインのページに進み、{1} が「確認済み」になっているかをご確認ください。",
- "What changed": "変更点"
+ "What changed": "変更点",
+ "Keep the first column in view when scrolling sideways": "横にスクロールしても最初の列を表示したままにする",
+ "Helps on phones when the table is wider than the screen.": "表が画面より広いスマートフォンで役立ちます。"
 }

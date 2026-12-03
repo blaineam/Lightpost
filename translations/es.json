@@ -3467,5 +3467,7 @@
  "This file has no list of contents, so it may be an older kind of backup.": "Este archivo no tiene lista de contenido, así que puede ser una copia de un tipo más antiguo.",
  "To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.": "Para añadirlo: abre {0}, ve a su página de dominios y copia cada registro que muestra para {1} en los ajustes DNS de tu dominio. Luego pulsa «Comprobar mi servidor» otra vez.",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} da a cada cuenta su propio registro de firma, así que el Asistente no puede comprobarlo. Abre {0}, ve a su página de dominios y asegúrate de que {1} aparece como verificado.",
- "What changed": "Qué ha cambiado"
+ "What changed": "Qué ha cambiado",
+ "Keep the first column in view when scrolling sideways": "Mantener visible la primera columna al desplazar de lado",
+ "Helps on phones when the table is wider than the screen.": "Ayuda en el móvil cuando la tabla es más ancha que la pantalla."
 }
