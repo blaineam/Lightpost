@@ -11,6 +11,10 @@
 - A browser test now signs a member in at phone width (375 px) and checks the whole account page: no sideways scrolling, buttons big
   enough to tap, and no axe accessibility problems, in Chrome and Safari.
 
+## Accessibility check on every interactive section
+
+- An automated check (axe, WCAG 2.0 and 2.1 A and AA) now runs on all nine interactive sections at the start, after a visitor has finished a poll, quiz, survey or picker, and after a few moves in flashcards, memory and the word game. It finds no problems today and will fail the build if one is introduced. Colour contrast and screen-reader wording still need a person with a real browser.
+
 ## Writing to guests: safer
 
 - Messages to guests are for the event only, and the editor says so. Each email has your site's name in the subject, replies go to an
