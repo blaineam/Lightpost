@@ -2131,6 +2131,7 @@
  "Your repository, like your-name/my-website": "저장소(예: 내이름/my-website)",
  "After it is online": "온라인이 된 뒤",
  "Build and preview": "빌드하고 미리보기",
+ "Choose a folder…": "폴더 선택…",
  "Build and publish from a folder": "폴더에서 빌드하고 게시하기",
  "Building…": "빌드하는 중…",
  "Built. Look at it here:": "빌드했습니다. 여기서 확인하세요:",

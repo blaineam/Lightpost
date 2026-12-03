@@ -37,7 +37,7 @@
   </Resources>
 
   <Applications>
-    <!-- Opened from Start, the Helper opens its page in the browser and shows its address in a small window. -->
+    <!-- Opened from Start, the Helper opens in its own window. -->
     <Application Id="LightpostHelper" Executable="lightpost-helper.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="{DisplayName}"

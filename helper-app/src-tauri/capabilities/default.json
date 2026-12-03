@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the Helper's own window may do. The editor and the website preview are separate windows with nothing granted.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-folder-path",
+    "allow-read-text",
+    "allow-read-bytes",
+    "allow-preview-reset",
+    "allow-preview-put",
+    "allow-open-preview",
+    "allow-open-editor",
+    "allow-debug-log",
+    "dialog:allow-open",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }] },
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://api.cloudflare.com/*" },
+        { "url": "https://api.github.com/*" },
+        { "url": "https://cloudflare-dns.com/*" }
+      ]
+    }
+  ]
+}

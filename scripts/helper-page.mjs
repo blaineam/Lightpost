@@ -40,7 +40,11 @@ export const CLIENT_TEXT = [
   'Fix this first',
 ];
 
-export function helperPage({ secret, nonce, links, say = (text) => text, lang = 'en' }) {
+/**
+ * `app` is the page inside the desktop app: its script is a file of the app's own (app.js, which
+ * answers the page's requests in place of a server) and a button opens the folder chooser.
+ */
+export function helperPage({ secret, nonce, links, say = (text) => text, lang = 'en', app = false }) {
   // Our own wording, escaped; {0}, {1} take markup made here.
   const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(say(text))}</a>`;
   const words = (text, ...values) => esc(say(text)).replace(/\{(\d+)\}/g, (match, i) => values[Number(i)] ?? match);
@@ -117,12 +121,13 @@ ${links.editor ? `<p>${words('Edit your website on this computer, with a live pr
 <h2>${words('Build and publish from a folder')}</h2>
 <p class="soft">${words('For a website you or an assistant wrote as files. Build it to look at it, then publish it to the GitHub repository above. This needs your repository and GitHub token from the top of this page.')}</p>
 ${field('folder', 'The folder that contains your content folder, like ~/my-website', OFF)}
+${app ? `<button id="pick" type="button" class="quiet">${words('Choose a folder…')}</button>` : ''}
 <button id="folderBuild" type="button" class="quiet">${words('Build and preview')}</button>
 <label class="choice"><input id="confirm" type="checkbox"> ${words('This folder should replace what is online now')}</label>
 <button id="folderPublish" type="button">${words('Publish this folder')}</button>
 <div id="folderLog" role="status" aria-live="polite"></div>
 </main>
-<script nonce="${nonce}">
+${app ? '<script src="app.js"></script>\n<script>' : `<script nonce="${nonce}">`}
 const $ = (id) => document.getElementById(id);
 const WORDS = ${client};
 const tr = (key, ...values) => (WORDS[key] ?? key).replace(/\\{(\\d+)\\}/g, (match, i) => values[Number(i)] ?? match);

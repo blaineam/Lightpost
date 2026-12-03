@@ -1,25 +1,25 @@
 // Working from a folder on this computer: build it to look at, and publish it to
 // the owner's own GitHub repository. Nothing here is kept by the Helper.
-
-import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+//
+// Nothing in this file touches the disk itself. It is given `files`, a small reader
+// for the folder, so the same code runs in the app (where Rust reads the disk) and
+// in tests (where a map stands in for it):
+//   files.path(input)        the folder as an absolute path (a leading ~ is the home folder)
+//   files.text(dir, path)    a file's text, or throws when it is not there
+//   files.bytes(dir, path)   a file's bytes, or throws when it is not there
 
 import { checkSite } from '../engine/health.js';
 import { mediaPaths, normalizeSite, usedMediaIds } from '../engine/model.js';
 import { findSecrets } from '../engine/secrets.js';
 import { SetupError } from './helper-setup.mjs';
 
-/** The folder as an absolute path (a leading ~ means the home folder). */
-export const folderPath = (input) => resolve(String(input ?? '').trim().replace(/^~(?=$|[\\/])/, homedir()));
-
 /** The site in a folder that holds content/site.json, cleaned, with a way to read its pictures. */
-export async function readFolder(input) {
+export async function readFolder(input, files) {
   if (!String(input ?? '').trim()) throw new SetupError('Type the folder your website is in.', 'folder');
-  const dir = folderPath(input);
+  const dir = await files.path(input);
   let raw;
   try {
-    raw = JSON.parse(await readFile(join(dir, 'content/site.json'), 'utf8'));
+    raw = JSON.parse(await files.text(dir, 'content/site.json'));
   } catch {
     throw new SetupError('That folder has no content/site.json. Choose the folder that contains your content folder.', 'folder');
   }
@@ -28,21 +28,21 @@ export async function readFolder(input) {
   const site = normalizeSite(raw);
   const read = async (path) => {
     try {
-      return new Uint8Array(await readFile(join(dir, 'content', path)));
+      return new Uint8Array(await files.bytes(dir, `content/${path}`));
     } catch {
       return null;
     }
   };
-  return { dir, site, read };
+  return { dir, raw, site, read };
 }
 
 /** Everything wrong with the folder's site, as plain messages. */
 export const problemsIn = (site) => checkSite(site).filter((x) => x.level !== 'tip').map((x) => ({ level: x.level, message: x.message }));
 
 /** Save the folder's site and pictures to the repository as one commit. GitHub then builds it. */
-export async function publishFolder({ github, folder, confirm = false, report = () => {} }) {
+export async function publishFolder({ github, folder, files, confirm = false, report = () => {} }) {
   if (confirm !== true) throw new SetupError('Tick the box to confirm this folder should replace what is online.', 'confirm');
-  const { site, read } = await readFolder(folder);
+  const { site, read } = await readFolder(folder, files);
   const errors = problemsIn(site).filter((x) => x.level === 'error');
   if (errors.length) throw new SetupError(`Fix this first: ${errors[0].message}`, 'check');
   report('Checking your GitHub repository…');

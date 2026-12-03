@@ -235,3 +235,10 @@ export function staticFetch(files, base, fallback) {
     return new Response(files[key]);
   };
 }
+
+/** The folder reader the Helper is given, over real files, for tests. */
+export const nodeFiles = {
+  path: async (input) => (await import('node:path')).resolve(String(input).trim().replace(/^~(?=$|[\\/])/, (await import('node:os')).homedir())),
+  text: async (dir, rel) => (await import('node:fs/promises')).readFile((await import('node:path')).join(dir, rel), 'utf8'),
+  bytes: async (dir, rel) => (await import('node:fs/promises')).readFile((await import('node:path')).join(dir, rel)),
+};

@@ -1,6 +1,6 @@
 # Code signing policy
 
-The Windows program of the Lightpost Helper is signed so Windows can show who it came from.
+The Windows program of the Lightpost Helper (a desktop app) is signed so Windows can show who it came from.
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 

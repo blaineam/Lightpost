@@ -2131,6 +2131,7 @@
  "Your repository, like your-name/my-website": "リポジトリ（例：あなたの名前/my-website）",
  "After it is online": "オンラインになったあと",
  "Build and preview": "ビルドしてプレビュー",
+ "Choose a folder…": "フォルダを選ぶ…",
  "Build and publish from a folder": "フォルダーからビルドして公開",
  "Building…": "ビルドしています…",
  "Built. Look at it here:": "ビルドできました。こちらで確認できます：",

@@ -1627,7 +1627,7 @@ test('the Publish tab leads newcomers to the Lightpost Helper, for their own com
   assert.ok(windows.panel().textContent.indexOf('The easy way') < windows.panel().textContent.indexOf('Or set it up yourself'), 'the easy way comes first');
 
   const mac = await on('Mozilla/5.0 (Macintosh; Intel Mac OS X)', 'MacIntel');
-  assert.match(card(mac).querySelector('a.primary').getAttribute('href'), /mac-apple-silicon$/);
+  assert.match(card(mac).querySelector('a.primary').getAttribute('href'), /mac-apple-silicon\.dmg$/);
   assert.ok(!/Run anyway/.test(card(mac).textContent));
 
   const unknown = await on('something else', '');

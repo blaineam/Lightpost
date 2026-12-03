@@ -12,7 +12,7 @@ Apply at https://signpath.org/apply.html (check the form for the current questio
 
 **Home page:** https://github.com/blaineam/lightpost
 
-**License:** AGPL-3.0-or-later (OSI approved). No proprietary components; the program is built with the open-source Deno runtime (`deno compile`).
+**License:** AGPL-3.0-or-later (OSI approved). No proprietary components; the program is a desktop app built with the open-source Tauri framework (`helper-app/`).
 
 **What will be signed:** one Windows executable, `lightpost-helper-windows-x64.exe`, built by `.github/workflows/helper.yml` on GitHub-hosted runners from a release tag.
 

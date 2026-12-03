@@ -18,7 +18,7 @@ node scripts/docs.mjs --check       # build the documentation site into docs-sit
 
 ## Releasing the Helper
 
-Push a tag like `helper-v0.2.0`. The `Build Helper` workflow builds the five programs, signs and notarizes the two Mac ones on a Mac runner, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
+Push a tag like `helper-v0.3.0`. The `Build Helper` workflow builds the desktop app on a Mac (Apple silicon and Intel disk images, signed and notarized in the same step), on Windows (one program) and on Linux (an AppImage), takes the version from the tag, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
 
 - `MACOS_CERTIFICATE`: your "Developer ID Application" certificate with its private key, exported from Keychain Access as a `.p12`, then base64 encoded.
 - `MACOS_CERTIFICATE_PASSWORD`: the password you gave that export.
@@ -39,11 +39,16 @@ The Windows program is also packed as a Microsoft Store package (`helper-msix/`,
 
 The release workflow can also send the Store package to Microsoft. Set the repository variable `STORE_SUBMIT` to `draft` (prepare the submission, then press Submit in Partner Center) or `commit` (send it to certification), and add the Partner Center API secrets `STORE_TENANT_ID`, `STORE_SELLER_ID`, `STORE_CLIENT_ID` and `STORE_CLIENT_SECRET` (the Microsoft Entra app you use with the `msstore` tool; `msstore info` shows the ids on a configured Mac). Leave the variable unset to do nothing. The very first submission of an app needs its Partner Center pages (Properties, Pricing, Age ratings) filled by hand once; later submissions copy them from the last published one. Run it by hand with `node helper-msix/store/ms-submit.mjs <package.msix> [--commit]`.
 
-The fallback is to notarize by hand on a Mac after an unsigned release, which replaces the Mac programs and the checksums on it:
+## Working on the Helper app
+
+The Helper (`helper-app/`) is a [Tauri](https://tauri.app) app. Rust (`helper-app/src-tauri/src/main.rs`) only does what a web page cannot: it shows the windows, reads the chosen folder's `content/` and nothing else, and opens links. The steps themselves (Cloudflare, GitHub, DNS, building a site) are the JavaScript in `scripts/helper-routes.mjs`, `helper-setup.mjs` and `helper-folder.mjs`, run inside the Helper's window and covered by the unit tests. Three windows, each on its own address so one cannot reach another: the Helper's page (the only one allowed to call the Rust commands, and to reach only api.cloudflare.com, api.github.com and cloudflare-dns.com), the editor, and the preview of a built website.
 
 ```bash
-SIGN_IDENTITY=<certificate hash> scripts/notarize-helper.sh helper-v0.2.0
+node helper-app/prepare.mjs                              # gather the page, the engine and the editor into the app
+cd helper-app/src-tauri && npx @tauri-apps/cli@2.11.4 build --debug --bundles app
 ```
+
+A debug build can be driven by a script: `LIGHTPOST_HELPER_SCRIPT=file.js` runs that file in the Helper's window three seconds after it opens, and `window.__TAURI__.core.invoke('debug_log', { message })` prints a line to the terminal (see `helper-app/README.md`). Release builds contain none of this.
 
 ## Layout
 
@@ -51,6 +56,7 @@ SIGN_IDENTITY=<certificate hash> scripts/notarize-helper.sh helper-v0.2.0
 |---|---|
 | `engine/` | Content model and schema, themes and contrast, renderer, styles, visitor script, build, SEO, audit, QR, PDF, ZIP, encryption |
 | `studio/js/` | Editor: store and history, project/persistence, GitHub client, preview, forms, panels |
+| `helper-app/` | The Helper desktop app: Rust shell (`src-tauri/`), page glue (`web-src/`), `prepare.mjs` |
 | `translations/` | Source translations keyed by English text |
 | `tests/unit`, `tests/dom` | `node:test` (jsdom for the editor) |
 | `tests/e2e` | Playwright with axe-core |

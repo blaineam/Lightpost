@@ -1,23 +1,25 @@
 #!/usr/bin/env node
 // Makes the Microsoft Store screenshots of the Helper: the Helper's own page in each language,
 // with made-up data (a bakery that does not exist), 1920x1080.
-//   node helper-msix/store/shots.mjs [outDir]
+//   node helper-app/prepare.mjs && node helper-msix/store/shots.mjs [outDir]
 // Needs the Playwright browser of this repository (npx playwright install chromium).
-// Nothing real is shown: the outside services are replaced by stand-ins.
+// Nothing real is shown: the app's own page is loaded in a browser, and the outside services and
+// the app's native commands are replaced by stand-ins.
 import { chromium } from '@playwright/test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createSection, normalizeSite } from '../../engine/model.js';
-import { createHelper } from '../../scripts/helper.mjs';
-import { fakeGitHub } from '../../tests/helpers.js';
+import { fakeGitHub, nodeFiles } from '../../tests/helpers.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = resolve(process.argv[2] ?? join(here, 'shots'));
 // Store listing language → the browser language the Helper speaks.
-const LANGUAGES = { 'en-us': 'en-US', 'de-de': 'de-DE', 'es-es': 'es-ES', 'fr-fr': 'fr-FR', 'it-it': 'it-IT', 'ja-jp': 'ja-JP', 'ko-kr': 'ko-KR', 'pt-br': 'pt-BR', 'zh-hans': 'zh-CN' };
+const LANGUAGES = { 'en-us': ['en-US', 'en'], 'de-de': ['de-DE', 'de'], 'es-es': ['es-ES', 'es'], 'fr-fr': ['fr-FR', 'fr'], 'it-it': ['it-IT', 'it'], 'ja-jp': ['ja-JP', 'ja'], 'ko-kr': ['ko-KR', 'ko'], 'pt-br': ['pt-BR', 'pt-BR'], 'zh-hans': ['zh-CN', 'zh-Hans'] };
+const WEB = resolve(here, '../../helper-app/web');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 const json = (data) => new Response(JSON.stringify(data), { status: 200 });
 const github = fakeGitHub({ site: {}, repo: 'rosa/rosas-bakery' });
@@ -45,22 +47,50 @@ await writeFile(join(folder, 'content/site.json'), JSON.stringify(normalizeSite(
   pages: [{ title: 'Home', sections: [home, { ...createSection('text', { heading: 'Hours', body: 'Open every day from 7 until 3.' }), anchor: 'hours' }] }],
 })));
 
-// The record check waits a long while, so the guide stays on screen.
-const helper = createHelper({ fetch: standIn, wait: () => new Promise((resolve) => setTimeout(resolve, 600_000)) });
-const base = await helper.listen();
 const browser = await chromium.launch();
+// What the app's window has natively, as stand-ins: the network goes to the stand-in services above
+// and the folder is read from disk.
+const nativeStandIns = `
+  window.__TAURI__ = {
+    core: { invoke: async (command, args) => {
+      if (command === 'folder_path') return args.input;
+      if (command === 'read_text') return window.__native('text', args.dir, args.rel);
+      if (command === 'read_bytes') return Uint8Array.from(atob(await window.__native('bytes', args.dir, args.rel)), (c) => c.charCodeAt(0)).buffer;
+      return undefined;
+    } },
+    http: { fetch: async (url, init = {}) => { const r = await window.__net(String(url), { method: init.method, body: init.body, headers: init.headers ?? {} }); return new Response(r.status === 204 ? null : r.body, { status: r.status }); } },
+    dialog: { open: async () => null },
+  };`;
 try {
-  for (const [listing, locale] of Object.entries(LANGUAGES)) {
+  for (const listing of Object.keys(LANGUAGES)) {
     await mkdir(join(out, listing), { recursive: true });
     // 1200x675 at 1.6 times the density: 1920x1080.
+    const [locale, code] = LANGUAGES[listing];
     const context = await browser.newContext({ locale, viewport: { width: 1200, height: 675 }, deviceScaleFactor: 1.6, colorScheme: 'light' });
     const page = await context.newPage();
+    await page.route('https://app.test/**', async (route) => {
+      const path = new URL(route.request().url()).pathname.slice(1);
+      try {
+        await route.fulfill({ body: await readFile(join(WEB, path)), contentType: TYPES[extname(path)] ?? 'application/octet-stream' });
+      } catch {
+        await route.fulfill({ status: 404, body: 'Not found' });
+      }
+    });
+    await page.exposeFunction('__net', async (url, init) => {
+      const response = await standIn(url, init);
+      return { status: response.status, body: await response.text() };
+    });
+    await page.exposeFunction('__native', async (kind, dir, rel) => {
+      const data = await (kind === 'text' ? nodeFiles.text(dir, rel) : nodeFiles.bytes(dir, rel));
+      return kind === 'text' ? data : Buffer.from(data).toString('base64');
+    });
+    await page.addInitScript(nativeStandIns);
     const shot = async (name, scroll) => {
       await page.evaluate((y) => window.scrollTo(0, y), scroll);
       await page.waitForTimeout(250);
       await page.screenshot({ path: join(out, listing, `${name}.jpg`), type: 'jpeg', quality: 88 });
     };
-    await page.goto(base);
+    await page.goto(`https://app.test/helper.${code}.html`);
     await page.fill('#repo', 'rosa/rosas-bakery');
     await page.fill('#gh', 'github_pat_demo_not_real');
     await page.fill('#cf1', 'cloudflare_demo_not_real');
@@ -76,19 +106,24 @@ try {
     await page.check('input[name=mode][value=have]');
     await page.fill('#domain', 'rosasbakery.com');
     await page.click('#go');
-    await page.locator('#log .box').waitFor();
+    await page.locator('#log .box').waitFor({ timeout: 15_000 }).catch(async (error) => {
+      console.error(`The DNS guide did not appear. The page says: ${await page.locator('#log').innerText()}`);
+      throw error;
+    });
     await shot('3-dns', await page.evaluate(() => document.querySelector('#log').offsetTop - 10));
 
     await page.fill('#folder', folder);
     await page.click('#folderBuild');
-    await page.locator('#folderLog a').waitFor();
+    await page.locator('#folderLog a').waitFor({ timeout: 15_000 }).catch(async (error) => {
+      console.error(`The folder preview did not appear. The page says: ${await page.locator('#folderLog').innerText()}`);
+      throw error;
+    });
     await page.evaluate((value) => { document.querySelector('#folder').value = value; }, '~/rosas-bakery');
     await shot('4-folder', await page.evaluate(() => document.querySelector('#folder').closest('body').scrollHeight));
     await context.close();
   }
 } finally {
   await browser.close();
-  await helper.close();
   await rm(folder, { recursive: true, force: true });
 }
 console.log(`Screenshots are in ${out}`);

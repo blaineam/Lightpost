@@ -1,0 +1,93 @@
+// What the Helper page asks for, as plain functions. The page never talks to a server:
+// inside the app these run in its own window, with the owner's tokens used for one
+// request and never kept. Nothing here touches the disk, the network or a window
+// directly; each is passed in, so the same code runs in the app and in tests.
+
+import { createTranslator, matchLanguage } from '../engine/i18n.js';
+import { checkDomain, detectProvider } from '../studio/js/domain.js';
+import { createGitHub, parseRepo } from '../studio/js/github.js';
+import { createCloudflare } from './cloudflare.mjs';
+import { problemsIn, publishFolder, readFolder } from './helper-folder.mjs';
+import { searchDomains, setUp } from './helper-setup.mjs';
+import { HELPER_LOCALES } from './locales-helper.mjs';
+
+/** The words in a language the Helper speaks, falling back to English. */
+export const speak = (lang) => createTranslator(HELPER_LOCALES[matchLanguage(lang)] ?? {});
+
+/**
+ * @param {object} deps
+ * @param {typeof fetch} deps.fetch        the network, for Cloudflare, GitHub and DNS lookups
+ * @param {object} deps.files              reads a folder, see helper-folder.mjs
+ * @param {(input: {folder: string, dir: string, raw: object, site: object, read: Function}) => Promise<string>} deps.preview
+ *        builds the folder's website for looking at and says where to look
+ */
+export function createRoutes({ fetch, files, preview, wait, tries, dnsTries }) {
+  /** Answer with one result, or with the error in the person's own language. */
+  const answer = async (body, work) => {
+    try {
+      return await work(speak(body.lang));
+    } catch (error) {
+      return { error: speak(body.lang)(error.message) };
+    }
+  };
+
+  /** Stream messages to `send`; whatever happens the last one is a result or an error. */
+  const stream = async (body, send, work) => {
+    const say = speak(body.lang);
+    try {
+      send({ result: await work(say) });
+    } catch (error) {
+      send({ error: say(error.message) });
+    }
+  };
+
+  return {
+    search: (body) => answer(body, async () => ({
+      results: await searchDomains(createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }), body.name),
+    })),
+
+    setup: (body, send) => stream(body, send, async (say) => {
+      const repo = parseRepo(body.repo);
+      return setUp({
+        cloudflare: body.cloudflareToken ? createCloudflare({ token: String(body.cloudflareToken), fetch }) : null,
+        github: createGitHub({ token: String(body.githubToken ?? ''), repo: repo || 'x/x', fetch }),
+        repo,
+        domain: body.domain,
+        buy: body.buy ? { contact: body.buy.contact, expectCents: body.buy.expectCents } : null,
+        replace: body.replace === true,
+        report: (report) => send({ report: say(report) }),
+        guide: (guide) => send({ guide: { ...guide, provider: { ...guide.provider, where: guide.provider.where ? say(guide.provider.where) : guide.provider.where }, steps: guide.steps.map((step) => say(step)) } }),
+        detect: (host) => detectProvider(host, fetch),
+        check: (host, owner) => checkDomain(host, owner, fetch),
+        wait,
+        tries,
+        dnsTries,
+      });
+    }),
+
+    folderBuild: (body) => answer(body, async (say) => {
+      const folder = await readFolder(body.folder, files);
+      const url = await preview({ folder: body.folder, ...folder });
+      return { url, issues: problemsIn(folder.site).map((x) => ({ ...x, message: say(x.message) })) };
+    }),
+
+    folderPublish: (body, send) => stream(body, send, async (say) => {
+      const repo = parseRepo(body.repo);
+      return publishFolder({
+        github: createGitHub({ token: String(body.githubToken ?? ''), repo: repo || 'x/x', fetch }),
+        folder: body.folder,
+        files,
+        confirm: body.confirm === true,
+        report: (report) => send({ report: say(report) }),
+      });
+    }),
+  };
+}
+
+/** The route a request path names, so a page can ask by address as it did before. */
+export const ROUTE_NAMES = {
+  '/api/search': 'search',
+  '/api/setup': 'setup',
+  '/api/folder/build': 'folderBuild',
+  '/api/folder/publish': 'folderPublish',
+};

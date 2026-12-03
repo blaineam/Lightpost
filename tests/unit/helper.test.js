@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { test } from 'node:test';
 
 import { CloudflareError, createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
-import { createHelper, openBrowser } from '../../scripts/helper.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
 import { SetupError, searchDomains, setUp, wantedRecords } from '../../scripts/helper-setup.mjs';
-import { fakeGitHub } from '../helpers.js';
+import { fakeGitHub, nodeFiles } from '../helpers.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
 
@@ -166,119 +164,22 @@ test('setup without Cloudflare: shows the records and provider, waits, then fini
   assert.ok(!never.log.some((l) => l[0] === 'build'));
 });
 
-test('the page shows the links and the per-run secret', () => {
+test('the page shows the links and, as a website, the per-run secret', () => {
   const html = helperPage({ secret: 'S3CRET', nonce: 'N', links: { template: 'https://x/<>', github: 'https://g', cloudflare: 'https://c' } });
   assert.match(html, /nonce="N"/);
   assert.match(html, /"S3CRET"/);
   assert.ok(!html.includes('https://x/<>'));
 });
 
-async function started(options) {
-  const helper = createHelper(options);
-  const base = await helper.listen();
-  return { helper, base, post: (body, headers = {}) => fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body }) };
-}
-const secretOf = async (base) => /"x-helper": "([0-9a-f]+)"|'x-helper': "([0-9a-f]+)"/.exec(await (await fetch(base)).text()).slice(1).find(Boolean);
-
-test('Helper server: only this computer, only with its secret', async () => {
-  const { helper, base, post } = await started();
-  try {
-    const page = await fetch(base);
-    assert.equal(page.status, 200);
-    assert.match(page.headers.get('content-security-policy'), /script-src 'nonce-/);
-    assert.match(await page.text(), /Lightpost Helper/);
-    // Another name for this machine (a DNS rebinding attempt) is refused.
-    const { request } = await import('node:http');
-    const status = await new Promise((resolve) => {
-      request({ host: '127.0.0.1', port: new URL(base).port, path: '/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end();
-    });
-    assert.equal(status, 403);
-    assert.equal((await post('{}')).status, 403);
-    assert.equal((await post('{}', { 'x-helper': 'wrong' })).status, 403);
-    const secret = await secretOf(base);
-    assert.equal((await post('{nope', { 'x-helper': secret })).status, 400);
-    assert.equal((await post(JSON.stringify({ pad: 'x'.repeat(30_000) }), { 'x-helper': secret })).status, 400);
-    assert.equal((await fetch(`${base}elsewhere`)).status, 404);
-    const bad = await (await post(JSON.stringify({ repo: 'rosa/site', domain: 'nope', githubToken: 't', cloudflareToken: 't' }), { 'x-helper': secret })).text();
-    assert.match(bad, /Type a domain/);
-    const guided = (await (await post(JSON.stringify({ repo: 'https://github.com/rosa/site', githubToken: 'x', domain: 'rosasbakery.com' }), { 'x-helper': secret })).text()).trim().split('\n').map((l) => JSON.parse(l));
-    assert.ok(guided.some((l) => l.error), 'a refused token stops it with a message');
-    const noRepo = await (await post(JSON.stringify({ domain: 'a.com' }), { 'x-helper': secret })).text();
-    assert.match(noRepo, /your-name\/my-website/);
-  } finally {
-    await helper.close();
-  }
-});
-
-test('Helper server: a whole setup, streamed', async () => {
-  const github = fakeGitHub({ site: {}, repo: 'rosa/site' });
-  github.pages = { html_url: 'https://rosa.github.io/site/', build_type: 'workflow', cname: null, https_enforced: false, https_certificate: { state: 'approved' } };
-  const seen = [];
-  const fetchBoth = async (url, init) => {
-    const u = new URL(url);
-    if (u.origin === 'https://api.github.com') return github.fetch(url, init);
-    if (u.origin === 'https://cloudflare-dns.com') {
-      const answers = { NS: ['ns17.domaincontrol.com.'], A: ['185.199.108.153'], CNAME: ['rosa.github.io.'] };
-      return json({ Answer: answers[u.searchParams.get('type')].map((data) => ({ data })) });
-    }
-    seen.push(`${init.method} ${u.pathname}`);
-    if (u.pathname === '/client/v4/zones') return json({ success: true, result: [{ id: 'z1', status: 'active' }] });
-    return json({ success: true, result: [] });
-  };
-  const { helper, base, post } = await started({ fetch: fetchBoth, wait: async () => {} });
-  try {
-    const secret = await secretOf(base);
-    const text = await (await post(JSON.stringify({ repo: 'https://github.com/rosa/site', githubToken: 'github_pat_X', cloudflareToken: 'cf', domain: 'rosasbakery.com' }), { 'x-helper': secret })).text();
-    const lines = text.trim().split('\n').map((l) => JSON.parse(l));
-    assert.equal(lines.at(-1).result.status, 'live');
-    assert.equal(github.pages.cname, 'rosasbakery.com');
-    assert.equal(github.pages.https_enforced, true);
-    assert.equal(seen.filter((s) => s.startsWith('POST')).length, 9);
-    github.pages.cname = null;
-    github.pages.https_enforced = false;
-    const guided = (await (await post(JSON.stringify({ repo: 'rosa/site', githubToken: 'github_pat_X', domain: 'rosasbakery.com' }), { 'x-helper': secret })).text()).trim().split('\n').map((l) => JSON.parse(l));
-    assert.equal(guided.find((l) => l.guide).guide.provider.name, 'GoDaddy');
-    assert.equal(guided.at(-1).result.status, 'live');
-  } finally {
-    await helper.close();
-  }
-});
-
-test('opening the browser picks the right command and never throws', () => {
-  const calls = [];
-  const run = (command, args) => {
-    calls.push([command, args.at(-1)]);
-    return { on: (_event, handler) => {
-      handler(new Error('no such program'));
-      return { unref() {} };
-    } };
-  };
-  openBrowser('http://x/', 'darwin', run);
-  openBrowser('http://x/', 'win32', run);
-  openBrowser('http://x/', 'linux', run);
-  assert.deepEqual(calls.map((c) => c[0]), ['open', 'cmd', 'xdg-open']);
-  openBrowser('http://x/', 'linux', () => {
-    throw new Error('no such command');
-  });
-});
-
-test('the Helper runs as a program and stops when asked', async () => {
-  const child = spawn(process.execPath, ['scripts/helper.mjs', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'] });
-  const url = await new Promise((resolve) => {
-    child.stdout.on('data', (chunk) => {
-      const m = /open at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(String(chunk));
-      if (m) resolve(m[1]);
-    });
-  });
-  assert.equal((await fetch(url)).status, 200);
-  const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
-  child.kill('SIGINT');
-  assert.equal(await exited, 0);
-  const again = spawn(process.execPath, ['scripts/helper-app.mjs', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((resolve) => again.stdout.once('data', resolve));
-  const done = new Promise((resolve) => again.on('exit', (code) => resolve(code)));
-  again.kill('SIGTERM');
-  assert.equal(await done, 0);
+test('inside the app the page has no secret or nonce, loads the app glue and offers the folder chooser', () => {
+  const links = { template: 'https://t', github: 'https://g', cloudflare: 'https://c', editor: 'lightpost:editor' };
+  const app = helperPage({ secret: '', nonce: '', links, app: true });
+  assert.match(app, /<script src="app\.js"><\/script>/);
+  assert.match(app, /id="pick"/);
+  assert.ok(!/nonce=/.test(app));
+  assert.match(app, /href="lightpost:editor"/);
+  const web = helperPage({ secret: 'S', nonce: 'N', links });
+  assert.ok(!/id="pick"/.test(web) && !/app\.js/.test(web));
 });
 
 const CONTACT = { firstName: 'Rosa', lastName: 'Diaz', email: 'rosa@example.com', phone: '+1.5555550123', street: '1 Main St', city: 'Austin', postalCode: '78701', country: 'us' };
@@ -366,34 +267,10 @@ test('buying: search, contact details, and the purchase is guarded', async () =>
   await assert.rejects(searchDomains({ accounts: async () => [] }, 'rosas'), { code: 'account' });
 });
 
-test('Helper server: searching for a domain', async () => {
-  const fetchCf = async (url) => {
-    if (url.endsWith('/accounts')) return json({ success: true, result: [{ id: 'a1' }] });
-    return json({ success: true, result: { domains: [{ name: 'rosasbakery.com', registrable: true, pricing: { registration_cost: '10.44', currency: 'USD' } }] } });
-  };
-  const { helper, base } = await started({ fetch: fetchCf });
-  try {
-    const secret = await secretOf(base);
-    const search = (body, headers = { 'x-helper': secret }) => fetch(`${base}api/search`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body });
-    assert.equal((await search('{}', {})).status, 403);
-    assert.equal((await search('{nope')).status, 400);
-    const found = await (await search(JSON.stringify({ cloudflareToken: 'T', name: 'rosasbakery' }))).json();
-    assert.deepEqual(found.results[0], { domain: 'rosasbakery.com', available: true, cents: 1044, currency: 'usd' });
-    assert.match((await (await search(JSON.stringify({ name: '!!!' }))).json()).error, /Type the name/);
-    const bought = await (await fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ repo: 'rosa/site', githubToken: 'x', domain: 'rosasbakery.com', buy: { expectCents: 1044, contact: CONTACT } }) })).text();
-    assert.match(bought, /needs your Cloudflare token/);
-  } finally {
-    await helper.close();
-  }
-});
-
-test('the Helper speaks the language of the browser, and English when it does not know one', async () => {
+test('every word the page looks up is listed and translated', async () => {
   const { readFile } = await import('node:fs/promises');
   const { CLIENT_TEXT } = await import('../../scripts/helper-page.mjs');
   const { HELPER_LOCALES } = await import('../../scripts/locales-helper.mjs');
-  const { languageOf } = await import('../../scripts/helper.mjs');
-  assert.deepEqual(['de-DE,de;q=0.9,en;q=0.8', 'pt', 'zh-CN', 'sv', '', undefined].map(languageOf), ['de', 'pt-BR', 'zh-Hans', 'en', 'en', 'en']);
-
   // Every word the page's script looks up is listed, so it is translated and sent along.
   const page = await readFile(new URL('../../scripts/helper-page.mjs', import.meta.url), 'utf8');
   const used = [...page.matchAll(/\btr\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"));
@@ -401,49 +278,6 @@ test('the Helper speaks the language of the browser, and English when it does no
   for (const word of used) assert.ok(CLIENT_TEXT.includes(word), `${word} is in CLIENT_TEXT`);
   for (const code of ['de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-BR', 'zh-Hans']) {
     for (const word of CLIENT_TEXT) assert.ok(HELPER_LOCALES[code][word], `${code}: ${word}`);
-  }
-
-  const { helper, base } = await started();
-  try {
-    const german = await (await fetch(base, { headers: { 'accept-language': 'de-DE,de;q=0.9' } })).text();
-    assert.match(german, /<html lang="de">/);
-    assert.match(german, /Ich brauche eine neue Domain/);
-    assert.match(german, /Kopiert/);
-    assert.ok(!german.includes('I need a new domain'));
-    assert.match(await (await fetch(base, { headers: { 'accept-language': 'sv' } })).text(), /I need a new domain/);
-
-    const secret = await secretOf(base);
-    const setup = async (body) => (await (await fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify(body) })).text()).trim().split('\n').map((l) => JSON.parse(l));
-    assert.match((await setup({ repo: 'rosa/site', domain: 'nope', githubToken: 't', lang: 'de' }))[0].error, /Gib eine Domain/);
-    assert.match((await setup({ repo: 'rosa/site', domain: 'nope', githubToken: 't' }))[0].error, /Type a domain/);
-    const found = await (await fetch(`${base}api/search`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ name: '!!!', lang: 'fr' }) })).json();
-    assert.match(found.error, /Saisissez le nom/);
-  } finally {
-    await helper.close();
-  }
-});
-
-test('what the Helper reports along the way is translated, including its DNS guide', async () => {
-  const github = fakeGitHub({ site: {}, repo: 'rosa/site' });
-  github.pages = { html_url: 'https://rosa.github.io/site/', build_type: 'workflow', cname: null, https_enforced: false, https_certificate: { state: 'approved' } };
-  const fetchBoth = async (url, init) => {
-    const u = new URL(url);
-    if (u.origin === 'https://api.github.com') return github.fetch(url, init);
-    const answers = { NS: ['ns17.domaincontrol.com.'], A: ['185.199.108.153'], CNAME: ['rosa.github.io.'] };
-    return json({ Answer: answers[u.searchParams.get('type')].map((data) => ({ data })) });
-  };
-  const { helper, base } = await started({ fetch: fetchBoth, wait: async () => {} });
-  try {
-    const secret = await secretOf(base);
-    const text = await (await fetch(`${base}api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ repo: 'rosa/site', githubToken: 'x', domain: 'rosasbakery.com', lang: 'es' }) })).text();
-    const lines = text.trim().split('\n').map((l) => JSON.parse(l));
-    assert.ok(lines.some((l) => l.report === 'Comprobando tu repositorio de GitHub…'));
-    const guide = lines.find((l) => l.guide).guide;
-    assert.equal(guide.provider.name, 'GoDaddy');
-    assert.notEqual(guide.steps[0], 'Open your domain’s DNS settings');
-    assert.ok(guide.steps.every((s) => typeof s === 'string' && s));
-  } finally {
-    await helper.close();
   }
 });
 
@@ -469,11 +303,9 @@ async function folderWith(site, extra = {}) {
 
 test('a folder is read, checked and published as one commit', async () => {
   const { rm } = await import('node:fs/promises');
-  const { homedir } = await import('node:os');
   const { normalizeSite } = await import('../../engine/model.js');
-  const { folderPath, problemsIn, publishFolder, readFolder } = await import('../../scripts/helper-folder.mjs');
-  assert.equal(folderPath('~/site'), `${homedir()}/site`);
-  assert.equal(folderPath(' /a/b '), '/a/b');
+  const { problemsIn, publishFolder, readFolder: read1 } = await import('../../scripts/helper-folder.mjs');
+  const readFolder = (input) => read1(input, nodeFiles);
   await assert.rejects(readFolder(''), { code: 'folder' });
   await assert.rejects(readFolder('/definitely/not/here'), { code: 'folder' });
   const secret = await folderWith({ pages: [], note: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789' });
@@ -489,87 +321,15 @@ test('a folder is read, checked and published as one commit', async () => {
   const { createGitHub } = await import('../../studio/js/github.js');
   const github = createGitHub({ token: 'x', repo: 'rosa/site', fetch: fake.fetch });
   const messages = [];
-  await assert.rejects(publishFolder({ github, folder: good }), { code: 'confirm' });
-  const result = await publishFolder({ github, folder: good, confirm: true, report: (m) => messages.push(m) });
+  await assert.rejects(publishFolder({ github, folder: good, files: nodeFiles }), { code: 'confirm' });
+  const result = await publishFolder({ github, folder: good, files: nodeFiles, confirm: true, report: (m) => messages.push(m) });
   assert.equal(result.unchanged, false);
   assert.ok(messages.includes('Checking your GitHub repository…'));
-  const again = await publishFolder({ github, folder: good, confirm: true });
+  const again = await publishFolder({ github, folder: good, files: nodeFiles, confirm: true });
   assert.ok(again.commit);
 
   const broken = await folderWith({ header: { ctaLabel: 'Go', ctaHref: 'page:gone' } });
-  await assert.rejects(publishFolder({ github, folder: broken, confirm: true }), /Fix this first/);
+  await assert.rejects(publishFolder({ github, folder: broken, files: nodeFiles, confirm: true }), /Fix this first/);
   await Promise.all([good, secret, broken].map((d) => rm(d, { recursive: true, force: true })));
 });
 
-test('Helper server: the editor and a folder preview are websites of their own', async () => {
-  const { rm } = await import('node:fs/promises');
-  const { helper, base } = await started();
-  const folder = await folderWith({ meta: { name: 'Rosa’s Bakery', description: 'Bread.' } });
-  try {
-    const secret = await secretOf(base);
-    const page = await (await fetch(base)).text();
-    const editor = /href="(http:\/\/127\.0\.0\.1:\d+\/studio\/)"/.exec(page)?.[1];
-    assert.ok(editor, 'the page links to the editor');
-    assert.notEqual(new URL(editor).port, new URL(base).port, 'its own address');
-    assert.equal((await fetch(editor)).status, 200);
-    assert.match(await (await fetch(editor)).text(), /<title>/);
-    assert.equal((await fetch(`${new URL(editor).origin}/`, { redirect: 'manual' })).status, 302);
-    const config = await (await fetch(`${editor}config.json`)).json();
-    assert.ok(config.version && !config.shared);
-    const { request } = await import('node:http');
-    const refused = await new Promise((resolve) => request({ host: '127.0.0.1', port: new URL(editor).port, path: '/studio/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end());
-    assert.equal(refused, 403);
-
-    const post = (path, body, headers = { 'x-helper': secret }) => fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
-    assert.equal((await post('api/folder/build', {}, {})).status, 403);
-    assert.equal((await post('api/folder/publish', {}, {})).status, 403);
-    assert.equal((await fetch(`${base}api/folder/build`, { method: 'POST', headers: { 'x-helper': secret }, body: '{nope' })).status, 400);
-    assert.equal((await fetch(`${base}api/folder/publish`, { method: 'POST', headers: { 'x-helper': secret }, body: '{nope' })).status, 400);
-
-    assert.match((await (await post('api/folder/build', { folder: '/nope', lang: 'de' })).json()).error, /content\/site\.json/);
-    const built = await (await post('api/folder/build', { folder })).json();
-    assert.ok(Array.isArray(built.issues));
-    assert.notEqual(new URL(built.url).port, new URL(base).port);
-    assert.match(await (await fetch(built.url)).text(), /Rosa’s Bakery/);
-    const again = await (await post('api/folder/build', { folder })).json();
-    assert.equal(again.url, built.url, 'the same preview address is reused');
-    const refusedPreview = await new Promise((resolve) => request({ host: '127.0.0.1', port: new URL(built.url).port, path: '/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end());
-    assert.equal(refusedPreview, 403);
-
-    const lines = async (body) => (await (await post('api/folder/publish', body)).text()).trim().split('\n').map((l) => JSON.parse(l));
-    assert.match((await lines({ folder, repo: 'rosa/site', githubToken: 'x', lang: 'de' }))[0].error, /Setze den Haken/);
-    assert.ok((await lines({ folder, repo: 'rosa/site', githubToken: 'x', confirm: true })).some((l) => l.error), 'a refused token stops it with a message');
-  } finally {
-    await helper.close();
-    await rm(folder, { recursive: true, force: true });
-  }
-});
-
-test('Helper server: publishing a folder through the page, and living without the editor', async () => {
-  const { rm } = await import('node:fs/promises');
-  const { createServer } = await import('node:net');
-  const { normalizeSite } = await import('../../engine/model.js');
-  const fake = fakeGitHub({ site: normalizeSite({}), repo: 'rosa/site' });
-  const folder = await folderWith({ meta: { name: 'Rosa’s Bakery', description: 'Bread.' } });
-  // Someone else is using the editor's usual port, and the editor files cannot be copied.
-  const taken = createServer();
-  await new Promise((resolve) => taken.listen(47831, '127.0.0.1', resolve).on('error', resolve));
-  const { helper, base } = await started({ fetch: fake.fetch, copyEditor: async () => { throw new Error('no files'); } });
-  try {
-    const secret = await secretOf(base);
-    assert.ok(!/studio\//.test(await (await fetch(base)).text()), 'no editor link without an editor');
-    const text = await (await fetch(`${base}api/folder/publish`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-helper': secret }, body: JSON.stringify({ folder, repo: 'rosa/site', githubToken: 'x', confirm: true }) })).text();
-    assert.equal(JSON.parse(text.trim().split('\n').at(-1)).result.unchanged, false);
-    // With the usual port busy, a working editor takes another one.
-    const second = await started();
-    try {
-      assert.ok(/href="http:\/\/127\.0\.0\.1:\d+\/studio\/"/.test(await (await fetch(second.base)).text()));
-    } finally {
-      await second.helper.close();
-    }
-  } finally {
-    await helper.close();
-    taken.close();
-    await rm(folder, { recursive: true, force: true });
-  }
-});

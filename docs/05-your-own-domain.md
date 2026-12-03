@@ -66,19 +66,21 @@ you rely on them.
 ## The hands-off way: Lightpost Helper
 
 Works with a domain from any company (GoDaddy, Namecheap, Squarespace, Porkbun,
-Cloudflare and so on). It is a small program you run once on your own computer.
-It only talks to GitHub and to public DNS, with a key you paste for that one
-run, and saves nothing. It shows itself in your browser's language (Chinese,
+Cloudflare and so on). It is a small desktop app for your own computer, with its own
+window. It only talks to GitHub, Cloudflare and public DNS, with a key you paste for
+that one run, and saves nothing. It shows itself in your computer's language (Chinese,
 Japanese, German, French, Spanish, Korean, Portuguese or Italian) and in English
 for any other.
 
-The Helper is useful after setup too. **Open the editor** runs the full editor on your own
-computer, and **Build and publish from a folder** builds a folder of files (for example one an
-assistant wrote for you), shows it to you, and publishes it to your repository once you confirm.
+The Helper is useful after setup too. **Open the editor** opens the full editor in a window of its own, and **Build and publish from a folder**
+(choose the folder with a button) builds a folder of files (for example one an
+assistant wrote for you), shows it to you in a preview window, and publishes it to your repository once you confirm.
 
 1. Download the file for your system from the Lightpost
    [releases page](https://github.com/blaineam/lightpost/releases) (names start
-   with `lightpost-helper`) and open it. Your browser shows a page.
+   with `lightpost-helper`). On a Mac, open the disk image and drag Lightpost Helper
+   into Applications. On Windows, open the program. On Linux, make the AppImage
+   executable and open it. The Helper opens in its own window.
 2. Make your copy of Lightpost and a GitHub token with the two links, then paste
    them with your repository.
 3. **Need a new domain?** Make a free Cloudflare account, add a card under
@@ -101,9 +103,10 @@ Cloudflare's domain buying is still in beta and sells only some endings
 (.com, .org, .dev and others; not every country ending). If a name is not offered,
 buy it anywhere and use the second choice.
 
-The Mac programs are signed and notarized by Apple, so they open without a warning.
-The Windows and Linux programs are not signed with a paid certificate, so on Windows
-your computer may warn you the first time: choose **More info** then **Run anyway**.
+The Mac apps are signed and notarized by Apple, so they open without a warning.
+The Windows program is signed through SignPath Foundation, free for open source, and the
+Linux AppImage is not signed, so on Windows your computer may warn you the first time:
+choose **More info** then **Run anyway**.
 The checksum file on the releases page lets you confirm the download.
 
 After that, edit your website from anywhere at `https://your-domain/edit/`.

@@ -2131,6 +2131,7 @@
  "Your repository, like your-name/my-website": "你的仓库，如 你的名字/my-website",
  "After it is online": "上线之后",
  "Build and preview": "构建并预览",
+ "Choose a folder…": "选择文件夹…",
  "Build and publish from a folder": "从文件夹构建并发布",
  "Building…": "正在构建…",
  "Built. Look at it here:": "已构建。请在这里查看：",

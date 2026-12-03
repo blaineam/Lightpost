@@ -9,9 +9,9 @@ const GUIDE = 'https://github.com/blaineam/lightpost/blob/main/docs/05-your-own-
 /** The programs, by system. The Mac comes in two kinds of chip. */
 export const HELPER_FILES = [
   ['windows', 'Windows', 'lightpost-helper-windows-x64.exe'],
-  ['mac', 'Mac (Apple chip)', 'lightpost-helper-mac-apple-silicon'],
-  ['mac-intel', 'Mac (Intel chip)', 'lightpost-helper-mac-intel'],
-  ['linux', 'Linux', 'lightpost-helper-linux-x64'],
+  ['mac', 'Mac (Apple chip)', 'lightpost-helper-mac-apple-silicon.dmg'],
+  ['mac-intel', 'Mac (Intel chip)', 'lightpost-helper-mac-intel.dmg'],
+  ['linux', 'Linux', 'lightpost-helper-linux-x64.AppImage'],
 ];
 
 /** The system the owner is on: 'windows', 'mac', 'linux', 'phone' or '' when unknown. */
