@@ -1,5 +1,10 @@
 # Changes
 
+## Check-up items say why they matter
+
+- Every kind of finding in the weekly check-up's issue now starts with one plain sentence under **Why it matters** (visitors see an
+  error page, browsers warn them, messages are lost), followed by what to do. The note is written in English, as the rest of the issue is.
+
 ## The Store step says why it could not sign in
 
 - The Helper release's Microsoft Store step now strips stray spaces and line breaks from the four Partner Center secrets before signing

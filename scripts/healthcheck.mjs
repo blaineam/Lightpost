@@ -325,6 +325,25 @@ export async function runChecks({ siteUrl, fetch: fetchFn, now = new Date(), cer
   return findings;
 }
 
+/** One plain sentence on why each kind of finding matters, matched on its title. */
+const WHY = [
+  [/^Your website did not open/, 'Nobody can see your website while this lasts.'],
+  [/page.* linked from your site did not open/, 'Visitors who follow those links land on an error page and may leave.'],
+  [/picture.* or file.* did not load/, 'Visitors see an empty gap or a broken download where the picture or file should be.'],
+  [/can be easier to use/, 'Visitors who use a screen reader, or a slow phone, find these pages harder to read.'],
+  [/to other websites no longer open/, 'Visitors reach a dead end, and it makes your site look neglected.'],
+  [/are heavy$|is heavy$/, 'Big pictures make a page slow to appear, especially on a phone.'],
+  [/^Search engines cannot find a sitemap/, 'Without a sitemap, search engines may take longer to find your pages.'],
+  [/in your sitemap did not open/, 'Search engines are told about pages that are not there.'],
+  [/security certificate has run out/, 'Browsers warn visitors your site is not safe, and many will turn back.'],
+  [/security certificate ends in/, 'If it is not renewed, browsers will warn visitors your site is not safe.'],
+  [/domain name has expired/, 'Your address stops working, and someone else could buy it.'],
+  [/domain name renews in/, 'If it lapses, your address stops working.'],
+  [/forms and sign-ups server did not answer/, 'Messages and sign-ups sent from your site are lost until it is back.'],
+  [/forms and sign-ups address looks wrong/, 'Forms and sign-ups on your site probably do not reach you.'],
+];
+const whyOf = (title) => WHY.find(([pattern]) => pattern.test(title))?.[1] ?? '';
+
 const HEADINGS = { fix: 'Please fix these', soon: 'Worth doing soon', tip: 'Good to know' };
 
 /** The issue, in plain words. `ok` means there is nothing to fix. */
@@ -337,7 +356,8 @@ export function renderReport(findings, { siteUrl, now = new Date() }) {
     if (!group.length) continue;
     lines.push(`## ${HEADINGS[level]}`, '');
     for (const f of group) {
-      lines.push(`### ${f.title}`, '', f.how, '');
+      const why = whyOf(f.title);
+      lines.push(`### ${f.title}`, '', ...(why ? [`**Why it matters:** ${why}`, ''] : []), f.how, '');
       for (const item of f.items.slice(0, LIMITS.listed)) lines.push(`- ${item}`);
       if (f.items.length > LIMITS.listed) lines.push(`- …and ${f.items.length - LIMITS.listed} more`);
       if (f.items.length) lines.push('');

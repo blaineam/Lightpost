@@ -384,3 +384,18 @@ test('links to other websites are flagged only when that website says the page i
   const findings = await runChecks({ siteUrl: BASE, fetch: fetchFn, certificate: async () => null });
   assert.match(findings.find((f) => /other websites/.test(f.title)).title, /^2 links to other websites/);
 });
+
+test('each kind of finding says in one plain sentence why it matters', () => {
+  const titles = [
+    'Your website did not open', '2 pages linked from your site did not open', '1 picture or file did not load', '3 pages can be easier to use',
+    '2 links to other websites no longer open', '1 picture are heavy', 'Search engines cannot find a sitemap', '1 address in your sitemap did not open',
+    'Your security certificate has run out', 'Your security certificate ends in 5 days', 'Your domain name has expired', 'Your domain name renews in 9 days',
+    'Your forms and sign-ups server did not answer', 'Your forms and sign-ups address looks wrong',
+  ];
+  for (const title of titles) {
+    const { body } = renderReport([{ level: 'soon', title, how: 'Do it', items: [] }], { siteUrl: BASE, now: NOW });
+    assert.match(body, /\*\*Why it matters:\*\* \S/, title);
+  }
+  const { body } = renderReport([{ level: 'soon', title: 'Something new', how: 'Do it', items: [] }], { siteUrl: BASE, now: NOW });
+  assert.doesNotMatch(body, /Why it matters/);
+});
