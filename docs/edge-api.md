@@ -21,7 +21,7 @@ are milliseconds since 1970 (UTC). Days are UTC `YYYY-MM-DD`.
 | `ADMIN_KEY_HASH` | secret | SHA-256 (hex) of the admin key; the key itself is shown once and never stored |
 | `SALT` | secret | random salt for visitor hashes |
 | `WEBHOOK_URL` | text, optional | `https://` address told about new form posts and tickets |
-| `RETENTION_DAYS` | text, optional | form messages and *closed* help requests (with their messages) older than this many days are deleted once a day (cron `17 3 * * *`, set by the Helper). Sign-ups and open requests are never deleted this way. Unset keeps everything |
+| `RETENTION_DAYS` | text, optional | older than this many days, deleted once a day: form messages, *closed* help requests (with their messages), quiz and survey answers, and the members' activity log. Sign-ups, open requests, poll votes (they stop a second vote), bookings, orders and member accounts are never deleted this way. Unset keeps everything |
 | `NEWSLETTER_PROVIDER`, `NEWSLETTER_TARGET`, `NEWSLETTER_KEY` | text, text, secret | where sign-ups go on to (below) |
 | `MAIL_*`, `STRIPE_*`, `GUMROAD_SECRET`, `HOOK_SECRET`, `MANAGE_URL_*` | text, secret | members (see *Members and customer accounts*) |
 
@@ -410,7 +410,13 @@ A test walks the whole route table (`ROUTES`, exported from `edge/worker.js`) an
 - Every body a visitor can send has a size limit (`MAX`). The body is read as it arrives and cut off with `413` as soon as it is too long, so a long or endless upload is never held in memory. Calls that need a signed-in member answer `401` first.
 - Visitors are rate limited per hash and per hour (`LIMITS`), after the body has been checked: a request that is plainly wrong costs no database work.
 
+## The daily round
+
+The Helper always sets a daily schedule (cron `17 3 * * *`); the Worker does only what is set up: tidying by `RETENTION_DAYS`, booking reminders, and removing expired member sign-ins and links (always, whatever `RETENTION_DAYS` says). Before this, the schedule existed only when a retention time was chosen, so booking reminders never ran for anyone who had not.
+
 ## Updating a server that is already running
+
+An update is a two-step: the Helper first reads the Worker's current settings and shows **what it will keep, change, add and clear** (by plain names, never the values, which may be private), changes nothing, and waits for **Go ahead and update**. If the current settings cannot be read exactly as expected (no answer within 20 seconds, an error, no list, an entry without a name or type, a plain setting without its value, or a Worker with no database), the update **stops before changing anything, not even the database**, with "…could not be read, so nothing was changed". It never falls back to deploying with empty settings. Forgetting still reads first, so what would be cleared is known and shown.
 
 Run the Helper's setup again to put new code on a deployed server. An update keeps everything that is there: every plain setting the form leaves empty (read back from the Worker's current settings: website addresses, webhook, how long to keep things, the sign-up and mail services, members links), every secret (kept by Cloudflare), the admin key and the salt. What the form does fill in replaces the old value. The website address may be left empty on an update. Tick **Forget the settings I leave empty** to clear them instead (the secrets still stay, so the key and the salt never change by accident).
 

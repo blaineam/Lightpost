@@ -26,6 +26,11 @@ export function fakeD1() {
     [SQL.FORM_LIST]: ([, form, n]) => ({ results: t.forms.filter((f) => !form || f.form_id === form).sort((a, b) => b.id - a.id).slice(0, n) }),
     [SQL.CHECK_MIGRATIONS]: () => ({ results: MIGRATIONS.map((m) => ({ name: m.name })) }),
     [SQL.CHECK_TABLES]: () => ({ results: ['forms', 'subscribers', 'tickets', 'daily'].map((name) => ({ name })) }),
+    [SQL.PLAY_EXPIRE]: ([cutoff]) => removeWhere(t.play, (e) => e.kind !== 'poll' && e.at < cutoff),
+    // The members' tables exist only in the real database; the fake has nothing there to tidy.
+    [SQL.MEMBER_LOG_EXPIRE]: () => done(),
+    [SQL.SESSIONS_EXPIRE]: () => done(),
+    [SQL.LOGINS_EXPIRE]: () => done(),
     [SQL.FORM_EXPIRE]: ([cutoff]) => removeWhere(t.forms, (f) => f.at < cutoff),
     [SQL.MESSAGES_EXPIRE]: ([cutoff]) => removeWhere(t.messages, (m) => t.tickets.some((x) => x.id === m.ticket && x.status === 'closed' && x.updated < cutoff)),
     [SQL.TICKETS_EXPIRE]: ([cutoff]) => removeWhere(t.tickets, (x) => x.status === 'closed' && x.updated < cutoff),

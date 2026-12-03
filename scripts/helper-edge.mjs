@@ -106,7 +106,7 @@ export function cleanMembers(input) {
  */
 export async function deployEdge({
   cloudflare, source, siteOrigins, adminOrigins = [], webhookUrl = '', newsletter = null,
-  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', forget = false, report = () => {}, bytes = random, members = null,
+  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', forget = false, confirm = false, readLimit = 20_000, report = () => {}, bytes = random, members = null,
 }) {
   const asked = origins(siteOrigins);
   const admins = origins(adminOrigins);
@@ -131,6 +131,31 @@ export async function deployEdge({
       if (zone?.status !== 'active') throw new EdgeError('That domain is not active at Cloudflare yet, so the Worker cannot use an address on it.', 'zone');
     }
 
+    const updated = (await cloudflare.workers(account)).includes(name);
+    // What an update keeps: every plain setting the form leaves empty (unless told to forget), and every secret.
+    // If the current settings cannot be read exactly as expected, stop here: nothing has been changed yet.
+    const existing = updated ? await currentSettings(cloudflare, account, name, readLimit, report) : [];
+    const before = forget ? [] : existing;
+    const was = (n) => before.find((b) => b.name === n)?.text ?? '';
+    const sites = asked.length ? asked : origins(was('SITE_ORIGINS'));
+    if (!sites.length) throw new EdgeError('Type the address of your website, like https://rosasbakery.com.', 'origin');
+    const text = (n, value) => ({ type: 'plain_text', name: n, text: value });
+    const secret = (n, value) => ({ type: 'secret_text', name: n, text: value });
+    const settings = [
+      text('SITE_ORIGINS', sites.join(',')),
+      ...(admins.length ? [text('ADMIN_ORIGINS', admins.join(','))] : []),
+      ...(hook ? [text('WEBHOOK_URL', hook)] : []),
+      ...(keep ? [text('RETENTION_DAYS', String(keep))] : []),
+      ...(mail ? [text('NEWSLETTER_PROVIDER', mail.provider), text('NEWSLETTER_TARGET', mail.target), secret('NEWSLETTER_KEY', mail.key)] : []),
+      ...(people?.mail ? [text('MAIL_PROVIDER', people.mail.provider), text('MAIL_FROM', people.mail.from), text('MAIL_TARGET', people.mail.target), ...(people.mail.key ? [secret('MAIL_KEY', people.mail.key)] : [])] : []),
+      ...Object.entries(people?.secrets ?? {}).map(([binding, value]) => secret(binding, value)),
+      ...Object.entries(people?.links ?? {}).map(([binding, value]) => text(binding, value)),
+    ];
+    const given = new Set(settings.map((b) => b.name));
+    const carried = before.filter((b) => !given.has(b.name)).map((b) => text(b.name, b.text));
+    // An update says what it will keep, change and clear before it touches anything, and waits to be told to go on.
+    if (updated && !confirm) return { needsConfirm: true, name, updated, plan: planOf(existing, settings, carried, forget, rotateKey) };
+
     report('Making the database…');
     const database = await cloudflare.database(account, `${name}-db`) ?? await cloudflare.createDatabase(account, `${name}-db`);
     const databaseId = database.uuid;
@@ -149,37 +174,20 @@ export async function deployEdge({
     }
 
     report('Putting the Worker online…');
-    const updated = (await cloudflare.workers(account)).includes(name);
-    // What an update keeps: every plain setting the form leaves empty (unless told to forget), and every secret.
-    const before = updated && !forget ? (await cloudflare.workerBindings(account, name)).filter((b) => b.type === 'plain_text') : [];
-    const was = (n) => before.find((b) => b.name === n)?.text ?? '';
-    const sites = asked.length ? asked : origins(was('SITE_ORIGINS'));
-    if (!sites.length) throw new EdgeError('Type the address of your website, like https://rosasbakery.com.', 'origin');
     // A new admin key replaces only the key. The salt stays: calendar links, sign-ins, one vote each and gift codes depend on it.
     const rotate = !updated || rotateKey;
     const adminKey = rotate ? `lp_${base64url(bytes(32))}` : null;
-    const text = (n, value) => ({ type: 'plain_text', name: n, text: value });
-    const secret = (n, value) => ({ type: 'secret_text', name: n, text: value });
     const bindings = [
       { type: 'd1', name: 'DB', id: databaseId },
-      text('SITE_ORIGINS', sites.join(',')),
-      ...(admins.length ? [text('ADMIN_ORIGINS', admins.join(','))] : []),
-      ...(hook ? [text('WEBHOOK_URL', hook)] : []),
-      ...(keep ? [text('RETENTION_DAYS', String(keep))] : []),
-      ...(mail ? [text('NEWSLETTER_PROVIDER', mail.provider), text('NEWSLETTER_TARGET', mail.target), secret('NEWSLETTER_KEY', mail.key)] : []),
-      ...(people?.mail ? [text('MAIL_PROVIDER', people.mail.provider), text('MAIL_FROM', people.mail.from), text('MAIL_TARGET', people.mail.target), ...(people.mail.key ? [secret('MAIL_KEY', people.mail.key)] : [])] : []),
-      ...Object.entries(people?.secrets ?? {}).map(([binding, value]) => secret(binding, value)),
-      ...Object.entries(people?.links ?? {}).map(([binding, value]) => text(binding, value)),
+      ...settings,
       ...(rotate ? [secret('ADMIN_KEY_HASH', await sha256(adminKey))] : []),
       ...(!updated ? [secret('SALT', base64url(bytes(32)))] : []),
+      ...carried,
     ];
-    const given = new Set(bindings.map((b) => b.name));
-    bindings.push(...before.filter((b) => !given.has(b.name)).map((b) => text(b.name, b.text)));
     await cloudflare.uploadWorker(account, name, { source, bindings, keepBindings: updated ? ['secret_text'] : [] });
 
-    // The daily tidy-up runs only when the owner chose how long to keep things.
-    const kept = Number(bindings.find((b) => b.name === 'RETENTION_DAYS')?.text);
-    await cloudflare.setSchedule(account, name, kept >= 1 ? ['17 3 * * *'] : []);
+    // The daily round (tidying old things when the owner chose to, reminders, expired sign-ins) always runs; it does nothing that is not set up.
+    await cloudflare.setSchedule(account, name, ['17 3 * * *']);
 
     report('Giving it a web address…');
     // Every server also has its workers.dev address, which the editor can always reach.
@@ -196,6 +204,45 @@ export async function deployEdge({
     if (error.code === 'permission') throw new EdgeError('The token cannot manage Workers and databases. Make a new one with the button in this section and paste it again.', 'permission');
     throw error;
   }
+}
+
+/** The Worker's current settings, or a stop with a plain message. A wrong or partial read must never be mistaken for "no settings". */
+async function currentSettings(cloudflare, account, name, limit, report) {
+  report('Reading your server’s settings…');
+  const stop = () => new EdgeError('Your server’s current settings could not be read, so nothing was changed. Try again in a moment.', 'settings');
+  let timer;
+  let found;
+  try {
+    found = await Promise.race([cloudflare.workerBindings(account, name), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), limit); })]);
+  } catch {
+    throw stop();
+  } finally {
+    clearTimeout(timer);
+  }
+  const fine = (b) => b && typeof b === 'object' && typeof b.name === 'string' && b.name !== '' && typeof b.type === 'string' && (b.type !== 'plain_text' || typeof b.text === 'string');
+  if (!Array.isArray(found) || !found.every(fine) || !found.some((b) => b.type === 'd1')) throw stop();
+  return found.filter((b) => b.type === 'plain_text');
+}
+
+const SETTING_NAMES = {
+  SITE_ORIGINS: 'Website addresses', ADMIN_ORIGINS: 'Editor addresses', WEBHOOK_URL: 'Webhook', RETENTION_DAYS: 'How long things are kept',
+  NEWSLETTER_PROVIDER: 'Sign-up service', NEWSLETTER_TARGET: 'Sign-up service', MAIL_PROVIDER: 'Mail service', MAIL_FROM: 'Mail service', MAIL_TARGET: 'Mail service',
+};
+const nameOf = (binding) => SETTING_NAMES[binding] ?? binding;
+
+/** What an update will keep, change, add and clear, by plain names (never the values, which may be private). */
+function planOf(existing, settings, carried, forget, rotateKey) {
+  const list = (names) => [...new Set(names.map(nameOf))].sort();
+  const old = new Map(existing.map((b) => [b.name, b.text]));
+  const mine = settings.filter((b) => b.type === 'plain_text');
+  const given = new Set(mine.map((b) => b.name));
+  return {
+    kept: list([...carried.map((b) => b.name), ...mine.filter((b) => old.get(b.name) === b.text).map((b) => b.name)]),
+    changed: list(mine.filter((b) => old.has(b.name) && old.get(b.name) !== b.text).map((b) => b.name)),
+    added: list(mine.filter((b) => !old.has(b.name)).map((b) => b.name)),
+    cleared: forget ? list(existing.filter((b) => !given.has(b.name)).map((b) => b.name)) : [],
+    newKey: rotateKey,
+  };
 }
 
 /**

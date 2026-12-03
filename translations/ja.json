@@ -3388,5 +3388,20 @@
  "Zine": "ZINE",
  "Zoom in": "拡大",
  "Forget the settings I leave empty (otherwise an update keeps them)": "空欄にした設定を忘れる（チェックしない場合、更新しても設定は残ります）",
- "{0} picture(s) from that page could not be found. Add them again before you publish.": "そのページの画像{0}件が見つかりませんでした。公開する前にもう一度追加してください。"
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "そのページの画像{0}件が見つかりませんでした。公開する前にもう一度追加してください。",
+ "A new admin key will replace the old one. The old one stops working.": "新しい管理キーが古いキーに置き換わります。古いキーは使えなくなります。",
+ "Added: {0}": "追加: {0}",
+ "Changed: {0}": "変更: {0}",
+ "Cleared: {0}": "削除: {0}",
+ "Editor addresses": "エディターのアドレス",
+ "Go ahead and update": "このまま更新する",
+ "How long things are kept": "データを保存しておく期間",
+ "Kept: {0}": "そのまま: {0}",
+ "Mail service": "メールサービス",
+ "Nothing has been changed yet. This is what an update will do:": "まだ何も変更されていません。更新では次のことが行われます:",
+ "Reading your server’s settings…": "サーバーの設定を読み込んでいます…",
+ "Sign-up service": "登録サービス",
+ "Webhook": "Webhook",
+ "Website addresses": "ウェブサイトのアドレス",
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "サーバーの現在の設定を読み込めなかったため、何も変更していません。しばらくしてからもう一度お試しください。"
 }

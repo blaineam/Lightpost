@@ -3388,5 +3388,20 @@
  "Zine": "独立小志",
  "Zoom in": "放大",
  "Forget the settings I leave empty (otherwise an update keeps them)": "清除我留空的设置（否则更新时会保留它们）",
- "{0} picture(s) from that page could not be found. Add them again before you publish.": "找不到该页面中的 {0} 张图片。请在发布前重新添加。"
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "找不到该页面中的 {0} 张图片。请在发布前重新添加。",
+ "A new admin key will replace the old one. The old one stops working.": "新的管理密钥将替换旧密钥。旧密钥将失效。",
+ "Added: {0}": "已添加：{0}",
+ "Changed: {0}": "已更改：{0}",
+ "Cleared: {0}": "已清除：{0}",
+ "Editor addresses": "编辑器地址",
+ "Go ahead and update": "继续更新",
+ "How long things are kept": "数据保存多久",
+ "Kept: {0}": "保留：{0}",
+ "Mail service": "邮件服务",
+ "Nothing has been changed yet. This is what an update will do:": "目前还没有任何更改。更新将会这样做：",
+ "Reading your server’s settings…": "正在读取你的服务器设置…",
+ "Sign-up service": "订阅服务",
+ "Webhook": "Webhook",
+ "Website addresses": "网站地址",
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "无法读取你服务器当前的设置，因此没有做任何更改。请稍后再试。"
 }

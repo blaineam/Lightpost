@@ -260,6 +260,15 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
   name. The Helper asks you in a window of the system's own before it sends your admin key to a
   server, and only to that one; the Helper's window itself still may only reach Cloudflare, GitHub
   and public DNS (the broad `workers.dev` allowance is gone again).
+- **An update asks first and refuses to guess.** Before changing anything it shows what it will keep,
+  change, add and clear, and waits for you to go ahead. If it cannot read the server's current settings
+  exactly as expected, it stops with a clear message before touching anything, never deploying with
+  empty settings.
+- **Booking reminders now actually run.** The daily round was only switched on when a retention time was
+  chosen; it is now always on and does only what is set up. It also removes expired member sign-ins.
+- **Retention covers the newer features:** quiz and survey answers and the members' activity log are
+  tidied by the same "keep for N days" choice. Poll votes, bookings, orders and accounts are never
+  deleted this way.
 - **Updating a running server no longer loses its settings.** Before, running the setup again dropped
   every plain setting the form left empty (webhook, how long to keep things, sign-up and mail services,
   members links) and **Make a new admin key** also replaced the salt and dropped the other secrets,

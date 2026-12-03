@@ -40,7 +40,7 @@ export const CLIENT_TEXT = [
   'Nothing changed: what is online already matches this folder.',
   'Worth a look',
   'Fix this first',
-  'Setting up…',
+  'Setting up…', 'Nothing has been changed yet. This is what an update will do:', 'Kept: {0}', 'Changed: {0}', 'Added: {0}', 'Cleared: {0}', 'A new admin key will replace the old one. The old one stops working.', 'Go ahead and update',
   'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Send myself a test member email', 'Your own email address, for a test member email', 'Member emails are not set up yet, so nothing was sent.', 'A test email was sent. Look in your inbox, and your spam folder.', 'Your mail service did not accept the test email. Check its key and the “from” address.', 'Members get their sign-in emails through {0}.', 'Member emails are not set up. You only need this if you have a members area.', 'Paid memberships are connected to {0}.', 'No payment service is connected. You only need this for paid memberships.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
   'Your Worker is ready at:', 'The editor reads your inbox at this address:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
@@ -319,12 +319,14 @@ $('folderPublish').addEventListener('click', async () => {
 });
 const edgeLog = $('edgeLog');
 const edgeLine = (text, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; p.textContent = text; edgeLog.append(p); return p; };
+let confirmNext = false;
 $('edgeGo').addEventListener('click', async () => {
+  const confirm = confirmNext; confirmNext = false;
   edgeLog.replaceChildren(); edgeLine(tr('Setting up…'));
   const provider = $('edgeMail').value;
   try {
     const response = await post('/api/edge/deploy', {
-      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), domain: value('edgeDomain'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked, forget: $('edgeForget').checked,
+      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), domain: value('edgeDomain'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked, confirm, forget: $('edgeForget').checked,
       newsletter: provider ? { provider, target: value('edgeTarget'), key: value('edgeKey') } : null,
       members: { mailProvider: value('membersMail'), mailFrom: value('membersFrom'), mailTarget: value('membersTarget'), mailKey: value('membersKey'), stripeWebhookSecret: value('membersStripe'), stripeKey: value('membersStripeKey'), gumroadSecret: value('membersGumroad'), hookSecret: value('membersHook'), manageStripe: value('membersManageStripe'), manageGumroad: value('membersManageGumroad') },
     });
@@ -338,7 +340,14 @@ $('edgeGo').addEventListener('click', async () => {
         const message = JSON.parse(buffer.slice(0, at)); buffer = buffer.slice(at + 1);
         if (message.report) edgeLine(message.report);
         if (message.error) edgeLine(message.error, 'bad');
-        if (message.result) {
+        if (message.result && message.result.needsConfirm) {
+          const plan = message.result.plan;
+          edgeLog.replaceChildren(); edgeLine(tr('Nothing has been changed yet. This is what an update will do:'));
+          for (const [key, label] of [['kept', 'Kept: {0}'], ['changed', 'Changed: {0}'], ['added', 'Added: {0}'], ['cleared', 'Cleared: {0}']]) if (plan[key].length) edgeLine(tr(label, plan[key].join(', ')));
+          if (plan.newKey) edgeLine(tr('A new admin key will replace the old one. The old one stops working.'), 'bad');
+          const go = document.createElement('button'); go.type = 'button'; go.textContent = tr('Go ahead and update');
+          go.addEventListener('click', () => { confirmNext = true; $('edgeGo').click(); }); edgeLog.append(go);
+        } else if (message.result) {
           const p = edgeLine(tr('Your Worker is ready at:') + ' ', 'good'); p.append(Object.assign(document.createElement('code'), { textContent: message.result.url }));
           if (message.result.adminUrl !== message.result.url) { const q = edgeLine(tr('The editor reads your inbox at this address:') + ' '); q.append(Object.assign(document.createElement('code'), { textContent: message.result.adminUrl })); }
           if (message.result.adminKey) { edgeLine(tr('Your admin key. It is shown only once, so copy it somewhere safe now:')); edgeLine(message.result.adminKey).style.fontFamily = 'monospace'; } else edgeLine(tr('Updated. Your admin key is unchanged.'));

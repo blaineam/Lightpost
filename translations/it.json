@@ -3388,5 +3388,20 @@
  "Zine": "Fanzine",
  "Zoom in": "Zoom avanti",
  "Forget the settings I leave empty (otherwise an update keeps them)": "Dimentica le impostazioni che lascio vuote (altrimenti un aggiornamento le conserva)",
- "{0} picture(s) from that page could not be found. Add them again before you publish.": "Non è stato possibile trovare {0} immagine/i di quella pagina. Aggiungile di nuovo prima di pubblicare."
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "Non è stato possibile trovare {0} immagine/i di quella pagina. Aggiungile di nuovo prima di pubblicare.",
+ "A new admin key will replace the old one. The old one stops working.": "Una nuova chiave di amministrazione sostituirà la vecchia. La vecchia smetterà di funzionare.",
+ "Added: {0}": "Aggiunto: {0}",
+ "Changed: {0}": "Modificato: {0}",
+ "Cleared: {0}": "Eliminato: {0}",
+ "Editor addresses": "Indirizzi dell’editor",
+ "Go ahead and update": "Procedi con l’aggiornamento",
+ "How long things are kept": "Per quanto tempo vengono conservati i dati",
+ "Kept: {0}": "Conservato: {0}",
+ "Mail service": "Servizio di posta",
+ "Nothing has been changed yet. This is what an update will do:": "Finora non è stato cambiato nulla. Ecco cosa farà l’aggiornamento:",
+ "Reading your server’s settings…": "Lettura delle impostazioni del tuo server…",
+ "Sign-up service": "Servizio di iscrizione",
+ "Webhook": "Webhook",
+ "Website addresses": "Indirizzi del sito web",
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "Non è stato possibile leggere le impostazioni attuali del tuo server, quindi non è stato cambiato nulla. Riprova tra un momento."
 }

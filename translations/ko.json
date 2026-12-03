@@ -3388,5 +3388,20 @@
  "Zine": "진(Zine)",
  "Zoom in": "확대",
  "Forget the settings I leave empty (otherwise an update keeps them)": "비워 둔 설정은 지우기 (선택하지 않으면 업데이트해도 유지됩니다)",
- "{0} picture(s) from that page could not be found. Add them again before you publish.": "그 페이지의 사진 {0}개를 찾을 수 없습니다. 게시하기 전에 다시 추가하세요."
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "그 페이지의 사진 {0}개를 찾을 수 없습니다. 게시하기 전에 다시 추가하세요.",
+ "A new admin key will replace the old one. The old one stops working.": "새 관리자 키가 이전 키를 대체합니다. 이전 키는 더 이상 작동하지 않습니다.",
+ "Added: {0}": "추가됨: {0}",
+ "Changed: {0}": "변경됨: {0}",
+ "Cleared: {0}": "삭제됨: {0}",
+ "Editor addresses": "편집기 주소",
+ "Go ahead and update": "계속해서 업데이트",
+ "How long things are kept": "데이터를 보관하는 기간",
+ "Kept: {0}": "유지됨: {0}",
+ "Mail service": "메일 서비스",
+ "Nothing has been changed yet. This is what an update will do:": "아직 아무것도 변경되지 않았습니다. 업데이트에서는 다음이 이루어집니다:",
+ "Reading your server’s settings…": "서버 설정을 읽는 중…",
+ "Sign-up service": "가입 서비스",
+ "Webhook": "웹훅",
+ "Website addresses": "웹사이트 주소",
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "서버의 현재 설정을 읽지 못해 아무것도 변경하지 않았습니다. 잠시 후 다시 시도하세요."
 }

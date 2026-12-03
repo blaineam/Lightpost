@@ -12,8 +12,9 @@
 // Bindings: DB (D1), ADMIN_KEY_HASH (sha-256 hex of the admin key), SALT (secret),
 // SITE_ORIGINS (comma separated, the websites allowed to call), ADMIN_ORIGINS (more places
 // the editor runs, optional), WEBHOOK_URL (optional), NEWSLETTER_PROVIDER / NEWSLETTER_TARGET
-// / NEWSLETTER_KEY (optional), RETENTION_DAYS (optional: forms and closed help requests older
-// than this many days are deleted once a day; sign-ups are never deleted this way).
+// / NEWSLETTER_KEY (optional), RETENTION_DAYS (optional: forms, closed help requests, quiz and survey
+// answers and the members' activity log older than this many days are deleted once a day; sign-ups, poll votes and
+// accounts are never deleted this way).
 
 export const VERSION = 1;
 
@@ -52,6 +53,14 @@ export const SQL = {
   PERSON_CLAIMS: 'SELECT cfg, item, quantity, kind, name, note, at FROM claims WHERE email = ? ORDER BY id',
   PERSON_CLAIMS_DELETE: 'DELETE FROM claims WHERE email = ?',
   PERSON_MEMBERS: 'SELECT id, name, status, profile, joined, source FROM members WHERE email = ?',
+  PLAY_EXPIRE: "DELETE FROM play_entries WHERE kind != 'poll' AND at < ?",
+  MEMBER_LOG_EXPIRE: 'DELETE FROM member_log WHERE at < ?',
+  SESSIONS_EXPIRE: 'DELETE FROM member_sessions WHERE expires < ?',
+  LOGINS_EXPIRE: 'DELETE FROM member_logins WHERE expires < ?',
+  PLAY_EXPIRE: "DELETE FROM play_entries WHERE kind != 'poll' AND at < ?",
+  MEMBER_LOG_EXPIRE: 'DELETE FROM member_log WHERE at < ?',
+  SESSIONS_EXPIRE: 'DELETE FROM member_sessions WHERE expires < ?',
+  LOGINS_EXPIRE: 'DELETE FROM member_logins WHERE expires < ?',
   FORM_EXPIRE: 'DELETE FROM forms WHERE at < ?',
   MESSAGES_EXPIRE: "DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)",
   TICKETS_EXPIRE: "DELETE FROM tickets WHERE status = 'closed' AND updated < ?",
@@ -2663,13 +2672,20 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
 
 /** The daily tidy-up: only when the owner chose how long to keep things. */
 export async function cleanup(env, now = Date.now()) {
+  if (!env.DB) return false;
+  // Sign-ins and links that have run out are of no use to anyone, so they go whatever the owner chose.
+  await run(env, SQL.SESSIONS_EXPIRE, now);
+  await run(env, SQL.LOGINS_EXPIRE, now);
   const days = Number(env.RETENTION_DAYS);
-  if (!env.DB || !Number.isFinite(days) || days < 1) return false;
+  if (!Number.isFinite(days) || days < 1) return false;
   const cutoff = now - days * DAY;
   await run(env, SQL.FORM_EXPIRE, cutoff);
   // A ticket's messages go first, so none are left without their request.
   await run(env, SQL.MESSAGES_EXPIRE, cutoff);
   await run(env, SQL.TICKETS_EXPIRE, cutoff);
+  // Who opened what in the members area, and what people answered in quizzes and surveys. A poll's votes stay: they are what stops a second vote.
+  await run(env, SQL.MEMBER_LOG_EXPIRE, cutoff);
+  await run(env, SQL.PLAY_EXPIRE, cutoff);
   return true;
 }
 

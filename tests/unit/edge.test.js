@@ -560,3 +560,36 @@ test('erasing a member refuses, and erases nothing, while a subscription still b
   assert.equal((await admin({ call }, 'POST', '/admin/person/erase', { email: 'sub@example.com' })).status, 200);
 });
 
+
+test('the daily round also tidies the members’ activity and quiz and survey answers when asked, and expired sign-ins always', { skip: !DatabaseSync }, async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const env = await makeEnv(sqliteD1(DatabaseSync, MIGRATIONS), { RETENTION_DAYS: '30' });
+  const put = (sql, ...args) => env.DB.prepare(sql).bind(...args).run();
+  const count = async (table) => (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).bind().first()).n;
+  const old = NOW - 100 * day;
+  const recent = NOW - 10 * day;
+  await put("INSERT INTO members (email, name, status, joined) VALUES ('m@example.com', 'M', 'active', 1)");
+  for (const at of [old, recent]) await put("INSERT INTO member_log (at, member_id, what, target) VALUES (?, 1, 'open', 'page')", at);
+  for (const [kind, voter, at] of [['quiz', 'v1', old], ['survey', 'v2', old], ['poll', 'v3', old], ['quiz', 'v4', recent]]) {
+    await put("INSERT INTO play_entries (play_id, kind, voter, answers, score, max, result, at) VALUES ('p1', ?, ?, '[]', 0, 0, '', ?)", kind, voter, at);
+  }
+  await put("INSERT INTO member_sessions (hash, member_id, created, expires) VALUES ('gone', 1, 1, ?)", NOW - 1);
+  await put("INSERT INTO member_sessions (hash, member_id, created, expires) VALUES ('live', 1, 1, ?)", NOW + day);
+  await put("INSERT INTO member_logins (member_id, link_hash, code_hash, kind, expires) VALUES (1, 'l', 'c', 'email', ?)", NOW - 1);
+
+  assert.equal(await cleanup(env, NOW), true);
+  assert.equal(await count('member_log'), 1, 'only the old activity goes');
+  assert.deepEqual((await env.DB.prepare('SELECT kind FROM play_entries ORDER BY id').bind().all()).results.map((r) => r.kind), ['poll', 'quiz'], 'old quiz and survey answers go; a poll’s votes stay, they are what stops a second vote');
+  assert.equal(await count('member_sessions'), 1);
+  assert.equal(await count('member_logins'), 0);
+  assert.equal(await count('members'), 1, 'accounts are never removed this way');
+
+  // With no retention chosen, only what has run out goes.
+  const plain = await makeEnv(sqliteD1(DatabaseSync, MIGRATIONS));
+  await plain.DB.prepare("INSERT INTO members (email, name, status, joined) VALUES ('m@example.com', 'M', 'active', 1)").bind().run();
+  await plain.DB.prepare("INSERT INTO member_log (at, member_id, what, target) VALUES (1, 1, 'open', 'page')").bind().run();
+  await plain.DB.prepare("INSERT INTO member_sessions (hash, member_id, created, expires) VALUES ('gone', 1, 1, 5)").bind().run();
+  assert.equal(await cleanup(plain, NOW), false);
+  assert.equal((await plain.DB.prepare('SELECT COUNT(*) AS n FROM member_log').bind().first()).n, 1);
+  assert.equal((await plain.DB.prepare('SELECT COUNT(*) AS n FROM member_sessions').bind().first()).n, 0);
+});

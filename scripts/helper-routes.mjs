@@ -25,6 +25,9 @@ export const speak = (lang) => createTranslator(HELPER_LOCALES[matchLanguage(lan
  * @param {(input: {folder: string, dir: string, raw: object, site: object, read: Function}) => Promise<string>} deps.preview
  *        builds the folder's website for looking at and says where to look
  */
+/** An update's plan with its setting names in the person's own language. */
+const sayPlan = (result, say) => (result.plan ? { ...result, plan: Object.fromEntries(Object.entries(result.plan).map(([key, value]) => [key, Array.isArray(value) ? value.map((x) => say(x)) : value])) } : result);
+
 export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null, wait, tries, dnsTries }) {
   /** Answer with one result, or with the error in the person's own language. */
   const answer = async (body, work) => {
@@ -69,7 +72,7 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
       });
     }),
 
-    edgeDeploy: (body, send) => stream(body, send, async (say) => deployEdge({
+    edgeDeploy: (body, send) => stream(body, send, async (say) => sayPlan(await deployEdge({
       cloudflare: createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }),
       source: await edgeSource(),
       siteOrigins: body.siteOrigins,
@@ -78,11 +81,12 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
       webhookUrl: body.webhookUrl,
       retentionDays: body.retentionDays,
       forget: body.forget === true,
+      confirm: body.confirm === true,
       newsletter: body.newsletter,
       members: body.members,
       rotateKey: body.rotateKey === true,
       report: (report) => send({ report: say(report) }),
-    })),
+    }), say)),
 
     edgeInbox: (body) => answer(body, async (say) => readInbox({ fetch: await reachEdge({ net: edgeNet, fetch, edgeUrl: body.edgeUrl, say }), edgeUrl: body.edgeUrl, key: body.adminKey, action: body.action, id: body.id, message: body.message, to: body.to })),
 

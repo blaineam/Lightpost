@@ -3388,5 +3388,20 @@
  "Zine": "Zine",
  "Zoom in": "Ampliar",
  "Forget the settings I leave empty (otherwise an update keeps them)": "Esquecer as configurações que deixo vazias (senão uma atualização as mantém)",
- "{0} picture(s) from that page could not be found. Add them again before you publish.": "Não foi possível encontrar {0} imagem(ns) dessa página. Adicione-as novamente antes de publicar."
+ "{0} picture(s) from that page could not be found. Add them again before you publish.": "Não foi possível encontrar {0} imagem(ns) dessa página. Adicione-as novamente antes de publicar.",
+ "A new admin key will replace the old one. The old one stops working.": "Uma nova chave de administração substituirá a antiga. A antiga deixará de funcionar.",
+ "Added: {0}": "Adicionado: {0}",
+ "Changed: {0}": "Alterado: {0}",
+ "Cleared: {0}": "Apagado: {0}",
+ "Editor addresses": "Endereços do editor",
+ "Go ahead and update": "Continuar e atualizar",
+ "How long things are kept": "Por quanto tempo as coisas são guardadas",
+ "Kept: {0}": "Mantido: {0}",
+ "Mail service": "Serviço de e-mail",
+ "Nothing has been changed yet. This is what an update will do:": "Nada foi alterado ainda. Isto é o que a atualização fará:",
+ "Reading your server’s settings…": "Lendo as configurações do seu servidor…",
+ "Sign-up service": "Serviço de inscrição",
+ "Webhook": "Webhook",
+ "Website addresses": "Endereços do site",
+ "Your server’s current settings could not be read, so nothing was changed. Try again in a moment.": "Não foi possível ler as configurações atuais do seu servidor, então nada foi alterado. Tente de novo em instantes."
 }
