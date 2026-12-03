@@ -3136,5 +3136,15 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Answer a question (a poll)": "回答一个问题（投票）",
+ "Book a time with me": "与我预约时间",
+ "No, just the basics": "不用，只要基础功能",
+ "Should visitors be able to do anything more than read?": "访客除了阅读，还需要做别的事吗？",
+ "Sign in to a members area": "登录会员专区",
+ "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "这需要你自己的小型服务器，清单稍后会帮你设置。请先选一项开始。",
+ "Members get their sign-in emails through {0}.": "会员通过 {0} 收到登录邮件。",
+ "Member emails are not set up. You only need this if you have a members area.": "尚未设置会员邮件。只有设有会员专区时才需要。",
+ "Paid memberships are connected to {0}.": "付费会员已连接到 {0}。",
+ "No payment service is connected. You only need this for paid memberships.": "尚未连接任何支付服务。只有付费会员才需要。"
 }

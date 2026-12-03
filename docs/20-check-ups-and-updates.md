@@ -18,6 +18,12 @@ It then opens **one** issue in your repository called "Your website check-up", w
 
 It does nothing until your site is published, and it does not run in copies that are not websites. To turn it off, add a repository variable named `HEALTHCHECK` with the value `off` (Settings, Secrets and variables, Actions, Variables). If it cannot find your address, add a variable named `SITE_URL`.
 
+The weekly check-up cannot see inside your server, because that needs your admin key and the key must never be stored on GitHub. For that, open the Helper and press **Check my server** with your admin key. Besides the database and settings, it now says whether member sign-in emails are set up (and through which service) and whether Stripe or Gumroad payments are connected. Those two lines matter only if you use a members area or paid memberships, and say so.
+
+## A few questions to start
+
+The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Booking a time, answering a poll or signing in to a members area each add one real section to your home page. They need your own small server, and the editor's check-up and the checklist say so until you set it up.
+
 ## Updating Lightpost
 
 When a newer Lightpost exists, the editor shows a note in **Publish** and **Settings**. It only looks; it never gets in the way, and shows nothing if you are offline.

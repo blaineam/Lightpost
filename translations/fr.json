@@ -3136,5 +3136,15 @@
  "YouTube or Vimeo link": "Lien YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou un court extrait de votre cru.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avant"
+ "Zoom in": "Zoom avant",
+ "Answer a question (a poll)": "Répondre à une question (un sondage)",
+ "Book a time with me": "Réserver un créneau avec moi",
+ "No, just the basics": "Non, juste l’essentiel",
+ "Should visitors be able to do anything more than read?": "Les visiteurs doivent-ils pouvoir faire autre chose que lire ?",
+ "Sign in to a members area": "Se connecter à un espace membres",
+ "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "Cela demande votre propre petit serveur, que la liste vous aide à installer plus tard. Choisissez-en un pour commencer.",
+ "Members get their sign-in emails through {0}.": "Les membres reçoivent leurs e-mails de connexion via {0}.",
+ "Member emails are not set up. You only need this if you have a members area.": "Les e-mails aux membres ne sont pas configurés. Vous n’en avez besoin que si vous avez un espace membres.",
+ "Paid memberships are connected to {0}.": "Les abonnements payants sont reliés à {0}.",
+ "No payment service is connected. You only need this for paid memberships.": "Aucun service de paiement n’est relié. Vous n’en avez besoin que pour des abonnements payants."
 }

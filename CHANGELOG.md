@@ -1,5 +1,10 @@
 # Changes
 
+## Interview extras, and members and payments in "Check my server"
+
+- The first-run questions can now add one booking, poll or members sign-in section when you want visitors to do more than read. The editor's check-up already explains that these need your server.
+- `GET /admin/check` also reports `mail`, `stripe` and `gumroad` (names or yes/no, never secrets), and the Helper's **Check my server** says in plain words whether member emails and payments are connected, and when you can ignore that. Translated into all eight languages.
+
 ## Check-up looks at the edge server
 
 - If your site uses the edge server, the weekly check-up now asks it whether it is up (`GET /`, the same health check the Helper uses). A server that does not answer is a "please fix" item, because forms, sign-ups, bookings and the help desk stop working for visitors without it. An address that answers but is not a Lightpost edge server is a "worth doing soon" item.

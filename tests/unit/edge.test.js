@@ -374,10 +374,10 @@ for (const [label, makeDb] of databases) {
     const { call, env } = await setup({ WEBHOOK_URL: 'https://hooks.example/in', NEWSLETTER_PROVIDER: 'kit', NEWSLETTER_KEY: 'secret-key', RETENTION_DAYS: '45' });
     assert.equal((await call('GET', '/admin/check', { origin: null })).status, 401);
     const found = await (await admin({ call }, 'GET', '/admin/check')).json();
-    assert.deepEqual(found, { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45 });
+    assert.deepEqual(found, { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45, mail: '', stripe: false, gumroad: false });
     assert.equal(JSON.stringify(found).includes('secret-key'), false);
     const bare = await setup({ ADMIN_ORIGINS: '' });
-    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0 });
+    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0, mail: '', stripe: false, gumroad: false });
     // A database that never recorded its updates (no table for them) still answers, with none listed.
     const old = { ...env, DB: { ...env.DB, prepare: (sql) => { if (sql === SQL.CHECK_MIGRATIONS) throw new Error('no such table: _migrations'); return env.DB.prepare(sql); } } };
     const answer = await (await handle(new Request('https://edge.example/admin/check', { headers: { authorization: `Bearer ${KEY}` } }), old, {})).json();
@@ -432,6 +432,10 @@ for (const [label, makeDb] of databases) {
     const small = new ReadableStream({ pull(controller) { if (n < pieces.length) controller.enqueue(pieces[n++]); else controller.close(); } });
     const ok = await handle(new Request('https://edge.example/f/contact', { method: 'POST', body: small, duplex: 'half', headers: { origin: SITE, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10' } }), (await setup()).env, {});
     assert.equal(ok.status, 201);
+    const members = await setup({ MAIL_PROVIDER: 'resend', MAIL_KEY: 'mail-secret', STRIPE_WEBHOOK_SECRET: 'whsec-secret', GUMROAD_SECRET: 'gum-secret' });
+    const seen = await (await admin(members, 'GET', '/admin/check')).json();
+    assert.deepEqual([seen.mail, seen.stripe, seen.gumroad], ['resend', true, true]);
+    assert.equal(/mail-secret|whsec-secret|gum-secret/.test(JSON.stringify(seen)), false, 'only whether, never the secret');
     void call;
   });
 

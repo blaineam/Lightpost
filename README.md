@@ -40,7 +40,7 @@ everything yourself in the editor.
 | **Growth** | Landing pages, funnels, campaign links, optional cookie-free analytics, search-console links, IndexNow. |
 | **Scores** | Built-in accessibility, SEO, speed and best-practice checks with one-tap fixes. |
 | **Extras** | Branded QR codes, business cards for print shops and Avery sheets, résumé builder with a writing coach and PDF export. |
-| **A few questions to start** | An optional, skippable interview (what it is for, who for, its name, what you offer, how people reach you, the feel you like) that builds a starter site from your own words and invents nothing. |
+| **A few questions to start** | An optional, skippable interview (what it is for, who for, its name, what you offer, how people reach you, whether visitors should book, answer a poll or sign in, the feel you like) that builds a starter site from your own words and invents nothing. |
 | **Several languages** | Publish the same site in as many languages as you like, each at its own address (`/es/`, `/fr/about/`), with a language menu and the right tags for search engines. Translate in the editor, with a spreadsheet, or with machine drafts you review. See [More than one language](docs/18-more-than-one-language.md). |
 | **Site search** | An optional search box on every page that looks through your public pages and products, in the browser, with nothing sent anywhere. See [Visitor tools](docs/14-visitor-tools.md). |
 | **News and blog** | Posts with a page each, a feed, drafts and posts dated for later. |

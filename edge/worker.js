@@ -467,6 +467,9 @@ async function adminCheck({ env }) {
     webhook: Boolean(env.WEBHOOK_URL),
     newsletter: env.NEWSLETTER_PROVIDER ? String(env.NEWSLETTER_PROVIDER) : '',
     keepDays: Number.isFinite(kept) && kept >= 1 ? kept : 0,
+    mail: env.MAIL_PROVIDER ? String(env.MAIL_PROVIDER) : '',
+    stripe: Boolean(env.STRIPE_WEBHOOK_SECRET),
+    gumroad: Boolean(env.GUMROAD_SECRET),
   }];
 }
 

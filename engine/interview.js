@@ -25,6 +25,7 @@ export const QUESTIONS = [
   { id: 'offer', kind: 'area', label: 'What do you offer?', help: 'Type one thing on each line, such as “Wedding cakes”. Up to six.' },
   { id: 'reach', kind: 'choice', label: 'How should people reach you?', help: 'You can add more ways later.', options: [['email', 'By email'], ['phone', 'By phone'], ['later', 'I will add this later']] },
   { id: 'contact', kind: 'text', label: 'What is your email address?', when: (a) => a.reach === 'email' || a.reach === 'phone', labelFor: (a) => (a.reach === 'phone' ? 'What is your phone number?' : 'What is your email address?'), inputmode: (a) => (a.reach === 'phone' ? 'tel' : 'email'), autocomplete: (a) => (a.reach === 'phone' ? 'tel' : 'email') },
+  { id: 'extra', kind: 'choice', label: 'Should visitors be able to do anything more than read?', help: 'These need your own small server, which the checklist helps you set up later. Pick one to start with.', options: [['none', 'No, just the basics'], ['booking', 'Book a time with me'], ['poll', 'Answer a question (a poll)'], ['members', 'Sign in to a members area']] },
   { id: 'vibe', kind: 'choice', label: 'What feel do you like?', help: 'This only picks where to start. Every colour and font can change.', options: [['calm', 'Calm and light'], ['bold', 'Bold and bright'], ['dark', 'Dark and dramatic'], ['any', 'Surprise me']] },
   { id: 'colour', kind: 'choice', label: 'Do you have a favourite colour?', help: 'It becomes your main colour.', options: COLOURS.map(([hex, name]) => [hex || 'none', name]) },
 ];
@@ -84,6 +85,8 @@ export function buildFromInterview(answers) {
     }
     section[answers.reach] = contact;
   }
+  const extra = { booking: 'booking', poll: 'poll', members: 'account' }[answers.extra];
+  if (extra && !home.sections.some((s) => s.type === extra)) home.sections.push(createSection(extra));
   if (/^#[0-9a-f]{6}$/i.test(answers.colour ?? '')) site.brand.colors.primary = answers.colour;
   return site;
 }

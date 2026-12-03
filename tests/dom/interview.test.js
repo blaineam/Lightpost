@@ -54,6 +54,23 @@ test('every goal and feel makes a publishable site, and blanks are fine', () => 
   assert.ok(noHeading);
 });
 
+test('an extra adds one real section, once, and the health check explains what it needs', () => {
+  for (const [extra, type] of [['booking', 'booking'], ['poll', 'poll'], ['members', 'account']]) {
+    const site = buildFromInterview({ ...ALL, extra });
+    assert.equal(site.pages[0].sections.filter((s) => s.type === type).length, 1, extra);
+    const issues = checkSite(site);
+    assert.deepEqual(issues.filter((i) => i.level === 'error'), [], extra);
+    assert.ok(issues.some((i) => /Lightpost server/.test(i.message)), `${extra} says it needs the server`);
+  }
+  for (const extra of ['none', undefined, 'nonsense']) {
+    const types = buildFromInterview({ ...ALL, extra }).pages[0].sections.map((s) => s.type);
+    assert.ok(!types.some((t) => ['booking', 'poll', 'account'].includes(t)), String(extra));
+  }
+  const twice = buildFromInterview({ ...ALL, extra: 'poll', goal: 'brand' });
+  assert.equal(buildFromInterview({ ...ALL, extra: 'poll' }).pages[0].sections.filter((s) => s.type === 'poll').length, 1);
+  assert.ok(twice);
+});
+
 test('the feel picks a design, dark when asked and light otherwise', () => {
   const goal = GOALS.find((g) => g.id === 'music');
   assert.equal(pickDesign(goal, 'dark').id, goal.designs[0].id);
@@ -130,7 +147,7 @@ test('the interview walks one question at a time and builds a site from the answ
   const t = await boot();
   assert.match(t.$('.interview').textContent, /Not sure where to start/);
   await t.click('Ask me a few questions');
-  assert.match(t.$('.interview').textContent, /Question 1 of 8/);
+  assert.match(t.$('.interview').textContent, /Question 1 of 9/);
   assert.equal(t.document.activeElement.tagName, 'H2');
   assert.equal(t.$('.interview [role="radiogroup"]').getAttribute('aria-labelledby'), t.$('.interview h2').id);
   await t.choose('customers');
@@ -150,6 +167,8 @@ test('the interview walks one question at a time and builds a site from the answ
   await t.click('Back');
   assert.equal(t.$('.interview input[type="text"]').value, '555 0100');
   await t.submit();
+  assert.match(t.$('.interview h2').textContent, /more than read/);
+  await t.choose('booking');
   await t.choose('dark');
   assert.match(t.$('.interview h2').textContent, /favourite colour/);
   await t.click('Skip this question');
@@ -160,6 +179,7 @@ test('the interview walks one question at a time and builds a site from the answ
   assert.match(t.$('.interview h2').textContent, /favourite colour/);
   await t.click('Review my answers');
   await t.click('Build my site');
+  assert.ok(t.app.site.pages[0].sections.some((s) => s.type === 'booking'));
   assert.equal(t.app.site.meta.name, 'Rosa’s Bakery');
   assert.equal(t.app.site.meta.description, 'We bake bread every morning.');
   assert.equal(await t.db.get('interview'), null);
@@ -179,7 +199,7 @@ test('it can be put down and picked up again, or restarted', async () => {
   const again = await boot({ db });
   await again.settle();
   await again.click('Carry on where I left off');
-  assert.match(again.$('.interview').textContent, /Question 2 of 8/);
+  assert.match(again.$('.interview').textContent, /Question 2 of 9/);
   await again.click('Not now');
   await again.click('Start again');
   assert.equal(again.find('Carry on where I left off'), undefined);
@@ -190,7 +210,7 @@ test('it can be put down and picked up again, or restarted', async () => {
   const odd = await boot({ db });
   await odd.settle();
   await odd.click('Carry on where I left off');
-  assert.match(odd.$('.interview').textContent, /Question 1 of 8/);
+  assert.match(odd.$('.interview').textContent, /Question 1 of 9/);
   const broken = memoryDb();
   broken.get = async (key) => {
     if (key === 'interview') throw new Error('no storage');
@@ -203,7 +223,7 @@ test('it can be put down and picked up again, or restarted', async () => {
   const quiet = await boot({ db: broken });
   await quiet.click('Ask me a few questions');
   await quiet.click('Skip this question');
-  assert.match(quiet.$('.interview').textContent, /Question 2 of 8/);
+  assert.match(quiet.$('.interview').textContent, /Question 2 of 9/);
   await quiet.app.createFromInterview({});
   assert.equal(quiet.app.site.meta.name, 'My website', 'a full disk does not stop the site being made');
 });
@@ -211,8 +231,8 @@ test('it can be put down and picked up again, or restarted', async () => {
 test('every question can be skipped, and skipping all builds a friendly sample', async () => {
   const t = await boot();
   await t.click('Ask me a few questions');
-  for (let i = 0; i < 7; i++) await t.click('Skip this question');
-  assert.match(t.$('.interview').textContent, /Question 8 of 8/);
+  for (let i = 0; i < 8; i++) await t.click('Skip this question');
+  assert.match(t.$('.interview').textContent, /Question 9 of 9/);
   await t.click('Skip this question');
   assert.match(t.$('.interview').textContent, /You skipped every question/);
   await t.click('Not now');

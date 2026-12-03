@@ -41,7 +41,7 @@ export const CLIENT_TEXT = [
   'Worth a look',
   'Fix this first',
   'Setting up…',
-  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
+  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Members get their sign-in emails through {0}.', 'Member emails are not set up. You only need this if you have a members area.', 'Paid memberships are connected to {0}.', 'No payment service is connected. You only need this for paid memberships.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
   'Your Worker is ready at:', 'The editor reads your inbox at this address:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
@@ -404,6 +404,9 @@ $('inboxTest').addEventListener('click', async () => {
     say('p', tr('Websites allowed to use it: {0}', c.sites));
     say('p', c.newsletter ? tr('Sign-ups are passed on to {0}.', c.newsletter) : tr('Sign-ups are only kept on your server.'));
     if (c.webhook) say('p', tr('Form messages are also sent to your webhook.'));
+    say('p', c.mail ? tr('Members get their sign-in emails through {0}.', c.mail) : tr('Member emails are not set up. You only need this if you have a members area.'));
+    const paid = [c.stripe && 'Stripe', c.gumroad && 'Gumroad'].filter(Boolean).join(', ');
+    say('p', paid ? tr('Paid memberships are connected to {0}.', paid) : tr('No payment service is connected. You only need this for paid memberships.'));
     say('p', c.keepDays ? tr('Form messages and closed help requests are deleted after {0} days.', c.keepDays) : tr('Nothing is deleted automatically.'));
   } catch (error) { inboxOut.replaceChildren(); fail(error); }
 });

@@ -3136,5 +3136,15 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Answer a question (a poll)": "質問に答える（アンケート）",
+ "Book a time with me": "私と日時を予約する",
+ "No, just the basics": "いいえ、基本だけ",
+ "Should visitors be able to do anything more than read?": "訪問者に、読む以外のことをしてもらいたいですか？",
+ "Sign in to a members area": "会員エリアにログインする",
+ "These need your own small server, which the checklist helps you set up later. Pick one to start with.": "あなた専用の小さなサーバーが必要です。チェックリストがあとで設定を手伝います。まず一つ選んでください。",
+ "Members get their sign-in emails through {0}.": "会員へのログイン用メールは{0}経由で届きます。",
+ "Member emails are not set up. You only need this if you have a members area.": "会員向けメールは設定されていません。会員エリアがある場合のみ必要です。",
+ "Paid memberships are connected to {0}.": "有料会員は{0}とつながっています。",
+ "No payment service is connected. You only need this for paid memberships.": "決済サービスはつながっていません。有料会員がある場合のみ必要です。"
 }
