@@ -5,7 +5,7 @@ import { createTranslator, matchLanguage } from './i18n.js';
 import { SITE_LOCALES } from './locales-site.js';
 import { PLAY_SITE_STRINGS } from './play.js';
 
-export const SITE_STRINGS = [
+const OWN_STRINGS = [
   'Skip to content', 'Menu', 'Main', 'Main menu', 'Footer', 'More links', 'Announcement', 'Quick action',
   'Buy now', 'Sold out', 'Choices for {0}', 'Payments are completed on the payment provider’s secure page.',
   'Search products', 'All', 'Category', 'Showing {0} of {1}', 'Nothing matches. Try another word.', 'Back to {0}', 'Open photo {0} of {1}',
@@ -32,9 +32,12 @@ export const SITE_STRINGS = [
   'Available', 'Reserved', 'Bought', '{0} of {1} chosen', 'Reserve this gift', 'I bought this gift', 'Confirm', 'Mark as bought', 'Give it back', 'Where to buy', 'Thank you. We have noted it.', 'Sorry, someone just chose that gift.',
   'All posts', 'Posts', 'By {0}', 'Older post', 'Newer post',
   'Summary', 'Experience', 'Projects', 'Education', 'Skills', 'Certificates and awards', 'Save as PDF',
-  // Polls, quizzes, surveys and games (engine/play.js).
-  ...PLAY_SITE_STRINGS,
+
+
 ];
+
+/** Everything, with the polls, quizzes and games wording (engine/play.js), each once. */
+export const SITE_STRINGS = [...new Set([...OWN_STRINGS, ...PLAY_SITE_STRINGS])];
 
 /** The built-in wording for a language: one of the editor's languages, or a site-only one like Arabic. */
 const wordingFor = (language) => SITE_LOCALES[matchLanguage(language)] ?? SITE_LOCALES[String(language ?? '').toLowerCase().split('-')[0]] ?? null;
