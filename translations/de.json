@@ -2448,5 +2448,9 @@
  "Never": "Nie",
  "No backup made on this device yet.": "Auf diesem Gerät wurde noch keine Sicherung erstellt.",
  "Remind me to back up": "Erinnere mich ans Sichern",
- "You have not made a backup yet.": "Du hast noch keine Sicherung erstellt."
+ "You have not made a backup yet.": "Du hast noch keine Sicherung erstellt.",
+ "Export table (CSV)": "Tabelle exportieren (CSV)",
+ "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "Schon in einer Tabellenkalkulation? Importiere die CSV-Datei oder füge die Zellen in das Feld unten ein.",
+ "Import a CSV file": "CSV-Datei importieren",
+ "Table imported.": "Tabelle importiert."
 }

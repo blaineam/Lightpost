@@ -78,6 +78,8 @@
 - Accessible by construction: a real caption, column and row headings, and a focusable scroll
   region. On a phone it scrolls sideways inside its own box or, if you choose, stacks each row.
   It is found by the site search, can be translated, and the check-up flags an empty or ragged table.
+- **Import a CSV file** and **Export table (CSV)** buttons in the editor, so a table can round-trip
+  through any spreadsheet app.
 - Every published page now prints cleanly: menus, banners, floating buttons, search, forms,
   videos and decorations are left out; colour is flattened to dark ink on white; the address of
   each outside link is printed after it; cards, rows and table rows are kept whole, and a table's

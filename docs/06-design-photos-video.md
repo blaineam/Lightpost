@@ -227,6 +227,8 @@ Add a **Table** section for opening hours, a price list, a schedule or any grid 
 - **Paste from a spreadsheet.** Select the cells in Excel, Numbers or Google Sheets, copy, and
   paste into **The table**. A CSV file opened in any text editor works too, and so does typing one
   row per line with `|` between the cells. The first row is the header.
+- **Import a CSV file** fills the table from a file, and **Export table (CSV)** saves it for a
+  spreadsheet app.
 - **First column names each row** and **Shade every other row** change how it reads. **Column
   alignment** takes one word per column (`left | right | center`); leave it blank and columns of
   numbers line up on the right on their own.

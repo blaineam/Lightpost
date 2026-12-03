@@ -2448,5 +2448,9 @@
  "Never": "안 함",
  "No backup made on this device yet.": "이 기기에서는 아직 백업을 만들지 않았습니다.",
  "Remind me to back up": "백업 알림",
- "You have not made a backup yet.": "아직 백업을 만들지 않았습니다."
+ "You have not made a backup yet.": "아직 백업을 만들지 않았습니다.",
+ "Export table (CSV)": "표 내보내기 (CSV)",
+ "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "스프레드시트에 있나요? CSV 파일을 가져오거나 아래 상자에 셀을 붙여넣으세요.",
+ "Import a CSV file": "CSV 파일 가져오기",
+ "Table imported.": "표를 가져왔습니다."
 }

@@ -357,6 +357,23 @@ test('products: spreadsheet export and import', async () => {
   await until(() => /empty/.test(t.toasts()), 'error');
 });
 
+test('tables: import and export a spreadsheet file', async () => {
+  const t = await boot();
+  await t.create();
+  await t.add('datatable', { heading: '', caption: 'Hours', data: 'a | b\n1 | 2' });
+  await t.click('Export table (CSV)');
+  assert.equal(t.downloads.at(-1).name, 'hours.csv');
+  await t.click('Import a CSV file');
+  t.queue.push([file('t.csv', 'text/csv', 'Day,Opens\nMon,9\n')]);
+  await t.click('Import a CSV file');
+  await until(() => t.app.page.sections.at(-1).data.startsWith('Day,Opens'), 'import');
+  await t.click('Undo', t.$$('.toast').at(-1));
+  assert.equal(t.app.page.sections.at(-1).data, 'a | b\n1 | 2');
+  t.queue.push([file('t.csv', 'text/csv', '')]);
+  await t.click('Import a CSV file');
+  await until(() => /empty/.test(t.toasts()), 'error');
+});
+
 test('the résumé coach suggests, and suggestions can be hidden', async () => {
   const t = await boot();
   await t.create('resume', 'Dana');

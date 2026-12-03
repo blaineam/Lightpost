@@ -2448,5 +2448,9 @@
  "Never": "从不",
  "No backup made on this device yet.": "此设备上还没有做过备份。",
  "Remind me to back up": "提醒我备份",
- "You have not made a backup yet.": "你还没有做过备份。"
+ "You have not made a backup yet.": "你还没有做过备份。",
+ "Export table (CSV)": "导出表格（CSV）",
+ "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "已经在电子表格里了？导入 CSV 文件，或把单元格粘贴到下面的框中。",
+ "Import a CSV file": "导入 CSV 文件",
+ "Table imported.": "表格已导入。"
 }

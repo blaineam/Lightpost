@@ -10,7 +10,7 @@ import { plainText, slugify } from '../../../engine/safe.js';
 import { button, check, field, h, input, select, svg, textarea } from '../dom.js';
 import { renderFields } from '../forms.js';
 import { setPath } from '../store.js';
-import { box, catalogTools, coachBox, lockedPage, privacyControls } from './extras.js';
+import { box, catalogTools, coachBox, tableTools, lockedPage, privacyControls } from './extras.js';
 import { guideBox } from './guide.js';
 
 const TONE_CHOICES = [['plain', 'Page colour'], ['soft', 'Soft tint'], ['brand', 'Brand colour'], ['contrast', 'Bold contrast'], ['deep', 'Deep night sky']];
@@ -247,6 +247,7 @@ function sectionEditor(app, section) {
       renderFields(STYLE_FIELDS, section, { change, app }),
     ),
     section.type === 'products' ? catalogTools(app, section, change) : null,
+    section.type === 'datatable' ? tableTools(app, section, change) : null,
     ...renderFields(def.fields, section, { change, app }),
     box(
       app,

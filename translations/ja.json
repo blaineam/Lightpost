@@ -2448,5 +2448,9 @@
  "Never": "しない",
  "No backup made on this device yet.": "この端末ではまだバックアップを作成していません。",
  "Remind me to back up": "バックアップを知らせる",
- "You have not made a backup yet.": "まだバックアップを作成していません。"
+ "You have not made a backup yet.": "まだバックアップを作成していません。",
+ "Export table (CSV)": "表をエクスポート (CSV)",
+ "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "表計算ソフトにありますか？ CSV ファイルを読み込むか、下のボックスにセルを貼り付けてください。",
+ "Import a CSV file": "CSV ファイルを読み込む",
+ "Table imported.": "表を読み込みました。"
 }

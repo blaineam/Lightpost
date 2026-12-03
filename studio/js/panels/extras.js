@@ -2,7 +2,8 @@
 // spreadsheets, the résumé coach and the advanced code boxes.
 
 import { raw, tr } from '../i18n.js';
-import { productsFromCsv, productsToCsv } from '../../../engine/csv.js';
+import { parseTable } from '../../../engine/table.js';
+import { productsFromCsv, productsToCsv, rowsToCsv } from '../../../engine/csv.js';
 import { unlocker } from '../../../engine/lock.js';
 import { customDomains } from '../../../engine/model.js';
 import { MIN_PASSWORD, openMedia, openPage } from '../../../engine/private.js';
@@ -230,6 +231,28 @@ export function catalogTools(app, section, change) {
           app.toast(error.message, { tone: 'bad' });
         }
       }),
+    ),
+  );
+}
+
+/** Fill a table from a spreadsheet file, or save it as one. */
+export function tableTools(app, section, change) {
+  return h(
+    'div',
+    { class: 'field' },
+    h('p', { class: 'help' }, 'Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.'),
+    h(
+      'div',
+      { class: 'row' },
+      button('Import a CSV file', async () => {
+        const [file] = await app.env.pickFiles({ accept: '.csv,.tsv,.txt,text/csv', multiple: false });
+        if (!file) return;
+        const words = await file.text();
+        if (!parseTable(words).length) return app.toast('That file is empty.', { tone: 'bad' });
+        change('data', words, true);
+        app.toast('Table imported.', { action: 'Undo', onAction: () => app.undo() });
+      }),
+      button('Export table (CSV)', () => app.download(`${slugify(section.caption || section.heading, 'table')}.csv`, rowsToCsv(parseTable(section.data)), 'text/csv')),
     ),
   );
 }

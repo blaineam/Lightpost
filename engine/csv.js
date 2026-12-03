@@ -39,6 +39,9 @@ function cell(value) {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+/** Rows of cells as a CSV file's text. */
+export const rowsToCsv = (rows) => `${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
+
 export function productsToCsv(items) {
   const rows = items.map((item) => PRODUCT_COLUMNS.map((c) => cell(c === 'soldOut' ? (item.soldOut ? 'yes' : '') : item[c])).join(','));
   return `${[PRODUCT_COLUMNS.join(','), ...rows].join('\r\n')}\r\n`;

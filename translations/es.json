@@ -2448,5 +2448,9 @@
  "Never": "Nunca",
  "No backup made on this device yet.": "Aún no se ha hecho ninguna copia de seguridad en este dispositivo.",
  "Remind me to back up": "Recordarme hacer copias de seguridad",
- "You have not made a backup yet.": "Todavía no has hecho ninguna copia de seguridad."
+ "You have not made a backup yet.": "Todavía no has hecho ninguna copia de seguridad.",
+ "Export table (CSV)": "Exportar tabla (CSV)",
+ "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "¿La tienes en una hoja de cálculo? Importa el archivo CSV o pega las celdas en el cuadro de abajo.",
+ "Import a CSV file": "Importar un archivo CSV",
+ "Table imported.": "Tabla importada."
 }
