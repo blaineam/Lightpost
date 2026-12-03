@@ -60,14 +60,15 @@ export const SQL = {
 };
 
 class HttpError extends Error {
-  constructor(status, code, headers = {}) {
+  constructor(status, code, headers = {}, extra = {}) {
     super(code);
     this.status = status;
     this.code = code;
     this.headers = headers;
+    this.extra = extra;
   }
 }
-const fail = (status, code, headers) => { throw new HttpError(status, code, headers); };
+const fail = (status, code, headers, extra) => { throw new HttpError(status, code, headers, extra); };
 
 // ---- small helpers --------------------------------------------------------------------
 
@@ -869,6 +870,949 @@ const exportRegistry = exportOf(['page', 'gift', 'how many', 'status', 'name', '
 // ---- routing --------------------------------------------------------------------------
 
 const P = (pattern) => new RegExp(`^${pattern}$`);
+// ---- members: sign-in, locked content, orders and subscriptions -----------------------
+//
+// Visitors who sign up to the owner's site. Sign-in is passwordless (an emailed link or a
+// one-time code), with an optional password. A session is a random secret kept only as a
+// hash. Locked pages, sections and files live only in the database and are handed out only
+// to a member who may open them: the published page carries a placeholder, never the words.
+// Payments are never taken here: the owner's payment provider tells this Worker (a signed
+// webhook) who paid, who renewed and who left, and access follows. See docs/edge-api.md.
+// Bindings added: MAIL_PROVIDER / MAIL_KEY / MAIL_FROM / MAIL_TARGET, STRIPE_WEBHOOK_SECRET,
+// GUMROAD_SECRET, HOOK_SECRET, STRIPE_KEY, MANAGE_URL_STRIPE, MANAGE_URL_GUMROAD (all optional).
+
+const GRACE = 3 * DAY;
+const SESSION_LIFE = 30 * DAY;
+const LOGIN_LIFE = 15 * MINUTE;
+const INVITE_LIFE = 7 * DAY;
+const KEEP_LOG = 180 * DAY;
+const PBKDF2_ROUNDS = 100_000; // the most a Worker allows
+const SESSION_COOKIE = '__Host-lp_session';
+const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-BR', 'zh-Hans'];
+const MEMBER_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NAME = /^[a-z0-9][a-z0-9-]{0,29}$/;
+const ACCESS_KINDS = ['tier', 'group', 'product'];
+
+Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300 });
+Object.assign(MAX, { member: 5_000, hook: 200_000, content: 800_000, import: 400_000 });
+
+export const MEMBER_SQL = {
+  MEMBER_BY_EMAIL: 'SELECT id, email, name, status, pw_salt, pw_hash, profile, joined, seen FROM members WHERE email = ?',
+  MEMBER_BY_ID: 'SELECT id, email, name, status, pw_salt, pw_hash, profile, joined, seen FROM members WHERE id = ?',
+  MEMBER_ADD: 'INSERT OR IGNORE INTO members (email, name, status, joined, source) VALUES (?, ?, ?, ?, ?)',
+  MEMBER_UPSERT: "INSERT INTO members (email, name, status, joined, source) VALUES (?, ?, 'active', ?, 'import') ON CONFLICT(email) DO UPDATE SET name = CASE WHEN excluded.name != '' THEN excluded.name ELSE name END",
+  MEMBER_COUNT: 'SELECT COUNT(*) AS n FROM members',
+  MEMBER_EDIT: 'UPDATE members SET name = ?, status = ?, email = ? WHERE id = ?',
+  MEMBER_PROFILE: 'UPDATE members SET name = ?, profile = ? WHERE id = ?',
+  MEMBER_SEEN: "UPDATE members SET seen = ?, status = CASE WHEN status = 'pending' THEN 'active' ELSE status END WHERE id = ?",
+  MEMBER_PASSWORD: 'UPDATE members SET pw_salt = ?, pw_hash = ? WHERE id = ?',
+  MEMBER_EMAIL: 'UPDATE members SET email = ? WHERE id = ?',
+  MEMBER_LIST: "SELECT id, email, name, status, joined, seen, source FROM members WHERE (? = '' OR email LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\') ORDER BY id DESC LIMIT ? OFFSET ?",
+  MEMBER_DELETE: 'DELETE FROM members WHERE id = ?',
+  MEMBER_ERASE: [
+    'DELETE FROM member_access WHERE member_id = ?', 'DELETE FROM member_logins WHERE member_id = ?', 'DELETE FROM member_sessions WHERE member_id = ?',
+    'DELETE FROM member_orders WHERE member_id = ?', 'DELETE FROM member_subs WHERE member_id = ?', 'DELETE FROM member_log WHERE member_id = ?',
+  ],
+  ACCESS_OF: 'SELECT kind, name, until, source FROM member_access WHERE member_id = ?',
+  ACCESS_RANGE: 'SELECT member_id, kind, name, until, source FROM member_access WHERE member_id >= ? AND member_id <= ?',
+  ACCESS_SET: 'INSERT OR REPLACE INTO member_access (member_id, kind, name, until, source, ref) VALUES (?, ?, ?, ?, ?, ?)',
+  ACCESS_SET_BY_EMAIL: 'INSERT OR REPLACE INTO member_access (member_id, kind, name, until, source, ref) VALUES ((SELECT id FROM members WHERE email = ?), ?, ?, ?, ?, \'\')',
+  ACCESS_REVOKE: 'DELETE FROM member_access WHERE member_id = ? AND kind = ? AND name = ?',
+  ACCESS_REVOKE_REF: 'DELETE FROM member_access WHERE member_id = ? AND source = ? AND ref = ?',
+  LOGIN_SET: 'INSERT OR REPLACE INTO member_logins (member_id, link_hash, code_hash, kind, expires, tries, extra) VALUES (?, ?, ?, ?, ?, 0, ?)',
+  LOGIN_BY_LINK: 'SELECT member_id, kind, expires, extra FROM member_logins WHERE link_hash = ?',
+  LOGIN_OF: 'SELECT member_id, code_hash, kind, expires, tries, extra FROM member_logins WHERE member_id = ?',
+  LOGIN_TRY: 'UPDATE member_logins SET tries = tries + 1 WHERE member_id = ?',
+  LOGIN_DELETE: 'DELETE FROM member_logins WHERE member_id = ?',
+  SESSION_ADD: 'INSERT INTO member_sessions (hash, member_id, created, expires) VALUES (?, ?, ?, ?)',
+  SESSION_GET: 'SELECT member_id, expires FROM member_sessions WHERE hash = ?',
+  SESSION_DELETE: 'DELETE FROM member_sessions WHERE hash = ?',
+  SESSION_DELETE_OTHERS: 'DELETE FROM member_sessions WHERE member_id = ? AND hash != ?',
+  SESSION_DELETE_ALL: 'DELETE FROM member_sessions WHERE member_id = ?',
+  SESSION_PRUNE: 'DELETE FROM member_sessions WHERE expires < ?',
+  MSET_ALL: 'SELECT key, value FROM member_settings',
+  MSET_PUT: 'INSERT OR REPLACE INTO member_settings (key, value) VALUES (?, ?)',
+  CONTENT_GET: 'SELECT id, kind, title, rule, type, html, chunks, size FROM member_content WHERE id = ?',
+  CONTENT_SET: 'INSERT OR REPLACE INTO member_content (id, kind, title, rule, type, html, source, chunks, size, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  CONTENT_LIST: 'SELECT id, kind, title, rule, type, chunks, size, updated FROM member_content ORDER BY id',
+  CONTENT_SOURCE: 'SELECT id, kind, title, rule, source FROM member_content WHERE id = ?',
+  CONTENT_DELETE: 'DELETE FROM member_content WHERE id = ?',
+  CHUNK_SET: 'INSERT OR REPLACE INTO member_chunks (id, n, data) VALUES (?, ?, ?)',
+  CHUNKS_GET: 'SELECT data FROM member_chunks WHERE id = ? ORDER BY n',
+  CHUNKS_DELETE: 'DELETE FROM member_chunks WHERE id = ?',
+  LOG_ADD: 'INSERT INTO member_log (at, member_id, what, target) VALUES (?, ?, ?, ?)',
+  LOG_PRUNE: 'DELETE FROM member_log WHERE at < ?',
+  LOG_LIST: "SELECT l.id, l.at, l.member_id, m.email, l.what, l.target FROM member_log l LEFT JOIN members m ON m.id = l.member_id WHERE (? = 0 OR l.member_id = ?) AND (? = '' OR l.target = ?) ORDER BY l.id DESC LIMIT ?",
+  MORDER_ADD: 'INSERT OR IGNORE INTO member_orders (member_id, provider, ref, alt, title, product, amount, currency, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  ORDERS_OF: 'SELECT id, provider, title, product, amount, currency, status, at FROM member_orders WHERE member_id = ? ORDER BY id DESC LIMIT 200',
+  ORDER_FIND: 'SELECT id, member_id, product, provider FROM member_orders WHERE provider = ? AND (ref = ? OR (alt != \'\' AND alt = ?))',
+  MORDER_STATUS: 'UPDATE member_orders SET status = ? WHERE id = ?',
+  SUB_UPSERT: "INSERT INTO member_subs (member_id, provider, ext, customer, plan, status, renews, cancel_at_end, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, ext) DO UPDATE SET status = excluded.status, cancel_at_end = excluded.cancel_at_end, renews = CASE WHEN excluded.renews > 0 THEN excluded.renews ELSE renews END, plan = CASE WHEN excluded.plan != '' THEN excluded.plan ELSE plan END, customer = CASE WHEN excluded.customer != '' THEN excluded.customer ELSE customer END",
+  SUB_BY_EXT: 'SELECT id, member_id, plan, customer, renews FROM member_subs WHERE provider = ? AND ext = ?',
+  SUBS_OF: 'SELECT id, provider, ext, customer, plan, status, renews, cancel_at_end, at FROM member_subs WHERE member_id = ? ORDER BY id DESC',
+  SUB_OF: 'SELECT id, provider, ext, customer, plan FROM member_subs WHERE member_id = ? AND id = ?',
+  SUB_FLAG: 'UPDATE member_subs SET cancel_at_end = ? WHERE id = ?',
+};
+Object.assign(SQL, MEMBER_SQL);
+
+// ---- what an email says, in each language the editor speaks ---------------------------
+// {site} the website's name, {link} the sign-in link, {code} the one-time code, {minutes} how long it lasts.
+
+const MAIL_TEXT = {
+  login: {
+    en: ['Your sign-in link for {site}', 'Open this link to sign in to {site}:\n\n{link}\n\nOr type this code: {code}\n\nIt works once and stops working in {minutes} minutes. If you did not ask for it, you can ignore this message.'],
+    de: ['Dein Anmeldelink für {site}', 'Öffne diesen Link, um dich bei {site} anzumelden:\n\n{link}\n\nOder gib diesen Code ein: {code}\n\nEr gilt einmal und läuft in {minutes} Minuten ab. Wenn du ihn nicht angefordert hast, ignoriere diese Nachricht.'],
+    es: ['Tu enlace para entrar en {site}', 'Abre este enlace para entrar en {site}:\n\n{link}\n\nO escribe este código: {code}\n\nSolo sirve una vez y caduca en {minutes} minutos. Si no lo pediste, ignora este mensaje.'],
+    fr: ['Votre lien de connexion pour {site}', 'Ouvrez ce lien pour vous connecter à {site} :\n\n{link}\n\nOu saisissez ce code : {code}\n\nIl ne sert qu’une fois et expire dans {minutes} minutes. Si vous ne l’avez pas demandé, ignorez ce message.'],
+    it: ['Il tuo link di accesso a {site}', 'Apri questo link per accedere a {site}:\n\n{link}\n\nOppure inserisci questo codice: {code}\n\nVale una volta sola e scade tra {minutes} minuti. Se non l’hai chiesto, ignora questo messaggio.'],
+    ja: ['{site} のログインリンク', '次のリンクを開くと {site} にログインできます:\n\n{link}\n\nまたはこのコードを入力してください: {code}\n\n1回のみ有効で、{minutes}分後に無効になります。心当たりがない場合は、このメッセージを無視してください。'],
+    ko: ['{site} 로그인 링크', '아래 링크를 열면 {site}에 로그인할 수 있습니다:\n\n{link}\n\n또는 이 코드를 입력하세요: {code}\n\n한 번만 사용할 수 있으며 {minutes}분 후 만료됩니다. 요청하지 않으셨다면 이 메시지를 무시하세요.'],
+    'pt-BR': ['Seu link de acesso a {site}', 'Abra este link para entrar em {site}:\n\n{link}\n\nOu digite este código: {code}\n\nFunciona uma vez e expira em {minutes} minutos. Se você não pediu, ignore esta mensagem.'],
+    'zh-Hans': ['{site} 的登录链接', '打开此链接即可登录 {site}：\n\n{link}\n\n或输入此验证码：{code}\n\n仅可使用一次，{minutes} 分钟后失效。如果这不是你本人的操作，请忽略此邮件。'],
+  },
+  invite: {
+    en: ['You are invited to {site}', 'You have been invited to join {site}. Open this link to set up your account:\n\n{link}\n\nOr type this code: {code}\n\nThe link works once and stops working in 7 days.'],
+    de: ['Du bist zu {site} eingeladen', 'Du wurdest zu {site} eingeladen. Öffne diesen Link, um dein Konto einzurichten:\n\n{link}\n\nOder gib diesen Code ein: {code}\n\nDer Link gilt einmal und läuft in 7 Tagen ab.'],
+    es: ['Te invitamos a {site}', 'Te han invitado a unirte a {site}. Abre este enlace para crear tu cuenta:\n\n{link}\n\nO escribe este código: {code}\n\nEl enlace sirve una vez y caduca en 7 días.'],
+    fr: ['Vous êtes invité(e) sur {site}', 'Vous avez été invité(e) à rejoindre {site}. Ouvrez ce lien pour créer votre compte :\n\n{link}\n\nOu saisissez ce code : {code}\n\nLe lien ne sert qu’une fois et expire dans 7 jours.'],
+    it: ['Sei invitato a {site}', 'Sei stato invitato a unirti a {site}. Apri questo link per creare il tuo account:\n\n{link}\n\nOppure inserisci questo codice: {code}\n\nIl link vale una volta sola e scade tra 7 giorni.'],
+    ja: ['{site} への招待', '{site} に招待されました。次のリンクを開いてアカウントを設定してください:\n\n{link}\n\nまたはこのコードを入力してください: {code}\n\nリンクは1回のみ有効で、7日後に無効になります。'],
+    ko: ['{site}에 초대되었습니다', '{site}에 초대되었습니다. 아래 링크를 열어 계정을 설정하세요:\n\n{link}\n\n또는 이 코드를 입력하세요: {code}\n\n링크는 한 번만 사용할 수 있으며 7일 후 만료됩니다.'],
+    'pt-BR': ['Você foi convidado para {site}', 'Você foi convidado para {site}. Abra este link para criar sua conta:\n\n{link}\n\nOu digite este código: {code}\n\nO link funciona uma vez e expira em 7 dias.'],
+    'zh-Hans': ['邀请你加入 {site}', '你被邀请加入 {site}。打开此链接即可设置账户：\n\n{link}\n\n或输入此验证码：{code}\n\n链接仅可使用一次，7 天后失效。'],
+  },
+  email: {
+    en: ['Confirm your new email for {site}', 'Open this link to confirm this address for your {site} account:\n\n{link}\n\nOr type this code: {code}\n\nIf you did not ask for this, ignore this message and nothing changes.'],
+    de: ['Bestätige deine neue E-Mail-Adresse für {site}', 'Öffne diesen Link, um diese Adresse für dein Konto bei {site} zu bestätigen:\n\n{link}\n\nOder gib diesen Code ein: {code}\n\nWenn du das nicht angefordert hast, ignoriere diese Nachricht; es ändert sich nichts.'],
+    es: ['Confirma tu nuevo correo para {site}', 'Abre este enlace para confirmar esta dirección en tu cuenta de {site}:\n\n{link}\n\nO escribe este código: {code}\n\nSi no lo pediste, ignora este mensaje y no cambiará nada.'],
+    fr: ['Confirmez votre nouvelle adresse pour {site}', 'Ouvrez ce lien pour confirmer cette adresse pour votre compte {site} :\n\n{link}\n\nOu saisissez ce code : {code}\n\nSi vous ne l’avez pas demandé, ignorez ce message : rien ne change.'],
+    it: ['Conferma il tuo nuovo indirizzo per {site}', 'Apri questo link per confermare questo indirizzo per il tuo account {site}:\n\n{link}\n\nOppure inserisci questo codice: {code}\n\nSe non l’hai chiesto, ignora questo messaggio: non cambierà nulla.'],
+    ja: ['{site} の新しいメールアドレスの確認', '{site} のアカウントにこのアドレスを使うには、次のリンクを開いてください:\n\n{link}\n\nまたはこのコードを入力してください: {code}\n\n心当たりがない場合は無視してください。何も変更されません。'],
+    ko: ['{site}의 새 이메일 확인', '{site} 계정에 이 주소를 사용하려면 아래 링크를 여세요:\n\n{link}\n\n또는 이 코드를 입력하세요: {code}\n\n요청하지 않으셨다면 무시하세요. 아무것도 바뀌지 않습니다.'],
+    'pt-BR': ['Confirme seu novo e-mail para {site}', 'Abra este link para confirmar este endereço na sua conta de {site}:\n\n{link}\n\nOu digite este código: {code}\n\nSe você não pediu, ignore esta mensagem e nada muda.'],
+    'zh-Hans': ['确认你在 {site} 的新邮箱', '打开此链接，将此邮箱用于你的 {site} 账户：\n\n{link}\n\n或输入此验证码：{code}\n\n如果这不是你本人的操作，请忽略此邮件，账户不会有任何变化。'],
+  },
+};
+
+/** Each email service as the request it needs. The Worker never sends mail any other way. */
+export const MAILERS = {
+  resend: (mail, env) => ({ url: 'https://api.resend.com/emails', headers: { authorization: `Bearer ${env.MAIL_KEY}` }, body: { from: env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text } }),
+  postmark: (mail, env) => ({ url: 'https://api.postmarkapp.com/email', headers: { 'x-postmark-server-token': env.MAIL_KEY }, body: { From: env.MAIL_FROM, To: mail.to, Subject: mail.subject, TextBody: mail.text } }),
+  brevo: (mail, env) => ({ url: 'https://api.brevo.com/v3/smtp/email', headers: { 'api-key': env.MAIL_KEY }, body: { sender: { email: env.MAIL_FROM }, to: [{ email: mail.to }], subject: mail.subject, textContent: mail.text } }),
+  // Any automation of the owner's (Zapier, Make, n8n) that sends the message.
+  webhook: (mail, env) => ({ url: env.MAIL_TARGET, headers: env.MAIL_KEY ? { authorization: `Bearer ${env.MAIL_KEY}` } : {}, body: { type: 'member-mail', ...mail } }),
+};
+export const MAIL_NAMES = { resend: 'Resend', postmark: 'Postmark', brevo: 'Brevo', webhook: 'Webhook' };
+
+const mailReady = (env) => {
+  const kind = env.MAIL_PROVIDER;
+  if (!MAILERS[kind]) return false;
+  return kind === 'webhook' ? isHttps(env.MAIL_TARGET ?? '') : Boolean(env.MAIL_KEY && env.MAIL_FROM);
+};
+
+async function sendMail(env, fetch, mail) {
+  if (!mailReady(env)) return false;
+  return send(fetch, MAILERS[env.MAIL_PROVIDER](mail, env));
+}
+
+// ---- small helpers --------------------------------------------------------------------
+
+const randomToken = (bytes = 32) => base64url(crypto.getRandomValues(new Uint8Array(bytes)));
+const code = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => MEMBER_CODE_LETTERS[b % 32]).join('');
+/** What a person typed back, ignoring case, spaces and dashes. */
+const typedCode = (text) => String(text ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const safeEqual = async (a, b) => same(await sha256(String(a)), await sha256(String(b)));
+
+async function hmac(key, text) {
+  const imported = await crypto.subtle.importKey('raw', encoder.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', imported, encoder.encode(text)));
+}
+
+async function stretch(password, salt) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(String(password).normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations: PBKDF2_ROUNDS }, key, 256));
+}
+
+const json = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
+const lang = (value) => (LANGS.includes(value) ? value : 'en');
+const pathOf = (value, fallback) => (typeof value === 'string' && /^\/[A-Za-z0-9\-._~/]{0,120}$/.test(value) && !value.includes('//') ? value : fallback);
+const like = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+/** Limits by something other than the visitor's address, such as an email address. */
+async function limitBy(env, now, scope, id) {
+  const key = `${scope}:${await sha256(`${env.SALT}|${id}`)}`;
+  const window = Math.floor(now / HOUR);
+  const [, , counted] = await batch(env, [[SQL.RATE_PRUNE, window], [SQL.RATE_HIT, key, window], [SQL.RATE_GET, key]]);
+  if (counted.results[0].count > LIMITS[scope]) fail(429, 'rate_limited', { 'retry-after': String(Math.ceil(((window + 1) * HOUR - now) / 1000)) });
+}
+
+async function settings(env) {
+  const found = Object.fromEntries((await rows(env, SQL.MSET_ALL)).map((r) => [r.key, r.value]));
+  return {
+    signup: found.signup !== 'closed',
+    accountPath: pathOf(found.accountPath, '/account/'),
+    siteName: String(found.siteName ?? '').slice(0, 100),
+    tiers: json(found.tiers, []),
+    plans: json(found.plans, []),
+  };
+}
+
+const publicMember = (m) => ({ email: m.email, name: m.name, status: m.status, joined: m.joined, hasPassword: Boolean(m.pw_hash), profile: json(m.profile, {}) });
+
+/** The address a sign-in link points at: the page that asked for it, which must be one of the owner's. */
+const siteBase = (request, env) => {
+  const sites = list(env.SITE_ORIGINS);
+  const origin = request.headers.get('origin');
+  return origin && sites.includes(origin) ? origin : sites[0];
+};
+
+// ---- who may open what ----------------------------------------------------------------
+
+const cleanRule = (rule) => {
+  const mode = rule?.mode;
+  const name = String(rule?.name ?? '').trim().toLowerCase();
+  if (mode === 'members') return { mode, name: '' };
+  const names = name.split(',').map((x) => x.trim());
+  if (!ACCESS_KINDS.includes(mode) || names.length > 10 || !names.every((x) => NAME.test(x))) fail(400, 'bad_request');
+  return { mode, name: names.join(',') };
+};
+
+/** Can someone holding `held` (live grants) open what `rule` guards? */
+function permits(rule, held, config) {
+  if (rule.mode === 'members') return true;
+  const names = rule.name.split(',');
+  if (rule.mode === 'tier') {
+    const best = Math.max(-1, ...held.filter((a) => a.kind === 'tier').map((a) => config.tiers.findIndex((t) => t.id === a.name)));
+    return names.some((name) => { const need = config.tiers.findIndex((t) => t.id === name); return need >= 0 && best >= need; });
+  }
+  return held.some((a) => a.kind === rule.mode && names.includes(a.name));
+}
+
+const unexpired = (access, now) => access.filter((a) => !a.until || a.until > now);
+
+// ---- sessions -------------------------------------------------------------------------
+
+async function startSession(env, now, memberId) {
+  const token = randomToken();
+  const signed = `s1.${token}.${(await hmac(`${env.SALT}|session`, token)).slice(0, 22)}`;
+  await run(env, SQL.SESSION_ADD, await sha256(signed), memberId, now, now + SESSION_LIFE);
+  return signed;
+}
+
+const cookieOf = (request) => {
+  const found = (request.headers.get('cookie') ?? '').split(/;\s*/).find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  return found ? found.slice(SESSION_COOKIE.length + 1) : '';
+};
+
+/** The signed-in member, or null. `viaCookie` is set when the session came from the cookie. */
+async function who(request, env, now) {
+  const header = /^Bearer (s1\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{22})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+  const token = header ?? cookieOf(request);
+  const parts = /^s1\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{22})$/.exec(token);
+  // A forged or damaged token is turned away before the database is asked.
+  if (!parts || !same((await hmac(`${env.SALT}|session`, parts[1])).slice(0, 22), parts[2])) return null;
+  const hash = await sha256(token);
+  const found = await one(env, SQL.SESSION_GET, hash);
+  if (!found || found.expires <= now) return null;
+  const member = await one(env, SQL.MEMBER_BY_ID, found.member_id);
+  if (!member || member.status !== 'active') return null;
+  return { member, hash, viaCookie: !header, csrf: (await hmac(`${env.SALT}|csrf`, hash)).slice(0, 32) };
+}
+
+/** A route for signed-in members. A cookie session also has to prove the request is the page's own. */
+const signedIn = (fn) => async (context) => {
+  const found = await who(context.request, context.env, context.now);
+  if (!found) fail(401, 'signin_required');
+  if (found.viaCookie && context.request.method !== 'GET' && !same(context.request.headers.get('x-lp-csrf') ?? '', found.csrf)) fail(403, 'csrf');
+  return fn({ ...context, ...found });
+};
+
+/** Can the edge's own cookie be sent from this website? Only when both belong to the same site. */
+function sameSite(request, env) {
+  const origin = request.headers.get('origin') ?? '';
+  let site;
+  try { site = new URL(origin).hostname.replace(/^www\./, ''); } catch { return false; }
+  const edge = new URL(request.url).hostname;
+  return edge === site || edge.endsWith(`.${site}`);
+}
+
+const cookie = (value, maxAge) => `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
+
+async function signIn(request, env, now, member, wantsCookie) {
+  const token = await startSession(env, now, member.id);
+  await run(env, SQL.MEMBER_SEEN, now, member.id);
+  await run(env, SQL.LOG_ADD, now, member.id, 'login', '');
+  await batch(env, [[SQL.SESSION_PRUNE, now], [SQL.LOG_PRUNE, now - KEEP_LOG]]);
+  const csrf = (await hmac(`${env.SALT}|csrf`, await sha256(token))).slice(0, 32);
+  const viaCookie = wantsCookie === true && sameSite(request, env);
+  const body = { ok: true, csrf, expires: now + SESSION_LIFE, member: publicMember({ ...member, status: 'active' }), ...(!viaCookie && { session: token }) };
+  return [200, body, viaCookie ? { 'set-cookie': cookie(token, SESSION_LIFE / 1000) } : {}];
+}
+
+// ---- sign-in links and codes ----------------------------------------------------------
+
+/** Make a link and a code for a member, store only their hashes, and email them. */
+async function sendSignIn(env, fetch, { member, base, path, lang: language, kind, extra = '', now, to = member.email }) {
+  const link = randomToken();
+  const typed = code();
+  const life = kind === 'invite' ? INVITE_LIFE : LOGIN_LIFE;
+  await run(env, SQL.LOGIN_SET, member.id, await sha256(link), await sha256(`${env.SALT}|${member.email}|${typed}`), kind, now + life, extra);
+  const sets = await settings(env);
+  const [subject, text] = MAIL_TEXT[kind][lang(language)].map((part) => part
+    .replaceAll('{site}', sets.siteName || new URL(base).hostname).replaceAll('{minutes}', String(life / MINUTE))
+    .replaceAll('{link}', `${base}${pathOf(path, sets.accountPath)}#lp=${link}`).replaceAll('{code}', `${typed.slice(0, 4)}-${typed.slice(4)}`));
+  return sendMail(env, fetch, { to, subject, text });
+}
+
+async function memberLogin({ request, env, ctx, now, fetch }) {
+  const data = await readBody(request, MAX.member);
+  if (data._hp) return [202, { ok: true }];
+  const address = email(data.email);
+  await limit(request, env, now, 'login');
+  if (typeof data.password === 'string' && data.password) return passwordLogin(request, env, now, address, data);
+  await limitBy(env, now, 'mail', address);
+  const name = str(data.name, 100, { optional: true });
+  const base = siteBase(request, env);
+  const options = { base, path: data.next, lang: data.lang, kind: 'login', now };
+  // Every answer is the same "check your email", and the work happens after it, so nothing shows whether the address is known.
+  await later(ctx, (async () => {
+    let member = await one(env, SQL.MEMBER_BY_EMAIL, address);
+    if (!member) {
+      if (!(await settings(env)).signup) return;
+      await run(env, SQL.MEMBER_ADD, address, name, 'pending', now, 'signup');
+      member = await one(env, SQL.MEMBER_BY_EMAIL, address);
+    }
+    if (member.status !== 'blocked') await sendSignIn(env, fetch, { ...options, member });
+  })());
+  return [202, { ok: true }];
+}
+
+async function passwordLogin(request, env, now, address, data) {
+  await limitBy(env, now, 'pwfail', address);
+  const member = await one(env, SQL.MEMBER_BY_EMAIL, address);
+  const known = member?.status === 'active' && member.pw_hash;
+  // The same work is done whether or not the address has a password, so the time taken tells nothing.
+  const tried = await stretch(data.password.slice(0, 200), known ? member.pw_salt : 'lightpost-no-such-member');
+  if (!known || !same(tried, member.pw_hash)) fail(401, 'invalid_login');
+  return signIn(request, env, now, member, data.cookie);
+}
+
+async function memberVerify({ request, env, now }) {
+  const data = await readBody(request, MAX.member);
+  await limit(request, env, now, 'verify');
+  let found;
+  let member;
+  if (typeof data.token === 'string') {
+    if (!TOKEN.test(data.token)) fail(401, 'invalid_token');
+    found = await one(env, SQL.LOGIN_BY_LINK, await sha256(data.token));
+    member = found && await one(env, SQL.MEMBER_BY_ID, found.member_id);
+  } else {
+    const address = email(data.email);
+    await limitBy(env, now, 'pwfail', address);
+    member = await one(env, SQL.MEMBER_BY_EMAIL, address);
+    found = member && await one(env, SQL.LOGIN_OF, member.id);
+    if (found) {
+      const good = found.tries < 5 && same(await sha256(`${env.SALT}|${address}|${typedCode(data.code)}`), found.code_hash);
+      if (!good) {
+        await run(env, SQL.LOGIN_TRY, member.id);
+        found = null;
+      }
+    }
+  }
+  // Unknown, used, expired, wrong and blocked all look the same.
+  if (!found || found.expires <= now || member.status === 'blocked') fail(401, 'invalid_token');
+  await run(env, SQL.LOGIN_DELETE, member.id);
+  if (found.kind === 'email') {
+    try { await run(env, SQL.MEMBER_EMAIL, found.extra, member.id); } catch { fail(401, 'invalid_token'); }
+    member = { ...member, email: found.extra };
+  }
+  return signIn(request, env, now, member, data.cookie);
+}
+
+const memberLogout = signedIn(async ({ env, hash, member, now }) => {
+  await run(env, SQL.SESSION_DELETE, hash);
+  await run(env, SQL.LOG_ADD, now, member.id, 'logout', '');
+  return [200, { ok: true }, { 'set-cookie': cookie('', 0) }];
+});
+
+const memberLogoutAll = signedIn(async ({ env, member }) => {
+  await run(env, SQL.SESSION_DELETE_ALL, member.id);
+  return [200, { ok: true }, { 'set-cookie': cookie('', 0) }];
+});
+
+// ---- the member's own account ---------------------------------------------------------
+
+async function accessOf(env, memberId, now) {
+  const config = await settings(env);
+  const held = unexpired(await rows(env, SQL.ACCESS_OF, memberId), now);
+  return held.map((a) => ({ kind: a.kind, name: a.name, label: a.kind === 'tier' ? config.tiers.find((t) => t.id === a.name)?.label ?? a.name : a.name, until: a.until }));
+}
+
+const memberMe = signedIn(async ({ request, env, member, csrf, now }) => {
+  await limit(request, env, now, 'mread');
+  return [200, { member: publicMember(member), access: await accessOf(env, member.id, now), csrf }];
+});
+
+const memberSave = signedIn(async ({ request, env, member, now }) => {
+  const data = await readBody(request, MAX.member);
+  await limit(request, env, now, 'mwrite');
+  const entries = Object.entries(data.profile && typeof data.profile === 'object' && !Array.isArray(data.profile) ? data.profile : {});
+  if (entries.length > 10) fail(400, 'bad_request');
+  const profile = {};
+  for (const [name, value] of entries) {
+    if (!/^[A-Za-z0-9_ -]{1,40}$/.test(name)) fail(400, 'bad_request');
+    profile[name] = str(value, 200, { optional: true });
+  }
+  await run(env, SQL.MEMBER_PROFILE, str(data.name, 100, { optional: true }), JSON.stringify(profile), member.id);
+  return [200, { ok: true }];
+});
+
+const memberPassword = signedIn(async ({ request, env, member, hash, now }) => {
+  const data = await readBody(request, MAX.member);
+  await limit(request, env, now, 'mwrite');
+  const password = str(data.password, 200);
+  if (password.length < 10) fail(400, 'weak_password');
+  // Changing a password needs the old one; a first password needs only the session.
+  if (member.pw_hash) {
+    await limitBy(env, now, 'pwfail', member.email);
+    if (typeof data.current !== 'string' || !same(await stretch(data.current.slice(0, 200), member.pw_salt), member.pw_hash)) fail(401, 'invalid_login');
+  }
+  const salt = randomToken(16);
+  await run(env, SQL.MEMBER_PASSWORD, salt, await stretch(password, salt), member.id);
+  await run(env, SQL.SESSION_DELETE_OTHERS, member.id, hash);
+  return [200, { ok: true }];
+});
+
+const memberEmail = signedIn(async ({ request, env, ctx, member, now, fetch }) => {
+  const data = await readBody(request, MAX.member);
+  const address = email(data.email);
+  await limitBy(env, now, 'mail', member.email);
+  const base = siteBase(request, env);
+  await later(ctx, (async () => {
+    // The answer is the same whether or not the address is taken.
+    if (await one(env, SQL.MEMBER_BY_EMAIL, address)) return;
+    await sendSignIn(env, fetch, { member, base, path: data.next, lang: data.lang, kind: 'email', extra: address, now, to: address });
+  })());
+  return [202, { ok: true }];
+});
+
+const memberErase = signedIn(async ({ env, member, request, now }) => {
+  const data = await readBody(request, MAX.member);
+  if (data.confirm !== true) fail(400, 'bad_request');
+  await limit(request, env, now, 'mwrite');
+  await batch(env, [...SQL.MEMBER_ERASE.map((sql) => [sql, member.id]), [SQL.MEMBER_DELETE, member.id]]);
+  return [200, { ok: true }, { 'set-cookie': cookie('', 0) }];
+});
+
+const memberOrders = signedIn(async ({ env, member, now }) => {
+  const found = await rows(env, SQL.ORDERS_OF, member.id);
+  const files = (await rows(env, SQL.CONTENT_LIST)).filter((c) => c.kind === 'file').map((c) => ({ id: c.id, title: c.title, rule: json(c.rule, {}) }));
+  const held = unexpired(await rows(env, SQL.ACCESS_OF, member.id), now);
+  const config = await settings(env);
+  // An order's product is the plan key it came with, and the owner's plan list says which product that grants.
+  const products = (o) => [o.product, ...config.plans.filter((p) => p.plan === o.product && p.kind === 'product').map((p) => p.name)];
+  return [200, {
+    items: found.map((o) => ({
+      id: o.id, title: o.title, amount: o.amount, currency: o.currency, status: o.status, at: o.at,
+      // A paid order lists the files its product opens; a refunded one lists none.
+      downloads: o.status === 'paid' ? files.filter((f) => f.rule.mode === 'product' && f.rule.name.split(',').some((n) => products(o).includes(n)) && permits(f.rule, held, config)).map((f) => ({ id: f.id, title: f.title })) : [],
+    })),
+  }];
+});
+
+// ---- subscriptions --------------------------------------------------------------------
+
+const manageUrl = (env, provider) => {
+  const url = provider === 'stripe' ? env.MANAGE_URL_STRIPE : provider === 'gumroad' ? env.MANAGE_URL_GUMROAD : '';
+  return isHttps(url ?? '') ? url : '';
+};
+
+const memberSubs = signedIn(async ({ env, member }) => [200, {
+  items: (await rows(env, SQL.SUBS_OF, member.id)).map((s) => ({
+    id: s.id, provider: s.provider, plan: s.plan, status: s.status, renews: s.renews, cancelAtEnd: s.cancel_at_end === 1,
+    // Cancel and resume are made here only when the owner gave this Worker the provider's key; otherwise the provider's own page does it.
+    direct: s.provider === 'stripe' && Boolean(env.STRIPE_KEY), manage: Boolean(manageUrl(env, s.provider) || (s.provider === 'stripe' && env.STRIPE_KEY && s.customer)),
+  })),
+}]);
+
+/** One call to the owner's payment provider with the owner's own key. */
+async function stripe(env, fetch, path, form) {
+  try {
+    const response = await fetch(`https://api.stripe.com/v1/${path}`, { method: 'POST', headers: { authorization: `Bearer ${env.STRIPE_KEY}`, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString() });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+const subscriptionOf = async (env, member, id) => (await one(env, SQL.SUB_OF, member.id, id)) ?? fail(404, 'not_found');
+
+const changeSub = (cancel) => signedIn(async ({ env, request, member, params, now, fetch }) => {
+  await limit(request, env, now, 'mwrite');
+  const sub = await subscriptionOf(env, member, Number(params.id));
+  if (sub.provider === 'stripe' && env.STRIPE_KEY) {
+    if (!await stripe(env, fetch, `subscriptions/${encodeURIComponent(sub.ext)}`, { cancel_at_period_end: String(cancel) })) fail(502, 'provider_error');
+    await run(env, SQL.SUB_FLAG, cancel ? 1 : 0, sub.id);
+    return [200, { ok: true, mode: 'done' }];
+  }
+  const url = manageUrl(env, sub.provider);
+  return url ? [200, { ok: true, mode: 'link', url }] : fail(404, 'no_portal');
+});
+
+const subPortal = signedIn(async ({ env, request, member, params, now, fetch }) => {
+  await limit(request, env, now, 'mwrite');
+  const sub = await subscriptionOf(env, member, Number(params.id));
+  if (sub.provider === 'stripe' && env.STRIPE_KEY && sub.customer) {
+    const made = await stripe(env, fetch, 'billing_portal/sessions', { customer: sub.customer, return_url: request.headers.get('origin') ?? '' });
+    if (!isHttps(made?.url ?? '')) fail(502, 'provider_error');
+    return [200, { ok: true, url: made.url }];
+  }
+  const url = manageUrl(env, sub.provider);
+  return url ? [200, { ok: true, url }] : fail(404, 'no_portal');
+});
+
+// ---- locked content -------------------------------------------------------------------
+
+const base64Bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+async function memberContent({ request, env, now, params }) {
+  await limit(request, env, now, 'content');
+  const item = await one(env, SQL.CONTENT_GET, params.id) ?? fail(404, 'not_found');
+  const rule = json(item.rule, { mode: 'members', name: '' });
+  const config = await settings(env);
+  const found = await who(request, env, now);
+  const need = { mode: rule.mode, name: rule.name, label: rule.mode === 'tier' ? rule.name.split(',').map((n) => config.tiers.find((t) => t.id === n)?.label ?? n).join(', ') : rule.name };
+  if (!found) fail(401, 'signin_required', {}, { need });
+  const held = unexpired(await rows(env, SQL.ACCESS_OF, found.member.id), now);
+  if (!permits(rule, held, config)) {
+    await run(env, SQL.LOG_ADD, now, found.member.id, 'denied', item.id);
+    fail(403, 'upgrade_required', {}, { need });
+  }
+  await run(env, SQL.LOG_ADD, now, found.member.id, item.kind === 'file' ? 'download' : 'view', item.id);
+  if (item.kind !== 'file') return [200, { kind: item.kind, title: item.title, html: item.html }];
+  const parts = (await rows(env, SQL.CHUNKS_GET, item.id)).map((c) => base64Bytes(c.data));
+  if (parts.length !== item.chunks) fail(404, 'not_found');
+  const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  parts.reduce((at, p) => { bytes.set(p, at); return at + p.length; }, 0);
+  const safe = /^(image\/(png|jpeg|webp|gif|avif)|application\/pdf|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+)$/.test(item.type);
+  return [200, {
+    binary: bytes,
+    headers: {
+      'content-type': safe ? item.type : 'application/octet-stream',
+      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(item.title.replace(/[\\/"]/g, '_'))}`,
+      'content-security-policy': "default-src 'none'; sandbox",
+    },
+  }];
+}
+
+// ---- payment provider webhooks --------------------------------------------------------
+
+const PERIOD = { monthly: 31 * DAY, quarterly: 92 * DAY, biannually: 183 * DAY, yearly: 366 * DAY, every_two_years: 732 * DAY };
+
+/** Stripe's events, as the few things this Worker acts on. */
+function stripeEvent(event) {
+  const o = event?.data?.object ?? {};
+  const price = o.lines?.data?.[0]?.price?.id ?? o.items?.data?.[0]?.price?.id ?? '';
+  const common = { provider: 'stripe', customer: String(o.customer ?? ''), currency: String(o.currency ?? '') };
+  switch (event?.type) {
+    case 'checkout.session.completed':
+      if (o.payment_status === 'unpaid') return null;
+      return { ...common, type: 'paid', email: o.customer_details?.email ?? o.customer_email ?? '', ref: o.id, alt: String(o.payment_intent ?? ''), sub: String(o.subscription ?? ''), plan: o.metadata?.plan ?? '', product: o.metadata?.product ?? o.metadata?.plan ?? '', title: o.metadata?.title ?? o.metadata?.plan ?? '', amount: o.amount_total ?? 0, order: !o.subscription };
+    case 'invoice.paid':
+      return { ...common, type: 'paid', email: o.customer_email ?? '', ref: o.id, sub: String(o.subscription ?? ''), plan: price, product: price, title: price, amount: o.amount_paid ?? 0, renews: (o.lines?.data?.[0]?.period?.end ?? 0) * 1000, order: true };
+    case 'invoice.payment_failed':
+      return { ...common, type: 'failed', sub: String(o.subscription ?? '') };
+    case 'customer.subscription.updated':
+      return { ...common, type: ['canceled', 'unpaid', 'incomplete_expired'].includes(o.status) ? 'end' : 'update', sub: o.id, plan: price, status: o.status === 'past_due' ? 'past_due' : 'active', renews: (o.current_period_end ?? 0) * 1000, cancelAtEnd: o.cancel_at_period_end === true };
+    case 'customer.subscription.deleted':
+      return { ...common, type: 'end', sub: o.id, plan: price };
+    case 'charge.refunded':
+      return { ...common, type: 'refund', alt: String(o.payment_intent ?? ''), ref: '' };
+    default:
+      return null;
+  }
+}
+
+/** Gumroad's "ping": a form post with the sale in it. */
+function gumroadEvent(form) {
+  const plan = form.product_permalink || form.product_id || '';
+  const at = Date.parse(form.sale_timestamp ?? '') || 0;
+  const common = { provider: 'gumroad', email: String(form.email ?? '').toLowerCase(), ref: form.sale_id || form.subscription_id || '', sub: form.subscription_id ?? '', plan, product: plan, title: form.product_name ?? plan, amount: Number(form.price) || 0, currency: String(form.currency ?? '').toLowerCase(), customer: '' };
+  switch (form.resource_name || 'sale') {
+    case 'sale': {
+      if (form.refunded === 'true') return { ...common, type: 'refund' };
+      const span = PERIOD[form.recurrence];
+      return { ...common, type: 'paid', order: true, ...(span && { renews: (at || Date.now()) + span }) };
+    }
+    case 'refunded': case 'dispute': return { ...common, type: 'refund' };
+    case 'cancellation': return { ...common, type: 'update', cancelAtEnd: true, status: 'active' };
+    case 'subscription_ended': return { ...common, type: 'end' };
+    case 'subscription_restarted': case 'subscription_updated': return { ...common, type: 'update', cancelAtEnd: false, status: 'active' };
+    default: return null;
+  }
+}
+
+/** The plain form any other provider (through an automation) can send. */
+function plainEvent(data) {
+  if (!['paid', 'failed', 'update', 'end', 'refund'].includes(data.type)) return null;
+  const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+  const number = (value) => (Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
+  return {
+    provider: 'hook', type: data.type, email: text(data.email, 254).toLowerCase(), ref: text(data.ref, 200), alt: '', sub: text(data.sub, 200), customer: '',
+    plan: text(data.plan, 200), product: text(data.product ?? data.plan, 200), title: text(data.title ?? data.plan, 150), amount: number(data.amount), currency: text(data.currency, 10).toLowerCase(),
+    renews: number(data.renews), cancelAtEnd: data.cancelAtEnd === true, status: data.status === 'past_due' ? 'past_due' : 'active', order: data.type === 'paid' && data.ref !== undefined,
+  };
+}
+
+/** Make the member's access, orders and subscription match what the provider says. */
+async function applyEvent(env, now, ev) {
+  const config = await settings(env);
+  const sub = ev.sub ? await one(env, SQL.SUB_BY_EXT, ev.provider, ev.sub) : null;
+  let memberId = sub?.member_id ?? 0;
+  if (!memberId && ev.type === 'refund') memberId = (await one(env, SQL.ORDER_FIND, ev.provider, ev.ref ?? '', ev.alt ?? ''))?.member_id ?? 0;
+  const address = String(ev.email ?? '').trim().toLowerCase();
+  if (!memberId && address.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    await run(env, SQL.MEMBER_ADD, address, '', 'active', now, ev.provider);
+    memberId = (await one(env, SQL.MEMBER_BY_EMAIL, address)).id;
+  }
+  if (!memberId) return;
+  const plan = ev.plan || sub?.plan || '';
+  const grants = config.plans.filter((p) => p.plan === plan);
+  const status = ev.type === 'failed' ? 'past_due' : ev.type === 'end' || ev.type === 'refund' ? 'cancelled' : ev.status ?? 'active';
+  // A subscription keeps access until its paid period ends plus a few days; each renewal moves that date on.
+  const until = ev.renews ? ev.renews + GRACE : ev.sub ? now + 35 * DAY : 0;
+
+  if (ev.type === 'refund') {
+    const order = await one(env, SQL.ORDER_FIND, ev.provider, ev.ref ?? '', ev.alt ?? '');
+    if (order) {
+      await run(env, SQL.MORDER_STATUS, 'refunded', order.id);
+      await run(env, SQL.ACCESS_REVOKE_REF, memberId, ev.provider, order.product);
+    }
+    if (plan) await run(env, SQL.ACCESS_REVOKE_REF, memberId, ev.provider, plan);
+  } else if (ev.type === 'end') {
+    if (plan) await run(env, SQL.ACCESS_REVOKE_REF, memberId, ev.provider, plan);
+  } else if (ev.type === 'paid' || ev.type === 'update') {
+    if (ev.type === 'paid' && ev.order && ev.ref) await run(env, SQL.MORDER_ADD, memberId, ev.provider, ev.ref, ev.alt ?? '', ev.title || plan || 'Order', plan || ev.product || '', ev.amount ?? 0, ev.currency ?? '', 'paid', now);
+    // A change that carries no new paid-until date leaves access as it was.
+    for (const g of ev.type === 'paid' || ev.renews ? grants : []) await run(env, SQL.ACCESS_SET, memberId, g.kind, g.name, until, ev.provider, plan);
+  }
+  if (ev.sub) await run(env, SQL.SUB_UPSERT, memberId, ev.provider, ev.sub, ev.customer ?? '', plan, status, ev.renews ?? 0, ev.cancelAtEnd ? 1 : 0, now);
+}
+
+/** The signature header Stripe sends, and the same form for the plain hook: t=<seconds>,v1=<hmac of "t.body">. */
+async function signedBody(request, secretKey, now) {
+  const text = await request.text();
+  if (text.length > MAX.hook) fail(413, 'too_large');
+  const parts = Object.fromEntries((request.headers.get('stripe-signature') ?? request.headers.get('x-lightpost-signature') ?? '').split(',').map((p) => p.trim().split('=')));
+  const stamp = Number(parts.t);
+  if (!Number.isFinite(stamp) || Math.abs(now / 1000 - stamp) > 300) fail(401, 'unauthorized');
+  const expected = await hmac(secretKey, `${parts.t}.${text}`);
+  if (!same(expected, String(parts.v1 ?? ''))) fail(401, 'unauthorized');
+  return text;
+}
+
+async function memberWebhook({ request, env, now, params }) {
+  await limit(request, env, now, 'hook');
+  let ev;
+  if (params.provider === 'gumroad') {
+    // Gumroad's ping carries no signature, so the address itself holds the secret.
+    if (!env.GUMROAD_SECRET || !await safeEqual(params.secret ?? '', env.GUMROAD_SECRET)) fail(401, 'unauthorized');
+    const text = await request.text();
+    if (text.length > MAX.hook) fail(413, 'too_large');
+    ev = gumroadEvent(Object.fromEntries(new URLSearchParams(text)));
+  } else {
+    const key = params.provider === 'stripe' ? env.STRIPE_WEBHOOK_SECRET : env.HOOK_SECRET;
+    if (!key) fail(404, 'not_found');
+    const body = json(await signedBody(request, key, now), null);
+    if (!body || typeof body !== 'object') fail(400, 'bad_request');
+    ev = params.provider === 'stripe' ? stripeEvent(body) : plainEvent(body);
+  }
+  if (ev) await applyEvent(env, now, ev);
+  // A valid message is always answered "received", so the provider does not keep retrying what is of no interest.
+  return [200, { ok: true, received: Boolean(ev) }];
+}
+
+// ---- the owner's admin calls ----------------------------------------------------------
+
+const when = (ms) => (ms ? new Date(ms).toISOString() : '');
+const memberId = (params) => Number(params.id);
+
+async function memberRow(env, id) {
+  return (await one(env, SQL.MEMBER_BY_ID, id)) ?? fail(404, 'not_found');
+}
+
+const summary = (m, access) => ({ id: m.id, email: m.email, name: m.name, status: m.status, joined: m.joined, seen: m.seen, source: m.source, access: access.map((a) => ({ kind: a.kind, name: a.name, until: a.until, source: a.source })) });
+
+async function adminMembers({ env, url }) {
+  const q = (url.searchParams.get('q') ?? '').slice(0, 100);
+  const offset = Math.max(0, Math.floor(Number(url.searchParams.get('offset'))) || 0);
+  const found = await rows(env, SQL.MEMBER_LIST, q, like(q), like(q), count(url, 50), offset);
+  const access = found.length ? await rows(env, SQL.ACCESS_RANGE, Math.min(...found.map((m) => m.id)), Math.max(...found.map((m) => m.id))) : [];
+  return [200, { items: found.map((m) => summary(m, access.filter((a) => a.member_id === m.id))), total: (await one(env, SQL.MEMBER_COUNT)).n }];
+}
+
+async function adminMember({ env, params, now }) {
+  const m = await memberRow(env, memberId(params));
+  return [200, {
+    ...summary(m, await rows(env, SQL.ACCESS_OF, m.id)),
+    orders: await rows(env, SQL.ORDERS_OF, m.id), subscriptions: (await rows(env, SQL.SUBS_OF, m.id)).map((s) => ({ id: s.id, provider: s.provider, plan: s.plan, status: s.status, renews: s.renews, cancelAtEnd: s.cancel_at_end === 1 })),
+    log: (await rows(env, SQL.LOG_LIST, m.id, m.id, '', '', 50)).map((l) => ({ at: l.at, what: l.what, target: l.target })), now,
+  }];
+}
+
+async function adminAddMember({ request, env, ctx, now, fetch }) {
+  const data = await readBody(request, MAX.admin);
+  const address = email(data.email);
+  await run(env, SQL.MEMBER_ADD, address, str(data.name, 100, { optional: true }), 'pending', now, 'owner');
+  const member = await one(env, SQL.MEMBER_BY_EMAIL, address);
+  for (const kind of ACCESS_KINDS) {
+    if (data[kind]) await run(env, SQL.ACCESS_SET, member.id, kind, cleanRule({ mode: kind, name: data[kind] }).name, 0, 'manual', '');
+  }
+  if (data.invite === true) await later(ctx, sendSignIn(env, fetch, { member, base: siteBase(request, env), path: data.next, lang: data.lang, kind: 'invite', now }));
+  return [201, { ok: true, id: member.id }];
+}
+
+async function adminEditMember({ request, env, params }) {
+  const data = await readBody(request, MAX.admin);
+  const m = await memberRow(env, memberId(params));
+  const status = ['active', 'pending', 'blocked'].includes(data.status) ? data.status : m.status;
+  try {
+    await run(env, SQL.MEMBER_EDIT, data.name === undefined ? m.name : str(data.name, 100, { optional: true }), status, data.email === undefined ? m.email : email(data.email), m.id);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    fail(409, 'exists');
+  }
+  // Blocking ends every open session at once.
+  if (status === 'blocked') await run(env, SQL.SESSION_DELETE_ALL, m.id);
+  return [200, { ok: true }];
+}
+
+async function adminDeleteMember({ env, params }) {
+  const m = await memberRow(env, memberId(params));
+  await batch(env, [...SQL.MEMBER_ERASE.map((sql) => [sql, m.id]), [SQL.MEMBER_DELETE, m.id]]);
+  return [200, { ok: true }];
+}
+
+async function adminGrant({ request, env, params }) {
+  const data = await readBody(request, MAX.admin);
+  const m = await memberRow(env, memberId(params));
+  if (!ACCESS_KINDS.includes(data.kind)) fail(400, 'bad_request');
+  const until = data.until === undefined || data.until === null || data.until === '' ? 0 : Date.parse(String(data.until));
+  if (!Number.isFinite(until) || until < 0) fail(400, 'bad_request');
+  await run(env, SQL.ACCESS_SET, m.id, data.kind, cleanRule({ mode: data.kind, name: data.name }).name, until, 'manual', '');
+  return [200, { ok: true }];
+}
+
+async function adminRevoke({ request, env, params }) {
+  const data = await readBody(request, MAX.admin);
+  const m = await memberRow(env, memberId(params));
+  if (!ACCESS_KINDS.includes(data.kind)) fail(400, 'bad_request');
+  await run(env, SQL.ACCESS_REVOKE, m.id, data.kind, cleanRule({ mode: data.kind, name: data.name }).name);
+  return [200, { ok: true }];
+}
+
+async function adminInvite({ request, env, ctx, params, now, fetch }) {
+  const data = await readBody(request, MAX.admin);
+  const ids = params.id ? [memberId(params)] : (Array.isArray(data.ids) ? data.ids : []);
+  if (!ids.length || ids.length > 25 || !ids.every((id) => Number.isInteger(id))) fail(400, 'bad_request');
+  const base = siteBase(request, env);
+  let sent = 0;
+  for (const id of ids) {
+    const member = params.id ? await memberRow(env, id) : await one(env, SQL.MEMBER_BY_ID, id);
+    if (member && member.status !== 'blocked') {
+      await later(ctx, sendSignIn(env, fetch, { member, base, path: data.next, lang: data.lang, kind: 'invite', now }));
+      sent += 1;
+    }
+  }
+  return [200, { ok: true, sent, mail: mailReady(env) }];
+}
+
+// A small spreadsheet reader: quoted cells, doubled quotes, commas or semicolons, any line ending.
+function parseCsv(text) {
+  const out = [];
+  let row = [];
+  let cellText = '';
+  let quoted = false;
+  const delimiter = (text.split(/\r?\n/, 1)[0].match(/;/g) ?? []).length > (text.split(/\r?\n/, 1)[0].match(/,/g) ?? []).length ? ';' : ',';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cellText += '"'; i++; } else if (c === '"') quoted = false; else cellText += c;
+    } else if (c === '"') quoted = true;
+    else if (c === delimiter) { row.push(cellText); cellText = ''; } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cellText);
+      cellText = '';
+      if (row.some((x) => x.trim())) out.push(row);
+      row = [];
+    } else cellText += c;
+  }
+  row.push(cellText);
+  if (row.some((x) => x.trim())) out.push(row);
+  return out;
+}
+
+async function adminImport({ request, env, now }) {
+  const data = await readBody(request, MAX.import);
+  const table2 = parseCsv(str(data.csv, MAX.import));
+  const head = (table2.shift() ?? []).map((x) => x.trim().toLowerCase());
+  const at = (name) => head.indexOf(name);
+  if (at('email') < 0) fail(400, 'bad_request');
+  if (table2.length > 2000) fail(413, 'too_large');
+  const errors = [];
+  const statements = [];
+  let valid = 0;
+  const before = (await one(env, SQL.MEMBER_COUNT)).n;
+  table2.forEach((cells, i) => {
+    const get = (name) => (at(name) < 0 ? '' : String(cells[at(name)] ?? '').trim());
+    const address = get('email').toLowerCase();
+    try {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) throw new Error('email');
+      const grants = [];
+      for (const kind of ACCESS_KINDS) {
+        for (const name of get(kind).split(/[;|]/).map((x) => x.trim()).filter(Boolean)) grants.push([kind, cleanRule({ mode: kind, name }).name]);
+      }
+      const until = get('until') ? Date.parse(get('until')) : 0;
+      if (!Number.isFinite(until)) throw new Error('until');
+      statements.push([SQL.MEMBER_UPSERT, address, clean(get('name')).slice(0, 100), now]);
+      for (const [kind, name] of grants) statements.push([SQL.ACCESS_SET_BY_EMAIL, address, kind, name, until, 'import']);
+      valid += 1;
+    } catch {
+      errors.push({ row: i + 2 });
+    }
+  });
+  for (let i = 0; i < statements.length; i += 80) await batch(env, statements.slice(i, i + 80));
+  const added = (await one(env, SQL.MEMBER_COUNT)).n - before;
+  return [200, { ok: true, added, updated: valid - added, errors: errors.slice(0, 50), skipped: errors.length }];
+}
+
+async function exportMembers({ env }) {
+  const found = await rows(env, SQL.MEMBER_LIST, '', '', '', 100000, 0);
+  const access = found.length ? await rows(env, SQL.ACCESS_RANGE, 0, Number.MAX_SAFE_INTEGER) : [];
+  const names = (m, kind) => access.filter((a) => a.member_id === m.id && a.kind === kind).map((a) => a.name).join(';');
+  return [200, table(['email', 'name', 'status', 'joined', 'last sign-in', 'tier', 'group', 'product', 'source'], found.map((m) => [m.email, m.name, m.status, when(m.joined), when(m.seen), names(m, 'tier'), names(m, 'group'), names(m, 'product'), m.source]))];
+}
+
+async function adminLog({ env, url }) {
+  const member = Math.floor(Number(url.searchParams.get('member'))) || 0;
+  const target = (url.searchParams.get('target') ?? '').slice(0, 100);
+  const found = await rows(env, SQL.LOG_LIST, member, member, target, target, count(url, 100));
+  return [200, { items: found.map((l) => ({ id: l.id, at: l.at, memberId: l.member_id, email: l.email ?? '', what: l.what, target: l.target })) }];
+}
+
+async function exportLog({ env }) {
+  const found = await rows(env, SQL.LOG_LIST, 0, 0, '', '', 100000);
+  return [200, table(['when', 'member', 'what', 'target'], found.map((l) => [when(l.at), l.email ?? '', l.what, l.target]))];
+}
+
+async function adminSettings({ env }) {
+  const config = await settings(env);
+  return [200, { ...config, mail: mailReady(env), mailer: mailReady(env) ? env.MAIL_PROVIDER : '', stripe: Boolean(env.STRIPE_WEBHOOK_SECRET), gumroad: Boolean(env.GUMROAD_SECRET), hook: Boolean(env.HOOK_SECRET) }];
+}
+
+async function adminSaveSettings({ request, env }) {
+  const data = await readBody(request, MAX.admin);
+  const puts = [];
+  if (data.signup !== undefined) puts.push(['signup', data.signup === false ? 'closed' : 'open']);
+  if (data.accountPath !== undefined) puts.push(['accountPath', pathOf(data.accountPath, null) ?? fail(400, 'bad_request')]);
+  if (data.siteName !== undefined) puts.push(['siteName', str(data.siteName, 100, { optional: true })]);
+  if (data.tiers !== undefined) {
+    if (!Array.isArray(data.tiers) || data.tiers.length > 20) fail(400, 'bad_request');
+    const tiers = data.tiers.map((t) => ({ id: String(t?.id ?? '').toLowerCase(), label: str(t?.label, 60) }));
+    if (!tiers.every((t) => NAME.test(t.id)) || new Set(tiers.map((t) => t.id)).size !== tiers.length) fail(400, 'bad_request');
+    puts.push(['tiers', JSON.stringify(tiers)]);
+  }
+  if (data.plans !== undefined) {
+    if (!Array.isArray(data.plans) || data.plans.length > 100) fail(400, 'bad_request');
+    const plans = data.plans.map((p) => ({ plan: str(p?.plan, 200), kind: p?.kind, name: cleanRule({ mode: p?.kind, name: p?.name }).name }));
+    puts.push(['plans', JSON.stringify(plans)]);
+  }
+  if (puts.length) await batch(env, puts.map(([key, value]) => [SQL.MSET_PUT, key, value]));
+  return [200, { ok: true }];
+}
+
+async function adminContentList({ env }) {
+  return [200, { items: (await rows(env, SQL.CONTENT_LIST)).map((c) => ({ id: c.id, kind: c.kind, title: c.title, rule: json(c.rule, {}), type: c.type, size: c.size, complete: c.kind !== 'file' || c.chunks > 0, updated: c.updated })) }];
+}
+
+const CONTENT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/;
+
+async function adminContentPut({ request, env, params, now }) {
+  const data = await readBody(request, MAX.content);
+  if (!CONTENT_ID.test(params.id) || !['page', 'section', 'file'].includes(data.kind)) fail(400, 'bad_request');
+  const rule = JSON.stringify(cleanRule(data.rule));
+  const title = str(data.title, 150);
+  if (data.kind !== 'file') {
+    const html = str(data.html, MAX.content);
+    const source = str(data.source, MAX.content, { optional: true });
+    await run(env, SQL.CHUNKS_DELETE, params.id);
+    await run(env, SQL.CONTENT_SET, params.id, data.kind, title, rule, '', html, source, 0, html.length, now);
+    return [200, { ok: true }];
+  }
+  // A file arrives in pieces of base64: piece 0 starts it afresh, and it can be opened once all have come.
+  const total = data.total;
+  const n = data.n;
+  if (!Number.isInteger(total) || total < 1 || total > 8 || !Number.isInteger(n) || n < 0 || n >= total) fail(400, 'bad_request');
+  const piece = str(data.data, MAX.content);
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(piece)) fail(400, 'bad_request');
+  if (n === 0) await run(env, SQL.CHUNKS_DELETE, params.id);
+  await run(env, SQL.CHUNK_SET, params.id, n, piece);
+  const done = (await rows(env, SQL.CHUNKS_GET, params.id)).length;
+  await run(env, SQL.CONTENT_SET, params.id, 'file', title, rule, str(data.type, 100, { optional: true }), '', '', done === total ? total : 0, Math.floor(piece.length * 0.75) * total, now);
+  return [200, { ok: true, complete: done === total }];
+}
+
+async function adminContentSource({ env, params }) {
+  const item = await one(env, SQL.CONTENT_SOURCE, params.id) ?? fail(404, 'not_found');
+  return [200, { id: item.id, kind: item.kind, title: item.title, rule: json(item.rule, {}), source: item.source }];
+}
+
+async function adminContentDelete({ env, params }) {
+  await one(env, SQL.CONTENT_GET, params.id) ?? fail(404, 'not_found');
+  await run(env, SQL.CHUNKS_DELETE, params.id);
+  await run(env, SQL.CONTENT_DELETE, params.id);
+  return [200, { ok: true }];
+}
+
+const MEMBER_ROUTES = [
+  { method: 'POST', path: P('/m/login'), run: memberLogin },
+  { method: 'POST', path: P('/m/verify'), run: memberVerify },
+  { method: 'POST', path: P('/m/logout'), run: memberLogout },
+  { method: 'POST', path: P('/m/logout-all'), run: memberLogoutAll },
+  { method: 'GET', path: P('/m/me'), run: memberMe },
+  { method: 'POST', path: P('/m/me'), run: memberSave },
+  { method: 'DELETE', path: P('/m/me'), run: memberErase },
+  { method: 'POST', path: P('/m/password'), run: memberPassword },
+  { method: 'POST', path: P('/m/email'), run: memberEmail },
+  { method: 'GET', path: P('/m/orders'), run: memberOrders },
+  { method: 'GET', path: P('/m/subscriptions'), run: memberSubs },
+  { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/cancel'), run: changeSub(true) },
+  { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/resume'), run: changeSub(false) },
+  { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/portal'), run: subPortal },
+  { method: 'GET', path: P('/m/c/(?<id>[A-Za-z0-9][A-Za-z0-9_.-]{0,79})'), run: memberContent },
+  { method: 'POST', path: P('/m/hook/gumroad/(?<secret>[A-Za-z0-9_-]{16,200})'), hook: true, run: (c) => memberWebhook({ ...c, params: { ...c.params, provider: 'gumroad' } }) },
+  { method: 'POST', path: P('/m/hook/(?<provider>stripe|hook)'), hook: true, run: memberWebhook },
+  { method: 'GET', path: P('/admin/members'), admin: true, run: adminMembers },
+  { method: 'POST', path: P('/admin/members'), admin: true, run: adminAddMember },
+  { method: 'POST', path: P('/admin/members/import'), admin: true, run: adminImport },
+  { method: 'POST', path: P('/admin/members/invite'), admin: true, run: adminInvite },
+  { method: 'GET', path: P('/admin/members/settings'), admin: true, run: adminSettings },
+  { method: 'POST', path: P('/admin/members/settings'), admin: true, run: adminSaveSettings },
+  { method: 'GET', path: P('/admin/members/log'), admin: true, run: adminLog },
+  { method: 'GET', path: P('/admin/members/content'), admin: true, run: adminContentList },
+  { method: 'PUT', path: P('/admin/members/content/(?<id>[^/]{1,80})'), admin: true, run: adminContentPut },
+  { method: 'GET', path: P('/admin/members/content/(?<id>[^/]{1,80})'), admin: true, run: adminContentSource },
+  { method: 'DELETE', path: P('/admin/members/content/(?<id>[^/]{1,80})'), admin: true, run: adminContentDelete },
+  { method: 'GET', path: P('/admin/members/(?<id>\\d{1,15})'), admin: true, run: adminMember },
+  { method: 'POST', path: P('/admin/members/(?<id>\\d{1,15})'), admin: true, run: adminEditMember },
+  { method: 'DELETE', path: P('/admin/members/(?<id>\\d{1,15})'), admin: true, run: adminDeleteMember },
+  { method: 'POST', path: P('/admin/members/(?<id>\\d{1,15})/grant'), admin: true, run: adminGrant },
+  { method: 'POST', path: P('/admin/members/(?<id>\\d{1,15})/revoke'), admin: true, run: adminRevoke },
+  { method: 'POST', path: P('/admin/members/(?<id>\\d{1,15})/invite'), admin: true, run: adminInvite },
+  { method: 'GET', path: P('/admin/export/members'), admin: true, run: exportMembers },
+  { method: 'GET', path: P('/admin/export/access-log'), admin: true, run: exportLog },
+];
+
 const ROUTES = [
   { method: 'GET', path: P('/'), open: true, run: () => [200, { ok: true, name: 'lightpost-edge', version: VERSION }] },
   { method: 'POST', path: P('/f/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postForm },
@@ -920,6 +1864,7 @@ const ROUTES = [
   { method: 'GET', path: P('/admin/export/rsvps'), admin: true, run: exportRsvps },
   { method: 'GET', path: P('/admin/export/orders'), admin: true, run: exportOrders },
   { method: 'GET', path: P('/admin/export/registry'), admin: true, run: exportRegistry },
+  ...MEMBER_ROUTES,
 ];
 
 const isAdminPath = (path) => path === '/live' || path.startsWith('/admin/');
@@ -936,7 +1881,7 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
   const admin = isAdminPath(url.pathname);
   const allowed = [...list(env.SITE_ORIGINS), ...(admin ? list(env.ADMIN_ORIGINS) : [])];
   const cors = origin && allowed.includes(origin)
-    ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400', vary: 'origin' }
+    ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type, authorization, x-lp-csrf', 'access-control-allow-credentials': 'true', 'access-control-max-age': '86400', vary: 'origin' }
     : { vary: 'origin' };
   const reply = (status, data, extra = {}) => new Response(status === 204 ? null : JSON.stringify(data), {
     status,
@@ -955,14 +1900,16 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
     if (!route.open) {
       if (!env.DB || !env.SALT) fail(500, 'not_configured');
       // The browser always says where a request comes from; a visitor's page must be one of the owner's.
-      if (admin ? origin && !cors['access-control-allow-origin'] : !cors['access-control-allow-origin']) fail(403, 'forbidden');
+      // A payment provider's webhook is not from a page: it proves itself by its signature instead.
+      if (!route.hook && (admin ? origin && !cors['access-control-allow-origin'] : !cors['access-control-allow-origin'])) fail(403, 'forbidden');
       if (admin && !await isAdmin(request, env)) fail(401, 'unauthorized');
     }
-    const [status, data] = await route.run({ request, env, ctx, now, fetch, params, url });
+    const [status, data, extra] = await route.run({ request, env, ctx, now, fetch, params, url });
+    if (data?.binary) return new Response(data.binary, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors, ...data.headers } });
     if (data?.csv !== undefined) return new Response(data.csv, { status, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${url.pathname.split('/').pop()}.csv"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors } });
-    return reply(status, data);
+    return reply(status, data, extra);
   } catch (error) {
-    if (error instanceof HttpError) return reply(error.status, { error: error.code }, error.headers);
+    if (error instanceof HttpError) return reply(error.status, { ...error.extra, error: error.code }, error.headers);
     // Nothing is logged: what went wrong may contain what a visitor typed.
     return reply(500, { error: 'server' });
   }

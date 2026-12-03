@@ -43,4 +43,30 @@ export const MIGRATIONS = [
       'CREATE INDEX claims_by_item ON claims (cfg, item)',
     ],
   },
+  {
+    // Members areas and customer accounts: people who sign in to a site, what they may open, what they bought.
+    // Named 0020 so other features' steps can be added beside it; the Helper runs whichever a database lacks.
+    name: '0020_members',
+    statements: [
+      "CREATE TABLE members (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, pw_salt TEXT NOT NULL DEFAULT '', pw_hash TEXT NOT NULL DEFAULT '', profile TEXT NOT NULL DEFAULT '{}', joined INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT '')",
+      // What a member holds: a tier (ordered levels), a group or a product. `until` 0 means no end; `source` says who gave it.
+      "CREATE TABLE member_access (member_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, until INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', ref TEXT NOT NULL DEFAULT '', PRIMARY KEY (member_id, kind, name, source))",
+      // One open sign-in link and code per member, stored only as hashes.
+      'CREATE TABLE member_logins (member_id INTEGER PRIMARY KEY, link_hash TEXT NOT NULL, code_hash TEXT NOT NULL, kind TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, extra TEXT NOT NULL DEFAULT \'\')',
+      'CREATE INDEX member_logins_by_link ON member_logins (link_hash)',
+      'CREATE TABLE member_sessions (hash TEXT PRIMARY KEY, member_id INTEGER NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL)',
+      'CREATE INDEX member_sessions_by_member ON member_sessions (member_id)',
+      'CREATE TABLE member_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      // Locked pages, sections and files. The words and bytes live only here and are served only to people who may see them.
+      "CREATE TABLE member_content (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, rule TEXT NOT NULL, type TEXT NOT NULL DEFAULT '', html TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', chunks INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)",
+      'CREATE TABLE member_chunks (id TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, n))',
+      // Who opened what and when. No address and no browser string.
+      'CREATE TABLE member_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, member_id INTEGER NOT NULL, what TEXT NOT NULL, target TEXT NOT NULL)',
+      'CREATE INDEX member_log_by_member ON member_log (member_id, id)',
+      "CREATE TABLE member_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, member_id INTEGER NOT NULL, provider TEXT NOT NULL, ref TEXT NOT NULL, alt TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, product TEXT NOT NULL DEFAULT '', amount INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, at INTEGER NOT NULL, UNIQUE (provider, ref))",
+      'CREATE INDEX member_orders_by_member ON member_orders (member_id, id)',
+      "CREATE TABLE member_subs (id INTEGER PRIMARY KEY AUTOINCREMENT, member_id INTEGER NOT NULL, provider TEXT NOT NULL, ext TEXT NOT NULL, customer TEXT NOT NULL DEFAULT '', plan TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, renews INTEGER NOT NULL DEFAULT 0, cancel_at_end INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, UNIQUE (provider, ext))",
+      'CREATE INDEX member_subs_by_member ON member_subs (member_id)',
+    ],
+  },
 ];
