@@ -32,6 +32,12 @@
 
 - With **Offer a button to share** on, a quiz or "which one are you" result also offers **Save a picture of my result**: a plain card (a dark background and white words, as an SVG picture) saved to the visitor's downloads, ready to keep or post. It is made in the browser and nothing is sent anywhere. Wording in all nine languages.
 
+## Recipes: closer to what Google asks for
+
+- A recipe with no author now names the site as its author in the search-engine data, which Google recommends. The check-up also warns
+  about a date that is not year-month-day and suggests adding a preparation or cooking time and the calories when you list nutrition.
+  Documented and translated into all nine languages.
+
 ## The weekly check-up finds dead links to other websites
 
 - The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone

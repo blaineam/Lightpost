@@ -166,7 +166,7 @@ test('structured data: every field a search engine reads, from the same fields t
   // Nothing invented: no ratings, and sparse recipes stay sparse.
   assert.ok(!('aggregateRating' in data));
   const bare = recipeData(siteOf([]), recipe({ heading: 'Plain', intro: '', author: '', date: 'someday', prepTime: '', cookTime: '', servings: '', course: '', cuisine: '', diet: '', tags: '', ingredients: '', steps: [], nutrition: 'Calories: 90 kcal' }), { url: '', image: '', asset: () => '' });
-  assert.deepEqual(Object.keys(bare).sort(), ['@context', '@type', 'name', 'nutrition', 'recipeIngredient', 'recipeInstructions']);
+  assert.deepEqual(Object.keys(bare).sort(), ['@context', '@type', 'author', 'name', 'nutrition', 'recipeIngredient', 'recipeInstructions']);
   assert.equal(bare.nutrition.calories, '90 kcal');
   assert.equal(recipeData(siteOf([]), recipe({ servings: '2', makes: '', nutrition: '' }), { url: '', image: '', asset: () => '' }).recipeYield[1], '2 servings');
 });
@@ -340,8 +340,16 @@ test('the shopping list page can carry a week planner, with day names in the sit
 });
 
 test('the check-up asks for what search engines need from a recipe', () => {
-  const none = (extra) => recipeProblems(siteOf([]), { ...recipe(extra), ingredients: '1 egg', steps: [{ text: 'Cook', image: '' }], image: 'dish', prepTime: '', cookTime: '', servings: '', heading: 'X', ...extra });
+  const messages0 = (extra) => recipeProblems(siteOf([]), { ...recipe(), ...extra }).map(([, w]) => w).join(' | ');
+  const none = (extra) => recipeProblems(siteOf([]), { ...recipe(extra), ingredients: '1 egg', steps: [{ text: 'Cook', image: '' }], image: 'dish', prepTime: '5', cookTime: '', servings: '', heading: 'X', author: '', nutrition: '', date: '', ...extra });
   assert.deepEqual(none({}), []);
+  assert.match(messages0({ prepTime: '', cookTime: '', date: '14 March' }), /year-month-day.*preparation or cooking time/);
+  assert.match(messages0({ nutrition: 'Fat: 9 g' }), /calories/);
+  assert.doesNotMatch(messages0({ nutrition: 'Calories: 200' }), /calories/);
+  const data = (extra, meta) => recipeData({ meta }, recipe({ heading: 'X', ...extra }), { url: 'u', image: '', asset: () => '' });
+  assert.deepEqual(data({ author: 'Ana' }, { name: 'Cook' }).author, { '@type': 'Person', name: 'Ana' });
+  assert.deepEqual(data({ author: '' }, { name: 'Cook' }).author, { '@type': 'Organization', name: 'Cook' });
+  assert.equal(data({ author: '' }, {}).author, undefined);
   const messages = (extra) => recipeProblems(siteOf([]), { ...recipe(), ...extra }).map(([, words]) => words).join(' | ');
   assert.match(messages({ heading: '' }), /give the recipe a name/);
   assert.match(messages({ ingredients: '' }), /add the ingredients/);

@@ -209,6 +209,8 @@ export function recipeData(site, s, { url, image, asset }) {
   }).filter(Boolean));
   const day = /^\d{4}-\d{2}-\d{2}$/.test(s.date.trim()) ? s.date.trim() : '';
   const keywords = listOf(s.tags).join(', ');
+  const siteName = String(site?.meta?.name ?? '').trim();
+  const author = s.author.trim() ? { '@type': 'Person', name: s.author.trim() } : siteName ? { '@type': 'Organization', name: siteName } : null;
   return {
     '@context': 'https://schema.org',
     '@type': 'Recipe',
@@ -216,7 +218,7 @@ export function recipeData(site, s, { url, image, asset }) {
     ...(url && { mainEntityOfPage: url }),
     ...(image && { image: [image] }),
     ...(s.intro.trim() && { description: s.intro.trim() }),
-    ...(s.author.trim() && { author: { '@type': 'Person', name: s.author.trim() } }),
+    ...(author && { author }),
     ...(day && { datePublished: day }),
     ...(prep && { prepTime: isoDuration(prep) }),
     ...(cook && { cookTime: isoDuration(cook) }),
@@ -435,6 +437,9 @@ export function recipeProblems(site, s) {
   if (s.prepTime.trim() && !parseMinutes(s.prepTime)) out.push(['warning', 'the preparation time is not a number of minutes.']);
   if (s.cookTime.trim() && !parseMinutes(s.cookTime)) out.push(['warning', 'the cooking time is not a number of minutes.']);
   if (s.servings.trim() && !servingsOf(s)) out.push(['warning', 'the number of servings is not a number.']);
+  if (s.date.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(s.date.trim())) out.push(['warning', 'the date should be year-month-day, like 2031-03-14, or search engines ignore it.']);
+  if (!parseMinutes(s.prepTime) && !parseMinutes(s.cookTime) && !parseMinutes(s.totalTime)) out.push(['tip', 'add the preparation or cooking time. Search engines show it beside your recipe.']);
+  if (s.nutrition.trim() && !/calor|kcal|energy/i.test(s.nutrition)) out.push(['tip', 'add the calories to the nutrition. Search engines show them beside your recipe.']);
   for (const step of recipeSteps(s)) if (step.image && site.media[step.image] && !site.media[step.image].alt && !site.media[step.image].decorative) out.push(['warning', 'a step photo has no description yet.']);
   return out;
 }

@@ -3486,5 +3486,8 @@
  "YouTube or Vimeo link": "Lien YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou un court extrait de votre cru.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avant"
+ "Zoom in": "Zoom avant",
+ "add the calories to the nutrition. Search engines show them beside your recipe.": "ajoutez les calories aux informations nutritionnelles. Les moteurs de recherche les affichent à côté de votre recette.",
+ "add the preparation or cooking time. Search engines show it beside your recipe.": "ajoutez le temps de préparation ou de cuisson. Les moteurs de recherche l’affichent à côté de votre recette.",
+ "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "la date doit être au format année-mois-jour, comme 2031-03-14, sinon les moteurs de recherche l’ignorent."
 }

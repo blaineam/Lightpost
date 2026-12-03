@@ -47,7 +47,7 @@ A **Recipe index** lists every recipe on your site that is not hidden, private o
 
 For each recipe Lightpost writes the structured data (schema.org `Recipe`) that search engines use to show a recipe with its photo and times: name, photo, description, author, date, preparation, cooking and total time, servings, course, cuisine, keywords, diets, every ingredient, every step (with its photo) and nutrition. It comes from the same fields the page shows, so the two never disagree. It is written when you give the site its web address in the publish settings. The page also gets Open Graph tags (type "article", and the recipe photo as the picture).
 
-Lightpost never writes ratings into that data. Making up star ratings is against the search engines' rules, and the **check-up** warns when a recipe is missing its photo, ingredients or steps, which are what search engines ask for.
+Lightpost never writes ratings into that data. Making up star ratings is against the search engines' rules. When a recipe has no author, the site's name is given as the author, which search engines recommend. The **check-up** warns when a recipe is missing its photo, ingredients or steps, or has a date that is not year-month-day, and suggests adding a preparation or cooking time and, if you list nutrition, the calories. Those are what search engines ask for before they show a recipe with its photo, times and calories.
 
 ## Ratings and comments (optional)
 
