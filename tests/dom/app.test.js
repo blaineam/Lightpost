@@ -2033,4 +2033,6 @@ test('restoring a page fetches its pictures from the old version, and says when 
   assert.ok(t.app.site.media.pic);
   assert.deepEqual(await t.app.project.bringPictures(['media/pic.webp'], server.head), []);
   assert.deepEqual(await t.app.project.bringPictures(['media/gone.webp'], server.head), ['media/gone.webp']);
+  server.failures.set('GET /git/commits', { status: 500, message: 'down' });
+  assert.deepEqual(await t.app.project.bringPictures(['media/other.webp'], 'nope'), ['media/other.webp']);
 });
