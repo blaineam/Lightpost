@@ -192,7 +192,7 @@ export function initPlay(window) {
   // ---- one question at a time, or all at once: quizzes, surveys and the picker --------------
   const asker = (app, cfg, { all, answerOf, blank, route, check, finish }) => {
     const form = app.querySelector('form');
-    const questions = [...app.querySelectorAll('.play__q')];
+    let questions = [...app.querySelectorAll('.play__q')];
     const back = form.querySelector('[data-back]');
     const next = form.querySelector('[data-next]');
     const progress = form.querySelector('.play__progress');
@@ -242,7 +242,7 @@ export function initPlay(window) {
       show();
       return focusFirst();
     });
-    app.addEventListener('lightpost-reset', () => { path = [0]; checked = false; show(); });
+    app.addEventListener('lightpost-reset', () => { questions = [...app.querySelectorAll('.play__q')]; path = [0]; checked = false; show(); });
     show();
   };
 
@@ -280,7 +280,33 @@ export function initPlay(window) {
 
   // ---- a quiz ------------------------------------------------------------------------------
   const quiz = (app, cfg) => {
-    const questions = [...app.querySelectorAll('.play__q')];
+    let questions = [...app.querySelectorAll('.play__q')];
+    // A bank of questions: mixed up and/or only some asked. Each keeps its own number (data-q), so
+    // answers, scores and the editor's results still refer to the question the owner wrote.
+    const bank = questions.map((li, i) => ({ li, spec: cfg.questions[i] }));
+    const deal = () => {
+      let hand = cfg.shuffle ? shuffled(bank) : [...bank];
+      if (cfg.pick && cfg.pick < hand.length) hand = hand.slice(0, cfg.pick);
+      for (const { li } of bank) {
+        for (const field of li.querySelectorAll('input, select, textarea')) {
+          field.disabled = false;
+          field.checked = false;
+          if (field.type === 'text') field.value = '';
+        }
+        li.querySelector('.play__why').hidden = true;
+        if (cfg.shuffle) {
+          const fieldset = li.querySelector('fieldset');
+          for (const label of shuffled([...fieldset.querySelectorAll('.play__choice')])) fieldset.append(label);
+        }
+      }
+      app.querySelector('.play__list').replaceChildren(...hand.map((x) => x.li));
+      questions = hand.map((x) => x.li);
+      cfg.questions = hand.map((x) => x.spec);
+    };
+    if (cfg.shuffle || cfg.pick) {
+      deal();
+      app.addEventListener('lightpost-reset', deal);
+    }
     const right = (i, value) => {
       const q = cfg.questions[i];
       if (q.type === 'text') return q.ok.includes(normal(value));
@@ -322,7 +348,7 @@ export function initPlay(window) {
           review.append(item);
         });
       }
-      const answers = Object.fromEntries(questions.map((_, i) => [`q${i + 1}`, valueAt(i)]));
+      const answers = Object.fromEntries(questions.map((q, i) => [`q${Number(q.dataset.q) + 1}`, valueAt(i)]));
       const nick = app.querySelector('[name=nick]');
       if (nick && nick.value.trim()) answers.nick = nick.value.trim().slice(0, 20);
       const sent = record(app, cfg, { answers, score, max: questions.length, result: tier >= 0 ? cfg.tiers[tier].title.slice(0, 100) : '' });

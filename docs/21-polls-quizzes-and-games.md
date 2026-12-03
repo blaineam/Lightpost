@@ -30,6 +30,8 @@ Add questions. Each is answered by **picking one choice**, **picking every right
 
 Under **Results by score** add tiers ("From 80 percent: Well done"). The highest tier the visitor reaches is shown, with their score and, if you want, a review of which answers were right. The share button uses the phone's share sheet, or copies the score and the page address.
 
+**A bank of questions.** Tick **Mix up the order** and the questions and their choices come in a different order for each visitor and each try. Under **How many questions to ask** choose 5, 10, 15 or 20 and write a longer list than that: each visitor gets a different set. Scores are out of the number asked, and results and spreadsheets still refer to each question as you wrote it. The printed page keeps your own order.
+
 **Time limit.** Choose a limit from 30 seconds to 10 minutes. The clock starts when the visitor answers the first question, is shown in words (never colour alone), is announced at 30 and 10 seconds left, and ends the quiz with whatever has been answered. Anyone who ticks **I need more time** turns the clock off for good, so the limit never shuts out someone who needs longer.
 
 **Top scores board.** Tick **Show a top scores board** (needs your server). Visitors may type a name before they start; after finishing, the ten best scores with names appear under their result. Only visitors who give a name are listed, names are plain text of up to 20 characters, and you can delete any entry in **Results and answers**. Scores come from the visitor's browser, so a determined person can post a false one: keep it for fun.

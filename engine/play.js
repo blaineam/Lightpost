@@ -216,7 +216,7 @@ const RENDER = {
     const name = s.board && live ? `<p class="play__name"><label>${esc(h.t('Your name for the top scores (optional)'))}<input class="play__input" name="nick" type="text" maxlength="20" autocomplete="nickname"></label></p>` : '';
     const board = s.board && live ? `<div class="play__board" data-board hidden><h3>${esc(h.t('Top scores'))}</h3><ol></ol></div>` : '';
     const body = `${timer}<form class="play__form" novalidate>${name}<ol class="play__list">${list}</ol>${stepBar(h, s.buttonLabel || h.t('Check my answers'))}</form><div class="play__result" hidden tabindex="-1"><p class="play__score" data-score></p>${blocks}<ol class="play__review" data-review></ol>${board}<div class="play__actions">${s.share ? button(h.t('Share'), 'data-share') : ''}${button(h.t('Try again'), 'data-again', 'btn btn--ghost')}</div></div>`;
-    const cfg = { title: plainText(s.heading), mode: s.mode, review: s.review, share: s.share, time, board: Boolean(board), questions: questions.map(({ type, ok, answer, explain, options }) => ({ type, ok, answer, explain, options })), tiers: tiers.map((t) => ({ from: t.from, title: plainText(t.title) })) };
+    const cfg = { title: plainText(s.heading), mode: s.mode, shuffle: Boolean(s.shuffle), pick: Number(s.pick) || 0, review: s.review, share: s.share, time, board: Boolean(board), questions: questions.map(({ type, ok, answer, explain, options }) => ({ type, ok, answer, explain, options })), tiers: tiers.map((t) => ({ from: t.from, title: plainText(t.title) })) };
     return frame(h, s, head, 'quiz', cfg, body, { edge: true });
   },
 
@@ -408,6 +408,7 @@ export function playProblems(site, s) {
     const asked = s.questions.filter((q) => q.question).length;
     if (!asked) warn('add at least one question.');
     else if (quizQuestions(s).length < asked) warn('a question has no right answer, or fewer than two choices, so it is left out.');
+    if (Number(s.pick) && Number(s.pick) >= quizQuestions(s).length) warn('you ask for fewer questions than you wrote, but the list is not longer than that. Add more questions, or ask for all of them.');
     if (s.board && !edge) warn('the top scores board needs your own Lightpost server (Grow tab). Until you set it up, visitors will not see it.');
   } else if (s.type === 'picker') {
     if (!pickerQuestions(s).length) warn('add questions with at least two answers each.');

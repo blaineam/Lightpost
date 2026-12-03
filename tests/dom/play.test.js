@@ -728,3 +728,30 @@ test('two copies of a poll with the same shared name use one set of votes', () =
   assert.equal(edges[1].edge, edges[0].edge);
   assert.equal(edges[1].key, edges[0].key);
 });
+
+test('a quiz bank mixes the order, asks only some questions and keeps every answer on the question the owner wrote', async () => {
+  const bank = Array.from({ length: 6 }, (_, i) => ({ question: `Q${i + 1}`, type: 'single', options: 'a\nb\nc', correct: '2', explain: '' }));
+  const m = mount([['quiz', { ...QUIZ, questions: bank, shuffle: true, pick: '5' }]], { random: () => 0 });
+  const shown = () => m.$$('.play__q').map((li) => Number(li.dataset.q));
+  assert.equal(shown().length, 5);
+  assert.notDeepEqual(shown(), [0, 1, 2, 3, 4]);
+  assert.deepEqual([...m.$$('.play__q')[0].querySelectorAll('input')].map((i) => i.value), ['1', '2', '0']);
+  m.$$('.play__q').forEach((li) => m.pick(li.querySelectorAll('input')[0]));
+  m.submit(m.$('form'));
+  await until(() => m.calls.length);
+  const answers = m.calls[0].body.answers;
+  assert.deepEqual(Object.keys(answers).sort(), shown().map((n) => `q${n + 1}`).sort());
+  assert.ok(Object.values(answers).every((v) => v === '1'));
+  assert.equal(m.calls[0].body.max, 5);
+  assert.equal(m.calls[0].body.score, 5);
+  m.click(m.$('[data-again]'));
+  assert.equal(m.$$('.play__q').length, 5);
+  assert.equal(m.$$('input:checked').length, 0);
+});
+
+test('a quiz with a bigger pick than questions, or no mixing, keeps everything in order', () => {
+  const m = mount([['quiz', { ...QUIZ, pick: '20' }]]);
+  assert.deepEqual(m.$$('.play__q').map((li) => li.dataset.q), ['0', '1', '2']);
+  const s = mount([['quiz', { ...QUIZ, shuffle: true }]], { random: () => 0.999 });
+  assert.deepEqual(s.$$('.play__q').map((li) => li.dataset.q), ['0', '1', '2']);
+});

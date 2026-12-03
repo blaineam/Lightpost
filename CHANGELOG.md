@@ -7,6 +7,10 @@
   server, readable by anyone who has it.
 - Edge: `GET /admin/calendar`, `GET /cal/<id>/<secret>.ics`. Documented in the edge API page and the booking guide; translated into all nine languages.
 
+## Quiz question banks
+
+- A quiz can **mix up the order** of its questions and choices on every try, and **ask only some** (5, 10, 15 or 20) of a longer list, so each visitor gets a different set. Answers and the editor's results stay tied to the question as written. The check-up warns when the list is not longer than the number asked. Wording in all nine languages.
+
 ## A recipe blog: recipes, an index, cook mode and a shopping list
 
 - **Recipe section** with photo, description, times, servings, ingredients in groups ("# For the sauce"), numbered steps with optional photos, notes, tips and nutrition. Everything reads and prints without JavaScript.

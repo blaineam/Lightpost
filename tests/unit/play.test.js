@@ -243,6 +243,7 @@ test('the check-up says what to fix before publishing each kind of piece', () =>
   assert.deepEqual(problems(section('quiz', { questions: [] })), ['add at least one question.']);
   assert.match(problems(section('quiz', { questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '', explain: '' }] }))[0], /no right answer/);
   assert.deepEqual(problems(section('quiz', { questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '1', explain: '' }] })), []);
+  assert.match(problems(section('quiz', { pick: '5', questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '1', explain: '' }] })).join(' '), /fewer questions than you wrote/);
   assert.match(problems(section('quiz', { board: true, questions: [{ question: 'Q', type: 'single', options: 'a\nb', correct: '1', explain: '' }] }), '').join(' '), /top scores board needs your own/);
   assert.equal(problems(section('picker', { questions: [], results: [] })).length, 2);
   assert.deepEqual(problems(section('picker', { questions: [{ question: 'Q', answers: 'a -> 1\nb -> 2' }], results: [{ title: 'A', text: '', image: '' }, { title: 'B', text: '', image: '' }] })), []);
