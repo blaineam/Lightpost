@@ -124,6 +124,8 @@ test('a link or code that does not work is said plainly, and trouble reaching th
   const bad = setup({ url: `https://rosa.example/account/#lp=${'B'.repeat(43)}` });
   await until(() => /did not work/.test(bad.q('[data-lp-pane=in] [data-lp-note]').textContent), 'rejected');
   assert.equal(bad.q('[data-lp-pane=out]').hidden, true);
+  assert.match(bad.q('[data-lp-pane=in] [data-lp-note]').textContent, /Enter your email above to get a new one/);
+  assert.equal(bad.doc.activeElement, bad.q('[data-lp-login] [name=email]'), 'the visitor is put where they can ask for another');
   const down = setup({ url: `https://rosa.example/account/#lp=${TOKEN}`, server: { down: true } });
   await until(() => /Something went wrong/.test(down.q('[data-lp-pane=in] [data-lp-note]').textContent), 'down');
   const other = setup({ url: `https://rosa.example/account/#lp=${TOKEN}`, server: { reply: (path) => (path === '/m/verify' ? [500, {}] : null) } });

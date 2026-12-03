@@ -12,6 +12,11 @@
 - The weekly check-up's items now end with a **Fix it** link to the right page on your own repository: Pages settings for a website that
   does not open or a certificate problem, the publish page for broken pages, pictures or a missing sitemap, and the update page for the
   older update button. Items with no single place to fix them (a domain that must be renewed where you bought it) have no link.
+## A sign-in link that does not work says what to do next
+
+- When a sign-in link or code has expired or was already used, the page now says so in plain words, puts the cursor in the email
+  box so the visitor can ask for a new one at once, and says nothing that would show whether the address is a member.
+  Translated into all nine languages, with a test.
 
 ## The server's request limits, checked by tests
 

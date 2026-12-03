@@ -1303,7 +1303,9 @@ export function initMembers(window, enhanceScope = enhance) {
     const sendLink = async (url, body) => call(edge, 'POST', url, body, null);
     const close = (response, where) => {
       if (response.ok) return true;
-      note(where, response.status === 0 || response.status >= 500 ? failure() : say('That code or link did not work. It may have expired. Ask for a new one.'), true);
+      note(where, response.status === 0 || response.status >= 500 ? failure() : say('That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.'), true);
+      // A link that failed leaves the visitor at the sign-in form, ready to ask for another.
+      app.querySelector('[data-lp-login] [name=email]').focus();
       return false;
     };
 

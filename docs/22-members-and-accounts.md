@@ -79,4 +79,4 @@ People type the code under **Redeem a gift code** on their account page (turn it
 
 ## Privacy and safety
 
-Sign-in links are never put in an address a server could log: the secret comes after the `#`, which a browser never sends, and is removed from the address bar at once. Your server never tells anyone whether an email address is a member. Sign-in codes lock after five wrong tries. See the security note in [the edge API](edge-api.md).
+A link or code that has expired or been used says so and leaves the visitor in the email box to ask for a new one. Sign-in links are never put in an address a server could log: the secret comes after the `#`, which a browser never sends, and is removed from the address bar at once. Your server never tells anyone whether an email address is a member. Sign-in codes lock after five wrong tries. See the security note in [the edge API](edge-api.md).

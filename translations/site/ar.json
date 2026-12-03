@@ -442,5 +442,6 @@
  "Your shopping list is kept on this device only.": "تُحفظ قائمة التسوق على هذا الجهاز فقط.",
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
- "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب."
+ "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
+ "That link or code did not work. It may have expired or been used already. Enter your email above to get a new one.": "لم يعمل هذا الرابط أو الرمز. ربما انتهت صلاحيته أو سبق استخدامه. أدخل بريدك الإلكتروني أعلاه للحصول على رابط جديد."
 }
