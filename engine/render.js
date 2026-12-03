@@ -17,6 +17,7 @@ import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
 import { isRtl } from './languages.js';
 import { rtlCss } from './rtl.js';
 import { PLAY_TYPES, renderPlay } from './play.js';
+import { recipeData, renderRecipe, renderRecipeIndex, renderRecipeList } from './recipe.js';
 import { publicBody, splitPaywall } from './paywall.js';
 import { siteText } from './site-text.js';
 import { buildPalette, resolveDesign } from './theme.js';
@@ -261,6 +262,10 @@ function copyBox(h, s) {
 }
 
 const RENDER = {
+  // Recipes, the recipe index and the shopping list (engine/recipe.js).
+  recipe: (h, s, o) => renderRecipe(h, s, o),
+  recipeindex: (h, s) => renderRecipeIndex(h, s, sectionHead(h, s)),
+  recipelist: (h, s) => renderRecipeList(h, s, sectionHead(h, s)),
   // Polls, quizzes, surveys, calculators and games (engine/play.js).
   ...Object.fromEntries(PLAY_TYPES.map((type) => [type, (h, s) => renderPlay(h, s, sectionHead(h, s))])),
   hero(h, s, { first }) {
@@ -1165,6 +1170,10 @@ function structuredData(site, page, ctx, description, socialUrl, product, post) 
   for (const s of page.sections) {
     if (s.hidden) continue;
     if (s.type === 'products') for (const item of s.items) data.push(productData(site, item));
+    if (s.type === 'recipe') {
+      const absolute = (id) => (site.media[id] ? new URL(site.media[id].files.at(-1).path, ctx.siteUrl).href : '');
+      data.push(recipeData(site, s, { url: `${ctx.siteUrl}${ctx.langPrefix ?? ''}${page.slug ? `${page.slug}/` : ''}`, image: absolute(s.image), asset: absolute }));
+    }
   }
   const questions = page.sections.filter((s) => s.type === 'faq' && !s.hidden).flatMap((s) => s.items).filter((q) => q.question && q.answer);
   if (questions.length) {
@@ -1230,7 +1239,10 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   const live = !ctx.editing && !ctx.inlineCss && h.edge.url;
   const counting = Boolean(live && site.edge.count && !page.protected && !h.locks.size);
   const edgeConnect = live && (h.edge.used || counting) ? h.edge.url : '';
-  const social = shared || (site.media[site.meta.socialImage] ? site.meta.socialImage : page.sections.find((s) => s.type === 'hero' && site.media[s.image])?.image);
+  // A recipe's own photo is what people share and what search engines show.
+  const recipe = page.sections.some((s) => s.type === 'recipe' && !s.hidden);
+  const dish = page.sections.find((s) => s.type === 'recipe' && !s.hidden && site.media[s.image])?.image;
+  const social = shared || dish || (site.media[site.meta.socialImage] ? site.meta.socialImage : page.sections.find((s) => s.type === 'hero' && site.media[s.image])?.image);
   const socialUrl = social && ctx.siteUrl ? new URL(site.media[social].files.at(-1).path, ctx.siteUrl).href : '';
   const canonical = ctx.siteUrl ? ctx.siteUrl + (ctx.langPrefix ?? '') + (path ?? (page.slug ? `${page.slug}/` : '')) : '';
   const logo = site.media[site.brand.logo];
@@ -1256,7 +1268,7 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
     ...(site.publish.searchEngines && !page.unlisted && !robots ? (ctx.alternates ?? []).filter((x) => x.url).map((x) => `<link rel="alternate" hreflang="${esc(x.code)}" href="${esc(x.url)}">`) : []),
     site.publish.searchEngines && !page.unlisted && !robots && ctx.alternates?.[0]?.url && `<link rel="alternate" hreflang="x-default" href="${esc(ctx.alternates[0].url)}">`,
     `<meta property="og:title" content="${esc(title)}">`,
-    '<meta property="og:type" content="website">',
+    `<meta property="og:type" content="${recipe ? 'article' : 'website'}">`,
     description && `<meta property="og:description" content="${esc(description)}">`,
     canonical && `<meta property="og:url" content="${esc(canonical)}">`,
     socialUrl && `<meta property="og:image" content="${esc(socialUrl)}"><meta name="twitter:card" content="summary_large_image">`,

@@ -972,3 +972,28 @@ test('members-only pages: who may see a page is set in its settings, and the wor
   await again.idle();
   assert.deepEqual(await db.get('members-vault'), {});
 });
+
+test('recipes: a new recipe page starts empty, and a pasted recipe fills the fields, can be undone and shows how it was read', async () => {
+  const t = await boot();
+  await t.create();
+  await t.click('+ New recipe');
+  assert.equal(t.app.page.title, 'New recipe');
+  const section = () => t.app.page.sections.at(-1);
+  assert.deepEqual([section().type, section().ingredients, section().steps.length], ['recipe', '', 0]);
+  t.app.select(section().id);
+  await t.idle();
+  assert.ok(!t.panel().querySelector('.recipe-tools details'), 'nothing to read yet');
+  await t.type('Paste a recipe', 'Some words about nothing in particular.');
+  await t.click('Fill in the fields');
+  assert.match(t.toasts(), /Nothing in that text looked like a recipe/);
+  await t.type('Paste a recipe', 'Pea soup\nServes 4\nPrep time: 10 min\n\nIngredients\n1 1/2 cups peas\n2 eggs\n# Topping\n1 tbsp cream\n\nMethod\n1. Boil the peas.\n2. Blend.');
+  await t.click('Fill in the fields');
+  assert.deepEqual([section().heading, section().servings, section().prepTime, section().steps.map((x) => x.text)], ['Pea soup', '4', '10', ['Boil the peas.', 'Blend.']]);
+  assert.equal(section().ingredients, '1 1/2 cups peas\n2 eggs\n# Topping\n1 tbsp cream');
+  assert.match(t.toasts(), /Your text is now in the fields below/);
+  const read = t.panel().querySelector('.recipe-tools details');
+  assert.match(read.textContent, /1 1\/2 cups.*peas/);
+  assert.match(read.textContent, /Topping/);
+  await t.click('Undo', t.$$('.toast').at(-1));
+  assert.deepEqual([section().heading, section().ingredients, section().steps.length], ['New recipe', '', 0], 'one step back undoes the whole fill');
+});

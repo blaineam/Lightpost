@@ -269,6 +269,56 @@ export const STARTERS = {
       ['Account', [s('account', { heading: 'Your *account*', text: 'Sign in with your email to see your lessons and your receipts.', feed: false })], { slug: 'account' }],
     ], { members: { tiers: [{ id: 'free', label: 'Free', url: '' }, { id: 'paid', label: 'Course', url: '' }] } }), 0, 1),
   },
+  recipes: {
+    label: 'Recipe blog', note: 'Recipes with photos, servings you can change, cook mode, print cards, a recipe index with search and a shopping list.',
+    create: () => point(point(assemble('hearth', [
+      ['Home', [
+        s('hero', { layout: 'split', eyebrow: 'From our kitchen', heading: 'Food worth *making again*', text: 'Simple recipes, written the way we cook them. Change the servings, switch to metric, and keep a shopping list.', buttons: [{ label: 'Browse the recipes', style: 'primary' }, { label: 'Your shopping list', style: 'secondary' }] }),
+        s('recipeindex', { heading: 'The *recipes*', sort: 'newest', filters: true }),
+        s('cta', { heading: 'Cooking with the *phone propped up?*', text: 'Open any recipe and choose Cook mode: the text gets bigger, you can tick things off and the screen stays on.', buttons: [] }, { tone: 'soft' }),
+      ]],
+      ['Recipes', [s('recipeindex', { heading: 'All the *recipes*', intro: 'Search, or narrow them down by course, cuisine, diet or tag.', group: 'course', sort: 'az' })], { slug: 'recipes' }],
+      ['Seeded loaf', [s('recipe', {
+        heading: 'Seeded *loaf*', intro: 'A soft, nutty sandwich loaf with one rise in the tin. No special equipment.', author: 'Your name', date: '2026-11-20',
+        prepTime: '20', cookTime: '35', totalTime: '125', servings: '12', makes: 'slices', course: 'Bread', cuisine: 'Home baking', diet: 'Vegan', tags: 'baking, sandwich',
+        story: 'Write a few warm sentences about the recipe here: where it came from, who it feeds, what you change when you make it again. “Jump to recipe” skips straight past them.',
+        ingredients: '500 g strong bread flour\n1 1/2 tsp fine salt\n2 tsp instant yeast\n350 ml warm water\n2 tbsp olive oil\n# For the seeds\n3 tbsp sunflower seeds\n2 tbsp pumpkin seeds\n1 tbsp sesame seeds',
+        steps: [
+          { text: 'Mix the flour, salt, yeast and half of the seeds in a large bowl. Add the water and oil and stir to a shaggy dough.', image: '' },
+          { text: 'Knead for ten minutes, until smooth and springy. Cover and leave somewhere warm for an hour, until doubled.', image: '' },
+          { text: 'Shape into a log, roll the top in the rest of the seeds and set it in a greased loaf tin. Leave for thirty minutes.', image: '' },
+          { text: 'Bake at 220°C (425°F) for 35 minutes. It is done when the bottom sounds hollow when tapped. Cool before slicing.', image: '' },
+        ],
+        notes: '- Keeps three days in a bread bin.\n- Slice and freeze it for toast.',
+        nutrition: 'Calories: 190\nFat: 5 g\nCarbohydrates: 30 g\nProtein: 6 g',
+      })], { slug: 'seeded-loaf' }],
+      ['Olive bread', [s('recipe', {
+        heading: 'Olive *bread*', intro: 'A rustic loaf with olives and rosemary, baked in a pot.', author: 'Your name', date: '2026-11-12',
+        prepTime: '15', cookTime: '40', totalTime: '195', servings: '8', makes: 'slices', course: 'Bread', cuisine: 'Mediterranean', diet: 'Vegan', tags: 'baking, no-knead',
+        story: '',
+        ingredients: '3 cups plain flour\n1 tsp salt\n1/2 tsp instant yeast\n1 1/2 cups cool water\n1 cup pitted olives, halved\n2 sprigs rosemary',
+        steps: [
+          { text: 'Stir the flour, salt and yeast. Add the water and mix until no dry flour is left. Fold in the olives and rosemary.', image: '' },
+          { text: 'Cover and leave for twelve hours or overnight, until bubbly.', image: '' },
+          { text: 'Heat a lidded pot in the oven at 230°C (450°F). Tip in the dough, put the lid on and bake for 30 minutes. Take the lid off and bake for 10 more.', image: '' },
+        ],
+        notes: 'Pat the olives dry first, so the dough stays tight.', nutrition: '',
+      })], { slug: 'olive-bread' }],
+      ['Sandwich plate', [s('recipe', {
+        heading: 'Sandwich plate with *quick pickles*', intro: 'Crunchy chickpea sandwiches with pickled cucumber, ready in twenty minutes.', author: 'Your name', date: '2026-11-03',
+        prepTime: '20', cookTime: '0', servings: '2', makes: '', course: 'Lunch', cuisine: 'Home cooking', diet: 'Vegetarian', tags: 'quick, no-cook',
+        story: '',
+        ingredients: '1 can (14 oz) chickpeas, drained\n2 tbsp mayonnaise\n1 tsp mustard\n4 slices bread\n1 handful salad leaves\n# For the pickles\n1 cucumber, sliced\n1/2 cup white vinegar\n1 tsp sugar\n1/2 tsp salt',
+        steps: [
+          { text: 'Stir the vinegar, sugar and salt until dissolved. Pour over the cucumber and leave while you make the rest.', image: '' },
+          { text: 'Mash the chickpeas with the mayonnaise and mustard, leaving some texture.', image: '' },
+          { text: 'Pile onto the bread with the leaves. Serve with the pickles on the side.', image: '' },
+        ],
+        notes: '', nutrition: '',
+      })], { slug: 'sandwich-plate' }],
+      ['Shopping list', [s('recipelist', { heading: 'Your *shopping list*', intro: 'Open a recipe and choose “Add to shopping list”. It is kept on this device. Tick things off in the shop.' })], { slug: 'shopping-list' }],
+    ]), 0, 1), 0, 5, 1),
+  },
   blank: {
     label: 'Blank page', note: 'Start from nothing and build it your way.',
     create: () => assemble('daylight', [['Home', [s('hero', { heading: 'Make it *yours*' })]]]),
@@ -278,7 +328,7 @@ export const STARTERS = {
 /** The sample photos each starting point opens with. Pages about you stay empty. */
 const STARTER_PHOTOS = {
   portfolio: 'portfolio', business: 'trade', restaurant: 'cafe', shop: 'shop', funnel: 'guide', launch: 'goods',
-  publication: 'brand', course: 'guide', creator: 'music', brand: 'brand', professional: 'professional', album: 'music', event: 'event',
+  recipes: 'recipes', publication: 'brand', course: 'guide', creator: 'music', brand: 'brand', professional: 'professional', album: 'music', event: 'event',
 };
 
 export function createStarter(id, name, { photos } = {}) {

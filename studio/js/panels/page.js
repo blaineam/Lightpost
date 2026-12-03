@@ -14,6 +14,7 @@ import { box, catalogTools, coachBox, tableTools, lockedPage, privacyControls } 
 import { guideBox } from './guide.js';
 import { RECORDING_TYPES } from '../../../engine/play-schema.js';
 import { resultsPanel } from './results.js';
+import { recipeTools } from './recipes.js';
 
 const TONE_CHOICES = [['plain', 'Page colour'], ['soft', 'Soft tint'], ['brand', 'Brand colour'], ['contrast', 'Bold contrast'], ['deep', 'Deep night sky']];
 
@@ -67,6 +68,15 @@ function pageBar(app) {
     if (index > 0) target.slug = uniqueSlug(title || 'page', d.pages.filter((p) => p.id !== page.id).map((p) => p.slug));
   }, { key: `title:${page.id}` });
 
+  const addRecipe = () => {
+    const fresh = createPage('New recipe', [createSection('recipe', { heading: 'New recipe', intro: '', prepTime: '', cookTime: '', course: '', cuisine: '', diet: '', tags: '', ingredients: '', steps: [] })]);
+    app.update((d) => {
+      fresh.slug = uniqueSlug(fresh.title, d.pages.map((p) => p.slug));
+      d.pages.push(fresh);
+    });
+    app.showPage(fresh.id);
+    app.refresh();
+  };
   const movePage = (to) => app.update((d) => {
     d.pages.splice(to, 0, ...d.pages.splice(index, 1));
   }, { rerender: true });
@@ -111,7 +121,7 @@ function pageBar(app) {
       )
       : null,
   );
-  return [h('div', { class: 'pagebar' }, choose, add), settings, ...(page.protected ? [] : ownFront(app, page))];
+  return [h('div', { class: 'pagebar' }, choose, add, button('+ New recipe', addRecipe)), settings, ...(page.protected ? [] : ownFront(app, page))];
 }
 
 /** A style and a menu that belong to this page alone. */
@@ -212,6 +222,9 @@ function sectionEditor(app, section) {
   const change = (path, value, structural) => app.update((d) => {
     setPath(find(d), path, value);
   }, { key: structural ? undefined : `${section.id}.${path}`, rerender: structural });
+  const patch = (values) => app.update((d) => {
+    Object.assign(find(d), values);
+  }, { rerender: true });
   const duplicate = () => {
     const copy = { ...structuredClone(section), id: newId('s'), anchor: '' };
     app.update((d) => {
@@ -250,6 +263,7 @@ function sectionEditor(app, section) {
     ),
     section.type === 'products' ? catalogTools(app, section, change) : null,
     section.type === 'datatable' ? tableTools(app, section, change) : null,
+    section.type === 'recipe' ? recipeTools(app, section, patch) : null,
     ...renderFields(def.fields, section, { change, app }),
     RECORDING_TYPES.includes(section.type) ? box(app, 'results', 'Results and answers', resultsPanel(app, section)) : null,
     box(

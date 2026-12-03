@@ -4,6 +4,7 @@
 import { createTranslator, matchLanguage } from './i18n.js';
 import { SITE_LOCALES } from './locales-site.js';
 import { PLAY_SITE_STRINGS } from './play.js';
+import { RECIPE_SITE_STRINGS } from './recipe.js';
 
 const OWN_STRINGS = [
   'Skip to content', 'Menu', 'Main', 'Main menu', 'Footer', 'More links', 'Announcement', 'Quick action',
@@ -40,7 +41,7 @@ const OWN_STRINGS = [
 ];
 
 /** Everything, with the polls, quizzes and games wording (engine/play.js), each once. */
-export const SITE_STRINGS = [...new Set([...OWN_STRINGS, ...PLAY_SITE_STRINGS])];
+export const SITE_STRINGS = [...new Set([...OWN_STRINGS, ...PLAY_SITE_STRINGS, ...RECIPE_SITE_STRINGS])];
 
 /** The built-in wording for a language: one of the editor's languages, or a site-only one like Arabic. */
 const wordingFor = (language) => SITE_LOCALES[matchLanguage(language)] ?? SITE_LOCALES[String(language ?? '').toLowerCase().split('-')[0]] ?? null;

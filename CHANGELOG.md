@@ -1,5 +1,16 @@
 # Changes
 
+## A recipe blog: recipes, an index, cook mode and a shopping list
+
+- **Recipe section** with photo, description, times, servings, ingredients in groups ("# For the sauce"), numbered steps with optional photos, notes, tips and nutrition. Everything reads and prints without JavaScript.
+- **Visitor tools** (JavaScript, each can be turned off): change the servings and the amounts follow, switch between US and metric, **cook mode** (large text, tick things off, screen kept awake), **shopping list** built from one or several recipes (added up, ticked, copied, printed, kept on the device), favourites, and a **Print recipe** button.
+- **Print card**: no menu, header, footer, story or comments, with ingredients and steps side by side so a recipe fits one page.
+- **Recipe index** with search, course, cuisine, diet and tag filters, a favourites filter, optional grouping and sorting, and a **Shopping list** section for a page of its own.
+- **Search engines and sharing**: schema.org `Recipe` data written from the same fields (times, yield, ingredients, steps with photos, diets, nutrition), the recipe photo for Open Graph, `article` type, and check-up advice for a missing photo, ingredients or steps. No ratings are ever invented.
+- **Editor**: **Paste a recipe** reads plain text (headings, "Serves 4", "Prep time: 1 hr 10 min", numbered steps, "For the sauce:" groups) into the fields, with one step to undo and a view of how each ingredient was read. **+ New recipe** adds a page with an empty recipe.
+- **Starting point**: *Recipe blog* (home, index, three sample recipes, shopping list page).
+- Optional ratings and comments use the existing edge forms (`/f/recipe-<id>`) and arrive in the Inbox. Guide: `docs/23-recipe-blog.md`. Wording is translated into all nine languages.
+
 ## Booking, events and tickets: waiting lists, changes and email
 
 - **Guests can change a booking.** The private link now opens a page with the booking, an **Add to calendar** file, **Change the time**

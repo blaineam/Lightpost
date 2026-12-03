@@ -9,6 +9,8 @@ import { FONTS, fontFiles, fontStack } from './fonts.js';
 import { layoutCss } from './layouts.js';
 import { PLAY_CSS } from './play-css.js';
 import { PLAY_TYPES } from './play-schema.js';
+import { RECIPE_CSS } from './recipe-css.js';
+import { RECIPE_TYPES } from './recipe-schema.js';
 import { BASE, DIRECTION, MOTION, PRINT, RESUME_PRINT } from './styles.js';
 import { CORNERS, FONT_PAIRS, ON_PHOTO, SCRIM_ALPHA, buildPalette, customTone, resolveDesign } from './theme.js';
 
@@ -155,7 +157,7 @@ export function buildCss(site, asset = (p) => `../${p}`, fontUrl = (file) => `fo
   const brandButtons = (design.mode === 'dark' ? buttonsOnPhoto('', base) : '') + (switchable ? buttonsOnPhoto('html[data-theme="dark"] ', palette.dark) : '');
   const resume = site.pages?.flatMap((p) => p.sections).find((x) => x.type === 'resume' && !x.hidden);
   const print = resume ? RESUME_PRINT(resume.paper === 'a4' ? 'A4' : 'letter') : '';
-  return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), TYPE_CSS, hello, cardFace, backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto + brandButtons, site.cheer && site.cheer.mode !== 'off' ? CHEER_CSS : '', (site.pages ?? []).some((p) => p.sections.some((x) => PLAY_TYPES.includes(x.type))) ? PLAY_CSS : '', PRINT, print].filter(Boolean).join('\n');
+  return [bundled, own.rules, tokens, colors, BASE, DIRECTION, MOTION, layoutCss(design.layout), TYPE_CSS, hello, cardFace, backgroundCss(site.pages?.flatMap((p) => p.sections) ?? []), onPhoto + brandButtons, site.cheer && site.cheer.mode !== 'off' ? CHEER_CSS : '', (site.pages ?? []).some((p) => p.sections.some((x) => PLAY_TYPES.includes(x.type))) ? PLAY_CSS : '', (site.pages ?? []).some((p) => p.sections.some((x) => RECIPE_TYPES.includes(x.type))) ? RECIPE_CSS : '', PRINT, print].filter(Boolean).join('\n');
 }
 
 export { FONTS };

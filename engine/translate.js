@@ -10,7 +10,7 @@ import { SECTIONS, STYLE_FIELDS } from './schema.js';
 const TEXT = new Set(['text', 'textarea', 'markdown']);
 // Contact details, prices, codes and answers a section reads by their English
 // word are not translated.
-const NEVER = new Set(['email', 'phone', 'price', 'url', 'code', 'mapPosition', 'anchor', 'values']);
+const NEVER = new Set(['email', 'phone', 'price', 'url', 'code', 'mapPosition', 'anchor', 'values', 'servings', 'prepTime', 'cookTime', 'totalTime']);
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** The texts a section holds, in the order a person reads them. */

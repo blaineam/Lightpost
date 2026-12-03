@@ -51,6 +51,8 @@ const numbered = (set, ...order) => order.map((n) => `${set}-${n}`);
 /** Photos that belong together, best opening picture first. */
 export const PHOTO_SETS = {
   cafe: numbered('cafe', 1, 4, 2, 6, 3, 5),
+  // A loaf, olive bread and a sandwich plate, to match the starter's recipes.
+  recipes: numbered('cafe', 1, 5, 6, 3, 2, 4),
   shop: numbered('shop', 4, 3, 2, 5, 1, 6),
   goods: numbered('shop', 2, 6, 3, 5, 4, 1),
   trade: numbered('trade', 1, 4, 2, 3),
@@ -103,7 +105,7 @@ export function addSamplePhotos(site, set) {
   for (const page of site.pages) {
     for (const section of page.sections) {
       if (section.type === 'hero' && section.layout !== 'simple' && !section.image) section.image = hang();
-      if (section.type === 'media' && !section.image) section.image = hang();
+      if ((section.type === 'media' || section.type === 'recipe') && !section.image) section.image = hang();
       if (section.type === 'gallery' && !section.items.length) {
         const count = section.layout === 'strip' ? 5 : names.length;
         section.items = Array.from({ length: Math.min(count, names.length) }, () => {

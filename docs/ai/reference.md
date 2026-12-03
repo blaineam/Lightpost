@@ -826,6 +826,61 @@ Guess the hidden word in a few tries, with clues after each guess. Works without
 - `tries`: one of `6` `5` `7` `8` `10`. Number of tries.
 - `daily`: true or false. A new word each day (otherwise a random one).
 
+### `recipe`: Recipe
+
+A recipe with a photo, times, servings, ingredients, steps and notes. Visitors can scale it, switch units, cook with the screen awake, print it and save it. Search engines can show it as a rich result.
+
+- `heading`: text. Recipe name.
+- `image`: picture id. Photo of the finished dish.
+- `intro`: text (may have new lines). Short description.
+- `author`: text. Who wrote it (optional).
+- `date`: text. Date published (optional).
+- `prepTime`: text. Preparation time, in minutes.
+- `cookTime`: text. Cooking time, in minutes.
+- `totalTime`: text. Total time, in minutes (optional).
+- `servings`: text. How many servings.
+- `makes`: text. What the servings are called (optional).
+- `course`: text. Course.
+- `cuisine`: text. Cuisine.
+- `diet`: text. Diets it suits.
+- `tags`: text. Other tags.
+- `story`: Markdown. Story before the recipe (optional).
+- `ingredients`: text (may have new lines). Ingredients.
+- `steps`: list of. Steps. At most 60.
+  - `text`: text (may have new lines). What to do.
+  - `image`: picture id. A photo of this step (optional).
+- `notes`: Markdown. Notes and tips (optional).
+- `nutrition`: text (may have new lines). Nutrition (optional).
+- `scale`: true or false. Let visitors change the number of servings.
+- `units`: true or false. Let visitors switch between US and metric amounts.
+- `cook`: true or false. Offer cook mode (large text, tick things off, screen stays awake).
+- `shopping`: true or false. Let visitors add it to a shopping list.
+- `favorite`: true or false. Let visitors save it as a favourite on their device.
+- `print`: true or false. Show a print button.
+- `feedback`: true or false. Ask visitors to rate it and leave a comment (needs your own Lightpost server, Grow tab).
+
+### `recipeindex`: Recipe index
+
+Cards for every recipe on your site, newest first. Visitors can search them and filter by course, cuisine, diet and tag, or show only their favourites.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `columns`: one of `3` `2` `4`. Columns on wide screens.
+- `group`: one of `""` `course` `cuisine`. Group the cards.
+- `sort`: one of `newest` `az` `pages`. Order.
+- `filters`: true or false. Show a search box and filters.
+- `details`: true or false. Show the times and tags on each card.
+- `describe`: true or false. Show the short description on each card.
+
+### `recipelist`: Shopping list
+
+The shopping list visitors build from your recipes. It is kept on their own device, and they can tick, print or copy it.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `merge`: true or false. Add up the same ingredient from different recipes.
+- `empty`: text. Words while the list is empty.
+
 ## Main menu
 
 `menu.items` replaces the automatic list of pages in the header with entries you arrange. Each entry is a plain link (`panel`: "none"), a dropdown ("list") or a mega menu ("mega") of columns with headings and links. Links go to pages (`page:<id>`) or other websites. The order of every list is the order shown.

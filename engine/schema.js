@@ -4,6 +4,7 @@ import { BACKGROUND_CHOICES, BACKGROUND_ICONS } from './backdrops.js';
 
 import { ICON_NAMES } from './icons.js';
 import { playSections } from './play-schema.js';
+import { recipeSections } from './recipe-schema.js';
 
 const f = (key, type, label, extra = {}) => ({ key, type, label, ...extra });
 const text = (key, label, extra) => f(key, 'text', label, extra);
@@ -625,6 +626,8 @@ export const SECTIONS = {
 
 // Polls, quizzes, surveys, calculators and small games (engine/play-schema.js).
 Object.assign(SECTIONS, playSections({ text, area, toggle, select, list, image, heading, intro }));
+// Recipes, the recipe index and the shopping list (engine/recipe-schema.js).
+Object.assign(SECTIONS, recipeSections({ text, area, rich, toggle, select, list, image, heading, intro }));
 
 const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'], ['rise', 'Rise up'], ['zoom', 'Zoom in'], ['left', 'Slide from the left'], ['right', 'Slide from the right']];
 
