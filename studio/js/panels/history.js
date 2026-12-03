@@ -3,6 +3,7 @@
 // and drafts kept on this device) that can be read and restored.
 
 import { describe, diffSites, outline, summarize } from '../../../engine/diff.js';
+import { normalizeSite } from '../../../engine/model.js';
 import { button, h } from '../dom.js';
 import { raw, tr } from '../i18n.js';
 
@@ -142,9 +143,7 @@ export function openHistory(app) {
           load: () => project.openDraft(d.id),
           restore: () => app.openDraft(d.id),
         });
-        project.openDraft(d.id).then((site) => {
-          line.textContent = tr('If opened: {0}', summarize(diffSites(current, site), tr));
-        }).catch(() => {});
+        line.textContent = tr('If opened: {0}', summarize(diffSites(current, normalizeSite(d.site)), tr));
         return entry;
       }));
       if (!local.length) drafts.replaceChildren(h('li', {}, h('span', {}, 'No drafts yet. Save one from the Publish tab.')));
