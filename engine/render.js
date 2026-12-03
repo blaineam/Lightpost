@@ -16,6 +16,7 @@ import { eventSections } from './render-events.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
 import { isRtl } from './languages.js';
 import { rtlCss } from './rtl.js';
+import { PLAY_TYPES, renderPlay } from './play.js';
 import { siteText } from './site-text.js';
 import { buildPalette, resolveDesign } from './theme.js';
 
@@ -253,6 +254,8 @@ function copyBox(h, s) {
 }
 
 const RENDER = {
+  // Polls, quizzes, surveys, calculators and games (engine/play.js).
+  ...Object.fromEntries(PLAY_TYPES.map((type) => [type, (h, s) => renderPlay(h, s, sectionHead(h, s))])),
   hero(h, s, { first }) {
     const has = Boolean(h.site.media[s.image]);
     // Words with links or bold become formatted text; plain ones stay a line.

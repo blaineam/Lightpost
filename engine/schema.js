@@ -3,6 +3,7 @@ import { BACKGROUND_CHOICES, BACKGROUND_ICONS } from './backdrops.js';
 // files, and the forms in the editor, so the three cannot drift apart.
 
 import { ICON_NAMES } from './icons.js';
+import { playSections } from './play-schema.js';
 
 const f = (key, type, label, extra = {}) => ({ key, type, label, ...extra });
 const text = (key, label, extra) => f(key, 'text', label, extra);
@@ -578,6 +579,9 @@ export const SECTIONS = {
     sample: { heading: 'Ready when you are', text: 'One sentence of encouragement.', buttons: [{ label: 'Contact us', href: '#contact', style: 'primary' }] },
   },
 };
+
+// Polls, quizzes, surveys, calculators and small games (engine/play-schema.js).
+Object.assign(SECTIONS, playSections({ text, area, toggle, select, list, image, heading, intro }));
 
 const ENTRANCES = [['', 'Theme default'], ['none', 'None'], ['fade', 'Fade in'], ['rise', 'Rise up'], ['zoom', 'Zoom in'], ['left', 'Slide from the left'], ['right', 'Slide from the right']];
 

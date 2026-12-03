@@ -4,6 +4,7 @@
 import { buildCss } from '../../engine/css.js';
 import { mediaPaths, pageView, usedMediaIds } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
+import { initPlay } from '../../engine/play-client.js';
 import { initSite } from '../../engine/runtime.js';
 import { cheerConfig, cheerMatches, initCheer } from '../../engine/cheer.js';
 import { siteText } from '../../engine/site-text.js';
@@ -184,6 +185,7 @@ export function createPreview({ frame, project, frameReady, onSelect, onEdit, on
       if (wired !== doc) wire(doc);
       if (visitor) {
         initSite(doc.defaultView);
+        initPlay(doc.defaultView);
       } else {
         for (const el of doc.querySelectorAll(EDITABLE)) {
           // Formatted text needs elements; plain lines take words only.

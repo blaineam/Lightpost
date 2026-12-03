@@ -6,6 +6,7 @@
 import { cheerMatches, initCheer } from './cheer.js';
 import { createUnlocker } from './lock.js';
 import { initEvents } from './runtime-events.js';
+import { evaluateFormula, initPlay } from './play-client.js';
 
 /** Reveal-on-scroll, parallax, word bands, sliders, comparisons, countdowns and
  *  catalog filters for everything inside `scope`. Safe to call again for
@@ -1056,7 +1057,7 @@ export function initLanguage(window) {
   document.body.append(bar);
 }
 
-export function runtimeScript({ locks = false, strings = null, cheer = null, languages = false, events = false } = {}) {
+export function runtimeScript({ locks = false, strings = null, cheer = null, languages = false, events = false, play = false } = {}) {
   const words = strings ? `window.lightpostText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
   const parts = [words, enhance.toString(), initSite.toString()].filter(Boolean);
   let run = 'initSite(window, enhance);';
@@ -1071,6 +1072,10 @@ export function runtimeScript({ locks = false, strings = null, cheer = null, lan
   if (languages) {
     parts.push(initLanguage.toString());
     run += '\ninitLanguage(window);';
+  }
+  if (play) {
+    parts.push(evaluateFormula.toString(), initPlay.toString());
+    run += '\ninitPlay(window);';
   }
   if (cheer) {
     parts.push(cheerMatches.toString(), initCheer.toString());

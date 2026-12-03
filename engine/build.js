@@ -9,6 +9,7 @@ import { mediaPaths, normalizeSite, pageView, postPages, productPages, usedMedia
 import { postsFeed } from './feed.js';
 import { renderBlogIndex, renderNotFound, renderPage, renderPost, renderProduct } from './render.js';
 import { usesEvents } from './events.js';
+import { PLAY_TYPES } from './play-schema.js';
 import { runtimeScript } from './runtime.js';
 import { searchIndex } from './search.js';
 import { THEME_SCRIPT } from './runtime.js';
@@ -89,7 +90,8 @@ export async function buildSite(input, { read, readFont = async () => null, base
   const locks = site.pages.some((p) => p.protected || p.sections.some((s) => s.type === 'unlock'));
   const cheer = cheerConfig(site.cheer, siteText(site.meta.language));
   const events = usesEvents(site);
-  const js = runtimeScript({ locks, events, strings: siteDictionary(site.meta.language), cheer, languages: site.languages.length > 0 });
+  const play = site.pages.some((p) => p.sections.some((s) => PLAY_TYPES.includes(s.type)));
+  const js = runtimeScript({ locks, events, strings: siteDictionary(site.meta.language), cheer, languages: site.languages.length > 0, play });
   const jsPath = `assets/site.${await shortHash(js)}.js`;
   // Search words and the early theme note are written only when asked for.
   let searchPath = '';
@@ -103,7 +105,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
   const variants = [{ code: '', site, jsPath, searchPath }];
   for (const code of site.languages) {
     const copy = localizeSite(site, code);
-    const source = runtimeScript({ locks, events, strings: siteDictionary(code), cheer: cheerConfig(site.cheer, siteText(code)), languages: true });
+    const source = runtimeScript({ locks, events, strings: siteDictionary(code), cheer: cheerConfig(site.cheer, siteText(code)), languages: true, play });
     const own = { code, site: copy, jsPath: `assets/site.${await shortHash(source)}.js`, searchPath: '' };
     files.set(own.jsPath, source);
     if (site.header.search) {

@@ -647,6 +647,137 @@ A bold nudge to do one thing.
 - `copyNote`: text. Copy box: a line under the title (optional).
 - `copyText`: text. Copy box: what gets copied.
 
+### `poll`: Poll
+
+One question, live results, one vote each. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `question`: text. The question.
+- `options`: text (may have new lines). Choices.
+- `multiple`: true or false. Let people pick more than one.
+- `results`: one of `after` `always` `hidden`. Results.
+- `closes`: text. Last day to vote (optional).
+- `buttonLabel`: text. Button text.
+- `thanks`: text (may have new lines). Thank-you message.
+
+### `quiz`: Quiz
+
+Scored questions with right and wrong answers, result tiers and a score to share. Works without a server.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `mode`: one of `all` `each`. How it runs.
+- `questions`: list of. Questions. At most 40.
+  - `question`: text. Question.
+  - `type`: one of `single` `multiple` `text`. Answered by.
+  - `options`: text (may have new lines). Choices.
+  - `correct`: text. The right answer.
+  - `explain`: text. A line shown after answering (optional).
+- `review`: true or false. At the end, show which answers were right.
+- `tiers`: list of. Results by score. At most 8.
+  - `from`: text. From this many percent.
+  - `title`: text. Title.
+  - `text`: text (may have new lines). Words.
+- `share`: true or false. Offer a button to share the score.
+- `buttonLabel`: text. Button text.
+
+### `survey`: Survey
+
+Questions of many kinds, required answers, jumps to other questions and a thank-you step. Needs your own Lightpost server (Grow tab), or opens the visitor’s email app.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `questions`: list of. Questions. At most 40.
+  - `label`: text. Question.
+  - `type`: one of `text` `longtext` `choice` `dropdown` `multiple` `yesno` `rating` `scale` `number` `date`. Answered by.
+  - `options`: text (may have new lines). Choices.
+  - `required`: true or false. Must be answered.
+  - `low`: text. Words at the low end (rating or scale).
+  - `high`: text. Words at the high end (rating or scale).
+  - `branch`: text (may have new lines). Jump to another question (optional).
+- `buttonLabel`: text. Send button text.
+- `thanks`: text (may have new lines). Thank-you message.
+- `emailTo`: text. Email address (used when there is no Lightpost server).
+
+### `picker`: Which one are you?
+
+A short personality-style quiz that ends on one of your own results. Works without a server.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `questions`: list of. Questions. At most 20.
+  - `question`: text. Question.
+  - `answers`: text (may have new lines). Answers.
+- `results`: list of. Results. At most 8.
+  - `title`: text. Title.
+  - `text`: text (may have new lines). Words.
+  - `image`: picture id. Picture (optional).
+- `share`: true or false. Offer a button to share the result.
+- `buttonLabel`: text. Button text.
+
+### `calculator`: Calculator
+
+Visitors type numbers and see answers from your own formulas. No code, and no server needed.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `inputs`: list of. What visitors enter. At most 12.
+  - `key`: text. Short name.
+  - `label`: text. Label.
+  - `kind`: one of `number` `choice`. Looks like.
+  - `value`: text. Starting value.
+  - `min`: text. Smallest allowed.
+  - `max`: text. Largest allowed.
+  - `step`: text. Steps of.
+  - `unit`: text. Unit shown after it (optional).
+  - `options`: text (may have new lines). Choices.
+- `outputs`: list of. What visitors see. At most 8.
+  - `key`: text. Short name (optional).
+  - `label`: text. Label.
+  - `formula`: text. Formula.
+  - `format`: one of `number` `money` `percent`. Shown as.
+  - `decimals`: one of `""` `0` `1` `2` `3`. Decimal places.
+- `currency`: text. Money currency code.
+- `note`: text. Small print (optional).
+
+### `checklist`: Checklist
+
+A list visitors tick off, remembered on their device and good to print. Works without a server.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `items`: text (may have new lines). Items.
+- `remember`: true or false. Remember what each visitor ticked on their device.
+
+### `flashcards`: Flashcards
+
+Cards that flip, with a way to practise the ones missed. Works without a server.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `cards`: text (may have new lines). Cards.
+- `shuffle`: true or false. Shuffle the cards each time.
+
+### `memory`: Memory match game
+
+Flip cards to find the pairs. Works without a server.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `pairs`: text (may have new lines). Pairs.
+- `columns`: one of `4` `3` `5` `6`. Cards across.
+
+### `wordgame`: Word guess game
+
+Guess the hidden word in a few tries, with clues after each guess. Works without a server.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `words`: text (may have new lines). Words.
+- `tries`: one of `6` `5` `7` `8` `10`. Number of tries.
+- `daily`: true or false. A new word each day (otherwise a random one).
+
 ## Main menu
 
 `menu.items` replaces the automatic list of pages in the header with entries you arrange. Each entry is a plain link (`panel`: "none"), a dropdown ("list") or a mega menu ("mega") of columns with headings and links. Links go to pages (`page:<id>`) or other websites. The order of every list is the order shown.

@@ -22,9 +22,9 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** Requests allowed per visitor hash per hour, by what they do. */
-export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20 };
+export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20, play: 30, playRead: 300 };
 /** Largest request bodies, in characters. */
-export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000, book: 4_000, rsvp: 10_000, order: 2_000, gift: 3_000 };
+export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000, book: 4_000, rsvp: 10_000, order: 2_000, gift: 3_000, play: 10_000 };
 
 // Every statement the Worker runs, in one place (a fake database in the tests is keyed on these).
 export const SQL = {
@@ -58,6 +58,19 @@ export const SQL = {
   TICKET_MESSAGES: 'SELECT from_owner, body, at FROM messages WHERE ticket = ? ORDER BY id',
   TICKET_LIST: "SELECT t.id, t.email, t.name, t.subject, t.status, t.at, t.updated, (SELECT COUNT(*) FROM messages m WHERE m.ticket = t.id) AS messages, (SELECT m.from_owner FROM messages m WHERE m.ticket = t.id ORDER BY m.id DESC LIMIT 1) AS last_owner FROM tickets t WHERE (? = 'all' OR t.status = ?) ORDER BY t.updated DESC LIMIT ?",
   TICKET_STATUS: 'UPDATE tickets SET status = ?, updated = ? WHERE id = ?',
+  // Polls, quizzes, surveys and games. A poll's one-vote-each rule is a unique index, so `OR IGNORE` is the check.
+  PLAY_ADD: 'INSERT OR IGNORE INTO play_entries (play_id, kind, voter, answers, score, max, result, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  PLAY_TALLY: 'INSERT INTO play_tally (play_id, choice, n) VALUES (?, ?, 1) ON CONFLICT(play_id, choice) DO UPDATE SET n = n + 1',
+  PLAY_TALLY_DOWN: 'UPDATE play_tally SET n = MAX(n - 1, 0) WHERE play_id = ? AND choice = ?',
+  PLAY_TALLY_GET: 'SELECT choice, n FROM play_tally WHERE play_id = ?',
+  PLAY_TALLY_CLEAR: 'DELETE FROM play_tally WHERE play_id = ?',
+  PLAY_TOTAL: "SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ? AND kind = 'poll'",
+  PLAY_LIST: 'SELECT id, kind, answers, score, max, result, at FROM play_entries WHERE play_id = ? ORDER BY id DESC LIMIT ?',
+  PLAY_COUNT: 'SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ?',
+  PLAY_SUMMARY: 'SELECT play_id, kind, COUNT(*) AS total, MAX(at) AS last FROM play_entries GROUP BY play_id, kind ORDER BY last DESC LIMIT 200',
+  PLAY_GET: 'SELECT id, kind, answers FROM play_entries WHERE id = ? AND play_id = ?',
+  PLAY_DELETE: 'DELETE FROM play_entries WHERE id = ? AND play_id = ?',
+  PLAY_CLEAR: 'DELETE FROM play_entries WHERE play_id = ?',
 };
 
 class HttpError extends Error {
@@ -294,6 +307,58 @@ async function postTicket({ request, env, ctx, now, fetch }) {
   return [201, { ok: true, token }];
 }
 
+const PLAY_KINDS = ['poll', 'quiz', 'survey', 'picker', 'memory', 'wordgame'];
+const playAnswers = (value) => {
+  const entries = Object.entries(value ?? {});
+  if (!value || typeof value !== 'object' || Array.isArray(value) || entries.length > 60) fail(400, 'bad_request');
+  const out = {};
+  for (const [name, answer] of entries) {
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(name)) fail(400, 'bad_request');
+    if (Array.isArray(answer)) {
+      if (answer.length > 30) fail(400, 'bad_request');
+      out[name] = answer.map((x) => str(typeof x === 'number' ? String(x) : x, 200));
+    } else out[name] = str(typeof answer === 'number' ? String(answer) : answer, 2000, { optional: true });
+  }
+  return out;
+};
+const playInt = (value) => {
+  if (value === undefined || value === null) return null;
+  if (!Number.isInteger(value) || value < 0 || value > 100_000) fail(400, 'bad_request');
+  return value;
+};
+
+/** One finished poll, quiz, survey or game from a visitor. A poll keeps one vote for each browser. */
+async function postPlay({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.play);
+  if (data._hp) return [200, { ok: true }];
+  if (!PLAY_KINDS.includes(data.kind)) fail(400, 'bad_request');
+  const answers = playAnswers(data.answers ?? {});
+  const score = playInt(data.score);
+  const max = playInt(data.max);
+  const result = str(data.result, 100, { optional: true });
+  if (data.kind === 'poll') {
+    const choices = answers.c;
+    if (!Array.isArray(choices) || !choices.length || choices.length > 12 || new Set(choices).size !== choices.length || !choices.every((c) => /^\d{1,2}$/.test(c))) fail(400, 'bad_request');
+  }
+  await limit(request, env, now, 'play');
+  // The visitor's own random note, hashed with the poll, so it is not kept as it came and cannot link two polls.
+  const note = typeof data.voter === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(data.voter) ? data.voter : `day:${await visitorHash(request, env, now)}`;
+  const voter = (await sha256(`${env.SALT}|play|${params.id}|${note}`)).slice(0, 32);
+  const { meta } = await run(env, SQL.PLAY_ADD, params.id, data.kind, voter, JSON.stringify(answers), score, max, result, now);
+  if (meta.changes !== 1) return [200, { ok: true, duplicate: true }];
+  if (data.kind === 'poll') await batch(env, answers.c.map((choice) => [SQL.PLAY_TALLY, params.id, choice]));
+  if (data.kind === 'survey') await later(ctx, notify(env, fetch, { type: 'survey', playId: params.id, answers, at: now }));
+  return [201, { ok: true }];
+}
+
+/** A poll's running totals, for showing live results. */
+async function playResults({ env, request, now, params }) {
+  await limit(request, env, now, 'playRead');
+  const counts = {};
+  for (const row of await rows(env, SQL.PLAY_TALLY_GET, params.id)) counts[row.choice] = row.n;
+  return [200, { total: (await one(env, SQL.PLAY_TOTAL, params.id)).n, counts }];
+}
+
 async function getTicket({ env, params, request, now }) {
   await limit(request, env, now, 'read');
   const ticket = await ticketOf(env, params.token);
@@ -384,6 +449,37 @@ async function adminDeleteForm({ env, params }) {
 async function adminSubscribers({ env, url }) {
   const found = await rows(env, SQL.SUB_LIST, count(url, 200));
   return [200, { items: found.map((s) => ({ email: s.email, name: s.name, consent: s.consent, at: s.consent_at, source: s.source, status: s.status })) }];
+}
+
+const playItem = (e) => ({ id: e.id, kind: e.kind, answers: JSON.parse(e.answers), score: e.score, max: e.max, result: e.result, at: e.at });
+
+async function adminPlays({ env }) {
+  const found = await rows(env, SQL.PLAY_SUMMARY);
+  return [200, { items: found.map((p) => ({ playId: p.play_id, kind: p.kind, total: p.total, last: p.last })) }];
+}
+
+async function adminPlay({ env, params, url }) {
+  const found = await rows(env, SQL.PLAY_LIST, params.id, Math.min(1000, Math.max(1, Math.floor(Number(url.searchParams.get('limit'))) || 500)));
+  return [200, { playId: params.id, total: (await one(env, SQL.PLAY_COUNT, params.id)).n, items: found.map(playItem) }];
+}
+
+async function adminDeletePlay({ env, params }) {
+  const entry = await one(env, SQL.PLAY_GET, Number(params.entry), params.id) ?? fail(404, 'not_found');
+  await run(env, SQL.PLAY_DELETE, entry.id, params.id);
+  if (entry.kind === 'poll') await batch(env, [].concat(JSON.parse(entry.answers).c ?? []).map((choice) => [SQL.PLAY_TALLY_DOWN, params.id, choice]));
+  return [200, { ok: true }];
+}
+
+async function adminClearPlay({ env, params }) {
+  await batch(env, [[SQL.PLAY_CLEAR, params.id], [SQL.PLAY_TALLY_CLEAR, params.id]]);
+  return [200, { ok: true }];
+}
+
+async function exportPlay({ env, url }) {
+  const id = url.searchParams.get('playId') ?? '';
+  const found = (await rows(env, SQL.PLAY_LIST, id, 10000)).map(playItem);
+  const names = [...new Set(found.flatMap((e) => Object.keys(e.answers)))];
+  return [200, table(['id', 'received', 'kind', ...names, 'score', 'out of', 'result'], found.map((e) => [e.id, stamp(e.at), e.kind, ...names.map((n) => [].concat(e.answers[n] ?? '').join('; ')), e.score ?? '', e.max ?? '', e.result]))];
 }
 
 async function adminDeleteSubscriber({ env, params }) {
@@ -1837,6 +1933,8 @@ const ROUTES = [
   { method: 'POST', path: P('/n'), run: postNewsletter },
   { method: 'POST', path: P('/v'), run: postVisit },
   { method: 'POST', path: P('/t'), run: postTicket },
+  { method: 'POST', path: P('/p/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postPlay },
+  { method: 'GET', path: P('/p/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/results'), run: playResults },
   { method: 'GET', path: P('/t/(?<token>[^/]+)'), run: getTicket },
   { method: 'POST', path: P('/t/(?<token>[^/]+)/reply'), run: replyTicket },
   { method: 'GET', path: P('/live'), admin: true, run: live },
@@ -1845,6 +1943,11 @@ const ROUTES = [
   { method: 'GET', path: P('/admin/forms'), admin: true, run: adminForms },
   { method: 'GET', path: P('/admin/export/forms'), admin: true, run: exportForms },
   { method: 'GET', path: P('/admin/export/subscribers'), admin: true, run: exportSubscribers },
+  { method: 'GET', path: P('/admin/export/play'), admin: true, run: exportPlay },
+  { method: 'GET', path: P('/admin/play'), admin: true, run: adminPlays },
+  { method: 'GET', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminPlay },
+  { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminClearPlay },
+  { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<entry>\\d{1,15})'), admin: true, run: adminDeletePlay },
   { method: 'DELETE', path: P('/admin/forms/(?<id>\\d{1,15})'), admin: true, run: adminDeleteForm },
   { method: 'GET', path: P('/admin/subscribers'), admin: true, run: adminSubscribers },
   { method: 'DELETE', path: P('/admin/subscribers/(?<email>[^/]+)'), admin: true, run: adminDeleteSubscriber },

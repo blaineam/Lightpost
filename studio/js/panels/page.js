@@ -12,6 +12,8 @@ import { renderFields } from '../forms.js';
 import { setPath } from '../store.js';
 import { box, catalogTools, coachBox, tableTools, lockedPage, privacyControls } from './extras.js';
 import { guideBox } from './guide.js';
+import { RECORDING_TYPES } from '../../../engine/play-schema.js';
+import { resultsPanel } from './results.js';
 
 const TONE_CHOICES = [['plain', 'Page colour'], ['soft', 'Soft tint'], ['brand', 'Brand colour'], ['contrast', 'Bold contrast'], ['deep', 'Deep night sky']];
 
@@ -249,6 +251,7 @@ function sectionEditor(app, section) {
     section.type === 'products' ? catalogTools(app, section, change) : null,
     section.type === 'datatable' ? tableTools(app, section, change) : null,
     ...renderFields(def.fields, section, { change, app }),
+    RECORDING_TYPES.includes(section.type) ? box(app, 'results', 'Results and answers', resultsPanel(app, section)) : null,
     box(
       app,
       'anchor',

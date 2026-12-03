@@ -3,6 +3,7 @@
 
 import { createTranslator, matchLanguage } from './i18n.js';
 import { SITE_LOCALES } from './locales-site.js';
+import { PLAY_SITE_STRINGS } from './play.js';
 
 export const SITE_STRINGS = [
   'Skip to content', 'Menu', 'Main', 'Main menu', 'Footer', 'More links', 'Announcement', 'Quick action',
@@ -31,6 +32,8 @@ export const SITE_STRINGS = [
   'Available', 'Reserved', 'Bought', '{0} of {1} chosen', 'Reserve this gift', 'I bought this gift', 'Confirm', 'Mark as bought', 'Give it back', 'Where to buy', 'Thank you. We have noted it.', 'Sorry, someone just chose that gift.',
   'All posts', 'Posts', 'By {0}', 'Older post', 'Newer post',
   'Summary', 'Experience', 'Projects', 'Education', 'Skills', 'Certificates and awards', 'Save as PDF',
+  // Polls, quizzes, surveys and games (engine/play.js).
+  ...PLAY_SITE_STRINGS,
 ];
 
 /** The built-in wording for a language: one of the editor's languages, or a site-only one like Arabic. */

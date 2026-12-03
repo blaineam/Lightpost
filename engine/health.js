@@ -5,6 +5,7 @@ import { contrast } from './color.js';
 import { checkoutInfo } from './commerce.js';
 import { parseAudio, parseVideo } from './embeds.js';
 import { MEDIA_PATH, postDay, usedMediaIds } from './model.js';
+import { playProblems } from './play.js';
 import { cleanUrl } from './safe.js';
 import { isDay, knownZone, parseDays, parseHours } from './events.js';
 import { MAX_COLUMNS, MAX_ROWS, tableProblem } from './table.js';
@@ -136,6 +137,7 @@ export function checkSite(site, { sizes = new Map() } = {}) {
       if (section.type === 'audio' && section.url && !parseAudio(section.url)) add('error', `${label}: that is not a Spotify or SoundCloud link.`, where);
       if (section.type === 'unlock' && !site.media[section.good]) add('warning', `${label}: no file has been chosen yet.`, where);
       if (section.type === 'compare' && (!site.media[section.before] || !site.media[section.after])) add('warning', `${label}: add both photos.`, where);
+      for (const [level, words] of playProblems(site, section)) add(level, `${label}: ${words}`, where);
       if (section.type === 'datatable') {
         const problem = tableProblem(section.data);
         if (problem === 'empty') add('warning', `${label}: the table is empty. Paste or type some rows.`, where);

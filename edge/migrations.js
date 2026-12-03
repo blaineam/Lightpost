@@ -69,4 +69,16 @@ export const MIGRATIONS = [
       'CREATE INDEX member_subs_by_member ON member_subs (member_id)',
     ],
   },
+  {
+    name: '0021_play',
+    statements: [
+      // What visitors answered in a poll, quiz, survey or game. `voter` is a hash, never the visitor's own note.
+      "CREATE TABLE play_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, play_id TEXT NOT NULL, kind TEXT NOT NULL, voter TEXT NOT NULL, answers TEXT NOT NULL, score INTEGER, max INTEGER, result TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)",
+      'CREATE INDEX play_by_play ON play_entries (play_id, id)',
+      // One vote each in a poll.
+      "CREATE UNIQUE INDEX play_one_vote ON play_entries (play_id, voter) WHERE kind = 'poll'",
+      // A poll's running totals, so live results are one small read.
+      'CREATE TABLE play_tally (play_id TEXT NOT NULL, choice TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (play_id, choice))',
+    ],
+  },
 ];

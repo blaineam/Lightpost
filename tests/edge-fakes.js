@@ -5,7 +5,7 @@
 import { SQL } from '../edge/worker.js';
 
 export function fakeD1() {
-  const t = { rate: new Map(), forms: [], subs: new Map(), seen: new Set(), daily: new Map(), recent: [], tickets: [], messages: [] };
+  const t = { rate: new Map(), forms: [], subs: new Map(), seen: new Set(), daily: new Map(), recent: [], tickets: [], messages: [], play: [], tally: new Map(), playId: 0 };
   const done = (extra = {}) => ({ changes: 0, last_row_id: 0, ...extra });
   const removeWhere = (array, test) => {
     const before = array.length;
@@ -68,6 +68,29 @@ export function fakeD1() {
         return { ...x, messages: mine.length, last_owner: mine.at(-1)?.from_owner };
       }),
     }),
+    [SQL.PLAY_ADD]: ([play_id, kind, voter, answers, score, max, result, at]) => {
+      if (kind === 'poll' && t.play.some((e) => e.kind === 'poll' && e.play_id === play_id && e.voter === voter)) return done();
+      t.play.push({ id: ++t.playId, play_id, kind, voter, answers, score, max, result, at });
+      return done({ changes: 1, last_row_id: t.playId });
+    },
+    [SQL.PLAY_TALLY]: ([play, choice]) => { t.tally.set(`${play}|${choice}`, (t.tally.get(`${play}|${choice}`) ?? 0) + 1); return done({ changes: 1 }); },
+    [SQL.PLAY_TALLY_DOWN]: ([play, choice]) => { t.tally.set(`${play}|${choice}`, Math.max(0, (t.tally.get(`${play}|${choice}`) ?? 0) - 1)); return done({ changes: 1 }); },
+    [SQL.PLAY_TALLY_GET]: ([play]) => ({ results: [...t.tally].filter(([k]) => k.startsWith(`${play}|`)).map(([k, n]) => ({ choice: k.split('|')[1], n })) }),
+    [SQL.PLAY_TALLY_CLEAR]: ([play]) => { for (const k of t.tally.keys()) if (k.startsWith(`${play}|`)) t.tally.delete(k); return done(); },
+    [SQL.PLAY_TOTAL]: ([play]) => ({ results: [{ n: t.play.filter((e) => e.play_id === play && e.kind === 'poll').length }] }),
+    [SQL.PLAY_LIST]: ([play, n]) => ({ results: t.play.filter((e) => e.play_id === play).sort((a, b) => b.id - a.id).slice(0, n) }),
+    [SQL.PLAY_COUNT]: ([play]) => ({ results: [{ n: t.play.filter((e) => e.play_id === play).length }] }),
+    [SQL.PLAY_SUMMARY]: () => {
+      const groups = new Map();
+      for (const e of t.play) {
+        const g = groups.get(`${e.play_id}|${e.kind}`) ?? { play_id: e.play_id, kind: e.kind, total: 0, last: 0 };
+        groups.set(`${e.play_id}|${e.kind}`, { ...g, total: g.total + 1, last: Math.max(g.last, e.at) });
+      }
+      return { results: [...groups.values()].sort((a, b) => b.last - a.last) };
+    },
+    [SQL.PLAY_GET]: ([id, play]) => ({ results: t.play.filter((e) => e.id === id && e.play_id === play) }),
+    [SQL.PLAY_DELETE]: ([id, play]) => removeWhere(t.play, (e) => e.id === id && e.play_id === play),
+    [SQL.PLAY_CLEAR]: ([play]) => removeWhere(t.play, (e) => e.play_id === play),
     [SQL.TICKET_STATUS]: ([status, updated, id]) => { Object.assign(t.tickets.find((x) => x.id === id), { status, updated }); return done({ changes: 1 }); },
   };
   const statement = (sql) => {

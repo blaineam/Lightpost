@@ -21,6 +21,29 @@
 
 - Settings now has **Open the update page** and **Open the check-up page**, which open your own website's workflow pages on GitHub so you can press Run workflow without hunting for them. They appear when the editor is connected to GitHub.
 
+## Polls, quizzes, surveys, calculators and small games
+
+- Nine new sections, all built from plain words with no code: **Poll** (single or multiple choice, live
+  results, one vote for each browser, optional closing day), **Quiz** (choice, multiple-choice and typed
+  answers, answer shown straight away or at the end, result tiers, a review, a share button),
+  **Survey** (text, longer text, choice, list, multiple choice, yes or no, 1 to 5 rating, 0 to 10 scale,
+  number and date questions, required answers, jumps on an answer, a thank-you step, and an email
+  fallback without a server), **Which one are you?**, **Calculator** (owner-written formulas read by a
+  small safe calculator, no code is run), **Checklist** (remembered on the device), **Flashcards**,
+  **Memory match** and **Word guess**.
+- Everything is real, readable and printable HTML first; the script only makes it work. Quizzes,
+  pickers, calculators, checklists, flashcards and games need no server. Keyboard, screen readers
+  (progress, right and wrong and clues are said in words, never colour alone) and reduced motion are
+  covered, and the page prints as plain paper.
+- The edge Worker keeps the answers: `POST /p/<id>` with a honeypot, size limits and a rate limit,
+  `GET /p/<id>/results` for live poll totals, and admin calls to list, export (CSV), delete one answer
+  and clear. A poll's one-vote rule is a unique index on a hashed note. New migration `0002_play`.
+- **Results and answers** in the editor for each section that keeps answers: totals, a bar for every
+  choice, averages and scores, the latest typed answers, one response at a time, a spreadsheet with a
+  column for each question in words and one for the whole database.
+- The check-up warns about polls and surveys with no server, missing right answers, formulas that
+  cannot be worked out and empty lists. Wording in all nine languages.
+
 ## Check-up notices an old update button
 
 - The weekly check-up now says so, in plain words, when your copy still has the older "Update Lightpost" workflow that changes your site without showing you first, and how to get the newer one.

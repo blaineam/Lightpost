@@ -37,8 +37,8 @@ are milliseconds since 1970 (UTC). Days are UTC `YYYY-MM-DD`.
 - **Limits.** Bodies: forms 20 000 characters, sign-up 2 000, visit 2 000, ticket 20 000, reply 10 000,
   admin 20 000, booking 4 000, RSVP 10 000, ticket order 2 000, gift 3 000. Per visitor hash, per hour:
   10 form posts, 5 sign-ups, 600 visit pings, 5 new help-desk tickets, 30 help-desk replies, 120 reads
-  (including the availability, RSVP, ticket and registry pages), 5 bookings, 10 RSVPs, 5 ticket orders, 20 gift choices.
-- **Honeypot.** `POST /f`, `/n`, `/t`, `/b`, `/rsvp`, `/tix` and `/gift` accept an extra `_hp` field. Put an input named `_hp` in the form,
+  (including the availability, RSVP, ticket and registry pages), 5 bookings, 10 RSVPs, 5 ticket orders, 20 gift choices, 30 poll, quiz, survey or game answers, 300 poll result reads. Poll, quiz, survey and game answers: 10 000 characters.
+- **Honeypot.** `POST /f`, `/n`, `/t`, `/b`, `/rsvp`, `/tix`, `/gift` and `/p` accept an extra `_hp` field. Put an input named `_hp` in the form,
   hidden from people (not `display:none`-only; use off-screen positioning and `tabindex="-1"`,
   `autocomplete="off"`). If it has a value the Worker answers `200 { "ok": true }` and keeps nothing.
 - **Privacy.** Nothing is logged. No address or browser string is stored. A visitor is only
@@ -103,6 +103,34 @@ Known robots are ignored. Response `204`, no body. Use `navigator.sendBeacon(EDG
 Counted per day: `all`, per page, per referrer host and per country, each as `views` and `visitors`
 (a visitor hash counts once per key per day). `recent` visits (hash and path) are kept for an hour for the live count.
 
+## Polls, quizzes, surveys and games: `POST /p/<playId>`
+
+`playId` is 1 to 40 letters, digits, `-` or `_` (the section's own id). One request per finished poll vote,
+quiz, survey, "which one are you" or game:
+
+```json
+{ "kind": "poll", "voter": "9f3a…", "answers": { "c": ["0", "2"] }, "_hp": "" }
+{ "kind": "quiz", "voter": "9f3a…", "answers": { "q1": "1", "q2": ["0", "2"], "q3": "paris" }, "score": 2, "max": 3, "result": "Well done" }
+```
+
+- `kind`: `poll`, `quiz`, `survey`, `picker`, `memory` or `wordgame`.
+- `answers`: up to 60 entries; names of 1 to 20 letters, digits, `-` or `_` (`c` for a poll, `q1`, `q2`… for
+  questions); each value a string up to 2 000 characters, a number (kept as a string) or a list of up to 30
+  strings of up to 200 characters.
+- A **poll** needs `answers.c`: 1 to 12 different choice numbers (`"0"` is the first choice).
+- `score` and `max` (whole numbers 0 to 100 000) and `result` (100 characters) are optional.
+- `voter` is a random note the visitor's browser keeps for itself (8 to 64 letters, digits, `-`, `_`). It is
+  stored only as `sha256(SALT | play | playId | voter)`, so it cannot be read back or used to link two polls.
+  Without it, the visitor hash of the day is used.
+- A poll keeps **one vote for each voter** (a unique index). A second vote answers
+  `200 { "ok": true, "duplicate": true }` and counts nothing. Everything else may be sent again and again.
+- `201 { "ok": true }`. A survey also posts `{ "type": "survey", "playId", "answers", "at" }` to `WEBHOOK_URL`.
+- One browser cannot be told from another that has cleared its storage, so "one vote" means one for each
+  browser, not one for each person.
+
+**`GET /p/<playId>/results`**: `200 { "total": 12, "counts": { "0": 7, "1": 5 } }`, the running totals of a poll,
+kept in their own table so this is one small read. Anyone allowed to call the server can read them.
+
 ## Help desk tickets
 
 **Create:** `POST /t` with `{ "email", "name"?, "subject", "message", "_hp"? }`
@@ -135,6 +163,11 @@ in `SITE_ORIGINS` or `ADMIN_ORIGINS`.
 | `GET /admin/forms?formId=&limit=50` | `{ items: [{ id, formId, fields, at, forwarded }] }` newest first, `limit` up to 200 |
 | `GET /admin/export/forms?formId=` | a CSV file (up to 10 000 newest posts, one column per field name); text starting with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet never runs it |
 | `GET /admin/export/subscribers` | a CSV file: email, name, agreed to, agreed on, page, status |
+| `GET /admin/play` | `{ items: [{ playId, kind, total, last }] }`, most recent first |
+| `GET /admin/play/<playId>?limit=500` | `{ playId, total, items: [{ id, kind, answers, score, max, result, at }] }`, newest first, `limit` up to 1000 |
+| `GET /admin/export/play?playId=` | a CSV file (up to 10 000 newest answers, one column per answer name, lists joined with `; `), formula-safe |
+| `DELETE /admin/play/<playId>/<entryId>` | removes one answer (a poll's totals go down with it); `404` if unknown |
+| `DELETE /admin/play/<playId>` | removes every answer and the poll's totals |
 | `DELETE /admin/forms/<id>` | `{ ok: true }` or `404` |
 | `GET /admin/subscribers?limit=200` | `{ items: [{ email, name, consent, at, source, status }] }` |
 | `DELETE /admin/subscribers/<url-encoded email>` | `{ ok: true }` or `404` (removes them here only, not at the provider) |

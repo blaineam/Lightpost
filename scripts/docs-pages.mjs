@@ -47,6 +47,7 @@ export const GUIDES = [
   ['docs/18-more-than-one-language.md', 'build/more-than-one-language', 'build', 'Publish the site in several languages, with a switcher and search-engine links.'],
   ['docs/19-blog-and-news.md', 'build/news-and-blog', 'build', 'Posts with their own pages, a feed people can follow and the site search.'],
   ['docs/21-booking-and-events.md', 'build/bookings-and-events', 'build', 'Events with calendar files, appointments, RSVPs, tickets with check-in and a gift list.'],
+  ['docs/21-polls-quizzes-and-games.md', 'build/polls-quizzes-and-games', 'build', 'Polls, quizzes, surveys, calculators, checklists, flashcards and small games, with results you can read and export.'],
   ['docs/20-check-ups-and-updates.md', 'publish/check-ups-and-updates', 'publish', 'The weekly check of your live site, and updating Lightpost with a pull request you can read first.'],
   ['docs/07-selling.md', 'build/selling', 'build', 'Products, payment links and locked downloads.'],
   ['docs/08-funnels-and-growth.md', 'build/funnels-and-growth', 'build', 'Email sign-ups, countdowns, search engines and getting found.'],
