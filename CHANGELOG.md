@@ -19,7 +19,7 @@
 
 ## Keyboard and screen-reader fixes after a visitor acts
 
-Pages are now audited after a visitor presses something (an open menu, a quiz result, poll results, an empty form, a booking or RSVP confirmation, tickets and their QR code, a gift registry with a group gift, signing in and the account page, subscriber posts behind a paywall, a timed quiz running out of time, cook mode, a shopping list, a table with no matches, the sign-in code step), with axe and the keyboard. It found five real problems, now fixed:
+Pages are now audited after a visitor presses something (an open menu, a quiz result, poll results, an empty form, a booking or RSVP confirmation, tickets and their QR code, a gift registry with a group gift, signing in and the account page, subscriber posts behind a paywall (and the whole post for a member with the right plan, or the reason for one without it), a timed quiz running out of time, cook mode, a shopping list, a table with no matches, the sign-in code step), with axe and the keyboard. It found five real problems, now fixed:
 
 - **Opening a gift's "Reserve" or "Chip in" form left keyboard focus nowhere**, because the button was replaced by the form. Focus now starts in the form, and goes to the gift's new status once it is saved or given back.
 - **Signing in with an emailed code left focus nowhere**, because the sign-in form was hidden. Focus now goes to "Signed in as …".

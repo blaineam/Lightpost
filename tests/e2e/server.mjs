@@ -166,7 +166,7 @@ for (const type of Object.keys(SECTIONS)) {
     { title: 'A post with a free start', date: '2026-11-20', summary: 'The first part is free.', body: 'The free start.\n\n[paywall]\n\nThe rest is for subscribers.', access: 'tier', accessName: 'paid' },
     { title: 'A whole post for members', date: '2026-11-10', summary: 'Sign in to read it.', body: 'Only for members.', access: 'members' },
   ] });
-  await make('state-paywall', normalizeSite({ ...site, edge: { url: EDGE, adminUrl: '', count: false }, members: { tiers: [{ id: 'paid', label: 'Paid', url: 'https://pay.example.net/paid' }], signup: true }, pages: [{ ...site.pages[0], sections: [posts] }] }));
+  await make('state-paywall', normalizeSite({ ...site, edge: { url: EDGE, adminUrl: '', count: false }, members: { tiers: [{ id: 'paid', label: 'Paid', url: 'https://pay.example.net/paid' }], signup: true }, pages: [{ ...site.pages[0], sections: [posts, createSection('account', { heading: 'Your account' })] }] }));
 }
 
 // The finer design features together, light and dark.

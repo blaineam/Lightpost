@@ -210,6 +210,46 @@ test.describe('on an edge Worker', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a member with the right plan reads the whole post; one without it is told', async ({ page }) => {
+    const errors = problems(page);
+    await quiet(page);
+    await page.goto('/state-paywall/');
+    // The owner's Worker holds the words after the break and knows who has which plan.
+    const rest = await page.evaluate(() => document.querySelector('a[href*="free-start"]').getAttribute('href'));
+    expect(rest).toBeTruthy();
+    const postId = 'o-a-post-with-a-free-start';
+    expect((await edge.admin('POST', '/admin/members/settings', { tiers: [{ id: 'free', label: 'Free' }, { id: 'paid', label: 'Paid' }], siteName: 'Rosa' })).status).toBe(200);
+    expect((await edge.admin('PUT', `/admin/members/content/${postId}`, { kind: 'post', title: 'A post with a free start', rule: { mode: 'tier', name: 'paid' }, html: '<p>The rest is for subscribers.</p>', meta: { url: '/state-paywall/post/a-post-with-a-free-start/', date: '2026-11-20' } })).status).toBe(200);
+    expect((await edge.admin('POST', '/admin/members', { email: 'ann@example.com', name: 'Ann', tier: 'paid' })).status).toBe(201);
+    expect((await edge.admin('POST', '/admin/members', { email: 'bo@example.com', name: 'Bo', tier: 'free' })).status).toBe(201);
+
+    const signIn = async (address) => {
+      await page.goto('/state-paywall/');
+      await page.getByLabel(/email/i).first().fill(address);
+      const before = edge.mail.length;
+      await page.getByRole('button').filter({ hasText: /code|link|sign in|continue/i }).first().click();
+      await expect.poll(() => edge.mail.length).toBeGreaterThan(before);
+      const code = /([A-Z0-9]{4}-[A-Z0-9]{4})/.exec(edge.mail.at(-1).body.text)?.[1];
+      await page.getByLabel(/code/i).first().fill(code);
+      await page.getByRole('button').filter({ hasText: /sign in|continue|confirm|verify|enter/i }).last().click();
+      await expect(page.locator('[data-lp-who]')).toBeFocused();
+    };
+
+    await signIn('ann@example.com');
+    await page.goto(new URL(rest, page.url()).href);
+    await expect(page.getByText('The rest is for subscribers.')).toBeVisible();
+    expect(await audit(page), 'the whole post, for a subscriber').toEqual([]);
+
+    // Someone signed in without that plan sees why, not a blank.
+    await page.evaluate(() => window.localStorage.clear());
+    await signIn('bo@example.com');
+    await page.goto(new URL(rest, page.url()).href);
+    await expect(page.getByText('The rest is for subscribers.')).toHaveCount(0);
+    await expect(page.locator('.member-gate, .paywall').first()).toBeVisible();
+    expect(await audit(page), 'signed in without the plan').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test('a page locked to members: the prompt, signed out', async ({ page }) => {
     const errors = problems(page);
     await quiet(page);
