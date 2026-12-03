@@ -15,6 +15,13 @@
 
 - An automated check (axe, WCAG 2.0 and 2.1 A and AA) now runs on all nine interactive sections at the start, after a visitor has finished a poll, quiz, survey or picker, and after a few moves in flashcards, memory and the word game. It finds no problems today and will fail the build if one is introduced. Colour contrast and screen-reader wording still need a person with a real browser.
 
+## The server's docs and updates, checked by tests
+
+- A test now fails if the server answers a route that `docs/edge-api.md` does not describe, or if one route could hide another. The page
+  gained the two it was missing (revoking an access and the payment messages' one address list).
+- A test replays every database update from an empty database, in order, and then again on the finished one, the way each deploy does,
+  and checks that only "already exists" and "duplicate column" are ever let through and nothing changes.
+
 ## Writing to guests: safer
 
 - Messages to guests are for the event only, and the editor says so. Each email has your site's name in the subject, replies go to an

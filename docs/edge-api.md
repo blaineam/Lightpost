@@ -325,7 +325,7 @@ published site or in a URL; the page carries only a stand-in. Files are served w
 
 ### Payment provider messages
 
-`POST /m/hook/stripe` (Stripe's own `Stripe-Signature`), `POST /m/hook/gumroad/<GUMROAD_SECRET>` (Gumroad's ping, a form post) and
+`POST /m/hook/<provider>` is `stripe`, `hook` or (with the secret in the address) `gumroad/<GUMROAD_SECRET>`. `POST /m/hook/stripe` (Stripe's own `Stripe-Signature`), `POST /m/hook/gumroad/<GUMROAD_SECRET>` (Gumroad's ping, a form post) and
 `POST /m/hook/hook` (`X-Lightpost-Signature: t=<seconds>,v1=<hex hmac-sha256 of "t.body" with HOOK_SECRET>`, within 5 minutes) need no
 `Origin`. A good message always answers `200 { ok, received }`, a bad signature `401`, an unset provider `404`. The plain event is
 `{ type: "paid" | "failed" | "update" | "end" | "refund", email?, ref?, sub?, plan?, title?, amount?, currency?, renews?, cancelAtEnd?, status? }`.
@@ -342,7 +342,8 @@ products the plan is set to give, until `renews` plus three days (35 days from n
 | `POST /admin/members` `{ email, name?, tier?, group?, product?, invite?, lang? }` | `201 { ok, id }` |
 | `POST /admin/members/<id>` `{ name?, email?, status?: "active" \| "pending" \| "blocked" }` | blocking ends every session; `409 exists` |
 | `DELETE /admin/members/<id>` | erase |
-| `POST /admin/members/<id>/grant` `{ kind, name, until? }`, `.../revoke` `{ kind, name }` | |
+| `POST /admin/members/<id>/grant` `{ kind, name, until? }` | |
+| `POST /admin/members/<id>/revoke` `{ kind, name }` | |
 | `POST /admin/members/<id>/invite`, `POST /admin/members/invite` `{ ids: [up to 25] }` | `{ ok, sent, mail }` |
 | `POST /admin/members/import` `{ csv }` | columns `email name tier group product until` (commas or semicolons, several names separated by `;` or `|`), up to 2 000 rows; `{ added, updated, skipped, errors: [{ row }] }`; nobody is emailed |
 | `GET /admin/export/members`, `GET /admin/export/access-log` | CSV files (cells that start with `=`, `+`, `-` or `@` are prefixed with `'`) |
