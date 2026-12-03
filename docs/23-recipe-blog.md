@@ -24,7 +24,9 @@ Give each recipe its own page (**+ New recipe**). In the form:
 
 ### Paste a whole recipe
 
-Under **Paste a recipe**, paste plain text from a note, an email or another page and press **Fill in the fields**. Lightpost reads the name; "Prep time", "Cook time", "Total time" and "Serves", "Makes" or "Yield" lines; headings such as **Ingredients**, **Instructions**, **Method**, **Notes** and **Nutrition**; numbered or plain steps; and group headings like "For the sauce:". With no headings at all, the first run of amounts becomes the ingredients and the paragraphs after it the steps. It fills only what it finds, shows a message you can **Undo**, and under **How your ingredients are read** shows what it made of each line, so you can see what the servings box will change.
+Under **Paste a recipe**, paste plain text from a note, an email or another page and press **Fill in the fields**. Lightpost reads the name; "Prep time", "Cook time", "Total time" and "Serves", "Makes" or "Yield" lines; headings such as **Ingredients**, **Instructions**, **Method**, **Notes** and **Nutrition**; numbered or plain steps; and group headings like "For the sauce:". With no headings at all, the first run of amounts becomes the ingredients and the paragraphs after it the steps. **Import from a web page.** You can also paste the source of a web page you have the right to use (in a browser: view source, select all, copy). Most recipe sites publish their recipe as structured data, and Lightpost reads it into the same fields: name, description, author, date, times, servings, course, cuisine, tags, ingredients, steps and nutrition. Nothing is fetched from the internet, and pictures are never copied: add your own photo. Please write in your own words, or ask the author, before publishing someone else's recipe.
+
+It fills only what it finds, shows a message you can **Undo**, and under **How your ingredients are read** shows what it made of each line, so you can see what the servings box will change.
 
 ## What visitors can do
 

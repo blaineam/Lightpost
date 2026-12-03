@@ -1198,6 +1198,7 @@
  "Happy Valentine’s Day!": "Joyeuse Saint-Valentin !",
  "Harbour Navy": "Bleu marine du port",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "Déjà dans un tableur ? Importez le fichier CSV ou collez les cellules dans la zone ci-dessous.",
+ "Have the recipe as plain text, or as the source of a web page you have the right to use? Paste all of it here. Lightpost reads what it can into the fields below (the page’s recipe data when it has some), and you fix the rest. Pictures are never copied.": "Vous avez la recette en texte brut, ou comme source d’une page web que vous avez le droit d’utiliser ? Collez-la en entier ici. Lightpost remplit les champs ci-dessous avec ce qu’il comprend (les données de recette de la page, s’il y en a), et vous corrigez le reste. Les images ne sont jamais copiées.",
  "Have the recipe as plain text? Paste all of it here: the name, times, servings, ingredients and steps. Lightpost reads what it can into the fields below, and you fix the rest.": "Vous avez la recette en texte brut ? Collez-la en entier ici : nom, durées, portions, ingrédients et étapes. Lightpost remplit les champs ci-dessous avec ce qu’il comprend, et vous corrigez le reste.",
  "Header": "En-tête",
  "Header button": "Bouton d’en-tête",

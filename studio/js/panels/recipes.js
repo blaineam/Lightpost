@@ -31,7 +31,7 @@ export function recipeTools(app, section, patch) {
   return h(
     'div',
     { class: 'recipe-tools' },
-    h('p', { class: 'help' }, 'Have the recipe as plain text? Paste all of it here: the name, times, servings, ingredients and steps. Lightpost reads what it can into the fields below, and you fix the rest.'),
+    h('p', { class: 'help' }, 'Have the recipe as plain text, or as the source of a web page you have the right to use? Paste all of it here. Lightpost reads what it can into the fields below (the page’s recipe data when it has some), and you fix the rest. Pictures are never copied.'),
     field('Paste a recipe', textarea('', (v) => { pasted = v; }, { rows: 8, placeholder: 'Tomato soup\nServes 4\n\nIngredients\n2 tbsp olive oil\n1 onion\n\nMethod\n1. Soften the onion.\n2. Add the tomatoes.' })),
     h('div', { class: 'row' }, button('Fill in the fields', fill)),
     rows.length

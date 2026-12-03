@@ -19,6 +19,12 @@
   (`POST /admin/members/test-mail`, so the Helper can check too).
 - All new wording translated into the nine languages, with edge and panel tests.
 
+## Recipes: import from a pasted web page, browser tests, a cleaner list print
+
+- **Paste a recipe** now also reads the source of a web page: the schema.org recipe data most recipe sites publish becomes the fields (nothing is fetched, pictures are never copied).
+- The servings box is labelled once (it was announced twice by screen readers). A printed shopping list leaves out the "from these recipes" buttons.
+- Browser tests for scaling, units, cook mode, the shopping list across pages, the index and the print view, run on Chromium and WebKit, with an accessibility check and a phone-width check.
+
 ## A recipe blog: recipes, an index, cook mode and a shopping list
 
 - **Recipe section** with photo, description, times, servings, ingredients in groups ("# For the sauce"), numbered steps with optional photos, notes, tips and nutrition. Everything reads and prints without JavaScript.

@@ -257,7 +257,9 @@ const quantityLine = (line) => /^[-*•▢☐□]?\s*(\d|[¼½¾⅓⅔⅛]|(?:a 
  * and, with no headings at all, a block of amounts followed by a block of steps.
  */
 export function parseRecipeText(text) {
-  const out = { heading: '', intro: '', prepTime: '', cookTime: '', totalTime: '', servings: '', makes: '', ingredients: '', steps: [], notes: '', nutrition: '' };
+  const imported = recipeFromPage(text);
+  if (imported) return imported;
+  const out = BLANK();
   const lines = String(text ?? '').replace(/\r/g, '').split('\n').slice(0, 800).map((l) => l.trim());
   const found = { ingredients: [], steps: [], notes: [], nutrition: [] };
   const preface = [];
@@ -293,6 +295,78 @@ export function parseRecipeText(text) {
   out.nutrition = found.nutrition.join('\n');
   out.intro = intro.flat().join(' ').slice(0, 400);
   return out;
+}
+
+const BLANK = () => ({ heading: '', intro: '', prepTime: '', cookTime: '', totalTime: '', servings: '', makes: '', ingredients: '', steps: [], notes: '', nutrition: '' });
+
+const decode = (value) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&(#\d+|#x[0-9a-f]+|amp|lt|gt|quot|apos|nbsp);/gi, (m, code) => {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }[code.toLowerCase()];
+  if (named) return named;
+  return String.fromCodePoint(code[1] === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1)));
+}).replace(/\s+/g, ' ').trim();
+
+const textOf = (value) => (Array.isArray(value) ? value.map(textOf).filter(Boolean).join(', ') : typeof value === 'object' && value ? textOf(value.name) : decode(value));
+
+/** Every step of schema.org instructions: plain strings, HowToStep and HowToSection. */
+function howTo(value) {
+  if (typeof value === 'string') return value.split('\n').map(decode).filter(Boolean);
+  if (Array.isArray(value)) return value.flatMap(howTo);
+  if (value && typeof value === 'object') return value.itemListElement ? howTo(value.itemListElement) : howTo(value.text ?? value.name ?? '');
+  return [];
+}
+
+const findRecipe = (node) => {
+  if (Array.isArray(node)) return node.map(findRecipe).find(Boolean);
+  if (!node || typeof node !== 'object') return null;
+  const kinds = [node['@type']].flat();
+  return kinds.includes('Recipe') ? node : findRecipe(node['@graph']);
+};
+
+/**
+ * A recipe someone pasted as a web page's source (or its structured data): the schema.org Recipe
+ * most recipe sites publish, read into the same fields. Nothing is fetched, and pictures are
+ * never copied. Returns null when the text holds none.
+ */
+export function recipeFromPage(text) {
+  const source = String(text ?? '');
+  const blocks = [...source.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  if (!blocks.length && /^\s*[[{]/.test(source)) blocks.push(source);
+  let found = null;
+  for (const block of blocks) {
+    try {
+      found ??= findRecipe(JSON.parse(block));
+    } catch {
+      // A block that is not JSON is skipped.
+    }
+  }
+  if (!found) return null;
+  const out = BLANK();
+  const author = textOf(found.author);
+  Object.assign(out, {
+    heading: textOf(found.name),
+    intro: textOf(found.description).slice(0, 400),
+    prepTime: String(isoMinutes(found.prepTime) || ''),
+    cookTime: String(isoMinutes(found.cookTime) || ''),
+    totalTime: String(isoMinutes(found.totalTime) || ''),
+    ingredients: [found.recipeIngredient].flat().filter(Boolean).map(decode).join('\n'),
+    steps: howTo(found.recipeInstructions).map((x) => ({ text: x, image: '' })),
+    author,
+    course: textOf(found.recipeCategory),
+    cuisine: textOf(found.recipeCuisine),
+    tags: textOf(found.keywords),
+    nutrition: Object.entries(found.nutrition ?? {}).filter(([k, v]) => !k.startsWith('@') && typeof v !== 'object' && k !== 'servingSize').map(([k, v]) => `${k.replace(/Content$/, '').replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())}: ${decode(v)}`).join('\n'),
+  });
+  const yielded = takeNumber(textOf(found.recipeYield).replace(/^\D*/, ''));
+  out.servings = yielded ? String(Math.max(1, Math.round(yielded.value))) : '';
+  const date = /^\d{4}-\d{2}-\d{2}/.exec(String(found.datePublished ?? ''));
+  out.date = date ? date[0] : '';
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => (Array.isArray(v) ? v.length : v)));
+}
+
+/** "PT1H10M" → 70 minutes. */
+function isoMinutes(value) {
+  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i.exec(String(value ?? ''));
+  return m ? Number(m[1] ?? 0) * 1440 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
 }
 
 const META = /^(prep(?:aration)?(?: time)?|cook(?:ing)?(?: time)?|total(?: time)?|serves|servings?|yields?|makes)\s*[:\-]?\s*(.{1,40})$/i;
@@ -392,7 +466,7 @@ const toggleButton = (cls, label, extra = '') => `<button type="button" class="b
 function toolBar(h, s, people, shop) {
   const t = h.t;
   const scale = s.scale && people
-    ? `<div class="recipe__scale" role="group" aria-label="${esc(t('Servings'))}"><button type="button" class="recipe__step" data-dir="-1" aria-label="${esc(t('Fewer servings'))}">−</button><input class="recipe__people" type="number" inputmode="numeric" min="1" max="999" value="${people}" aria-label="${esc(t('Servings'))}"><button type="button" class="recipe__step" data-dir="1" aria-label="${esc(t('More servings'))}">+</button></div>`
+    ? `<div class="recipe__scale"><button type="button" class="recipe__step" data-dir="-1" aria-label="${esc(t('Fewer servings'))}">−</button><input class="recipe__people" type="number" inputmode="numeric" min="1" max="999" value="${people}" aria-label="${esc(t('Servings'))}"><button type="button" class="recipe__step" data-dir="1" aria-label="${esc(t('More servings'))}">+</button></div>`
     : '';
   const units = s.units
     ? `<div class="recipe__units" role="group" aria-label="${esc(t('Amounts'))}">${[['', 'As written'], ['us', 'US'], ['metric', 'Metric']].map(([v, label]) => `<button type="button" class="recipe__unit" data-system="${v}" aria-pressed="${v ? 'false' : 'true'}">${esc(t(label))}</button>`).join('')}</div>`

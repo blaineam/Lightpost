@@ -1198,6 +1198,7 @@
  "Happy Valentine’s Day!": "¡Feliz San Valentín!",
  "Harbour Navy": "Azul puerto",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "¿La tienes en una hoja de cálculo? Importa el archivo CSV o pega las celdas en el cuadro de abajo.",
+ "Have the recipe as plain text, or as the source of a web page you have the right to use? Paste all of it here. Lightpost reads what it can into the fields below (the page’s recipe data when it has some), and you fix the rest. Pictures are never copied.": "¿Tienes la receta como texto sin formato o como código fuente de una página web que tienes derecho a usar? Pégala entera aquí. Lightpost lee lo que puede en los campos de abajo (los datos de receta de la página, si los tiene) y tú corriges el resto. Nunca se copian imágenes.",
  "Have the recipe as plain text? Paste all of it here: the name, times, servings, ingredients and steps. Lightpost reads what it can into the fields below, and you fix the rest.": "¿Tienes la receta como texto sin formato? Pégala entera aquí: nombre, tiempos, raciones, ingredientes y pasos. Lightpost lee lo que puede en los campos de abajo y tú corriges el resto.",
  "Header": "Encabezado",
  "Header button": "Botón del encabezado",

@@ -1198,6 +1198,7 @@
  "Happy Valentine’s Day!": "情人节快乐！",
  "Harbour Navy": "港湾藏青",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "已经在电子表格里了？导入 CSV 文件，或把单元格粘贴到下面的框中。",
+ "Have the recipe as plain text, or as the source of a web page you have the right to use? Paste all of it here. Lightpost reads what it can into the fields below (the page’s recipe data when it has some), and you fix the rest. Pictures are never copied.": "食谱是纯文本，或是你有权使用的网页源代码吗？整段粘贴到这里。Lightpost 会把能识别的内容（网页自带的食谱数据，如果有）填入下面的各项，其余的由你修改。图片不会被复制。",
  "Have the recipe as plain text? Paste all of it here: the name, times, servings, ingredients and steps. Lightpost reads what it can into the fields below, and you fix the rest.": "食谱是纯文本吗？把名称、时间、份数、食材和步骤整段粘贴到这里。Lightpost 会把能识别的内容填入下面的各项，其余的由你修改。",
  "Header": "页眉",
  "Header button": "页眉按钮",

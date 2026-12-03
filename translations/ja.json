@@ -1198,6 +1198,7 @@
  "Happy Valentine’s Day!": "ハッピーバレンタイン！",
  "Harbour Navy": "ハーバーネイビー",
  "Have it in a spreadsheet? Import the CSV file, or paste the cells into the box below.": "表計算ソフトにありますか？ CSV ファイルを読み込むか、下のボックスにセルを貼り付けてください。",
+ "Have the recipe as plain text, or as the source of a web page you have the right to use? Paste all of it here. Lightpost reads what it can into the fields below (the page’s recipe data when it has some), and you fix the rest. Pictures are never copied.": "レシピがプレーンテキスト、または利用する権利のあるウェブページのソースなら、そのまま貼り付けてください。読み取れた内容（ページにレシピデータがあればそれ）が下の項目に入るので、残りは手直ししてください。画像はコピーされません。",
  "Have the recipe as plain text? Paste all of it here: the name, times, servings, ingredients and steps. Lightpost reads what it can into the fields below, and you fix the rest.": "レシピがプレーンテキストなら、名前・時間・分量・材料・手順をまとめてここに貼り付けてください。読み取れた内容が下の項目に入るので、残りは手直ししてください。",
  "Header": "ヘッダー",
  "Header button": "ヘッダーのボタン",

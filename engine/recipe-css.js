@@ -95,7 +95,7 @@ li.is-done{text-decoration:line-through;opacity:.65}
 @media print{
 body:has(.recipe) main>.section:not(.recipe-section){display:none!important}
 body:has(.shoplist[data-standalone]) main>.section:not(.recipe-list-section){display:none!important}
-.recipe__tools,.recipe__jump,.recipe__story,.recipe__feedback,.recipe__shopping,.recipe__nojs,.recipe__live,.recipe__stepphoto,.recipe__tick,.shoplist__tools,.recipe-filter,.recipe-card__fav{display:none!important}
+.recipe__tools,.recipe__jump,.recipe__story,.recipe__feedback,.recipe__shopping,.recipe__nojs,.recipe__live,.recipe__stepphoto,.recipe__tick,.shoplist__tools,.shoplist__from,.shoplist__fromhead,.recipe-filter,.recipe-card__fav{display:none!important}
 .recipe{gap:8pt;font-size:10pt;line-height:1.35}
 .recipe__title{font-size:20pt}
 .recipe__photo{max-height:120pt;width:auto;max-width:40%;float:right;margin:0 0 6pt 10pt}

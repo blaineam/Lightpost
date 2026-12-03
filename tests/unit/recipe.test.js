@@ -9,7 +9,7 @@ import { checkSite } from '../../engine/health.js';
 import { createSection, normalizeSite } from '../../engine/model.js';
 import { renderPage } from '../../engine/render.js';
 import {
-  isoDuration, listOf, parseIngredient, parseIngredients, parseMinutes, parseNutrition, parseRecipeText, recipeCards, recipeData, recipeProblems,
+  isoDuration, listOf, recipeFromPage, parseIngredient, parseIngredients, parseMinutes, parseNutrition, parseRecipeText, recipeCards, recipeData, recipeProblems,
   recipeSteps, recipeTimes, servingsOf, shoppingPage, stepsFromLines, takeNumber, wordForms,
 } from '../../engine/recipe.js';
 import { buildCss } from '../../engine/css.js';
@@ -378,4 +378,33 @@ test('recipes can be searched and translated like other words', () => {
   const keys = translatableStrings(site).map((x) => x.key.split('.').slice(1).join('.'));
   assert.ok(keys.includes('heading') && keys.includes('steps.0.text') && keys.includes('ingredients'));
   assert.ok(!keys.includes('servings') && !keys.includes('prepTime'), 'numbers are not for translating');
+});
+
+const page = (data) => `<html><head><script type="application/ld+json">${JSON.stringify(data)}</script></head></html>`;
+
+test('a pasted web page’s recipe data is read into the fields, and nothing else is trusted', () => {
+  const found = parseRecipeText(page({
+    '@context': 'https://schema.org',
+    '@graph': [{ '@type': 'WebSite' }, {
+      '@type': ['Recipe'], name: 'Pea &amp; ham <b>soup</b> &#233;&#x41;', description: 'Warm.', author: [{ '@type': 'Person', name: 'Sam' }, 'Lee'], datePublished: '2026-03-04T10:00',
+      prepTime: 'PT15M', cookTime: 'PT1H10M', totalTime: 'P1DT1H', recipeYield: ['Serves 6', '6 servings'], recipeIngredient: ['2 cups peas', '1 ham&nbsp;hock'],
+      recipeInstructions: [{ '@type': 'HowToSection', itemListElement: [{ '@type': 'HowToStep', text: 'Boil.' }] }, 'Blend.\nServe.', { name: 'Taste.' }, 5],
+      nutrition: { '@type': 'NutritionInformation', servingSize: '1', calories: '200 kcal', saturatedFatContent: '1 g', other: { a: 1 } }, keywords: ['soup', 'quick'], recipeCategory: 'Dinner', recipeCuisine: { name: 'British' },
+    }],
+  }));
+  assert.equal(found.heading, 'Pea & ham soup éA');
+  assert.deepEqual([found.prepTime, found.cookTime, found.totalTime, found.servings, found.date, found.author, found.tags, found.course, found.cuisine], ['15', '70', '1500', '6', '2026-03-04', 'Sam, Lee', 'soup, quick', 'Dinner', 'British']);
+  assert.equal(found.ingredients, '2 cups peas\n1 ham hock');
+  assert.deepEqual(found.steps.map((x) => x.text), ['Boil.', 'Blend.', 'Serve.', 'Taste.']);
+  assert.equal(found.nutrition, 'Calories: 200 kcal\nSaturated Fat: 1 g');
+  assert.ok(!('image' in found), 'pictures are never copied');
+  // Raw data, lists, odd values and pages with none.
+  assert.equal(recipeFromPage(JSON.stringify([{ '@type': 'Thing' }, { '@type': 'Recipe', name: 'Bare', recipeYield: 'lots', datePublished: 'soon', recipeIngredient: 'one egg' }])).heading, 'Bare');
+  assert.equal(recipeFromPage('{"@type":"Recipe","name":"Raw"}').heading, 'Raw');
+  assert.equal(recipeFromPage('<script type="application/ld+json">{oops</script><script type="application/ld+json">{"@type":"Recipe","name":"After"}</script>').heading, 'After');
+  assert.equal(recipeFromPage(page({ '@type': 'Article' })), null);
+  assert.equal(recipeFromPage('{"@type":"Recipe"'), null);
+  assert.equal(recipeFromPage('plain words'), null);
+  assert.equal(recipeFromPage(undefined), null);
+  assert.deepEqual(Object.keys(recipeFromPage('{"@type":"Recipe","name":"X","prepTime":"soon"}')), ['heading']);
 });

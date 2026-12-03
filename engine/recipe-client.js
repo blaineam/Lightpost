@@ -289,7 +289,7 @@ export function initRecipes(window) {
         all('.recipe__live').forEach((x) => { x.textContent = say('Your list was cleared.'); });
       });
       tools.append(copy, print, clear);
-      box.append(list, make('h3', {}, say('From these recipes')), from, tools, status);
+      box.append(list, make('h3', { className: 'shoplist__fromhead' }, say('From these recipes')), from, tools, status);
     }
   }
 
