@@ -368,6 +368,26 @@ async function adminDeleteSubscriber({ env, params }) {
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
 }
 
+// A spreadsheet runs text that starts with = + - @ as a formula, so a visitor's words are made plain first.
+const cell = (value) => {
+  const text = String(value ?? '').replace(/^[=+\-@\t\r]/, "'$&");
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+};
+const table = (head, body) => ({ csv: `${[head, ...body].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n` });
+const stamp = (at) => new Date(at).toISOString();
+
+async function exportForms({ env, url }) {
+  const formId = url.searchParams.get('formId') ?? '';
+  const found = (await rows(env, SQL.FORM_LIST, formId, formId, 10000)).map((f) => ({ ...f, fields: JSON.parse(f.fields) }));
+  const names = [...new Set(found.flatMap((f) => Object.keys(f.fields)))];
+  return [200, table(['id', 'form', 'received', ...names], found.map((f) => [f.id, f.form_id, stamp(f.at), ...names.map((n) => f.fields[n])]))];
+}
+
+async function exportSubscribers({ env }) {
+  const found = await rows(env, SQL.SUB_LIST, 100000);
+  return [200, table(['email', 'name', 'agreed to', 'agreed on', 'page', 'status'], found.map((s) => [s.email, s.name, s.consent, stamp(s.consent_at), s.source, s.status]))];
+}
+
 const ticketSummary = (t) => ({ id: t.id, email: t.email, name: t.name, subject: t.subject, status: t.status, at: t.at, updated: t.updated });
 
 async function adminTickets({ env, url }) {
@@ -409,6 +429,8 @@ const ROUTES = [
   { method: 'GET', path: P('/live'), admin: true, run: live },
   { method: 'GET', path: P('/admin/stats'), admin: true, run: stats },
   { method: 'GET', path: P('/admin/forms'), admin: true, run: adminForms },
+  { method: 'GET', path: P('/admin/export/forms'), admin: true, run: exportForms },
+  { method: 'GET', path: P('/admin/export/subscribers'), admin: true, run: exportSubscribers },
   { method: 'DELETE', path: P('/admin/forms/(?<id>\\d{1,15})'), admin: true, run: adminDeleteForm },
   { method: 'GET', path: P('/admin/subscribers'), admin: true, run: adminSubscribers },
   { method: 'DELETE', path: P('/admin/subscribers/(?<email>[^/]+)'), admin: true, run: adminDeleteSubscriber },
@@ -456,6 +478,7 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
       if (admin && !await isAdmin(request, env)) fail(401, 'unauthorized');
     }
     const [status, data] = await route.run({ request, env, ctx, now, fetch, params, url });
+    if (data?.csv !== undefined) return new Response(data.csv, { status, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${url.pathname.split('/').pop()}.csv"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors } });
     return reply(status, data);
   } catch (error) {
     if (error instanceof HttpError) return reply(error.status, { error: error.code }, error.headers);

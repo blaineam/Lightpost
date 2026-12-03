@@ -15,6 +15,8 @@
 - The Helper has a new section that creates the database, uploads the Worker, sets its secrets and
   returns its address and a one-time admin key. The Cloudflare token button for it asks for the extra
   Workers and D1 permissions; the domain button is unchanged.
+- Forms and subscribers can be downloaded as spreadsheets (CSV); a visitor's text that would run as a
+  formula is made plain.
 - The contract is in `docs/edge-api.md` for the site sections and the dashboard that use it.
 
 ## Publish with confidence: what will change, history and backups

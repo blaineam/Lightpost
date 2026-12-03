@@ -130,6 +130,8 @@ in `SITE_ORIGINS` or `ADMIN_ORIGINS`.
 | `GET /live` | `{ now, live, today: { views, visitors }, topPages: [{ path, views, visitors }], topReferrers: [{ referrer, views, visitors }], topCountries: [{ country, views, visitors }] }`; `live` is distinct visitors in the last 5 minutes; tops are today's, 10 each (`referrer: ""` is direct, `country: "XX"` unknown) |
 | `GET /admin/stats?days=30` | `{ days: [{ day, views, visitors }], topPages, topReferrers, topCountries }`, 1 to 90 days, oldest first, zero-filled; tops sum the days (visitors are summed per day, so not unique across days) |
 | `GET /admin/forms?formId=&limit=50` | `{ items: [{ id, formId, fields, at, forwarded }] }` newest first, `limit` up to 200 |
+| `GET /admin/export/forms?formId=` | a CSV file (up to 10 000 newest posts, one column per field name); text starting with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet never runs it |
+| `GET /admin/export/subscribers` | a CSV file: email, name, agreed to, agreed on, page, status |
 | `DELETE /admin/forms/<id>` | `{ ok: true }` or `404` |
 | `GET /admin/subscribers?limit=200` | `{ items: [{ email, name, consent, at, source, status }] }` |
 | `DELETE /admin/subscribers/<url-encoded email>` | `{ ok: true }` or `404` (removes them here only, not at the provider) |

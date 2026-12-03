@@ -339,7 +339,7 @@ for (const [label, makeDb] of databases) {
 
   test(`${label}: only the owner's key opens the admin endpoints`, async () => {
     const { call } = await setup();
-    for (const path of ['/live', '/admin/stats', '/admin/forms', '/admin/subscribers', '/admin/tickets', '/admin/tickets/1']) {
+    for (const path of ['/live', '/admin/stats', '/admin/forms', '/admin/export/forms', '/admin/subscribers', '/admin/tickets', '/admin/tickets/1']) {
       assert.equal((await call('GET', path, { origin: null })).status, 401, path);
       assert.equal((await call('GET', path, { origin: null, key: 'lp_wrong-key-wrong-key-wrong' })).status, 401);
       assert.equal((await call('GET', path, { origin: null, headers: { authorization: 'Basic abc' } })).status, 401);
@@ -347,6 +347,24 @@ for (const [label, makeDb] of databases) {
     assert.equal((await call('GET', '/live', { origin: 'http://localhost:4000', key: KEY })).headers.get('access-control-allow-origin'), 'http://localhost:4000');
     const noHash = await handle(new Request('https://edge.example/live', { headers: { authorization: `Bearer ${KEY}` } }), { DB: fakeD1(), SALT: 's' });
     assert.equal(noHash.status, 401);
+  });
+
+  test(`${label}: admin can export forms and subscribers as spreadsheets, with formulas made harmless`, async () => {
+    const { call } = await setup();
+    await call('POST', '/f/contact', { body: { fields: { Name: '=HYPERLINK("x")', Note: 'a, "b"' } } });
+    await call('POST', '/f/contact', { body: { fields: { Name: 'Rosa', Extra: 'y' } } });
+    await call('POST', '/n', { body: { email: 'rosa@example.com', name: 'Rosa', consent: true, consentText: 'News' } });
+    const forms = await admin({ call }, 'GET', '/admin/export/forms?formId=contact');
+    assert.equal(forms.headers.get('content-type'), 'text/csv; charset=utf-8');
+    assert.match(forms.headers.get('content-disposition'), /forms\.csv/);
+    const lines = (await forms.text()).split('\r\n');
+    assert.equal(lines[0], 'id,form,received,Name,Extra,Note');
+    assert.ok(lines[2].endsWith(`,"'=HYPERLINK(""x"")",,"a, ""b"""`));
+    assert.match(lines[1], /,Rosa,y,$/);
+    const subs = (await (await admin({ call }, 'GET', '/admin/export/subscribers')).text()).split('\r\n');
+    assert.equal(subs[0], 'email,name,agreed to,agreed on,page,status');
+    assert.match(subs[1], /^rosa@example\.com,Rosa,News,/);
+    assert.equal((await call('GET', '/admin/export/forms', { origin: null })).status, 401);
   });
 }
 
