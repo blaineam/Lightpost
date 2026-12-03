@@ -47,6 +47,7 @@
   download with the existing locked-download system (same seller key, unlock links
   and codes). The editor says plainly that this protects the original file, not
   screenshots of the watermarked copy.
+- Your site logo and free Pexels photos are never watermarked automatically.
 - Everything runs in your browser; no photo is uploaded. The command line does
   not draw watermarks.
 ## Weekly check-up, gentler updates, and a first-run interview

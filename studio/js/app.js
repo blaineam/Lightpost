@@ -195,9 +195,11 @@ export function createApp({ root, env }) {
       if (!bytes) return null;
       return env.codecs.decode(new Blob([bytes], { type: file.type })).catch(() => null);
     },
-    async addFiles(files, kind) {
+    /** @param {{watermark?: boolean}} options  false for logos and free photos, which are never watermarked */
+    async addFiles(files, kind, { watermark = true } = {}) {
       const ids = [];
-      const settings = kind === 'image' ? await app.photoSettings() : {};
+      const saved = kind === 'image' ? await app.photoSettings() : {};
+      const settings = watermark ? saved : { ...saved, mark: null };
       const logo = settings.mark?.mode === 'image' ? await app.loadPicture(settings.mark.logo) : null;
       const mark = settings.mark?.mode === 'image' && !logo ? null : settings.mark;
       for (const file of files) {
@@ -245,7 +247,7 @@ export function createApp({ root, env }) {
           button('Upload from this device', async () => {
             const [file] = await env.pickFiles({ accept: ACCEPT[kind], multiple: false });
             if (!file) return;
-            const [id] = await app.addFiles([file], kind);
+            const [id] = await app.addFiles([file], kind, { watermark: !isLogo });
             if (!id) return;
             close();
             if (isLogo) app.suggestions = app.lastColors ?? [];

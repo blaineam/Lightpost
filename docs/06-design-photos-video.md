@@ -158,7 +158,8 @@ A watermark is a deterrent, not a lock. Anyone can take a screenshot of the
 photo visitors see, and a small mark in a corner can be cropped out. A mark
 repeated across the photo is harder to remove. To protect the original file
 itself, see [Selling a photo's full version](07-selling.md#sell-a-photos-full-version).
-Animated GIFs and your logo are never watermarked.
+Animated GIFs, SVG drawings, your site logo and free Pexels photos are never
+watermarked automatically.
 
 Command line: `node scripts/ai.mjs photo` resizes and strips location data but does not
 draw watermarks, because Node has no way to draw on a picture without extra

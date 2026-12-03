@@ -93,6 +93,12 @@ test('a watermark goes on every photo, new photos get it too, and it comes off a
   assert.ok(t.codecs.overlays.length > before, 'new photos are marked as they are made');
   assert.ok(Object.values(t.app.site.media).filter((m) => !m.sample).every((m) => m.mark));
 
+  // Logos and free photos are never marked, even while the default is on.
+  const plain = t.codecs.overlays.length;
+  const [free] = await t.app.addFiles([new t.window.File([new Uint8Array([1])], 'free.jpg', { type: 'image/jpeg' })], 'image', { watermark: false });
+  assert.equal(t.codecs.overlays.length, plain);
+  assert.equal(t.app.site.media[free].mark, undefined);
+
   const [id] = Object.keys(t.app.site.media).filter((k) => !t.app.site.media[k].sample);
   await open(t);
   await t.click(`Watermark ${t.app.site.media[id].name}`);

@@ -65,7 +65,7 @@ export function stockSearch(app, chosen) {
       tile.disabled = true;
       status.textContent = tr('Adding the photo…');
       try {
-        const [id] = await app.addFiles([await app.stock.download(photo)], 'image');
+        const [id] = await app.addFiles([await app.stock.download(photo)], 'image', { watermark: false });
         if (!id) return;
         app.update((d) => {
           d.media[id].alt = photo.alt;
