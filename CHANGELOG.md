@@ -43,6 +43,10 @@
 
 - The **Shopping list** section can show a **week planner**: each day takes one of the recipes on the visitor's list. Day names come from the site's language, choices are kept on the device and print with the list. The *Recipe blog* starter has it on.
 
+## Right-to-left pages are checked in a browser
+
+A page with every section, and three starters, are now opened in Arabic and in Hebrew by an automatic test: the page reads from the right (the site's name on the right, the menu to its left, no text fixed to the left), nothing is pushed past the edge at phone, tablet or desktop width, and the accessibility audit passes. It found nothing to fix.
+
 ## What the extras need, and a mail-records check
 
 - The last screen of the first-run questions now says what each extra you ticked needs (your small server, and a mail service for members) before you build.

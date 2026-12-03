@@ -117,6 +117,10 @@ language is incomplete.
   page, styles, scripts, fonts and pictures at phone and desktop width, and checks that every
   picture has a width and height and none is sent far bigger than it is shown. Raise a budget
   only on purpose, in the same change that explains why.
+- `tests/e2e/rtl.spec.js` opens a page with every section, and three starters, in Arabic and in
+  Hebrew: the page reads from the right (the site's name on the right, the menu to its left, no
+  text fixed to the left), no box is pushed past the left edge at phone, tablet or desktop width,
+  and the accessibility audit passes.
 - `tests/e2e/door.a11y.spec.js` audits the door check-in in the editor's guests and orders list.
 - The "dark" feature pages (`feature-<type>-dark`) are checked to really be dark before their
   contrast is audited, so the dark colours of every section type are covered by axe's

@@ -169,6 +169,18 @@ for (const type of Object.keys(SECTIONS)) {
   await make('state-paywall', normalizeSite({ ...site, edge: { url: EDGE, adminUrl: '', count: false }, members: { tiers: [{ id: 'paid', label: 'Paid', url: 'https://pay.example.net/paid' }], signup: true }, pages: [{ ...site.pages[0], sections: [posts, createSection('account', { heading: 'Your account' })] }] }));
 }
 
+// Pages in the two right-to-left languages (Arabic and Hebrew): a page with every section, and a few starters.
+for (const language of ['ar', 'he']) {
+  const sink = kitchenSink();
+  sink.meta = { ...sink.meta, language };
+  await make(`rtl-${language}-sink`, sink);
+  for (const id of ['business', 'restaurant', 'shop']) {
+    const site = stressed(id, createStarter(id).design.theme, 'light');
+    site.meta = { ...site.meta, language };
+    await make(`rtl-${language}-${id}`, site);
+  }
+}
+
 // The finer design features together, light and dark.
 for (const mode of ['light', 'dark']) {
   const base = createStarter('blank', 'Showcase');
