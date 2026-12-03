@@ -5,7 +5,7 @@
 import { edgeSections, edgeSetup } from '../../../engine/events.js';
 import { publicUrl } from '../../../engine/build.js';
 import { esc, plainText } from '../../../engine/safe.js';
-import { button, check, field, h, input, select } from '../dom.js';
+import { button, check, field, h, input, select, textarea } from '../dom.js';
 import { raw, tr } from '../i18n.js';
 import { edgeClient, remember, remembered, save } from './inbox.js';
 
@@ -14,6 +14,12 @@ const STATUS = {
 };
 const word = (status) => (STATUS[status] ? tr(STATUS[status]) : status);
 
+/** Who a message to the guests can go to, for each kind of section. */
+const AUDIENCES = {
+  rsvp: [['some', 'Everyone who said yes'], ['all', 'Everyone who answered']],
+  tickets: [['some', 'Everyone with a free or paid ticket'], ['all', 'Everyone with an order']],
+  booking: [['some', 'Everyone with an upcoming booking']],
+};
 const WAIT_HEAD = ['Name', 'Email', 'For', 'How many', 'Told'];
 
 /** What each kind of section lists: where to read it, its columns, and what the owner can do with a row. */
@@ -118,6 +124,37 @@ export function eventsPanel(app) {
       : h('p', { class: 'help' }, 'Nothing yet.');
     const waiting = item.kind === 'registry' ? [] : (await api.get(`/admin/waitlist?id=${item.id}&limit=200`)).items.filter((w) => w.kind === item.kind);
     const line = h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, WAIT_HEAD.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, waiting.map((w) => h('tr', {}, [w.name, w.email, w.item, w.quantity, w.notified ? tr('Told') : ''].map((c) => h('td', {}, raw(c))), h('td', {}, act('Remove', () => api.remove(`/admin/waitlist/${w.id}`)))))));
+    // A message to the people on this list, sent from the owner's own server, one email each.
+    const mail = { subject: '', message: '', audience: 'some' };
+    const mailNote = h('p', { role: 'status', class: 'help' });
+    let armed = false;
+    const sendButton = button('Send the message', () => attempt(async (c) => {
+      if (!mail.subject.trim() || !mail.message.trim()) {
+        mailNote.textContent = tr('Write a subject and a message first.');
+        return;
+      }
+      // The first press only asks; the second sends.
+      if (!armed) {
+        armed = true;
+        sendButton.textContent = tr('Press again to send it to everyone chosen');
+        return;
+      }
+      armed = false;
+      sendButton.textContent = tr('Send the message');
+      try {
+        const done = await c.post('/admin/notify', { id: item.id, kind: item.kind, audience: mail.audience, subject: mail.subject.trim(), message: mail.message.trim() });
+        mailNote.textContent = tr('Sent to {0} of {1} people.', done.sent, done.total);
+      } catch (error) {
+        if (error.message === 'key') throw error;
+        mailNote.textContent = tr('Your server cannot send email yet. Set it up in the Helper first.');
+      }
+    }));
+    const mailBox = item.kind === 'registry' ? null : h('div', { class: 'inbox__section' },
+      h('h4', {}, 'Message your guests'),
+      field('Who gets it?', select(AUDIENCES[item.kind].map(([value, label]) => [value, tr(label)]), mail.audience, (v) => { mail.audience = v; }), 'Sent from your own server, one email each. Guests never see each other.'),
+      field('Subject', input('', (v) => { mail.subject = v; })),
+      field('Message', textarea('', (v) => { mail.message = v; }, { rows: 4 })),
+      sendButton, mailNote);
     // The owner's own calendar: a private address a calendar app can subscribe to.
     const feed = item.kind === 'booking' ? `${app.site.edge.url.replace(/\/$/, '')}${(await api.get(`/admin/calendar?id=${item.id}`)).path}` : '';
     const rotate = feed ? button('Make a new address', () => attempt(async (c) => { await c.post(`/admin/calendar/rotate?id=${item.id}`, {}); again(); })) : null;
@@ -188,9 +225,10 @@ export function eventsPanel(app) {
       waiting.length ? h('h4', {}, 'Waiting list') : null,
       waiting.length ? line : null,
       waiting.length ? h('p', {}, button('Download waiting list', () => attempt(async (c) => save(app, 'waitlist.csv', await c.get(`/admin/export/waitlist?id=${item.id}`))))) : null,
+      mailBox,
       feed ? field('Calendar address', feedBox, 'Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.') : null,
       rotate ? h('p', { class: 'help' }, rotate, ' ', tr('The old address stops working at once. Do this if it was shared by mistake.')) : null,
-      kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', checkIn), scanner ? button('Scan with the camera', scan) : h('p', { class: 'help' }, 'This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.'), camera, door) : null,
+      kind.door ? h('div', { class: 'inbox__section inbox__door' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', checkIn), scanner ? button('Scan with the camera', scan) : h('p', { class: 'help' }, 'This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.'), camera, door) : null,
     );
     if (backToDoor) {
       backToDoor = false;

@@ -42,6 +42,10 @@ Add **Gift registry** and list the gifts: name, a link to where to buy it, a pri
 
 Under a Booking section's list, **Calendar address** is a private web address. Add it to Apple Calendar, Google Calendar or Outlook (as a subscribed calendar) and every booking shows up there, with the guest's name, room and contact details, and cancelled ones disappear. Anyone who has the address can read the bookings, so treat it like a password. If it was shared by mistake, press **Make a new address**: the old one stops working at once. Lightpost's server keeps no log of it.
 
+## Writing to your guests
+
+Under a guest list, **Message your guests** sends one email to everyone on it: the people who said yes (or everyone who answered), the people with a free or paid ticket (or everyone with an order), or the people with an upcoming booking. Choose who, write a subject and a message, and press **Send the message**; it asks you to press once more before anything goes out. Each person gets their own email from your own server, so guests never see each other, and you are told how many it reached. It needs the email service your server already uses for confirmations; without it the panel tells you so.
+
 ## Emails and reminders
 
 If your server can send email (the same service as for members: set it up in the Helper) the guest gets a **confirmation** of a booking with their link, **one reminder the day before**, and a **place opened up** message from a waiting list, in their own language. For this, set the section's address (the editor does it from your site's address when you **Send my setup**), and for RSVP and tickets type the **Day of the event**. Without email nothing is sent and everything else still works.

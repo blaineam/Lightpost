@@ -3426,5 +3426,18 @@
  "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare 目前出现问题。请几分钟后再试。",
  "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare 响应时间过长。请稍后再试。",
  "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "你的 Cloudflare 账户已达到上限。请删除你在那里不再使用的内容，或向 Cloudflare 申请更多额度，然后再试。",
- "Before you go live": "上线之前"
+ "Before you go live": "上线之前",
+ "Everyone who answered": "所有已回复的人",
+ "Everyone who said yes": "所有回复“参加”的人",
+ "Everyone with a free or paid ticket": "所有持免费票或已付款票的人",
+ "Everyone with an order": "所有下过订单的人",
+ "Everyone with an upcoming booking": "所有有未来预约的人",
+ "Message your guests": "给你的宾客发消息",
+ "Press again to send it to everyone chosen": "再按一次，即发送给所有选中的人",
+ "Send the message": "发送消息",
+ "Sent from your own server, one email each. Guests never see each other.": "由你自己的服务器逐封发送，宾客之间互相看不到。",
+ "Sent to {0} of {1} people.": "已发送给 {1} 人中的 {0} 人。",
+ "Who gets it?": "发给谁？",
+ "Write a subject and a message first.": "请先填写主题和消息。",
+ "Your server cannot send email yet. Set it up in the Helper first.": "你的服务器还不能发送邮件。请先在助手中设置。"
 }

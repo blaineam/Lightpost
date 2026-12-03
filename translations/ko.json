@@ -3426,5 +3426,18 @@
  "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare에 지금 문제가 있습니다. 몇 분 뒤에 다시 시도하세요.",
  "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare의 응답이 너무 오래 걸렸습니다. 잠시 후 다시 시도하세요.",
  "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Cloudflare 계정이 한도에 도달했습니다. 더 이상 쓰지 않는 것을 삭제하거나 Cloudflare에 한도 상향을 요청한 뒤 다시 시도하세요.",
- "Before you go live": "공개하기 전에"
+ "Before you go live": "공개하기 전에",
+ "Everyone who answered": "답변한 모든 사람",
+ "Everyone who said yes": "참석한다고 답한 모든 사람",
+ "Everyone with a free or paid ticket": "무료 또는 결제 완료 티켓이 있는 모든 사람",
+ "Everyone with an order": "주문한 모든 사람",
+ "Everyone with an upcoming booking": "예정된 예약이 있는 모든 사람",
+ "Message your guests": "손님에게 메시지 보내기",
+ "Press again to send it to everyone chosen": "한 번 더 누르면 선택한 모든 사람에게 보냅니다",
+ "Send the message": "메시지 보내기",
+ "Sent from your own server, one email each. Guests never see each other.": "내 서버에서 한 사람에게 한 통씩 이메일로 보냅니다. 손님끼리는 서로 보이지 않습니다.",
+ "Sent to {0} of {1} people.": "{1}명 중 {0}명에게 보냈습니다.",
+ "Who gets it?": "받는 사람",
+ "Write a subject and a message first.": "먼저 제목과 메시지를 입력하세요.",
+ "Your server cannot send email yet. Set it up in the Helper first.": "서버가 아직 이메일을 보낼 수 없습니다. 먼저 도우미에서 설정하세요."
 }

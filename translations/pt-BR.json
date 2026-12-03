@@ -3426,5 +3426,18 @@
  "Cloudflare is having trouble right now. Try again in a few minutes.": "A Cloudflare está com problemas agora. Tente de novo em alguns minutos.",
  "Cloudflare took too long to answer. Try again in a moment.": "A Cloudflare demorou demais para responder. Tente de novo em instantes.",
  "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Sua conta da Cloudflare atingiu um limite. Remova lá algo que você não usa mais, ou peça mais espaço à Cloudflare, e tente de novo.",
- "Before you go live": "Antes de ir ao ar"
+ "Before you go live": "Antes de ir ao ar",
+ "Everyone who answered": "Todos que responderam",
+ "Everyone who said yes": "Todos que disseram sim",
+ "Everyone with a free or paid ticket": "Todos com ingresso grátis ou pago",
+ "Everyone with an order": "Todos com um pedido",
+ "Everyone with an upcoming booking": "Todos com uma reserva futura",
+ "Message your guests": "Escreva aos seus convidados",
+ "Press again to send it to everyone chosen": "Pressione de novo para enviar a todos os escolhidos",
+ "Send the message": "Enviar a mensagem",
+ "Sent from your own server, one email each. Guests never see each other.": "Enviado do seu próprio servidor, um e-mail para cada pessoa. Os convidados nunca veem uns aos outros.",
+ "Sent to {0} of {1} people.": "Enviado a {0} de {1} pessoas.",
+ "Who gets it?": "Quem recebe?",
+ "Write a subject and a message first.": "Escreva primeiro um assunto e uma mensagem.",
+ "Your server cannot send email yet. Set it up in the Helper first.": "Seu servidor ainda não pode enviar e-mail. Configure primeiro no Helper."
 }

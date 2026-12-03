@@ -1,5 +1,12 @@
 # Changes
 
+## Write to your guests
+
+- **Message your guests:** under each RSVP, ticket and booking list, write one email and send it to the people who said yes, who hold a
+  ticket, or who have an upcoming booking (or to everyone on the list). It goes from your own server, one email each, so guests never see
+  each other; a second press confirms before it is sent, and you see how many it reached.
+- Edge: `POST /admin/notify`. Documented in the edge API page and the booking guide; translated into all nine languages.
+
 ## Reset a quiz's top scores board
 
 - **Reset the top scores board** in Results and answers empties the board for a new round and keeps every answer and score. Edge: `DELETE /admin/play/<id>/board`. Wording in all nine languages.

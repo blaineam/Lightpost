@@ -398,3 +398,51 @@ test('a group gift: any number chip in, the owner sees each, and one can take th
   assert.equal((await pub('POST', '/gift/gifts/change', { token: one.token, kind: 'released' })).ok, true);
   assert.equal((await pub('GET', '/gift/gifts')).items.find((g) => g.key === 'bike').pledged, 1);
 });
+
+test('the owner can write to everyone on a list, one email each, in the owner\'s own words', async () => {
+  const { admin, pub, mails, call } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', page: 'https://rosa.example/party/', capacity: 0, maxGuests: 1, meals: [] });
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
+  await pub('POST', '/rsvp/party', { ...bo, attending: 'maybe' });
+  const base = mails().length;
+  const note = { id: 'party', kind: 'rsvp', subject: 'Parking\r\nchanged', message: 'Use the side gate.' };
+  // Those who said yes, then everyone who answered.
+  assert.deepEqual(await admin('POST', '/admin/notify', note).then((r) => [r.sent, r.total]), [1, 1]);
+  assert.deepEqual(mails().slice(base).map((m) => [m.to, m.subject, m.text]), [['ann@example.com', 'Parking changed', 'Use the side gate.']]);
+  assert.deepEqual(await admin('POST', '/admin/notify', { ...note, audience: 'all' }).then((r) => [r.sent, r.total]), [2, 2]);
+
+  // Tickets: free and paid, not unpaid or cancelled, unless everyone is asked.
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', types: [{ key: 'g', name: 'G', free: false, limit: 0, perOrder: 5, payUrl: '' }, { key: 'f', name: 'F', free: true, limit: 0, perOrder: 5, payUrl: '' }] });
+  await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...ann });
+  await pub('POST', '/tix/gala', { type: 'f', quantity: 1, ...bo });
+  await pub('POST', '/tix/gala', { type: 'f', quantity: 1, name: 'Cy', email: 'cy@example.com' });
+  const cy = (await admin('GET', '/admin/orders?id=gala')).items.find((o) => o.email === 'cy@example.com').id;
+  await admin('POST', `/admin/orders/${cy}/cancel`);
+  assert.deepEqual(await admin('POST', '/admin/notify', { ...note, id: 'gala', kind: 'tickets' }).then((r) => [r.sent, r.total]), [1, 1]);
+  assert.deepEqual(await admin('POST', '/admin/notify', { ...note, id: 'gala', kind: 'tickets', audience: 'all' }).then((r) => [r.sent, r.total]), [2, 2]);
+
+  // Bookings: upcoming ones only (the same person with two bookings gets one email).
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '10:00' });
+  assert.deepEqual(await admin('POST', '/admin/notify', { ...note, id: 'clinic', kind: 'booking' }).then((r) => [r.sent, r.total]), [1, 1]);
+
+  // Not a list, no words, nothing set up, a visitor, or no email service.
+  assert.equal((await admin('POST', '/admin/notify', { ...note, kind: 'registry' })).status, 400);
+  assert.equal((await admin('POST', '/admin/notify', { ...note, subject: '' })).status, 400);
+  assert.equal((await admin('POST', '/admin/notify', { ...note, id: 'nothing' })).status, 404);
+  assert.equal((await call('POST', '/admin/notify', { body: note })).status, 401);
+  const quiet = await setup({ MAIL_PROVIDER: undefined });
+  await quiet.admin('POST', '/admin/cfg/rsvp/party', { capacity: 0, maxGuests: 1, meals: [] });
+  const none = await quiet.admin('POST', '/admin/notify', note);
+  assert.deepEqual([none.status, none.error], [409, 'mail_not_ready']);
+});
+
+test('a message that cannot be delivered is counted as not sent', async () => {
+  const { admin, pub, env } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { capacity: 0, maxGuests: 1, meals: [] });
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
+  const refuse = async () => new Response('no', { status: 500 });
+  const result = await handle(new Request('https://edge.example/admin/notify', { method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }, body: JSON.stringify({ id: 'party', kind: 'rsvp', subject: 'Hi', message: 'There' }) }), env, {}, { now: NOW, fetch: refuse });
+  assert.deepEqual(await result.json(), { ok: true, sent: 0, total: 1 });
+});

@@ -704,6 +704,9 @@ export const BOOK_SQL = {
   WAIT_NOTIFIED: 'UPDATE waitlist SET notified = ? WHERE id = ?',
   WAIT_LIST: "SELECT id, cfg, kind, item, quantity, name, email, at, notified FROM waitlist WHERE (? = '' OR cfg = ?) ORDER BY cfg, kind, item, id LIMIT ?",
   WAIT_DELETE: 'DELETE FROM waitlist WHERE id = ?',
+  NOTIFY_RSVP: "SELECT DISTINCT email FROM rsvps WHERE cfg = ? AND (? = 'all' OR attending = 'yes') ORDER BY email LIMIT 500",
+  NOTIFY_TICKETS: "SELECT DISTINCT email FROM orders WHERE cfg = ? AND status <> 'cancelled' AND (? = 'all' OR status IN ('confirmed', 'paid')) ORDER BY email LIMIT 500",
+  NOTIFY_BOOKING: "SELECT DISTINCT email FROM bookings WHERE cfg = ? AND status = 'booked' AND day >= ? ORDER BY email LIMIT 500",
   CAL_GEN: 'SELECT value FROM member_settings WHERE key = ?',
   CLAIM_ADD: 'INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(quantity), 0) FROM claims WHERE cfg = ? AND item = ?) + ? <= ?',
   CLAIM_TOTALS: 'SELECT item, kind, SUM(quantity) AS n FROM claims WHERE cfg = ? GROUP BY item, kind',
@@ -1175,6 +1178,29 @@ async function adminConfigs({ env, url }) {
 async function adminDeleteConfig({ env, params }) {
   const { meta } = await run(env, BOOK_SQL.CFG_DELETE, kindOf(params.kind), params.id);
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+}
+
+// -- a message from the owner to the people on a list --
+
+/**
+ * One email from the owner to everyone on one of their lists (the people coming, the people with a ticket, the people with an
+ * upcoming booking). It goes out one by one from the owner's own email service, so nobody sees anyone else; up to 500 people.
+ */
+async function adminNotify({ request, env, now, fetch }) {
+  const data = await readBody(request, MAX.admin);
+  const kind = ['booking', 'rsvp', 'tickets'].includes(data.kind) ? data.kind : fail(400, 'bad_request');
+  const id = key(data.id);
+  const subject = str(data.subject, 150).replace(/[\r\n]+/g, ' ');
+  const text = str(data.message, 5000);
+  const config = await loadConfig(env, kind, id);
+  if (!mailReady(env)) fail(409, 'mail_not_ready');
+  const audience = data.audience === 'all' ? 'all' : 'some';
+  const list = kind === 'rsvp' ? await rows(env, BOOK_SQL.NOTIFY_RSVP, id, audience)
+    : kind === 'tickets' ? await rows(env, BOOK_SQL.NOTIFY_TICKETS, id, audience)
+      : await rows(env, BOOK_SQL.NOTIFY_BOOKING, id, wall(now, config.zone).day);
+  let sent = 0;
+  for (const { email: to } of list) if (await sendMail(env, fetch, { to, subject, text })) sent++;
+  return [200, { ok: true, sent, total: list.length }];
 }
 
 // -- the owner's calendar: a private address a calendar app can subscribe to --
@@ -2633,6 +2659,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/cancel'), admin: true, run: orderStatus('cancelled') },
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/checkin'), admin: true, run: adminCheckIn },
   { method: 'POST', path: P('/admin/checkin'), admin: true, run: adminCheckInCode },
+  { method: 'POST', path: P('/admin/notify'), admin: true, run: adminNotify },
   { method: 'GET', path: P('/admin/calendar'), admin: true, run: adminCalendar },
   { method: 'POST', path: P('/admin/calendar/rotate'), admin: true, run: rotateCalendar },
   { method: 'GET', path: P('/admin/waitlist'), admin: true, run: adminWaitlist },

@@ -34,12 +34,14 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
     registry: { items: [{ id: 8, item: 'pan', quantity: 1, kind: 'reserved', name: 'Ann', email: 'a@b.co', note: 'Surprise' }] },
   };
   let empty = false;
+  let mailFails = false;
   const fetch = async (address, init) => {
     const path = address.replace(EDGE, '');
     seen.push({ method: init.method, path, auth: init.headers.authorization, body: init.body && JSON.parse(init.body) });
     if (init.headers.authorization !== 'Bearer lp_good') return reply({ error: 'unauthorized' }, { status: 401 });
     if (down) return reply({ error: 'server' }, { status: 500 });
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv; charset=utf-8' });
+    if (path === '/admin/notify') return mailFails ? reply({ error: 'mail_not_ready' }, { status: 409 }) : reply({ ok: true, sent: 2, total: 3 });
     if (path.startsWith('/admin/checkin')) return init.body.includes('NOPE') ? reply({ error: 'not_found' }, { status: 404 }) : reply({ ok: true, checkedIn: 1, quantity: 2, name: 'Ann', already: 1 });
     if (init.method === 'GET' && path.startsWith('/admin/calendar?')) return reply({ path: `/cal/s_book/${'a'.repeat(64)}.ics` });
     if (init.method === 'GET' && path.startsWith('/admin/waitlist?')) return reply({ items: waiting ? WAITING : [] });
@@ -57,7 +59,7 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
   const press = (text) => [...panel.querySelectorAll('button')].find((b) => b.textContent === text).click();
   const key = (value) => { const box = panel.querySelector('input[type=password]'); box.value = value; box.dispatchEvent(new window.Event('input')); };
   const choose = (value) => { const picker = panel.querySelector('select'); picker.value = value; picker.dispatchEvent(new window.Event('change')); };
-  return { window, panel, seen, written, printed, press, key, choose, setEmpty: (v) => { empty = v; }, text: () => panel.textContent };
+  return { window, panel, seen, written, printed, press, key, choose, setEmpty: (v) => { empty = v; }, mailFails: (v) => { mailFails = v; }, text: () => panel.textContent };
 }
 
 test('the setup of every section is sent to the server with the key', async () => {
@@ -121,12 +123,12 @@ test('RSVPs show who is coming with their meals; tickets can be paid, checked in
   await until(() => t.seen.some((s) => s.path === '/admin/orders/5/cancel'), 'cancel');
 
   await tick(40);
-  const code = t.panel.querySelector('.inbox__section input');
+  const code = t.panel.querySelector('.inbox__door input');
   code.value = ' abcd-2345 ';
   t.press('Check in');
   await until(() => /Ann: 1 \/ 2 \(already checked in: 1\)/.test(t.text()), 'door');
   assert.deepEqual(t.seen.find((s) => s.path === '/admin/checkin').body, { code: 'ABCD2345', id: 's_tix' });
-  t.panel.querySelector('.inbox__section input').value = 'NOPE';
+  t.panel.querySelector('.inbox__door input').value = 'NOPE';
   t.press('Check in');
   await until(() => /That code is not on the list/.test(t.text()), 'unknown');
   t.key('nope');
@@ -291,10 +293,51 @@ test('without a camera API there is no scan button', async () => {
   assert.doesNotMatch(t.text(), /Scan with the camera/);
   assert.match(t.text(), /cannot read QR codes with the camera\. Type or paste the short code/);
   // The typed code works with the Enter key, with spaces and in lower case.
-  const box = t.panel.querySelector('.inbox__section input');
+  const box = t.panel.querySelector('.inbox__door input');
   box.value = 'abcd 2345';
   box.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'a' }));
   box.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter' }));
   await until(() => t.seen.some((s) => s.path === '/admin/checkin'), 'checked in');
   assert.equal(t.seen.find((s) => s.path === '/admin/checkin').body.code, 'ABCD2345');
+});
+
+test('the owner can write to the guests on a list, after a second press to be sure', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.choose('rsvp/s_rsvp');
+  t.press('Show guests and orders');
+  await until(() => /Message your guests/.test(t.text()), 'box');
+  const [subject, message] = [...t.panel.querySelectorAll('.inbox__section input[type=text], .inbox__section textarea')];
+  assert.equal(t.panel.querySelectorAll('.inbox__section select option').length, 2);
+  // Nothing is sent without words.
+  t.press('Send the message');
+  await until(() => /Write a subject and a message first/.test(t.text()), 'words');
+  subject.value = 'Parking';
+  subject.dispatchEvent(new t.window.Event('input'));
+  message.value = 'Use the side gate.';
+  message.dispatchEvent(new t.window.Event('input'));
+  const audience = t.panel.querySelector('.inbox__section select');
+  audience.value = 'all';
+  audience.dispatchEvent(new t.window.Event('change'));
+  t.press('Send the message');
+  await until(() => /Press again to send it to everyone chosen/.test(t.text()), 'asks');
+  assert.equal(t.seen.some((s) => s.path === '/admin/notify'), false, 'the first press only asks');
+  t.press('Press again to send it to everyone chosen');
+  await until(() => /Sent to 2 of 3 people/.test(t.text()), 'sent');
+  assert.deepEqual(t.seen.find((s) => s.path === '/admin/notify').body, { id: 's_rsvp', kind: 'rsvp', audience: 'all', subject: 'Parking', message: 'Use the side gate.' });
+  // A server that cannot send email says so, and a wrong key is still a wrong key.
+  t.mailFails(true);
+  t.press('Send the message');
+  t.press('Press again to send it to everyone chosen');
+  await until(() => /cannot send email yet/.test(t.text()), 'no mail');
+  t.key('nope');
+  t.press('Send the message');
+  t.press('Press again to send it to everyone chosen');
+  await until(() => /That key is not right/.test(t.text()), 'bad key');
+  // The gift list has no one to write to.
+  t.key('lp_good');
+  t.choose('registry/s_gifts');
+  t.press('Show guests and orders');
+  await until(() => /Surprise/.test(t.text()), 'claims');
+  assert.doesNotMatch(t.text(), /Message your guests/);
 });

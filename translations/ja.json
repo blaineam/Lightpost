@@ -3426,5 +3426,18 @@
  "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare で今、問題が起きています。数分してからもう一度お試しください。",
  "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare の応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。",
  "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Cloudflare のアカウントが上限に達しました。使わないものを削除するか、Cloudflare に上限の引き上げを依頼してから、もう一度お試しください。",
- "Before you go live": "公開する前に"
+ "Before you go live": "公開する前に",
+ "Everyone who answered": "回答した全員",
+ "Everyone who said yes": "出席と答えた全員",
+ "Everyone with a free or paid ticket": "無料または支払い済みチケットをお持ちの全員",
+ "Everyone with an order": "注文のある全員",
+ "Everyone with an upcoming booking": "今後の予約がある全員",
+ "Message your guests": "ゲストにメッセージを送る",
+ "Press again to send it to everyone chosen": "もう一度押すと、選んだ全員に送信します",
+ "Send the message": "メッセージを送信",
+ "Sent from your own server, one email each. Guests never see each other.": "自分のサーバーから1人ずつメールで送信されます。ゲスト同士に相手は見えません。",
+ "Sent to {0} of {1} people.": "{1}人中{0}人に送信しました。",
+ "Who gets it?": "送信先",
+ "Write a subject and a message first.": "先に件名とメッセージを入力してください。",
+ "Your server cannot send email yet. Set it up in the Helper first.": "サーバーはまだメールを送信できません。先にヘルパーで設定してください。"
 }
