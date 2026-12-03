@@ -242,6 +242,7 @@ export function publishPanel(app) {
       { class: 'row' },
       button('Back up my whole site', () => app.downloadBackup()),
       button('Restore from a backup', () => app.restoreBackup()),
+      button('Check a backup file', () => app.checkBackup()),
     ),
     h('p', { class: 'help' }, 'A backup is one file with your pages, pictures, saved drafts and the list of published versions. Restoring checks the file first and changes nothing if it is not right.'),
   ];

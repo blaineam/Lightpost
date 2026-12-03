@@ -3453,5 +3453,16 @@
  "Done. Mark as not done": "완료됨. 미완료로 표시",
  "Download thank-you list": "감사 인사 명단 내려받기",
  "Print the thank-you list": "감사 인사 명단 인쇄",
- "To add it, make a TXT record named {0} with this value: {1}": "추가하려면 이름이 {0}이고 값이 다음과 같은 TXT 레코드를 만드세요: {1}"
+ "To add it, make a TXT record named {0} with this value: {1}": "추가하려면 이름이 {0}이고 값이 다음과 같은 TXT 레코드를 만드세요: {1}",
+ "{0} draft(s)": "초안 {0}개",
+ "{0} page(s)": "페이지 {0}개",
+ "{0} picture file(s)": "사진 파일 {0}개",
+ "{0} published version(s) listed": "게시된 버전 {0}개 목록에 있음",
+ "Check a backup file": "백업 파일 확인",
+ "Compared with your site now": "현재 사이트와 비교",
+ "It matches your site now.": "현재 사이트와 같습니다.",
+ "The file is complete and safe to restore.": "파일이 온전하며 안전하게 복원할 수 있습니다.",
+ "This backup": "이 백업",
+ "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "이 백업에는 사진 파일 {0}개가 없습니다. 복원하면 빈 곳이 생깁니다.",
+ "This file has no list of contents, so it may be an older kind of backup.": "이 파일에는 내용 목록이 없어서 오래된 형식의 백업일 수 있습니다."
 }

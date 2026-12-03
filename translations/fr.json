@@ -3453,5 +3453,16 @@
  "Done. Mark as not done": "Terminé. Marquer comme non terminé",
  "Download thank-you list": "Télécharger la liste de remerciements",
  "Print the thank-you list": "Imprimer la liste de remerciements",
- "To add it, make a TXT record named {0} with this value: {1}": "Pour l’ajouter, créez un enregistrement TXT nommé {0} avec cette valeur : {1}"
+ "To add it, make a TXT record named {0} with this value: {1}": "Pour l’ajouter, créez un enregistrement TXT nommé {0} avec cette valeur : {1}",
+ "{0} draft(s)": "{0} brouillon(s)",
+ "{0} page(s)": "{0} page(s)",
+ "{0} picture file(s)": "{0} fichier(s) image",
+ "{0} published version(s) listed": "{0} version(s) publiée(s) listée(s)",
+ "Check a backup file": "Vérifier un fichier de sauvegarde",
+ "Compared with your site now": "Comparé à votre site actuel",
+ "It matches your site now.": "Elle correspond à votre site actuel.",
+ "The file is complete and safe to restore.": "Le fichier est complet et peut être restauré sans risque.",
+ "This backup": "Cette sauvegarde",
+ "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "Il manque {0} fichier(s) image dans cette sauvegarde. La restaurer laisserait des trous.",
+ "This file has no list of contents, so it may be an older kind of backup.": "Ce fichier n’a pas de liste de contenu, il s’agit peut-être d’une ancienne sorte de sauvegarde."
 }

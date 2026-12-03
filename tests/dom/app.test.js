@@ -2064,3 +2064,41 @@ test('the publish review lists things worth fixing before going live, and Show m
   await until(() => t.dialog()?.querySelector('.changes'), 'changes again');
   assert.ok(!/“Blank” is empty/.test(t.dialog().textContent));
 });
+
+test('Check a backup file shows what is inside and changes nothing', async () => {
+  const t = await boot();
+  await create(t);
+  const before = JSON.stringify(t.app.site);
+  const other = createStarter('blank', 'Other');
+  other.media.pic = { kind: 'image', name: 'pic', alt: 'x', files: [{ path: 'media/pic.webp', width: 10, height: 10, type: 'image/webp' }] };
+  t.queue.push([new File([createZip(new Map([['content/site.json', JSON.stringify(other)]]))], 'other.zip')]);
+  await t.tab('publish');
+  await t.click('Check a backup file');
+  await until(() => t.dialog(), 'backup summary');
+  const text = t.dialog().textContent;
+  assert.match(text, /“Other”/);
+  assert.match(text, /missing 1 picture file/);
+  assert.match(text, /no list of contents/);
+  assert.match(text, /Compared with your site now/);
+  assert.ok(t.dialog().querySelector('.changes'));
+  await t.click('Close', t.dialog());
+  assert.ok(!t.dialog());
+  assert.equal(JSON.stringify(t.app.site), before);
+
+  // A good backup of this very site matches it; a bad file is explained.
+  await t.app.downloadBackup();
+  const mine = t.downloads.at(-1).data;
+  t.queue.push([new File([mine], 'mine.zip')]);
+  await t.click('Check a backup file');
+  await until(() => t.dialog(), 'second summary');
+  assert.match(t.dialog().textContent, /complete and safe to restore/);
+  assert.match(t.dialog().textContent, /matches your site now/);
+  await t.click('Close', t.dialog());
+  t.queue.push([file('bad.zip', 'application/zip', 'nope')]);
+  await t.click('Check a backup file');
+  await until(() => t.toasts().includes('not a ZIP'), 'toast');
+  t.queue.push([]);
+  await t.click('Check a backup file');
+  await t.idle();
+  assert.ok(!t.dialog());
+});

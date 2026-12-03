@@ -22,6 +22,11 @@
 - A test replays every database update from an empty database, in order, and then again on the finished one, the way each deploy does,
   and checks that only "already exists" and "duplicate column" are ever let through and nothing changes.
 
+## Check a backup before you need it
+
+- **Check a backup file** (Publish tab) reads a backup and shows what it holds, whether any picture files are missing, and how it differs from your site now, without changing anything.
+- The small "(hidden)" and "(not on your site now)" tags in History are now translated.
+
 ## Writing to guests: safer
 
 - Messages to guests are for the event only, and the editor says so. Each email has your site's name in the subject, replies go to an

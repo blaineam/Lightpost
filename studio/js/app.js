@@ -24,7 +24,7 @@ import { brandPanel, designPanel } from './panels/look.js';
 import { reviewCode } from './panels/extras.js';
 import { libraryPanel } from './panels/library.js';
 import { pagePanel } from './panels/page.js';
-import { openHistory, reviewPublish } from './panels/history.js';
+import { checkBackup, openHistory, reviewPublish } from './panels/history.js';
 import { publishPanel } from './panels/publish.js';
 import { qrPanel } from './panels/qr.js';
 import { settingsPanel } from './panels/settings.js';
@@ -771,6 +771,15 @@ export function createApp({ root, env }) {
       await project.markBackup();
       await app.draw();
       app.toast(missing.length ? `${missing.length} file(s) could not be included.` : `Backup saved, with ${drafts} draft(s). Keep it somewhere safe.`, { tone: missing.length ? 'bad' : '' });
+    },    /** Open a backup file and show what is in it, without restoring anything. */
+    async checkBackup() {
+      const [file] = await env.pickFiles({ accept: '.zip,application/zip', multiple: false });
+      if (!file) return;
+      try {
+        checkBackup(app, await project.inspectBackup(new Uint8Array(await file.arrayBuffer())));
+      } catch (error) {
+        app.toast(error.message, { tone: 'bad' });
+      }
     },
     async restoreBackup() {
       const [file] = await env.pickFiles({ accept: '.zip,application/zip', multiple: false });

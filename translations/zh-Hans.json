@@ -3453,5 +3453,16 @@
  "Done. Mark as not done": "已完成。标记为未完成",
  "Download thank-you list": "下载感谢名单",
  "Print the thank-you list": "打印感谢名单",
- "To add it, make a TXT record named {0} with this value: {1}": "要添加它，请创建名为 {0} 的 TXT 记录，值为：{1}"
+ "To add it, make a TXT record named {0} with this value: {1}": "要添加它，请创建名为 {0} 的 TXT 记录，值为：{1}",
+ "{0} draft(s)": "{0} 份草稿",
+ "{0} page(s)": "{0} 个页面",
+ "{0} picture file(s)": "{0} 个图片文件",
+ "{0} published version(s) listed": "列出了 {0} 个已发布版本",
+ "Check a backup file": "检查备份文件",
+ "Compared with your site now": "与你当前网站的对比",
+ "It matches your site now.": "与你当前的网站一致。",
+ "The file is complete and safe to restore.": "文件完整，可以放心恢复。",
+ "This backup": "此备份",
+ "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "此备份缺少 {0} 个图片文件。恢复后会留下空缺。",
+ "This file has no list of contents, so it may be an older kind of backup.": "此文件没有内容清单，可能是较旧类型的备份。"
 }

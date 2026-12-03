@@ -3453,5 +3453,16 @@
  "Done. Mark as not done": "Concluído. Marcar como não concluído",
  "Download thank-you list": "Baixar a lista de agradecimentos",
  "Print the thank-you list": "Imprimir a lista de agradecimentos",
- "To add it, make a TXT record named {0} with this value: {1}": "Para adicioná-lo, crie um registro TXT chamado {0} com este valor: {1}"
+ "To add it, make a TXT record named {0} with this value: {1}": "Para adicioná-lo, crie um registro TXT chamado {0} com este valor: {1}",
+ "{0} draft(s)": "{0} rascunho(s)",
+ "{0} page(s)": "{0} página(s)",
+ "{0} picture file(s)": "{0} arquivo(s) de imagem",
+ "{0} published version(s) listed": "{0} versão(ões) publicada(s) na lista",
+ "Check a backup file": "Verificar um arquivo de backup",
+ "Compared with your site now": "Comparado com o seu site agora",
+ "It matches your site now.": "Ela é igual ao seu site atual.",
+ "The file is complete and safe to restore.": "O arquivo está completo e pode ser restaurado com segurança.",
+ "This backup": "Este backup",
+ "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "Faltam {0} arquivo(s) de imagem neste backup. Restaurá-lo deixaria lacunas.",
+ "This file has no list of contents, so it may be an older kind of backup.": "Este arquivo não tem lista de conteúdo, então pode ser um backup de um tipo mais antigo."
 }

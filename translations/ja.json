@@ -3453,5 +3453,16 @@
  "Done. Mark as not done": "完了済み。未完了に戻す",
  "Download thank-you list": "お礼リストをダウンロード",
  "Print the thank-you list": "お礼リストを印刷",
- "To add it, make a TXT record named {0} with this value: {1}": "追加するには、名前が{0}、値が次のTXTレコードを作成してください：{1}"
+ "To add it, make a TXT record named {0} with this value: {1}": "追加するには、名前が{0}、値が次のTXTレコードを作成してください：{1}",
+ "{0} draft(s)": "下書き{0}件",
+ "{0} page(s)": "{0}ページ",
+ "{0} picture file(s)": "画像ファイル{0}件",
+ "{0} published version(s) listed": "公開済みバージョン{0}件を記録",
+ "Check a backup file": "バックアップファイルを確認",
+ "Compared with your site now": "現在のサイトとの比較",
+ "It matches your site now.": "現在のサイトと同じです。",
+ "The file is complete and safe to restore.": "ファイルは完全で、安全に復元できます。",
+ "This backup": "このバックアップ",
+ "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "このバックアップには画像ファイルが{0}件足りません。復元すると欠けが残ります。",
+ "This file has no list of contents, so it may be an older kind of backup.": "このファイルには内容の一覧がないため、古い形式のバックアップかもしれません。"
 }

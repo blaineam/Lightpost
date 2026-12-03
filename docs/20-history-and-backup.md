@@ -40,6 +40,10 @@ On the **Publish** tab, press **See earlier versions and drafts**. The list has:
 
 If it passes, you are told what it holds (pages, pictures, drafts) and asked to confirm. The restored site replaces what is on screen and **Undo** brings your previous work back. Saved drafts are added next to your own; a draft that is different but has the same identity is kept as “… (restored)” and never overwrites yours.
 
+## Check a backup without restoring it
+
+**Check a backup file** opens a backup and shows what is inside: the site's name, when it was made, how many pages, picture files, drafts and listed versions it holds, and whether any picture files are missing. If a site is open, it also lists what is different from your site now. Nothing is changed, so it is a safe way to be sure a backup is good before you need it.
+
 ## Be reminded to back up
 
 Under **Back up my whole site**, the Publish tab shows when you last made a backup on this device. **Remind me to back up** can be set to **Every week** or **Every month**. When you open the editor and a backup is overdue, a note offers **Back up now**. It is off by default, and the reminder only lives on this device.
