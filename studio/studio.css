@@ -484,3 +484,8 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .pages[hidden] { display: none; }
 .pages ul { list-style: none; margin: 0; padding: 0; }
 .pages li { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: space-between; align-items: center; padding: 0.3rem 0; }
+/* A version's outline, comparison and page list open under its buttons, across the whole card. */
+.versions > li { flex-wrap: wrap; }
+.versions > li > .preview, .versions > li > .compare, .versions > li > .pages { flex: 1 1 100%; min-width: 0; }
+.versions .outline li { display: block; border: 0; padding: 0; }
+.pages li { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }

@@ -286,6 +286,12 @@ test.describe('publishing', () => {
     await page.getByRole('button', { name: 'See earlier versions and drafts' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await cutOff()).toEqual([]);
+    // Open everything a version can show (outline, comparison, page list): all of it must still fit.
+    const open = page.locator('.versions li').first();
+    await expect(open).toBeVisible();
+    for (const at of [0, 1, 2]) await open.locator('.revision .row button').nth(at).click();
+    await expect(open.locator('.pages li').first()).toBeVisible();
+    expect(await cutOff()).toEqual([]);
   });
 
   // The same three screens in every editor language, at phone width. Long German words and
@@ -355,6 +361,11 @@ test.describe('publishing', () => {
       await page.getByRole('button', { name: tr('See earlier versions and drafts') }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       expect(await cutOff(), 'history').toEqual([]);
+      const open = page.locator('.versions li').first();
+      await expect(open).toBeVisible();
+      for (const at of [0, 1, 2]) await open.locator('.revision .row button').nth(at).click();
+      await expect(open.locator('.pages li').first()).toBeVisible();
+      expect(await cutOff(), 'history, everything open').toEqual([]);
     });
   }
 });

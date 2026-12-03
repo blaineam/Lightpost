@@ -51,6 +51,11 @@
   about a date that is not year-month-day and suggests adding a preparation or cooking time and the calories when you list nutrition.
   Documented and translated into all nine languages.
 
+## History fits a phone
+
+- On a phone, opening a version's outline, comparison or page list in History pushed the dialog wider than the screen. They now open
+  under the version's buttons across the whole card. The phone-width test opens all three, in every editor language.
+
 ## The weekly check-up finds dead links to other websites
 
 - The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone
