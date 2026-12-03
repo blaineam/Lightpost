@@ -7,7 +7,9 @@ export function initEvents(window) {
   const { document } = window;
   const say = (text, ...values) => (window.lightpostText?.[text] ?? text).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   const lang = document.documentElement.lang || undefined;
-  const ask = (url, body) => window.fetch(url, { method: body ? 'POST' : 'GET', ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) })
+  // The language of any email the server sends this guest (it knows these nine, and falls back to English).
+  const mailLang = /^pt/i.test(lang ?? '') ? 'pt-BR' : /^zh/i.test(lang ?? '') ? 'zh-Hans' : String(lang ?? 'en').slice(0, 2).toLowerCase();
+  const ask = (url, body) => window.fetch(url, { method: body ? 'POST' : 'GET', ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: mailLang, ...body }) }) })
     .then(async (response) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw Object.assign(new Error(data.error ?? 'server'), { code: data.error ?? 'server' });
@@ -31,6 +33,44 @@ export function initEvents(window) {
   const show = (target, text, bad) => {
     target.textContent = text;
     target.classList.toggle('is-bad', Boolean(bad));
+    target.setAttribute('aria-live', bad ? 'assertive' : 'polite');
+  };
+  /** Put new words in a box after something a guest did, and move focus to them so a screen reader says them. */
+  const settle = (box, ...kids) => {
+    box.replaceChildren(...kids);
+    const first = box.firstElementChild;
+    if (first) {
+      first.setAttribute('tabindex', '-1');
+      first.focus();
+    }
+  };
+  /** A message that could not load, with a way to try again. */
+  const unreachable = (again) => {
+    const retry = el('button', { class: 'btn btn--ghost', type: 'button' }, say('Try again'));
+    retry.addEventListener('click', again);
+    return el('div', { class: 'empty', role: 'alert' }, el('p', {}, say('Something went wrong. Please try again in a moment.')), retry);
+  };
+  /** The address that holds a waiting list, from the address of the section it belongs to. */
+  const waitUrl = (base) => base.replace(/\/(b|rsvp|tix)\/([^/]+)$/, (m, kind, id) => `/wait/${{ b: 'booking', rsvp: 'rsvp', tix: 'tickets' }[kind]}/${id}`);
+  /** "Tell me if a place opens": a short form for a full time, a full event or a sold-out ticket. */
+  const waitForm = (base, item, { quantity = 1, name = '', email = '', before = [] } = {}) => {
+    const status = note();
+    const form = el('form', { class: 'form wait' });
+    form.append(el('h3', { class: 'wait__title' }, say('Join the waiting list')), ...before, ...labelled(say('Your name'), input('name', { autocomplete: 'name', required: '', value: name })), ...labelled(say('Your email'), input('email', { type: 'email', autocomplete: 'email', required: '', value: email })), honey(), el('button', { class: 'btn', type: 'submit' }, say('Tell me if a place opens')), status);
+    submitting(form, async () => {
+      await ask(waitUrl(base), { item: typeof item === 'function' ? item(form) : item, quantity, name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), _hp: form.elements._hp.value })
+        .catch((error) => { throw new Error(fail(error)); });
+      settle(form, el('p', {}, say('Thank you. We will email you if a place opens up.')));
+    }, status);
+    return form;
+  };
+  /** A calendar file for a booking, as a link that needs no server. Times are the clock on the wall where the guest goes. */
+  const calendarLink = (what, day, time, minutes) => {
+    const clean = (text) => String(text).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+    const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '').slice(0, 15);
+    const start = Date.parse(`${day}T${time}:00Z`);
+    const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lightpost//Booking//EN', 'BEGIN:VEVENT', `UID:${day}-${time.replace(':', '')}-${window.location.hostname}@lightpost`, `DTSTAMP:${stamp(Date.now())}Z`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(start + (minutes || 60) * 60000)}`, `SUMMARY:${clean(what)}`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    return el('a', { class: 'btn btn--ghost', href: `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}`, download: 'booking.ics' }, say('Add to calendar'));
   };
   const hash = (name) => new RegExp(`(?:^|[#&])${name}=([\\w-]{43})`).exec(window.location.hash)?.[1];
   const pageLink = (name, token) => `${window.location.origin}${window.location.pathname}#${name}=${token}`;
@@ -39,7 +79,7 @@ export function initEvents(window) {
     box.addEventListener('focus', () => box.select());
     return [el('p', { class: 'fineprint' }, text), box];
   };
-  const fail = (error, words = {}) => say(words[error.code] ?? 'Something went wrong. Please try again in a moment.');
+  const fail = (error, words = {}) => say(words[error.code] ?? (error.code === 'rate_limited' ? 'Too many tries. Please wait a little and try again.' : 'Something went wrong. Please try again in a moment.'));
   const option = (value, text, disabled = false) => {
     const o = el('option', { value }, text);
     o.disabled = disabled;
@@ -64,25 +104,31 @@ export function initEvents(window) {
   for (const box of document.querySelectorAll('[data-lp-book]')) {
     const base = box.dataset.lpBook;
     const words = { unavailable: 'Sorry, that time was just taken. Please pick another.' };
-    const cancelling = hash('cancel');
+    // Links from before the manage page was added still say "cancel".
+    const holding = hash('manage') ?? hash('cancel');
     const finish = (...kids) => box.replaceChildren(...kids);
-    const cancelPage = () => {
+    const when = (day, time) => `${plain(Date.parse(`${day}T00:00:00Z`), { dateStyle: 'full' })}, ${clock(time)}`;
+    /** A booking a guest holds: what it is, and what they can do to it. */
+    const manage = (mine, headline) => {
       const status = note();
-      const go = el('button', { class: 'btn', type: 'button' }, say('Cancel this booking'));
+      const go = el('button', { class: 'btn btn--ghost', type: 'button' }, say('Cancel this booking'));
       go.addEventListener('click', async () => {
         go.disabled = true;
         try {
-          await ask(`${base}/cancel`, { token: cancelling });
-          finish(el('p', {}, say('Your booking was cancelled.')));
-        } catch {
+          await ask(`${base}/cancel`, { token: holding });
+          settle(box, el('p', {}, say('Your booking was cancelled.')));
+        } catch (error) {
           go.disabled = false;
-          show(status, say('We could not find that booking.'), true);
+          show(status, fail(error, { not_found: 'We could not find that booking.' }), true);
         }
       });
-      finish(go, status);
+      const change = el('button', { class: 'btn btn--ghost', type: 'button' }, say('Change the time'));
+      change.addEventListener('click', () => ask(`${base}?days=28`).then((data) => choose(data, mine), () => show(status, fail({}), true)));
+      const room = mine.resource ? ` · ${mine.resource}` : '';
+      settle(box, el('p', { class: 'book__chosen' }, `${headline ? `${headline} ` : ''}${when(mine.day, mine.time)}${room}`), el('p', { class: 'actions' }, calendarLink(mine.title || window.document.title, mine.day, mine.time, mine.slot), change, go), status);
     };
-    const choose = (data) => {
-      const open = data.days.filter((d) => d.slots.some((s) => s.left > 0));
+    const choose = (data, mine) => {
+      const open = data.days.filter((d) => d.slots.length);
       if (!open.length) return finish(el('p', { class: 'empty' }, say('There are no free times in the coming weeks.')));
       const days = el('div', { class: 'book__days', role: 'group', 'aria-label': say('Choose a day') });
       const times = el('div', { class: 'book__times', role: 'group', 'aria-label': say('Choose a time') });
@@ -90,37 +136,51 @@ export function initEvents(window) {
       const pressed = (group, button) => {
         for (const b of group.children) b.setAttribute('aria-pressed', String(b === button));
       };
+      const replaceForm = (next) => {
+        form.replaceWith(next);
+        form = next;
+        return next;
+      };
       const pick = (day, slot) => {
         const rooms = (slot.rooms ?? []).filter((r) => r.left > 0);
         const status = note();
         const room = rooms.length ? el('select', { name: 'resource', required: '' }, ...rooms.map((r) => option(r.name, r.name))) : null;
-        const fields = [
-          el('p', { class: 'book__chosen' }, `${plain(Date.parse(`${day}T00:00:00Z`), { dateStyle: 'full' })}, ${clock(slot.time)}`),
+        const next = replaceForm(el('form', { class: 'form book__form' }));
+        if (mine) {
+          // Changing a booking needs nothing but the new time (and room).
+          next.append(el('p', { class: 'book__chosen' }, when(day, slot.time)), ...(room ? labelled(say('Room'), room) : []), el('button', { class: 'btn', type: 'submit' }, say('Move my booking here')), status);
+          submitting(next, async () => {
+            const moved = await ask(`${base}/move`, { token: holding, day, time: slot.time, resource: room ? room.value : '' }).catch((error) => { throw new Error(fail(error, words)); });
+            manage({ ...mine, day: moved.day, time: moved.time, resource: moved.resource }, say('Your booking was moved.'));
+          }, status);
+          return;
+        }
+        next.append(
+          el('p', { class: 'book__chosen' }, when(day, slot.time)),
           ...(room ? labelled(say('Room'), room) : []),
           ...labelled(say('Your name'), input('name', { autocomplete: 'name', required: '' })),
           ...labelled(say('Your email'), input('email', { type: 'email', autocomplete: 'email', required: '' })),
           ...labelled(say('Your phone (optional)'), input('phone', { type: 'tel', autocomplete: 'tel' })),
           ...labelled(say('Anything we should know?'), el('textarea', { name: 'note', rows: '3' })),
           honey(), el('button', { class: 'btn', type: 'submit' }, box.dataset.button), status,
-        ];
-        const next = el('form', { class: 'form book__form' });
-        next.append(...fields);
-        form.replaceWith(next);
-        form = next;
+        );
         const control = (name) => next.elements[name];
         submitting(next, async () => {
           const made = await ask(base, { day, time: slot.time, resource: room ? room.value : '', name: control('name').value.trim(), email: control('email').value.trim(), phone: control('phone').value.trim(), note: control('note').value.trim(), _hp: control('_hp').value }).catch((error) => { throw new Error(fail(error, words)); });
-          finish(el('p', { class: 'form__status' }, box.dataset.edgeSent), ...linkBox(say('To cancel, open this link:'), pageLink('cancel', made.token)));
+          settle(box, el('p', { class: 'form__status' }, box.dataset.edgeSent), calendarLink(data.title || window.document.title, day, slot.time, data.slot), ...linkBox(say('To see, change or cancel it, open this link:'), pageLink('manage', made.token)));
         }, status);
       };
       const showTimes = (day, button) => {
         pressed(days, button);
-        form.hidden = true;
-        times.replaceChildren(...day.slots.filter((s) => s.left > 0).map((slot) => {
-          const b = el('button', { class: 'btn btn--ghost', type: 'button', 'aria-pressed': 'false' }, clock(slot.time));
+        replaceForm(el('form', { hidden: '' }));
+        times.replaceChildren(...day.slots.map((slot) => {
+          const full = slot.left <= 0;
+          const b = el('button', { class: `btn btn--ghost${full ? ' is-full' : ''}`, type: 'button', 'aria-pressed': 'false' }, full ? `${clock(slot.time)} · ${say('Full')}` : clock(slot.time));
           b.addEventListener('click', () => {
             pressed(times, b);
-            pick(day.day, slot);
+            if (!full) return pick(day.day, slot);
+            // A full time can still be asked about, but not while changing a booking.
+            return replaceForm(mine ? el('p', { class: 'fineprint' }, say('Sorry, that time was just taken. Please pick another.')) : waitForm(base, `${day.day}|${slot.time}`));
           });
           return b;
         }));
@@ -132,8 +192,15 @@ export function initEvents(window) {
       }
       return finish(days, times, form);
     };
-    if (cancelling) cancelPage();
-    else ask(`${base}?days=28`).then(choose).catch(() => finish(el('p', { class: 'empty' }, say('Something went wrong. Please try again in a moment.'))));
+    const load = () => {
+      finish(el('p', { class: 'empty', 'aria-busy': 'true' }, say('Loading…')));
+      if (holding) {
+        ask(`${base}/${holding}`).then((mine) => manage(mine), () => finish(el('p', {}, say('We could not find that booking.'))));
+      } else {
+        ask(`${base}?days=28`).then((data) => choose(data), () => finish(unreachable(load)));
+      }
+    };
+    load();
   }
 
   // ---- RSVP ----
@@ -142,6 +209,7 @@ export function initEvents(window) {
     const yes = form.querySelector('[data-yes]');
     const guests = form.elements.guests;
     const people = [...form.querySelectorAll('[data-person]')];
+    let queue = null;
     const attending = () => form.elements.attending.value;
     const refresh = () => {
       yes.hidden = attending() === 'no';
@@ -157,7 +225,14 @@ export function initEvents(window) {
       const mealOf = (name) => (form.elements[name] ? form.elements[name].value : '');
       const party = people.filter((p) => !p.hidden).map((p, i) => ({ name: form.elements[`guest${i}`].value.trim(), meal: mealOf(`meal${i}`) }));
       await ask(form.dataset.lpRsvp, { name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), attending: attending(), meal: yes.hidden ? '' : mealOf('meal'), party: yes.hidden ? [] : party, note: form.elements.note.value.trim(), _hp: form.elements._hp.value })
-        .catch((error) => { throw new Error(fail(error, { full: 'Sorry, there is no more room.', closed: 'Sorry, the answers are closed.' })); });
+        .catch((error) => {
+          // A full event can still keep a waiting list; the same name and email are carried over.
+          if (error.code === 'full' && !queue) {
+            queue = waitForm(form.dataset.lpRsvp, '', { name: form.elements.name.value.trim(), email: form.elements.email.value.trim() });
+            form.after(queue);
+          }
+          throw new Error(fail(error, { full: 'Sorry, there is no more room.', closed: 'Sorry, the answers are closed.' }));
+        });
       show(status, form.dataset.edgeSent);
     }, status);
   }
@@ -169,14 +244,14 @@ export function initEvents(window) {
     const receipt = (ticket, token) => {
       const parts = [el('p', { class: 'tix__code' }, say('Your ticket code is {0}. Show it at the door.', ticket.code)), el('p', {}, `${ticket.ticket} × ${ticket.quantity}`)];
       if (ticket.payUrl && /^https:\/\//.test(ticket.payUrl)) parts.push(el('p', {}, el('a', { class: 'btn', href: ticket.payUrl, rel: 'noopener' }, say('Pay now'))));
-      finish(...parts, ...linkBox(say('Keep this link to see your ticket again:'), pageLink('ticket', token)));
+      settle(box, ...parts, ...linkBox(say('Keep this link to see your ticket again:'), pageLink('ticket', token)));
     };
     const token = hash('ticket');
     if (token) {
       ask(`${base}/${token}`).then((ticket) => receipt(ticket, token)).catch(() => finish(el('p', {}, say('We could not find that ticket.'))));
       continue;
     }
-    ask(base).then((data) => {
+    const load = () => ask(base).then((data) => {
       const kind = el('select', { name: 'type', required: '' });
       for (const t of data.types) {
         const gone = t.left === 0;
@@ -191,8 +266,14 @@ export function initEvents(window) {
         amount.replaceChildren(...Array.from({ length: most }, (_, i) => option(String(i + 1), String(i + 1))));
       };
       kind.addEventListener('change', fill);
+      // Anything sold out can still keep a waiting list.
+      const gone = data.types.filter((t) => t.left === 0);
+      const queue = () => {
+        const pick = el('select', { name: 'which', required: '' }, ...gone.map((t) => option(t.key, t.name)));
+        return waitForm(base, (f) => f.elements.which.value, { before: labelled(say('Tickets'), pick) });
+      };
       const first = data.types.findIndex((t) => t.left !== 0);
-      if (first < 0) return finish(el('p', { class: 'empty' }, say('Sold out')));
+      if (first < 0) return finish(el('p', { class: 'empty' }, say('Sold out')), queue());
       kind.selectedIndex = first;
       fill();
       form.append(...labelled(say('Tickets'), kind), ...labelled(say('How many?'), amount), ...labelled(say('Your name'), input('name', { autocomplete: 'name', required: '' })), ...labelled(say('Your email'), input('email', { type: 'email', autocomplete: 'email', required: '' })), honey(), el('button', { class: 'btn', type: 'submit' }, box.dataset.button), status);
@@ -202,8 +283,9 @@ export function initEvents(window) {
         const type = data.types.find((x) => x.key === kind.value);
         receipt({ code: made.code, payUrl: made.payUrl, ticket: type.name, quantity: Number(amount.value) }, made.token);
       }, status);
-      return finish(form);
-    }).catch(() => finish(el('p', { class: 'empty' }, say('Something went wrong. Please try again in a moment.'))));
+      return finish(...(gone.length ? [form, queue()] : [form]));
+    }).catch(() => finish(unreachable(load)));
+    load();
   }
 
   // ---- gift registry ----
@@ -232,8 +314,9 @@ export function initEvents(window) {
         const chosen = item.reserved + item.purchased;
         const label = item.left > 0 ? (item.wanted > 1 ? say('{0} of {1} chosen', chosen, item.wanted) : say('Available')) : item.purchased >= item.wanted ? say('Bought') : say('Reserved');
         const status = note();
+        const named = gift.querySelector('.gift__name')?.textContent ?? '';
         const act = (text, work) => {
-          const b = el('button', { class: 'btn btn--ghost', type: 'button' }, text);
+          const b = el('button', { class: 'btn btn--ghost', type: 'button', 'aria-label': `${text}: ${named}` }, text);
           b.addEventListener('click', async () => {
             b.disabled = true;
             try {
@@ -253,7 +336,7 @@ export function initEvents(window) {
           buttons.push(act(say('Give it back'), async () => { await ask(`${base}/change`, { token: claim.token, kind: 'released' }); keep(item.key, null); }));
         } else if (item.left > 0) {
           for (const [kind, text] of [['reserved', say('Reserve this gift')], ['purchased', say('I bought this gift')]]) {
-            const b = el('button', { class: 'btn btn--ghost', type: 'button' }, text);
+            const b = el('button', { class: 'btn btn--ghost', type: 'button', 'aria-label': `${text}: ${named}` }, text);
             b.addEventListener('click', () => {
               const form = el('form', { class: 'form gift__form' });
               const many = el('select', { name: 'quantity' }, ...Array.from({ length: item.left }, (_, i) => option(String(i + 1), String(i + 1))));
@@ -272,6 +355,7 @@ export function initEvents(window) {
         state.replaceChildren(el('p', { class: 'gift__status' }, label), ...buttons, status);
       }
     });
-    load().catch(() => {});
+    const trouble = unreachable(() => load().then(() => trouble.remove()).catch(() => {}));
+    load().catch(() => list.before(trouble));
   }
 }

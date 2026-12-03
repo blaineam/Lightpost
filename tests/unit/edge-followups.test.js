@@ -1,0 +1,301 @@
+// Waiting lists, changing a booking, and email to guests (confirmations, reminders, "a place opened up"),
+// against real SQLite and the real migrations.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { MIGRATIONS } from '../../edge/migrations.js';
+import worker, { handle, remind, sha256 } from '../../edge/worker.js';
+import { sqliteD1 } from '../edge-fakes.js';
+
+const { DatabaseSync } = await import('node:sqlite');
+
+const SITE = 'https://rosa.example';
+const KEY = `lp_${'k'.repeat(43)}`;
+// Wednesday 2026-12-02, 12:00 UTC (04:00 in Los Angeles).
+const NOW = Date.UTC(2026, 11, 2, 12, 0, 0);
+// Sunday 2026-12-06, 12:00 UTC: the day before Monday the 7th in Los Angeles.
+const EVE = Date.UTC(2026, 11, 6, 12, 0, 0);
+
+async function setup(extra = {}) {
+  const env = { DB: sqliteD1(DatabaseSync, MIGRATIONS), SALT: 's', ADMIN_KEY_HASH: await sha256(KEY), SITE_ORIGINS: SITE, WEBHOOK_URL: 'https://hook.example/x', MAIL_PROVIDER: 'webhook', MAIL_TARGET: 'https://mail.example/x', ...extra };
+  const sent = [];
+  const fetch = async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return new Response('{}'); };
+  let ip = 1;
+  const call = (method, path, { body, key, origin = SITE } = {}) => handle(
+    new Request(`https://edge.example${path}`, {
+      method,
+      headers: { ...(origin && { origin }), ...(key && { authorization: `Bearer ${key}` }), 'cf-connecting-ip': `203.0.113.${ip++}`, 'content-type': 'application/json' },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    }), env, {}, { now: NOW, fetch });
+  const json = async (response) => { const body = await response.json(); return { ...body, state: body.status, status: response.status }; };
+  const admin = async (method, path, body) => json(await call(method, path, { key: KEY, origin: null, body }));
+  const pub = async (method, path, body) => json(await call(method, path, { body }));
+  const mails = () => sent.filter((s) => s.body.type === 'member-mail').map((s) => s.body);
+  return { env, call, admin, pub, sent, mails, fetch };
+}
+
+const PAGE = 'https://rosa.example/book/';
+const BOOKING = { title: 'Consultations', page: PAGE, zone: 'America/Los_Angeles', slot: 60, hours: { 1: [['09:00', '12:00']] }, closed: [], capacity: 1, lead: 0, ahead: 30 };
+const ann = { name: 'Ann Lee', email: 'ann@example.com' };
+const bo = { name: 'Bo Ray', email: 'bo@example.com' };
+
+test('a booking is confirmed by email in the guest\'s language, and can be seen, moved and cancelled with its link', async () => {
+  const { admin, pub, mails, sent } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  const made = await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00', lang: 'de' });
+  assert.equal(made.status, 201);
+  assert.equal(mails().length, 1);
+  assert.equal(mails()[0].to, 'ann@example.com');
+  assert.match(mails()[0].subject, /^Deine Buchung: Consultations$/);
+  assert.ok(mails()[0].text.includes('2026-12-07 09:00'));
+  assert.ok(mails()[0].text.includes(`${PAGE}#manage=${made.token}`));
+  // An unknown language is English.
+  const second = await pub('POST', '/b/clinic', { ...bo, day: '2026-12-07', time: '10:00', lang: 'xx' });
+  assert.match(mails()[1].subject, /^Your booking: Consultations$/);
+
+  const mine = await pub('GET', `/b/clinic/${made.token}`);
+  assert.deepEqual([mine.title, mine.slot, mine.zone, mine.day, mine.time, mine.name], ['Consultations', 60, 'America/Los_Angeles', '2026-12-07', '09:00', 'Ann Lee']);
+  assert.equal((await pub('GET', '/b/clinic/short')).status, 404);
+  assert.equal((await pub('GET', `/b/clinic/${'a'.repeat(43)}`)).status, 404);
+
+  // Moving: not a slot, a bad day, a taken time, a wrong token.
+  assert.equal((await pub('POST', '/b/clinic/move', { token: made.token, day: '2026-12-07', time: '09:30' })).status, 409);
+  assert.equal((await pub('POST', '/b/clinic/move', { token: made.token, day: 'soon', time: '09:00' })).status, 400);
+  assert.equal((await pub('POST', '/b/clinic/move', { token: made.token, day: '2026-12-07', time: '10:00' })).error, 'unavailable');
+  assert.equal((await pub('POST', '/b/clinic/move', { token: 'x', day: '2026-12-07', time: '11:00' })).status, 404);
+  assert.equal((await pub('POST', '/b/clinic/move', { token: 'b'.repeat(43), day: '2026-12-07', time: '11:00' })).status, 404);
+  const moved = await pub('POST', '/b/clinic/move', { token: made.token, day: '2026-12-07', time: '11:00' });
+  assert.deepEqual([moved.status, moved.day, moved.time], [200, '2026-12-07', '11:00']);
+  assert.equal((await pub('GET', `/b/clinic/${made.token}`)).time, '11:00');
+  assert.ok(sent.some((s) => s.body.type === 'booking-moved' && s.body.from === '2026-12-07 09:00'));
+  assert.ok(mails().at(-1).text.includes('2026-12-07 11:00'));
+  // The same person may not end up twice in a time by moving into a room they already hold.
+  assert.equal((await admin('GET', '/admin/bookings')).items.filter((b) => b.status === 'booked').length, 2);
+
+  // Cancelling with the link.
+  assert.equal((await pub('POST', '/b/clinic/cancel', { token: made.token })).ok, true);
+  assert.equal((await pub('GET', `/b/clinic/${made.token}`)).status, 404);
+  assert.equal((await pub('POST', '/b/clinic/move', { token: made.token, day: '2026-12-07', time: '09:00' })).status, 404);
+  assert.equal(second.status, 201);
+});
+
+test('a booking sends no email when the setup has no page link or the server has no email service', async () => {
+  const quiet = await setup({ MAIL_PROVIDER: undefined });
+  await quiet.admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  assert.equal((await quiet.pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' })).status, 201);
+  assert.equal(quiet.mails().length, 0);
+  const noPage = await setup();
+  await noPage.admin('POST', '/admin/cfg/booking/clinic', { ...BOOKING, page: '' });
+  assert.equal((await noPage.pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' })).status, 201);
+  assert.equal(noPage.mails().length, 0);
+  assert.equal((await noPage.admin('POST', '/admin/cfg/booking/x', { ...BOOKING, page: 'http://insecure.example/' })).status, 400);
+  // The title falls back to the site's name.
+  await noPage.admin('POST', '/admin/cfg/booking/plain', { ...BOOKING, title: '' });
+  await noPage.pub('POST', '/b/plain', { ...bo, day: '2026-12-07', time: '09:00' });
+  assert.match(noPage.mails()[0].subject, /rosa\.example/);
+});
+
+test('the waiting list for a full time: join once, be told once when it frees up, and the owner sees it', async () => {
+  const { admin, pub, call, mails, sent } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  const first = await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  const slot = '2026-12-07|09:00';
+  assert.equal((await pub('POST', '/wait/booking/clinic', { ...bo, item: slot, lang: 'fr' })).status, 201);
+  assert.equal((await pub('POST', '/wait/booking/clinic', { ...bo, item: slot })).status, 200, 'the same person twice keeps the place');
+  assert.ok(sent.filter((s) => s.body.type === 'waitlist').length === 1);
+  // Not a time that exists, a honeypot, a missing setup, a bad email.
+  assert.equal((await pub('POST', '/wait/booking/clinic', { ...bo, item: '2026-12-07|09:30' })).status, 400);
+  assert.equal((await pub('POST', '/wait/booking/clinic', { ...bo, item: '' })).status, 400);
+  assert.equal((await pub('POST', '/wait/booking/clinic', { ...bo, email: 'x@example.com', item: slot, _hp: 'x' })).status, 200);
+  assert.equal((await pub('POST', '/wait/booking/nothing', { ...bo, item: slot })).status, 404);
+  assert.equal((await pub('POST', '/wait/booking/clinic', { ...bo, email: 'nope', item: slot })).status, 400);
+  assert.equal((await admin('GET', '/admin/waitlist')).items.length, 1);
+
+  // Nobody is told while the time is still full.
+  const before = mails().length;
+  assert.equal((await pub('POST', '/b/clinic/cancel', { token: 'z'.repeat(43) })).status, 404);
+  assert.equal(mails().length, before);
+  // Cancelling frees it: the first in line is told, in French, once.
+  await pub('POST', '/b/clinic/cancel', { token: first.token });
+  const told = mails().filter((m) => m.to === 'bo@example.com');
+  assert.equal(told.length, 1);
+  assert.match(told[0].subject, /^Une place s’est libérée/);
+  assert.ok(told[0].text.includes(PAGE));
+  assert.ok(sent.some((s) => s.body.type === 'waitlist-open'));
+  assert.equal((await admin('GET', '/admin/waitlist')).items[0].notified > 0, true);
+  const again = await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  await pub('POST', '/b/clinic/cancel', { token: again.token });
+  assert.equal(mails().filter((m) => m.to === 'bo@example.com' && /libérée/.test(m.subject)).length, 1, 'only once');
+
+  // The owner can download the list and take someone off it.
+  const csv = await (await call('GET', '/admin/export/waitlist?id=clinic', { key: KEY, origin: null })).text();
+  assert.match(csv, /bo@example\.com/);
+  const id = (await admin('GET', '/admin/waitlist?id=clinic')).items[0].id;
+  assert.equal((await admin('DELETE', `/admin/waitlist/${id}`)).ok, true);
+  assert.equal((await admin('DELETE', `/admin/waitlist/${id}`)).status, 404);
+  assert.equal((await admin('GET', '/admin/waitlist')).items.length, 0);
+});
+
+test('an owner cancelling a booking, and a guest moving away, also tell the next in line', async () => {
+  const { admin, pub, mails } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  await pub('POST', '/wait/booking/clinic', { ...bo, item: '2026-12-07|09:00' });
+  const id = (await admin('GET', '/admin/bookings')).items[0].id;
+  assert.equal((await admin('POST', `/admin/bookings/${id}/cancel`)).ok, true);
+  assert.equal(mails().filter((m) => m.to === 'bo@example.com').length, 1);
+  // Cancelling twice, or a booking that is not there, tells no one more.
+  await admin('POST', `/admin/bookings/${id}/cancel`);
+  assert.equal(mails().filter((m) => m.to === 'bo@example.com').length, 1);
+  assert.equal((await admin('POST', '/admin/bookings/999/cancel')).status, 404);
+  // Moving away frees the old time.
+  const mine = await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '10:00' });
+  await pub('POST', '/wait/booking/clinic', { name: 'Cy', email: 'cy@example.com', item: '2026-12-07|10:00' });
+  await pub('POST', '/b/clinic/move', { token: mine.token, day: '2026-12-07', time: '11:00' });
+  assert.equal(mails().filter((m) => m.to === 'cy@example.com').length, 1);
+});
+
+test('rooms: a time is open again when any room frees up', async () => {
+  const { admin, pub, mails } = await setup();
+  await admin('POST', '/admin/cfg/booking/rooms', { ...BOOKING, resources: ['A', 'B'] });
+  const a = await pub('POST', '/b/rooms', { ...ann, day: '2026-12-07', time: '09:00', resource: 'A' });
+  await pub('POST', '/b/rooms', { ...bo, day: '2026-12-07', time: '09:00', resource: 'B' });
+  await pub('POST', '/wait/booking/rooms', { name: 'Cy', email: 'cy@example.com', item: '2026-12-07|09:00' });
+  await pub('POST', '/b/rooms/cancel', { token: a.token });
+  assert.equal(mails().filter((m) => m.to === 'cy@example.com').length, 1);
+});
+
+test('the waiting list for an event that is full', async () => {
+  const { admin, pub, mails } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', page: 'https://rosa.example/party/', date: '2026-12-07', capacity: 2, maxGuests: 2, meals: [], deadline: '' });
+  assert.equal((await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', party: [{ name: 'Plus' }] })).status, 201);
+  assert.equal((await pub('POST', '/rsvp/party', { ...bo, attending: 'yes' })).error, 'full');
+  assert.equal((await pub('POST', '/wait/rsvp/party', { ...bo, item: '' })).status, 201);
+  assert.equal((await pub('POST', '/wait/rsvp/party', { ...bo, item: 'x' })).status, 400, 'an event has one list');
+  // Nothing opens up while the same people answer again.
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', party: [{ name: 'Plus' }] });
+  assert.equal(mails().length, 0);
+  // Ann brings only herself: one place opens, and Bo is told.
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
+  assert.equal(mails().filter((m) => m.to === 'bo@example.com').length, 1);
+  assert.match(mails()[0].subject, /^A place opened up: Party$/);
+  // A no from someone who had said maybe frees nothing.
+  await pub('POST', '/wait/rsvp/party', { name: 'Cy', email: 'cy@example.com', item: '' });
+  await pub('POST', '/rsvp/party', { name: 'Di', email: 'di@example.com', attending: 'maybe' });
+  await pub('POST', '/rsvp/party', { name: 'Di', email: 'di@example.com', attending: 'no' });
+  assert.equal(mails().filter((m) => m.to === 'cy@example.com').length, 0);
+  // The owner removing a yes frees a place for the next in line.
+  const id = (await admin('GET', '/admin/rsvps')).items.find((r) => r.email === 'ann@example.com').id;
+  await admin('DELETE', `/admin/rsvps/${id}`);
+  assert.equal(mails().filter((m) => m.to === 'cy@example.com').length, 1);
+  assert.equal((await admin('DELETE', `/admin/rsvps/${id}`)).status, 404);
+  const maybe = (await admin('GET', '/admin/rsvps')).items.find((r) => r.email === 'di@example.com').id;
+  await admin('DELETE', `/admin/rsvps/${maybe}`);
+});
+
+test('the waiting list for a sold-out ticket respects how many tickets the person wants', async () => {
+  const { admin, pub, mails } = await setup();
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', page: 'https://rosa.example/gala/', date: '2026-12-07', types: [
+    { key: 'general', name: 'General', free: false, limit: 3, perOrder: 5, payUrl: '' },
+    { key: 'free', name: 'Free', free: true, limit: 0, perOrder: 5, payUrl: '' },
+  ] });
+  const one = await pub('POST', '/tix/gala', { type: 'general', quantity: 1, ...ann });
+  const two = await pub('POST', '/tix/gala', { type: 'general', quantity: 2, ...bo });
+  assert.equal((await pub('POST', '/tix/gala', { type: 'general', quantity: 1, name: 'Cy', email: 'cy@example.com' })).error, 'sold_out');
+  assert.equal((await pub('POST', '/wait/tickets/gala', { name: 'Cy', email: 'cy@example.com', item: 'general', quantity: 2 })).status, 201);
+  assert.equal((await pub('POST', '/wait/tickets/gala', { name: 'Cy', email: 'cy@example.com', item: 'nothing' })).status, 400);
+  const orders = (await admin('GET', '/admin/orders?id=gala')).items;
+  const first = orders.find((o) => o.quantity === 1).id;
+  const second = orders.find((o) => o.quantity === 2).id;
+  // One ticket back is not enough for two.
+  await admin('POST', `/admin/orders/${first}/cancel`);
+  assert.equal(mails().length, 0);
+  await admin('POST', `/admin/orders/${first}/cancel`);
+  assert.equal(mails().length, 0, 'cancelling twice changes nothing');
+  // Two back is.
+  await admin('POST', `/admin/orders/${second}/cancel`);
+  assert.equal(mails().filter((m) => m.to === 'cy@example.com').length, 1);
+  assert.ok(one.token && two.token);
+  // A type with no limit never runs out, so nobody is told about it.
+  await pub('POST', '/wait/tickets/gala', { name: 'Di', email: 'di@example.com', item: 'free' });
+  const free = await pub('POST', '/tix/gala', { type: 'free', quantity: 1, ...ann });
+  assert.equal(free.status, 201);
+  const freeId = (await admin('GET', '/admin/orders?id=gala')).items.find((o) => o.type === 'free').id;
+  await admin('POST', `/admin/orders/${freeId}/cancel`);
+  assert.equal(mails().filter((m) => m.to === 'di@example.com').length, 0);
+});
+
+test('a waiting list whose section was removed tells no one', async () => {
+  const { admin, pub, mails } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { capacity: 1, maxGuests: 1, meals: [], page: 'https://rosa.example/party/' });
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
+  await pub('POST', '/wait/rsvp/party', { ...bo, item: '' });
+  const id = (await admin('GET', '/admin/rsvps')).items[0].id;
+  await admin('DELETE', '/admin/cfg/rsvp/party');
+  await admin('DELETE', `/admin/rsvps/${id}`);
+  assert.equal(mails().length, 0);
+});
+
+test('setup: the page link must be https and the event day a real day', async () => {
+  const { admin } = await setup();
+  assert.equal((await admin('POST', '/admin/cfg/rsvp/p', { capacity: 0, maxGuests: 1, meals: [], page: 'http://x.example/' })).status, 400);
+  assert.equal((await admin('POST', '/admin/cfg/rsvp/p', { capacity: 0, maxGuests: 1, meals: [], date: '2026-13-40' })).status, 400);
+  assert.equal((await admin('POST', '/admin/cfg/tickets/p', { types: [], date: 'soon' })).status, 400);
+  assert.equal((await admin('POST', '/admin/cfg/tickets/p', { types: [], date: '2026-12-07', page: 'https://rosa.example/' })).ok, true);
+});
+
+test('reminders go out the day before, once, in the guest\'s language', async () => {
+  const { admin, pub, mails, env, fetch } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  await admin('POST', '/admin/cfg/booking/nopage', { ...BOOKING, page: '' });
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', page: 'https://rosa.example/party/', date: '2026-12-07', capacity: 0, maxGuests: 1, meals: [] });
+  await admin('POST', '/admin/cfg/rsvp/later', { title: 'Later', page: 'https://rosa.example/later/', date: '2027-01-01', capacity: 0, maxGuests: 1, meals: [] });
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', page: 'https://rosa.example/gala/', date: '2026-12-07', types: [{ key: 'g', name: 'G', free: false, limit: 0, perOrder: 5, payUrl: '' }, { key: 'f', name: 'F', free: true, limit: 0, perOrder: 5, payUrl: '' }] });
+  await admin('POST', '/admin/cfg/registry/gifts', { items: [] });
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00', lang: 'es' });
+  await pub('POST', '/b/clinic', { ...bo, day: '2026-12-07', time: '10:00' });
+  await pub('POST', '/b/clinic/cancel', { token: 'q'.repeat(43) });
+  await pub('POST', '/b/nopage', { ...ann, day: '2026-12-07', time: '09:00' });
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', lang: 'it' });
+  await pub('POST', '/rsvp/party', { ...bo, attending: 'maybe' });
+  await pub('POST', '/rsvp/later', { ...ann, attending: 'yes' });
+  await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...ann });
+  await pub('POST', '/tix/gala', { type: 'f', quantity: 1, ...bo });
+  const base = mails().length;
+
+  // Two days before: nothing yet.
+  assert.equal(await remind(env, NOW, fetch), 0);
+  // The day before: bookings, yeses and tickets that are free or paid; not maybes, unpaid tickets or other days.
+  assert.equal(await remind(env, EVE, fetch), 4);
+  const sentNow = mails().slice(base);
+  assert.deepEqual(sentNow.map((m) => m.to).sort(), ['ann@example.com', 'ann@example.com', 'bo@example.com', 'bo@example.com']);
+  assert.ok(sentNow.some((m) => m.to === 'ann@example.com' && /^Recordatorio: Consultations$/.test(m.subject) && m.text.includes('2026-12-07 09:00')));
+  assert.ok(sentNow.some((m) => /^Promemoria: Party$/.test(m.subject)));
+  assert.ok(sentNow.some((m) => /^Reminder: Gala$/.test(m.subject) && m.text.includes('2026-12-07')));
+  // Once only.
+  assert.equal(await remind(env, EVE, fetch), 0);
+  // A paid ticket is reminded when it is paid by the next run.
+  const unpaid = (await admin('GET', '/admin/orders?id=gala')).items.find((o) => o.type === 'g').id;
+  await admin('POST', `/admin/orders/${unpaid}/paid`);
+  assert.equal(await remind(env, EVE, fetch), 1);
+});
+
+test('reminders wait for an email service, a reachable one, and a database', async () => {
+  const none = await setup({ MAIL_PROVIDER: undefined });
+  assert.equal(await remind(none.env, EVE, none.fetch), 0);
+  assert.equal(await remind({}, EVE), 0);
+  const { admin, pub, env, fetch } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', BOOKING);
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  // A mail service that is down is tried again on the next run.
+  const down = async () => new Response('no', { status: 500 });
+  assert.equal(await remind(env, EVE, down), 0);
+  assert.equal(await remind(env, EVE, fetch), 1);
+});
+
+test('the scheduled run tidies up and sends reminders', async () => {
+  const { env } = await setup({ RETENTION_DAYS: '30' });
+  const work = [];
+  worker.scheduled({}, env, { waitUntil: (p) => work.push(p) });
+  assert.deepEqual(await work[0], [true, 0]);
+});

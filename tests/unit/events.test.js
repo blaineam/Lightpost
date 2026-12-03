@@ -72,10 +72,16 @@ test('the setup sent to the server is made from the sections', () => {
   const site = make([booking, rsvp, tickets, registry, { type: 'events', id: 's_ev' }, { type: 'booking', id: 's_hidden', hidden: true }]);
   const found = edgeSections(site);
   assert.deepEqual(found.map((x) => [x.kind, x.id, x.page]), [['booking', 's_book', 'Home'], ['rsvp', 's_rsvp', 'Home'], ['tickets', 's_tix', 'Home'], ['registry', 's_gifts', 'Home']]);
+  // With the site's address, the setup carries where guests find the section, for the links in email.
+  const where = edgeSetup({ ...found[1], slug: 'party' }, 'https://rosa.example/');
+  assert.equal(where.page, 'https://rosa.example/party/');
+  assert.equal(edgeSetup(found[1], 'http://insecure.example/').page, '');
+  assert.equal(edgeSetup({ kind: 'rsvp', section: { ...rsvp, eventDate: ' 2027-06-14 ' } }, 'https://rosa.example/').date, '2027-06-14');
+  assert.equal(edgeSetup({ kind: 'tickets', section: { ...tickets, eventDate: 'soon' } }).date, '');
   const setups = Object.fromEntries(found.map((x) => [x.kind, edgeSetup(x)]));
-  assert.deepEqual(setups.booking, { title: '', zone: 'Europe/Paris', slot: 60, hours: { 1: [['09:00', '12:00']], 2: [['09:00', '12:00']], 3: [['09:00', '12:00']], 4: [['09:00', '12:00']], 5: [['09:00', '12:00']] }, closed: ['2026-12-25'], resources: ['Room A', 'Room B'], capacity: 2, lead: 4, ahead: 30 });
-  assert.deepEqual(setups.rsvp, { title: '', capacity: 50, maxGuests: 3, meals: ['Beef', 'Fish', 'Veg'], deadline: '2027-05-01' });
-  assert.deepEqual(setups.tickets, { title: 'Gala night', types: [
+  assert.deepEqual(setups.booking, { title: '', page: '', zone: 'Europe/Paris', slot: 60, hours: { 1: [['09:00', '12:00']], 2: [['09:00', '12:00']], 3: [['09:00', '12:00']], 4: [['09:00', '12:00']], 5: [['09:00', '12:00']] }, closed: ['2026-12-25'], resources: ['Room A', 'Room B'], capacity: 2, lead: 4, ahead: 30 });
+  assert.deepEqual(setups.rsvp, { title: '', page: '', date: '', capacity: 50, maxGuests: 3, meals: ['Beef', 'Fish', 'Veg'], deadline: '2027-05-01' });
+  assert.deepEqual(setups.tickets, { title: 'Gala night', page: '', date: '', types: [
     { key: 'general', name: 'General', price: '$20', free: false, limit: 100, perOrder: 20, payUrl: 'https://pay.example/x' },
     { key: 'child', name: 'Child', price: '', free: true, limit: 0, perOrder: 10, payUrl: '' },
   ] });
@@ -146,11 +152,12 @@ test('the check-up flags what would leave visitors with nothing', () => {
   const found = messages(make([booking, rsvp, tickets, registry, { type: 'events', id: 'e', items: [{ title: 'Soon', date: 'soon' }, { title: '', date: '' }] }], {}));
   assert.equal(found.filter((m) => /set up your Lightpost server/.test(m)).length, 4);
   assert.ok(found.some((m) => /“Soon” needs a date/.test(m)));
-  const bad = messages(make([{ ...booking, hours: 'x', closed: 'later', zone: 'Mars/Base' }, { ...rsvp, deadline: 'tomorrow' }, { ...tickets, types: [{ name: 'A', payUrl: 'http://x.example' }] }]));
+  const bad = messages(make([{ ...booking, hours: 'x', closed: 'later', zone: 'Mars/Base' }, { ...rsvp, deadline: 'tomorrow', eventDate: 'soon' }, { ...tickets, types: [{ name: 'A', payUrl: 'http://x.example' }] }]));
   assert.ok(bad.some((m) => /check the opening hours/.test(m)));
   assert.ok(bad.some((m) => /not a date like 2027-12-25/.test(m)));
   assert.ok(bad.some((m) => /time zone/.test(m)));
   assert.ok(bad.some((m) => /answer-by date/.test(m)));
+  assert.ok(bad.some((m) => /day of the event/.test(m)));
   assert.ok(bad.some((m) => /payment link must start with https/.test(m)));
   const fine = messages(make([{ ...booking }, { ...rsvp }, { ...tickets, types: [{ name: 'A' }] }]));
   assert.equal(fine.some((m) => /opening hours|time zone|answer-by|payment link/.test(m)), false);

@@ -162,7 +162,7 @@ export function edgeSections(site) {
   const out = [];
   for (const page of site.pages) {
     for (const section of page.sections) {
-      if (EDGE_KINDS[section.type] && !section.hidden) out.push({ kind: EDGE_KINDS[section.type], id: edgeKey(section.id), section, page: page.title });
+      if (EDGE_KINDS[section.type] && !section.hidden) out.push({ kind: EDGE_KINDS[section.type], id: edgeKey(section.id), section, page: page.title, slug: page.slug ?? '' });
     }
   }
   return out;
@@ -172,11 +172,15 @@ const named = (list) => list.filter((x) => x.name);
 const mealsOf = (text) => lines(text).slice(0, 12);
 
 /** The setup the edge Worker keeps for one section (see docs/edge-api.md). */
-export function edgeSetup({ kind, section: s }) {
+export function edgeSetup({ kind, section: s, slug = '' }, base = '') {
   const title = plainText(s.heading ?? '');
+  // Where guests find this section: it lets the server email them a link back (confirmations, reminders).
+  const page = /^https:\/\//.test(base) ? `${base}${slug ? `${slug}/` : ''}` : '';
+  const date = isDay(String(s.eventDate ?? '').trim()) ? s.eventDate.trim() : '';
   if (kind === 'booking') {
     return {
       title,
+      page,
       zone: String(s.zone ?? '').trim() || 'UTC',
       slot: count(s.slot, 30),
       hours: parseHours(s.hours).hours,
@@ -188,12 +192,14 @@ export function edgeSetup({ kind, section: s }) {
     };
   }
   if (kind === 'rsvp') {
-    return { title, capacity: count(s.capacity), maxGuests: Math.max(1, count(s.maxGuests, 1)), meals: mealsOf(s.meals), deadline: isDay(String(s.deadline ?? '').trim()) ? s.deadline.trim() : '' };
+    return { title, page, date, capacity: count(s.capacity), maxGuests: Math.max(1, count(s.maxGuests, 1)), meals: mealsOf(s.meals), deadline: isDay(String(s.deadline ?? '').trim()) ? s.deadline.trim() : '' };
   }
   if (kind === 'tickets') {
     const keys = typeKeys(s);
     return {
       title,
+      page,
+      date,
       types: named(s.types).map((t, i) => ({ key: keys[i], name: t.name, price: t.price ?? '', free: t.free === true, limit: count(t.limit), perOrder: Math.min(20, Math.max(1, count(t.perOrder, 10))), payUrl: t.payUrl && /^https:\/\//.test(t.payUrl) ? t.payUrl : '' })),
     };
   }

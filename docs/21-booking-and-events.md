@@ -20,15 +20,17 @@ Mon-Fri 9:00-12:00, 13:00-17:00
 Sat 10:00-14:00
 ```
 
-Add **days off** as dates, and, for rooms or people, one per line under **Rooms or people**. Each can be booked separately. **Notice needed** hides times that are too soon, and **How far ahead** limits the calendar. Visitors pick a day, a time and (for rooms) a room, then give their name and email. A time that is taken disappears for everyone else, even when two people press the button together, and one email address can hold five upcoming bookings. Visitors get a private link to cancel their booking. You can cancel one in the editor too.
+Add **days off** as dates, and, for rooms or people, one per line under **Rooms or people**. Each can be booked separately. **Notice needed** hides times that are too soon, and **How far ahead** limits the calendar. Visitors pick a day, a time and (for rooms) a room, then give their name and email. A time that is taken disappears for everyone else, even when two people press the button together, and one email address can hold five upcoming bookings. Visitors get a private link to **see, change or cancel** their booking: it shows the booking, offers an **Add to calendar** file, lets them pick another time (their old one is freed for someone else) and cancel. You can cancel one in the editor too.
+
+A time that is full is still shown, marked **Full**. A guest can choose it and **join the waiting list**; when a place frees up they are emailed once, and the place goes to whoever takes it first.
 
 ## RSVP
 
-Add **RSVP** for a wedding or any invitation. Guests answer yes, no or maybe. Choose **Most people in one answer** (more than one lets a guest add the names of the people coming with them), an optional overall limit, an **answer by** date, and **meal choices**, one per line, which each person picks from. Answering again with the same email replaces the earlier answer, and nothing on the page shows who has already answered.
+Add **RSVP** for a wedding or any invitation. Guests answer yes, no or maybe. Choose **Most people in one answer** (more than one lets a guest add the names of the people coming with them), an optional overall limit, an **answer by** date, and **meal choices**, one per line, which each person picks from. Answering again with the same email replaces the earlier answer (the form says so), and nothing on the page shows who has already answered. When the event is full a guest can join a **waiting list** instead, and is emailed once if someone drops out.
 
 ## Event tickets
 
-Add **Event tickets**. List each ticket type with its price in words, whether it is free, how many there are in all, and the most in one order. When a type sells out it is greyed and cannot be ordered, even by two people at once. Lightpost does **not** process payment. Paste your own Stripe, PayPal or similar link as the **Payment link**; the buyer is sent there after ordering, and you mark the order paid yourself in the editor. Every order gets an 8 letter code that the buyer sees and can show at the door.
+Add **Event tickets**. List each ticket type with its price in words, whether it is free, how many there are in all, and the most in one order. When a type sells out it is greyed and cannot be ordered, even by two people at once. Lightpost does **not** process payment. Paste your own Stripe, PayPal or similar link as the **Payment link**; the buyer is sent there after ordering, and you mark the order paid yourself in the editor. Every order gets an 8 letter code that the buyer sees and can show at the door. Sold-out tickets offer a **waiting list** too; the first person waiting is told when enough tickets come back.
 
 At the event open the panel, pick the section, type or scan the **Code at the door** and press **Check in**. It says who it is and how many have come in. Part of an order can be let in too, and a cancelled order never can.
 
@@ -36,9 +38,13 @@ At the event open the panel, pick the section, type or scan the **Code at the do
 
 Add **Gift registry** and list the gifts: name, a link to where to buy it, a price in words and how many you would like. Guests press **Reserve this gift** or **I bought this gift** and give their name and email. Nobody can take more than are left, so a gift is not bought twice. The page shows only what is left, never who chose it, so a gift can stay a surprise. Their browser remembers the choice so they can mark a reserved gift as bought or give it back. You see every choice, with names, in the editor. A gift is kept by its name: renaming one counts as a new gift.
 
+## Emails and reminders
+
+If your server can send email (the same service as for members: set it up in the Helper) the guest gets a **confirmation** of a booking with their link, **one reminder the day before**, and a **place opened up** message from a waiting list, in their own language. For this, set the section's address (the editor does it from your site's address when you **Send my setup**), and for RSVP and tickets type the **Day of the event**. Without email nothing is sent and everything else still works.
+
 ## Lists for you, and print-outs
 
-In **Grow**, **Bookings, RSVPs, tickets and gift lists**, pick a section and press **Show guests and orders**. You can cancel bookings, delete answers, mark tickets paid, check people in and remove gift choices. **Download spreadsheet** saves a CSV file and **Print the list** opens a page made for the printer. The ticket list has a tick box beside each line, ready for the door.
+In **Grow**, **Bookings, RSVPs, tickets and gift lists**, pick a section and press **Show guests and orders**. You can cancel bookings, delete answers, mark tickets paid, check people in and remove gift choices. Under each list the **Waiting list** shows who is waiting, who has been told, and lets you take someone off or download it. **Download spreadsheet** saves a CSV file and **Print the list** opens a page made for the printer. The ticket list has a tick box beside each line, ready for the door.
 
 ## Spam and limits
 

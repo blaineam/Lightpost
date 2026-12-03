@@ -158,6 +158,7 @@ export function checkSite(site, { sizes = new Map() } = {}) {
         if (parseDays(section.closed).problems.length) add('warning', `${label}: a day off is not a date like 2027-12-25.`, where);
         if (!knownZone(section.zone)) add('warning', `${label}: type your time zone as a place name, such as Europe/Paris.`, where);
       }
+      if (['rsvp', 'eventtickets'].includes(section.type) && section.eventDate && !isDay(section.eventDate.trim())) add('warning', `${label}: the day of the event should look like 2027-06-14.`, where);
       if (section.type === 'rsvp' && section.deadline && !isDay(section.deadline.trim())) add('warning', `${label}: the answer-by date should look like 2027-05-01.`, where);
       if (section.type === 'eventtickets' && section.types.some((t) => t.payUrl && !cleanUrl(t.payUrl).startsWith('https://'))) add('error', `${label}: a payment link must start with https://`, where);
       if (section.type === 'account' && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this section.`, where);

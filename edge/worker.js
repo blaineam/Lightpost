@@ -22,9 +22,9 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** Requests allowed per visitor hash per hour, by what they do. */
-export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20, play: 30, playRead: 300 };
+export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20, wait: 5, play: 30, playRead: 300 };
 /** Largest request bodies, in characters. */
-export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000, book: 4_000, rsvp: 10_000, order: 2_000, gift: 3_000, play: 10_000 };
+export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000, book: 4_000, rsvp: 10_000, order: 2_000, gift: 3_000, wait: 2_000, play: 10_000 };
 
 // Every statement the Worker runs, in one place (a fake database in the tests is keyed on these).
 export const SQL = {
@@ -588,22 +588,40 @@ export const BOOK_SQL = {
   CFG_DELETE: 'DELETE FROM cfg WHERE kind = ? AND id = ?',
   BOOKED: "SELECT day, time, resource, COUNT(*) AS n FROM bookings WHERE cfg = ? AND status = 'booked' AND day >= ? AND day <= ? GROUP BY day, time, resource",
   BOOKING_ADD: "INSERT OR IGNORE INTO bookings (cfg, day, time, resource, name, email, phone, note, token_hash, status, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booked', ? WHERE (SELECT COUNT(*) FROM bookings WHERE cfg = ? AND day = ? AND time = ? AND resource = ? AND status = 'booked') < ? AND (SELECT COUNT(*) FROM bookings WHERE cfg = ? AND email = ? AND status = 'booked' AND day >= ?) < ?",
-  BOOKING_BY_TOKEN: 'SELECT id, day, time, resource, status FROM bookings WHERE cfg = ? AND token_hash = ?',
-  BOOKING_BY_ID: 'SELECT id, status FROM bookings WHERE id = ?',
+  BOOKING_BY_TOKEN: 'SELECT id, day, time, resource, status, name, email, lang FROM bookings WHERE cfg = ? AND token_hash = ?',
+  BOOKING_LANG: 'UPDATE bookings SET lang = ? WHERE token_hash = ?',
+  BOOKING_MOVE: "UPDATE OR IGNORE bookings SET day = ?, time = ?, resource = ?, reminded = 0 WHERE id = ? AND status = 'booked' AND (SELECT COUNT(*) FROM bookings WHERE cfg = ? AND day = ? AND time = ? AND resource = ? AND status = 'booked' AND id <> ?) < ?",
+  BOOKED_AT: "SELECT COUNT(*) AS n FROM bookings WHERE cfg = ? AND day = ? AND time = ? AND status = 'booked'",
+  BOOKING_DUE: "SELECT id, day, time, name, email, lang, token_hash FROM bookings WHERE cfg = ? AND status = 'booked' AND reminded = 0 AND day = ? LIMIT 500",
+  BOOKING_REMINDED: 'UPDATE bookings SET reminded = 1 WHERE id = ?',
+  BOOKING_BY_ID: 'SELECT id, cfg, day, time, status FROM bookings WHERE id = ?',
   BOOKING_STATUS: 'UPDATE bookings SET status = ? WHERE id = ?',
   BOOKING_LIST: "SELECT id, cfg, day, time, resource, name, email, phone, note, status, at FROM bookings WHERE (? = '' OR cfg = ?) AND day >= ? ORDER BY day, time, id LIMIT ?",
   RSVP_SET: "INSERT INTO rsvps (cfg, email, name, attending, guests, party, note, at, updated) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR ? = 0 OR (SELECT COALESCE(SUM(guests), 0) FROM rsvps WHERE cfg = ? AND attending = 'yes' AND email <> ?) + ? <= ? ON CONFLICT(cfg, email) DO UPDATE SET name = excluded.name, attending = excluded.attending, guests = excluded.guests, party = excluded.party, note = excluded.note, updated = excluded.updated",
+  RSVP_LANG: 'UPDATE rsvps SET lang = ? WHERE cfg = ? AND email = ?',
+  RSVP_ONE: 'SELECT attending, guests FROM rsvps WHERE cfg = ? AND email = ?',
+  RSVP_DUE: "SELECT id, name, email, lang FROM rsvps WHERE cfg = ? AND attending = 'yes' AND reminded = 0 LIMIT 500",
+  RSVP_REMINDED: 'UPDATE rsvps SET reminded = 1 WHERE id = ?',
   RSVP_TOTAL: "SELECT COALESCE(SUM(guests), 0) AS n FROM rsvps WHERE cfg = ? AND attending = 'yes'",
   RSVP_LIST: "SELECT id, cfg, email, name, attending, guests, party, note, at, updated FROM rsvps WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
+  RSVP_BY_ID: 'SELECT cfg, attending FROM rsvps WHERE id = ?',
   RSVP_DELETE: 'DELETE FROM rsvps WHERE id = ?',
   ORDER_ADD: "INSERT INTO orders (cfg, type, quantity, name, email, code, token_hash, status, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE cfg = ? AND type = ? AND status <> 'cancelled') + ? <= ?",
+  ORDER_LANG: 'UPDATE orders SET lang = ? WHERE token_hash = ?',
+  ORDER_DUE: "SELECT id, name, email, lang FROM orders WHERE cfg = ? AND status IN ('confirmed', 'paid') AND reminded = 0 LIMIT 500",
+  ORDER_REMINDED: 'UPDATE orders SET reminded = 1 WHERE id = ?',
   ORDER_SOLD: "SELECT type, SUM(quantity) AS n FROM orders WHERE cfg = ? AND status <> 'cancelled' GROUP BY type",
   ORDER_BY_TOKEN: 'SELECT id, type, quantity, code, status FROM orders WHERE cfg = ? AND token_hash = ?',
-  ORDER_BY_ID: 'SELECT id, status, quantity FROM orders WHERE id = ?',
+  ORDER_BY_ID: 'SELECT id, cfg, type, status, quantity FROM orders WHERE id = ?',
   ORDER_BY_CODE: "SELECT id, cfg, type, quantity, name, email, code, status, checked_in FROM orders WHERE code = ? AND (? = '' OR cfg = ?)",
   ORDER_STATUS: 'UPDATE orders SET status = ? WHERE id = ?',
   ORDER_CHECKIN: 'UPDATE orders SET checked_in = ? WHERE id = ?',
   ORDER_LIST: "SELECT id, cfg, type, quantity, name, email, code, status, checked_in, at FROM orders WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
+  WAIT_ADD: 'INSERT OR IGNORE INTO waitlist (cfg, kind, item, quantity, name, email, lang, at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM waitlist WHERE cfg = ? AND kind = ? AND item = ?) < 200',
+  WAIT_NEXT: 'SELECT id, quantity, name, email, lang FROM waitlist WHERE cfg = ? AND kind = ? AND item = ? AND notified = 0 ORDER BY id LIMIT 1',
+  WAIT_NOTIFIED: 'UPDATE waitlist SET notified = ? WHERE id = ?',
+  WAIT_LIST: "SELECT id, cfg, kind, item, quantity, name, email, at, notified FROM waitlist WHERE (? = '' OR cfg = ?) ORDER BY cfg, kind, item, id LIMIT ?",
+  WAIT_DELETE: 'DELETE FROM waitlist WHERE id = ?',
   CLAIM_ADD: 'INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(quantity), 0) FROM claims WHERE cfg = ? AND item = ?) + ? <= ?',
   CLAIM_TOTALS: 'SELECT item, kind, SUM(quantity) AS n FROM claims WHERE cfg = ? GROUP BY item, kind',
   CLAIM_BY_TOKEN: 'SELECT id, item, quantity, kind FROM claims WHERE cfg = ? AND token_hash = ?',
@@ -652,6 +670,12 @@ const link = (value) => {
   return text;
 };
 
+const eventDay = (value) => {
+  const text = str(value, 10, { optional: true });
+  if (text && !realDay(text)) fail(400, 'bad_request');
+  return text;
+};
+
 /** What each kind of setup may contain. Anything else is dropped, anything wrong is a 400. */
 const CONFIGS = {
   booking(data) {
@@ -671,6 +695,7 @@ const CONFIGS = {
     unique(resources.map((name) => ({ name })), 'name');
     return {
       title: str(data.title, 100, { optional: true }),
+      page: link(data.page),
       zone,
       slot: whole(data.slot, 5, 480, 30),
       hours,
@@ -686,7 +711,7 @@ const CONFIGS = {
     unique(meals.map((name) => ({ name })), 'name');
     const deadline = str(data.deadline, 10, { optional: true });
     if (deadline && !realDay(deadline)) fail(400, 'bad_request');
-    return { title: str(data.title, 100, { optional: true }), capacity: whole(data.capacity, 0, 100000, 0), maxGuests: whole(data.maxGuests, 1, 20, 1), meals, deadline };
+    return { title: str(data.title, 100, { optional: true }), page: link(data.page), date: eventDay(data.date), capacity: whole(data.capacity, 0, 100000, 0), maxGuests: whole(data.maxGuests, 1, 20, 1), meals, deadline };
   },
   tickets(data) {
     const types = unique(items(data.types, 20).map((type) => ({
@@ -698,7 +723,7 @@ const CONFIGS = {
       perOrder: whole(type.perOrder, 1, 20, 10),
       payUrl: link(type.payUrl),
     })), 'key');
-    return { title: str(data.title, 100, { optional: true }), types };
+    return { title: str(data.title, 100, { optional: true }), page: link(data.page), date: eventDay(data.date), types };
   },
   registry(data) {
     const gifts = unique(items(data.items, 200).map((gift) => ({
@@ -771,6 +796,15 @@ async function getBooking({ env, params, now, request, url }) {
   return [200, { title: config.title, slot: config.slot, zone: config.zone, resources: config.resources, days }];
 }
 
+/** Whether a day and time can be booked now. A day that is no day, or a room that does not exist, is a 400 first. */
+function slotOpen(config, now, day, time, resource) {
+  if (!realDay(day) || !rooms(config).includes(resource)) fail(400, 'bad_request');
+  const { earliest, last } = openFrom(config, now);
+  return daySlots(config, day).includes(time) && day <= last && (day > earliest.day || (day === earliest.day && minutesOf(time) >= earliest.minutes));
+}
+
+const guestLang = (data) => lang(data.lang);
+
 async function postBooking({ request, env, ctx, now, fetch, params }) {
   const data = await readBody(request, MAX.book);
   if (data._hp) return [200, { ok: true }];
@@ -780,24 +814,110 @@ async function postBooking({ request, env, ctx, now, fetch, params }) {
   const resource = str(data.resource, 60, { optional: true });
   await limit(request, env, now, 'book');
   const config = await loadConfig(env, 'booking', params.id);
-  const { earliest, last, today } = openFrom(config, now);
-  if (!realDay(day) || !rooms(config).includes(resource)) fail(400, 'bad_request');
-  const open = daySlots(config, day).includes(time) && day <= last && (day > earliest.day || (day === earliest.day && minutesOf(time) >= earliest.minutes));
-  if (!open) fail(409, 'unavailable');
+  if (!slotOpen(config, now, day, time, resource)) fail(409, 'unavailable');
   const [token, hash] = await secret();
-  const { meta } = await run(env, BOOK_SQL.BOOKING_ADD, params.id, day, time, resource, person.name, person.email, person.phone, person.note, hash, now, params.id, day, time, resource, config.capacity, params.id, person.email, today, 5);
+  const { meta } = await run(env, BOOK_SQL.BOOKING_ADD, params.id, day, time, resource, person.name, person.email, person.phone, person.note, hash, now, params.id, day, time, resource, config.capacity, params.id, person.email, openFrom(config, now).today, 5);
   if (!meta.changes) fail(409, 'unavailable');
-  await later(ctx, notify(env, fetch, { type: 'booking', id: params.id, day, time, resource, ...person, at: now }));
+  await run(env, BOOK_SQL.BOOKING_LANG, guestLang(data), hash);
+  await later(ctx, Promise.all([
+    notify(env, fetch, { type: 'booking', id: params.id, day, time, resource, ...person, at: now }),
+    mailGuest(env, fetch, 'booked', { config, to: person.email, lang: guestLang(data), when: `${day} ${time}`, hash: `#manage=${token}` }),
+  ]));
   return [201, { ok: true, token, day, time, resource }];
 }
 
-async function cancelBooking({ request, env, now, params }) {
+async function getMyBooking({ request, env, now, params }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'booking', params.id);
+  const booking = await one(env, BOOK_SQL.BOOKING_BY_TOKEN, params.id, await hashed(params.token));
+  if (booking?.status !== 'booked') fail(404, 'not_found');
+  return [200, { title: config.title, slot: config.slot, zone: config.zone, resources: config.resources, day: booking.day, time: booking.time, resource: booking.resource, name: booking.name }];
+}
+
+async function cancelBooking({ request, env, ctx, now, fetch, params }) {
   const data = await readBody(request, MAX.reply);
   await limit(request, env, now, 'read');
   const booking = await one(env, BOOK_SQL.BOOKING_BY_TOKEN, params.id, await hashed(data.token));
   if (booking?.status !== 'booked') fail(404, 'not_found');
   await run(env, BOOK_SQL.BOOKING_STATUS, 'cancelled', booking.id);
+  await later(ctx, openUp(env, fetch, now, 'booking', params.id, `${booking.day}|${booking.time}`));
   return [200, { ok: true }];
+}
+
+/** A guest picks another time for the booking they hold. The old time is freed and the next in line is told. */
+async function moveBooking({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.book);
+  const day = str(data.day, 10);
+  const time = str(data.time, 5);
+  const resource = str(data.resource, 60, { optional: true });
+  await limit(request, env, now, 'book');
+  const config = await loadConfig(env, 'booking', params.id);
+  const booking = await one(env, BOOK_SQL.BOOKING_BY_TOKEN, params.id, await hashed(data.token));
+  if (booking?.status !== 'booked') fail(404, 'not_found');
+  if (!slotOpen(config, now, day, time, resource)) fail(409, 'unavailable');
+  const { meta } = await run(env, BOOK_SQL.BOOKING_MOVE, day, time, resource, booking.id, params.id, day, time, resource, booking.id, config.capacity);
+  if (!meta.changes) fail(409, 'unavailable');
+  await later(ctx, Promise.all([
+    notify(env, fetch, { type: 'booking-moved', id: params.id, from: `${booking.day} ${booking.time}`, day, time, resource, name: booking.name, email: booking.email, at: now }),
+    mailGuest(env, fetch, 'booked', { config, to: booking.email, lang: booking.lang, when: `${day} ${time}`, hash: `#manage=${data.token}` }),
+    openUp(env, fetch, now, 'booking', params.id, `${booking.day}|${booking.time}`),
+  ]));
+  return [200, { ok: true, day, time, resource }];
+}
+
+// -- email to guests, and the waiting list --
+
+/** A confirmation, a reminder or "a place opened up", in the guest's language. It is skipped when no page link or email service is set up. */
+async function mailGuest(env, fetch, kind, { config, to, lang: language, when = '', hash = '' }) {
+  if (!config.page) return false;
+  const link = `${config.page.split('#')[0]}${hash}`;
+  const [subject, text] = MAIL_TEXT[kind][lang(language)].map((part) => part
+    .replaceAll('{title}', config.title || new URL(config.page).hostname).replaceAll('{when}', when).replaceAll('{link}', link));
+  return sendMail(env, fetch, { to, subject, text });
+}
+
+/** Whether there is room again for the next person in line: a time with a free place, enough people left, enough tickets left. */
+async function roomFor(env, config, kind, id, item, entry) {
+  if (kind === 'booking') {
+    const [day, time] = item.split('|');
+    return (await one(env, BOOK_SQL.BOOKED_AT, id, day, time)).n < rooms(config).length * config.capacity;
+  }
+  if (kind === 'rsvp') return config.capacity > 0 && (await one(env, BOOK_SQL.RSVP_TOTAL, id)).n < config.capacity;
+  const type = config.types.find((t) => t.key === item);
+  return Boolean(type) && type.limit > 0 && ((await soldOf(env, id)).get(item) ?? 0) + entry.quantity <= type.limit;
+}
+
+/** A place may have opened: tell the first person waiting for it (once), by email and to the owner's webhook. */
+async function openUp(env, fetch, now, kind, id, item) {
+  const entry = await one(env, BOOK_SQL.WAIT_NEXT, id, kind, item);
+  const row = entry && await one(env, BOOK_SQL.CFG_GET, kind, id);
+  if (!row) return false;
+  const config = JSON.parse(row.data);
+  if (!(await roomFor(env, config, kind, id, item, entry))) return false;
+  await run(env, BOOK_SQL.WAIT_NOTIFIED, now, entry.id);
+  await Promise.all([
+    notify(env, fetch, { type: 'waitlist-open', kind, id, item, name: entry.name, email: entry.email, at: now }),
+    mailGuest(env, fetch, 'spot', { config, to: entry.email, lang: entry.lang }),
+  ]);
+  return true;
+}
+
+/** Someone asks to be told when a full time, a sold-out ticket or a full event has room. */
+async function postWait({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.wait);
+  if (data._hp) return [200, { ok: true }];
+  const person = { name: str(data.name, 100), email: email(data.email), quantity: whole(data.quantity, 1, 20, 1) };
+  const item = str(data.item, 60, { optional: true });
+  await limit(request, env, now, 'wait');
+  const config = await loadConfig(env, params.kind, params.id);
+  const known = params.kind === 'booking' ? /^\d{4}-\d\d-\d\d\|\d\d:\d\d$/.test(item) && daySlots(config, item.slice(0, 10)).includes(item.slice(11))
+    : params.kind === 'tickets' ? config.types.some((t) => t.key === item)
+      : item === '';
+  if (!known) fail(400, 'bad_request');
+  const { meta } = await run(env, BOOK_SQL.WAIT_ADD, params.id, params.kind, item, person.quantity, person.name, person.email, guestLang(data), now, params.id, params.kind, item);
+  // Asking twice for the same thing is fine: the place in line is kept.
+  if (meta.changes) await later(ctx, notify(env, fetch, { type: 'waitlist', kind: params.kind, id: params.id, item, ...person, at: now }));
+  return [meta.changes ? 201 : 200, { ok: true }];
 }
 
 // -- RSVPs --
@@ -822,9 +942,15 @@ async function postRsvp({ request, env, ctx, now, fetch, params }) {
   const party = attending === 'no' ? [] : [{ name: mine.name, meal: str(data.meal, 60, { optional: true }) }, ...people];
   if (party.length > config.maxGuests || party.some((p) => p.meal && !config.meals.includes(p.meal))) fail(400, 'bad_request');
   const guests = attending === 'yes' ? party.length : 0;
+  const before = await one(env, BOOK_SQL.RSVP_ONE, params.id, mine.email);
   const { meta } = await run(env, BOOK_SQL.RSVP_SET, params.id, mine.email, mine.name, attending, guests, JSON.stringify(party), mine.note, now, now, config.capacity, guests, params.id, mine.email, guests, config.capacity);
   if (!meta.changes) fail(409, 'full');
-  await later(ctx, notify(env, fetch, { type: 'rsvp', id: params.id, attending, guests, ...mine, party, at: now }));
+  await run(env, BOOK_SQL.RSVP_LANG, guestLang(data), params.id, mine.email);
+  await later(ctx, Promise.all([
+    notify(env, fetch, { type: 'rsvp', id: params.id, attending, guests, ...mine, party, at: now }),
+    // Someone who had said yes and now cannot (or is bringing fewer) leaves room for the next in line.
+    before?.attending === 'yes' && guests < before.guests ? openUp(env, fetch, now, 'rsvp', params.id, '') : false,
+  ]));
   return [201, { ok: true }];
 }
 
@@ -851,6 +977,7 @@ async function postOrder({ request, env, ctx, now, fetch, params }) {
   const status = type.free ? 'confirmed' : 'unpaid';
   const { meta } = await run(env, BOOK_SQL.ORDER_ADD, params.id, type.key, order.quantity, order.name, order.email, code, hash, status, now, type.limit, params.id, type.key, order.quantity, type.limit);
   if (!meta.changes) fail(409, 'sold_out');
+  await run(env, BOOK_SQL.ORDER_LANG, guestLang(data), hash);
   await later(ctx, notify(env, fetch, { type: 'order', id: params.id, ticket: type.name, ...order, status, at: now }));
   return [201, { ok: true, token, code, status, payUrl: status === 'unpaid' ? type.payUrl : '' }];
 }
@@ -936,9 +1063,10 @@ async function adminBookings({ env, url }) {
   return [200, { items: await rows(env, BOOK_SQL.BOOKING_LIST, id, id, from, count(url, 200)) }];
 }
 
-async function cancelAdminBooking({ env, params }) {
+async function cancelAdminBooking({ env, ctx, now, fetch, params }) {
   const booking = await one(env, BOOK_SQL.BOOKING_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
   await run(env, BOOK_SQL.BOOKING_STATUS, 'cancelled', booking.id);
+  if (booking.status === 'booked') await later(ctx, openUp(env, fetch, now, 'booking', booking.cfg, `${booking.day}|${booking.time}`));
   return [200, { ok: true }];
 }
 
@@ -950,9 +1078,11 @@ async function adminRsvps({ env, url }) {
   return [200, { items: found, attending: found.filter((r) => r.attending === 'yes').reduce((sum, r) => sum + r.guests, 0) }];
 }
 
-async function adminDeleteRsvp({ env, params }) {
-  const { meta } = await run(env, BOOK_SQL.RSVP_DELETE, Number(params.n));
-  return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+async function adminDeleteRsvp({ env, ctx, now, fetch, params }) {
+  const found = await one(env, BOOK_SQL.RSVP_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
+  await run(env, BOOK_SQL.RSVP_DELETE, Number(params.n));
+  if (found.attending === 'yes') await later(ctx, openUp(env, fetch, now, 'rsvp', found.cfg, ''));
+  return [200, { ok: true }];
 }
 
 async function adminOrders({ env, url }) {
@@ -960,10 +1090,13 @@ async function adminOrders({ env, url }) {
   return [200, { items: await rows(env, BOOK_SQL.ORDER_LIST, id, id, count(url, 200)) }];
 }
 
-const orderStatus = (status) => async ({ env, params }) => {
+const orderStatus = (status) => async ({ env, ctx, now, fetch, params }) => {
   const order = await one(env, BOOK_SQL.ORDER_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
   await run(env, BOOK_SQL.ORDER_STATUS, status, order.id);
-  if (status === 'cancelled') await run(env, BOOK_SQL.ORDER_CHECKIN, 0, order.id);
+  if (status === 'cancelled') {
+    await run(env, BOOK_SQL.ORDER_CHECKIN, 0, order.id);
+    if (order.status !== 'cancelled') await later(ctx, openUp(env, fetch, now, 'tickets', order.cfg, order.type));
+  }
   return [200, { ok: true }];
 };
 
@@ -1000,6 +1133,16 @@ async function adminDeleteClaim({ env, params }) {
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
 }
 
+async function adminWaitlist({ env, url }) {
+  const id = forId(url);
+  return [200, { items: await rows(env, BOOK_SQL.WAIT_LIST, id, id, count(url, 200)) }];
+}
+
+async function adminDeleteWait({ env, params }) {
+  const { meta } = await run(env, BOOK_SQL.WAIT_DELETE, Number(params.n));
+  return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+}
+
 const exportOf = (head, load, line) => async ({ env, url }) => {
   const id = forId(url);
   return [200, table(head, (await load(env, id)).map(line))];
@@ -1016,6 +1159,10 @@ const exportRsvps = exportOf(['page', 'name', 'email', 'answer', 'guests', 'peop
 const exportOrders = exportOf(['page', 'code', 'name', 'email', 'ticket', 'people', 'status', 'checked in', 'ordered'],
   (env, id) => rows(env, BOOK_SQL.ORDER_LIST, id, id, 10000),
   (o) => [o.cfg, o.code, o.name, o.email, o.type, o.quantity, o.status, o.checked_in, stamp(o.at)]);
+
+const exportWaitlist = exportOf(['page', 'for', 'item', 'how many', 'name', 'email', 'asked', 'told'],
+  (env, id) => rows(env, BOOK_SQL.WAIT_LIST, id, id, 10000),
+  (w) => [w.cfg, w.kind, w.item, w.quantity, w.name, w.email, stamp(w.at), w.notified ? stamp(w.notified) : '']);
 
 const exportRegistry = exportOf(['page', 'gift', 'how many', 'status', 'name', 'email', 'note', 'chosen'],
   (env, id) => rows(env, BOOK_SQL.CLAIM_LIST, id, id, 10000),
@@ -1166,6 +1313,39 @@ const MAIL_TEXT = {
     ko: ["{site}에서 보낸 선물", "누군가 {site} 멤버십을 선물했습니다.{note}\n\n사용하려면 {link}에 로그인한 뒤 '선물 코드 사용'에 아래 코드를 입력하세요:\n\n{code}\n\n코드는 한 번만 사용할 수 있습니다."],
     'pt-BR': ["Um presente para você de {site}", "Alguém lhe deu uma assinatura de {site}.{note}\n\nPara usar, entre em {link} e digite este código de presente em “Resgatar um código de presente”:\n\n{code}\n\nO código funciona uma vez."],
     'zh-Hans': ["来自 {site} 的礼物", "有人送了你 {site} 的会员资格。{note}\n\n请在 {link} 登录，并在“兑换礼品码”中输入以下礼品码：\n\n{code}\n\n礼品码仅可使用一次。"],
+  },
+  booked: {
+    en: ["Your booking: {title}", "You are booked for {when}.\n\nTo see it, change the time or cancel it, open this link:\n\n{link}"],
+    de: ["Deine Buchung: {title}", "Du bist für {when} gebucht.\n\nUm sie anzusehen, die Zeit zu ändern oder zu stornieren, öffne diesen Link:\n\n{link}"],
+    es: ["Tu reserva: {title}", "Tienes una reserva para {when}.\n\nPara verla, cambiar la hora o cancelarla, abre este enlace:\n\n{link}"],
+    fr: ["Votre réservation : {title}", "Vous êtes inscrit(e) pour {when}.\n\nPour la consulter, changer l’heure ou l’annuler, ouvrez ce lien :\n\n{link}"],
+    it: ["La tua prenotazione: {title}", "Sei prenotato per {when}.\n\nPer vederla, cambiare l’orario o annullarla, apri questo link:\n\n{link}"],
+    ja: ["ご予約: {title}", "{when} のご予約を承りました。\n\n予約の確認、時間の変更、キャンセルは次のリンクから:\n\n{link}"],
+    ko: ["예약 안내: {title}", "{when}에 예약되었습니다.\n\n예약을 확인하거나 시간을 변경하거나 취소하려면 아래 링크를 여세요:\n\n{link}"],
+    'pt-BR': ["Sua reserva: {title}", "Você está agendado para {when}.\n\nPara ver, mudar o horário ou cancelar, abra este link:\n\n{link}"],
+    'zh-Hans': ["你的预约：{title}", "你已预约 {when}。\n\n如需查看、改期或取消，请打开此链接：\n\n{link}"],
+  },
+  remind: {
+    en: ["Reminder: {title}", "A friendly reminder: {title} is on {when}.\n\nSee the details here:\n\n{link}"],
+    de: ["Erinnerung: {title}", "Eine freundliche Erinnerung: {title} findet am {when} statt.\n\nEinzelheiten findest du hier:\n\n{link}"],
+    es: ["Recordatorio: {title}", "Un recordatorio: {title} es el {when}.\n\nConsulta los detalles aquí:\n\n{link}"],
+    fr: ["Rappel : {title}", "Un petit rappel : {title} a lieu le {when}.\n\nTous les détails ici :\n\n{link}"],
+    it: ["Promemoria: {title}", "Un promemoria: {title} è il {when}.\n\nTrovi i dettagli qui:\n\n{link}"],
+    ja: ["リマインダー: {title}", "{title} は {when} に行われます。\n\n詳細はこちら:\n\n{link}"],
+    ko: ["알림: {title}", "{title}이(가) {when}에 있습니다.\n\n자세한 내용은 여기에서 확인하세요:\n\n{link}"],
+    'pt-BR': ["Lembrete: {title}", "Um lembrete: {title} acontece em {when}.\n\nVeja os detalhes aqui:\n\n{link}"],
+    'zh-Hans': ["提醒：{title}", "温馨提醒：{title} 将于 {when} 举行。\n\n详情请见：\n\n{link}"],
+  },
+  spot: {
+    en: ["A place opened up: {title}", "Good news: a place has opened up for {title}.\n\nIt goes to whoever takes it first:\n\n{link}"],
+    de: ["Ein Platz ist frei geworden: {title}", "Gute Nachricht: Für {title} ist ein Platz frei geworden.\n\nEr geht an die Person, die ihn zuerst nimmt:\n\n{link}"],
+    es: ["Se liberó un lugar: {title}", "Buenas noticias: se ha liberado un lugar para {title}.\n\nSe lo queda quien lo tome primero:\n\n{link}"],
+    fr: ["Une place s’est libérée : {title}", "Bonne nouvelle : une place s’est libérée pour {title}.\n\nElle revient à la première personne qui la prend :\n\n{link}"],
+    it: ["Si è liberato un posto: {title}", "Buone notizie: si è liberato un posto per {title}.\n\nVa a chi lo prende per primo:\n\n{link}"],
+    ja: ["空きが出ました: {title}", "{title} に空きが出ました。\n\n先に申し込まれた方が優先です:\n\n{link}"],
+    ko: ["자리가 났습니다: {title}", "{title}에 자리가 났습니다.\n\n먼저 신청하는 분께 돌아갑니다:\n\n{link}"],
+    'pt-BR': ["Surgiu uma vaga: {title}", "Boa notícia: surgiu uma vaga para {title}.\n\nFica com quem pegar primeiro:\n\n{link}"],
+    'zh-Hans': ["有空位了：{title}", "好消息：{title} 有空位了。\n\n先到先得：\n\n{link}"],
   },
 };
 
@@ -2165,6 +2345,9 @@ export const ROUTES = [
   { method: 'GET', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getBooking },
   { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postBooking },
   { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/cancel'), run: cancelBooking },
+  { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/move'), run: moveBooking },
+  { method: 'GET', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[^/]+)'), run: getMyBooking },
+  { method: 'POST', path: P('/wait/(?<kind>booking|rsvp|tickets)/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postWait },
   { method: 'GET', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRsvp },
   { method: 'POST', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postRsvp },
   { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getTickets },
@@ -2186,11 +2369,14 @@ export const ROUTES = [
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/cancel'), admin: true, run: orderStatus('cancelled') },
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/checkin'), admin: true, run: adminCheckIn },
   { method: 'POST', path: P('/admin/checkin'), admin: true, run: adminCheckInCode },
+  { method: 'GET', path: P('/admin/waitlist'), admin: true, run: adminWaitlist },
+  { method: 'DELETE', path: P('/admin/waitlist/(?<n>\\d{1,15})'), admin: true, run: adminDeleteWait },
   { method: 'GET', path: P('/admin/claims'), admin: true, run: adminClaims },
   { method: 'DELETE', path: P('/admin/claims/(?<n>\\d{1,15})'), admin: true, run: adminDeleteClaim },
   { method: 'GET', path: P('/admin/export/bookings'), admin: true, run: exportBookings },
   { method: 'GET', path: P('/admin/export/rsvps'), admin: true, run: exportRsvps },
   { method: 'GET', path: P('/admin/export/orders'), admin: true, run: exportOrders },
+  { method: 'GET', path: P('/admin/export/waitlist'), admin: true, run: exportWaitlist },
   { method: 'GET', path: P('/admin/export/registry'), admin: true, run: exportRegistry },
   ...MEMBER_ROUTES,
 ];
@@ -2255,7 +2441,34 @@ export async function cleanup(env, now = Date.now()) {
   return true;
 }
 
+/**
+ * Send each guest one reminder the day before: a booking's day, or the event's date when the owner set one.
+ * Needs an email service and the page link in the setup; run it daily (the same schedule as cleanup).
+ */
+export async function remind(env, now = Date.now(), fetch = globalThis.fetch) {
+  if (!env.DB || !mailReady(env)) return 0;
+  let sent = 0;
+  const deliver = async (config, row, kind, when, hash, mark) => {
+    if (await mailGuest(env, fetch, kind, { config, to: row.email, lang: row.lang, when, hash })) {
+      await run(env, mark, row.id);
+      sent++;
+    }
+  };
+  for (const row of await rows(env, BOOK_SQL.CFG_LIST, '', '')) {
+    const config = JSON.parse(row.data);
+    if (!config.page) continue;
+    const tomorrow = plusDays(wall(now, config.zone ?? 'UTC').day, 1);
+    if (row.kind === 'booking') {
+      for (const b of await rows(env, BOOK_SQL.BOOKING_DUE, row.id, tomorrow)) await deliver(config, b, 'remind', `${b.day} ${b.time}`, '', BOOK_SQL.BOOKING_REMINDED);
+    } else if (config.date === tomorrow) {
+      const [due, mark] = row.kind === 'rsvp' ? [BOOK_SQL.RSVP_DUE, BOOK_SQL.RSVP_REMINDED] : [BOOK_SQL.ORDER_DUE, BOOK_SQL.ORDER_REMINDED];
+      for (const guest of await rows(env, due, row.id)) await deliver(config, guest, 'remind', config.date, '', mark);
+    }
+  }
+  return sent;
+}
+
 export default {
   fetch: (request, env, ctx) => handle(request, env, ctx),
-  scheduled: (event, env, ctx) => ctx.waitUntil(cleanup(env)),
+  scheduled: (event, env, ctx) => ctx.waitUntil(Promise.all([cleanup(env), remind(env)])),
 };

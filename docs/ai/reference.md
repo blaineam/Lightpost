@@ -449,6 +449,7 @@ Guests say yes, no or maybe, with the number coming and their meals. Needs your 
 - `maxGuests`: one of `1` `2` `3` `4` `6` `10`. Most people in one answer.
 - `capacity`: text. Most people in all (optional).
 - `deadline`: text. Answer by (optional).
+- `eventDate`: text. Day of the event (optional).
 - `meals`: text (may have new lines). Meal choices (optional).
 - `buttonLabel`: text. Button text.
 
@@ -465,6 +466,7 @@ Ticket types with limits, a code for each order and a check-in list. Needs your 
   - `limit`: text. How many in all (optional).
   - `perOrder`: text. Most in one order.
   - `payUrl`: link. Payment link (optional).
+- `eventDate`: text. Day of the event (optional).
 - `buttonLabel`: text. Button text.
 
 ### `registry`: Gift registry

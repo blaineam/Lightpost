@@ -827,6 +827,18 @@ a.card__row:hover .card__title{text-decoration:underline}
 .book__days,.book__times{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}
 .book__days [aria-pressed=true],.book__times [aria-pressed=true]{background:var(--accent);color:var(--btn-text,#fff)}
 .book__chosen{font-weight:600}
+.book__times .is-full{opacity:.7;border-style:dashed}
+.book__days .btn,.book__times .btn{min-height:44px}
+.book .actions,.tix .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.wait{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)}
+.wait__title{margin:0 0 .5rem;font-size:1.1rem}
+.book :focus-visible,.tix :focus-visible,.rsvp :focus-visible,.gift :focus-visible,.wait :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.book [tabindex="-1"]:focus,.tix [tabindex="-1"]:focus,.wait [tabindex="-1"]:focus{outline:none}
+.book .form__status.is-bad,.tix .form__status.is-bad,.rsvp .form__status.is-bad,.gift .form__status.is-bad,.wait .form__status.is-bad{font-weight:600}
+.book input,.book select,.book textarea,.tix input,.tix select,.rsvp input,.rsvp select,.rsvp textarea,.gift input,.gift select,.wait input{font-size:16px;max-width:100%}
+.help__link{width:100%;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.book__days{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;-webkit-overflow-scrolling:touch}.book .btn,.tix .btn,.wait .btn,.gift .btn{width:100%}.book__days .btn,.book__times .btn{flex:0 0 auto;width:auto}.gift__state .btn{margin-right:0}}
+@media (prefers-reduced-motion:reduce){.book *,.tix *,.gift *{transition:none!important}}
 .rsvp fieldset,.rsvp__answer{border:0;padding:0;margin:1rem 0}
 .rsvp__answer legend{font-weight:600;margin-bottom:.5rem}
 .tix__code{font-size:1.6rem;font-weight:700;letter-spacing:.12em}

@@ -15,7 +15,12 @@ const SECTIONS = [
   { type: 'registry', id: 's_gifts', items: [{ name: 'Pan' }] },
 ];
 
-function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, stored } = {}) {
+const WAITING = [
+  { id: 9, cfg: 's_book', kind: 'booking', item: '2026-12-07|10:00', quantity: 1, name: 'Cy', email: 'c@b.co', at: 0, notified: 0 },
+  { id: 10, cfg: 's_book', kind: 'rsvp', item: '', quantity: 1, name: 'Di', email: 'd@b.co', at: 0, notified: 5 },
+];
+
+function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, stored, waiting = false, address = '' } = {}) {
   const dom = setupDom();
   const { window } = dom;
   if (stored) window.localStorage.setItem('lightpost-edge-key', stored);
@@ -36,6 +41,7 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
     if (down) return reply({ error: 'server' }, { status: 500 });
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv; charset=utf-8' });
     if (path.startsWith('/admin/checkin')) return init.body.includes('NOPE') ? reply({ error: 'not_found' }, { status: 404 }) : reply({ ok: true, checkedIn: 1, quantity: 2, name: 'Ann', already: 1 });
+    if (init.method === 'GET' && path.startsWith('/admin/waitlist?')) return reply({ items: waiting ? WAITING : [] });
     for (const [kind, name] of [['booking', 'bookings'], ['rsvp', 'rsvps'], ['tickets', 'orders'], ['registry', 'claims']]) {
       if (init.method === 'GET' && path.startsWith(`/admin/${name}?`)) return reply(empty ? { items: [], attending: 0 } : data[kind]);
     }
@@ -44,7 +50,7 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
   window.URL.createObjectURL = (blob) => { written.push(blob); return 'blob:x'; };
   window.HTMLAnchorElement.prototype.click = function click() { written.push(this.download); };
   window.open = () => (popups ? { document: { write: (html) => printed.push(html), close: () => printed.push('closed') }, print: () => printed.push('printed') } : null);
-  const site = normalizeSite({ meta: { name: 'Rosa', language: 'en', description: 'x' }, edge: { url }, pages: [{ id: 'home', title: 'Home', sections }] });
+  const site = normalizeSite({ meta: { name: 'Rosa', language: 'en', description: 'x', ...(address && { url: address }) }, edge: { url }, pages: [{ id: 'home', title: 'Home', sections }] });
   const panel = eventsPanel({ site, env: { window, fetch } });
   window.document.body.append(panel);
   const press = (text) => [...panel.querySelectorAll('button')].find((b) => b.textContent === text).click();
@@ -190,4 +196,35 @@ test('the printed page is escaped and can have a box to tick beside each line', 
   assert.doesNotMatch(html, /<script>x/);
   assert.match(html, /<th><\/th><th>Name<\/th>/);
   assert.doesNotMatch(printHtml('A', ['x'], [['y']]), /☐/);
+});
+
+test('a waiting list is shown with the guests, can be downloaded, and people can be taken off it', async () => {
+  const t = setup({ waiting: true });
+  t.key('lp_good');
+  t.press('Show guests and orders');
+  await until(() => /Waiting list/.test(t.text()), 'waiting list');
+  assert.ok(t.seen.some((s) => s.path === '/admin/waitlist?id=s_book&limit=200'));
+  assert.match(t.text(), /Cy/);
+  assert.doesNotMatch(t.text(), /Di/, 'only this kind of section is listed');
+  t.press('Download waiting list');
+  await until(() => t.written.includes('waitlist.csv'), 'download');
+  assert.ok(t.seen.some((s) => s.path === '/admin/export/waitlist?id=s_book'));
+  t.press('Remove');
+  await until(() => t.seen.some((s) => s.method === 'DELETE' && s.path === '/admin/waitlist/9'), 'remove');
+  t.choose('rsvp/s_rsvp');
+  t.press('Show guests and orders');
+  await until(() => /Told/.test(t.text()), 'told');
+});
+
+test('the setup carries the address of the page, so the server can email links back', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.press('Send my setup to my server');
+  await until(() => /Your server now knows/.test(t.text()), 'sent');
+  assert.equal(t.seen[0].body.page, '', 'no address is known until the site has one');
+  const known = setup({ address: 'https://rosa.example/' });
+  known.key('lp_good');
+  known.press('Send my setup to my server');
+  await until(() => /Your server now knows/.test(known.text()), 'sent with an address');
+  assert.equal(known.seen[0].body.page, 'https://rosa.example/');
 });

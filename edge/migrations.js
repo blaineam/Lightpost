@@ -97,4 +97,19 @@ export const MIGRATIONS = [
       "CREATE TABLE member_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, name TEXT NOT NULL, days INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, expires INTEGER NOT NULL DEFAULT 0, redeemed_by INTEGER NOT NULL DEFAULT 0, redeemed_at INTEGER NOT NULL DEFAULT 0)",
     ],
   },
+  {
+    // Booking follow-ups: the language a guest used (for email), a reminder sent once, and a waiting list for full times, sold-out tickets and full events.
+    name: '0024_booking_followups',
+    statements: [
+      "ALTER TABLE bookings ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'",
+      'ALTER TABLE bookings ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0',
+      "ALTER TABLE rsvps ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'",
+      'ALTER TABLE rsvps ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0',
+      "ALTER TABLE orders ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'",
+      'ALTER TABLE orders ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0',
+      // kind is booking, rsvp or tickets; item is the day and time, nothing, or the ticket type. One place in line per email.
+      "CREATE TABLE waitlist (id INTEGER PRIMARY KEY AUTOINCREMENT, cfg TEXT NOT NULL, kind TEXT NOT NULL, item TEXT NOT NULL, quantity INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'en', at INTEGER NOT NULL, notified INTEGER NOT NULL DEFAULT 0)",
+      'CREATE UNIQUE INDEX waitlist_one_each ON waitlist (cfg, kind, item, email)',
+    ],
+  },
 ];

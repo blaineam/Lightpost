@@ -359,5 +359,15 @@
  "Redeem": "استخدام",
  "Your gift was added.": "تمت إضافة هديتك.",
  "That gift code did not work. It may be mistyped, used or expired.": "لم يعمل رمز الهدية هذا. ربما كُتب بشكل خاطئ أو استُخدم من قبل أو انتهت صلاحيته.",
- "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك."
+ "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
+ "To see, change or cancel it, open this link:": "للاطّلاع عليه أو تغييره أو إلغائه، افتح هذا الرابط:",
+ "Change the time": "تغيير الوقت",
+ "Your booking was moved.": "تم نقل حجزك.",
+ "Move my booking here": "انقل حجزي إلى هنا",
+ "Full": "ممتلئ",
+ "Join the waiting list": "انضم إلى قائمة الانتظار",
+ "Tell me if a place opens": "أخبروني إذا توفّر مكان",
+ "Thank you. We will email you if a place opens up.": "شكرًا لك. سنراسلك عبر البريد إذا توفّر مكان.",
+ "Answered before? Send this again with the same email to change your answer.": "هل أجبت سابقًا؟ أرسل النموذج مرة أخرى بالبريد نفسه لتغيير إجابتك.",
+ "Too many tries. Please wait a little and try again.": "محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مجددًا."
 }

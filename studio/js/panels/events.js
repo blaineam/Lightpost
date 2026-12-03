@@ -3,6 +3,7 @@
 // spreadsheet or printed for the door.
 
 import { edgeSections, edgeSetup } from '../../../engine/events.js';
+import { publicUrl } from '../../../engine/build.js';
 import { esc, plainText } from '../../../engine/safe.js';
 import { button, check, field, h, input, select } from '../dom.js';
 import { raw, tr } from '../i18n.js';
@@ -12,6 +13,8 @@ const STATUS = {
   booked: 'Booked', cancelled: 'Cancelled', confirmed: 'Confirmed', unpaid: 'Unpaid', paid: 'Paid', yes: 'Yes', no: 'No', maybe: 'Maybe', reserved: 'Reserved', purchased: 'Bought',
 };
 const word = (status) => (STATUS[status] ? tr(STATUS[status]) : status);
+
+const WAIT_HEAD = ['Name', 'Email', 'For', 'How many', 'Told'];
 
 /** What each kind of section lists: where to read it, its columns, and what the owner can do with a row. */
 const KINDS = {
@@ -89,7 +92,7 @@ export function eventsPanel(app) {
   const send = () => attempt(async (api) => {
     status.textContent = '';
     const found = sections();
-    for (const item of found) await api.post(`/admin/cfg/${item.kind}/${item.id}`, edgeSetup(item));
+    for (const item of found) await api.post(`/admin/cfg/${item.kind}/${item.id}`, edgeSetup(item, publicUrl(app.site)));
     remember(window, keep ? key : '');
     status.textContent = found.length ? tr('Sent. Your server now knows {0} sections.', found.length) : tr('Add a Booking, RSVP, Event tickets or Gift registry section first.');
   });
@@ -110,6 +113,8 @@ export function eventsPanel(app) {
     const table = rows.length
       ? h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, kind.head.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, rows.map((r) => h('tr', {}, kind.row(r).map((c) => h('td', {}, raw(c))), h('td', {}, kind.actions(r, api).map(([label, work]) => act(label, work)))))))
       : h('p', { class: 'help' }, 'Nothing yet.');
+    const waiting = item.kind === 'registry' ? [] : (await api.get(`/admin/waitlist?id=${item.id}&limit=200`)).items.filter((w) => w.kind === item.kind);
+    const line = h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, WAIT_HEAD.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, waiting.map((w) => h('tr', {}, [w.name, w.email, w.item, w.quantity, w.notified ? tr('Told') : ''].map((c) => h('td', {}, raw(c))), h('td', {}, act('Remove', () => api.remove(`/admin/waitlist/${w.id}`)))))));
     const code = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
     const door = h('p', { role: 'status' }, raw(doorNote));
     body.replaceChildren(
@@ -126,6 +131,9 @@ export function eventsPanel(app) {
         page.document.close();
         page.print();
       })) : null,
+      waiting.length ? h('h4', {}, 'Waiting list') : null,
+      waiting.length ? line : null,
+      waiting.length ? h('p', {}, button('Download waiting list', () => attempt(async (c) => save(app, 'waitlist.csv', await c.get(`/admin/export/waitlist?id=${item.id}`))))) : null,
       kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', () => attempt(async (c) => {
         try {
           const done = await c.post('/admin/checkin', { code: code.value.trim(), id: item.id });

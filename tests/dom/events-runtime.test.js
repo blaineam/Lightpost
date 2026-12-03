@@ -9,8 +9,8 @@ import { setupDom, until } from '../helpers.js';
 const EDGE = 'https://edge.example';
 const T = 'T'.repeat(43);
 
-function setup(sections, answer, { hash = '', noStorage = false } = {}) {
-  const site = normalizeSite({ meta: { name: 'Rosa', language: 'en', description: 'x' }, edge: { url: EDGE }, pages: [{ id: 'home', title: 'Home', sections }] });
+function setup(sections, answer, { hash = '', noStorage = false, language = 'en' } = {}) {
+  const site = normalizeSite({ meta: { name: 'Rosa', language, description: 'x' }, edge: { url: EDGE }, pages: [{ id: 'home', title: 'Home', sections }] });
   const html = renderPage(site, site.pages[0], { asset: (p) => p, page: () => '', today: '2026-12-02' });
   const dom = setupDom(html, `https://rosa.example/book/${hash}`);
   const { window } = dom;
@@ -43,7 +43,7 @@ test('booking: pick a day and a time, fill in the form, and get a link to cancel
   const buttons = [...t.document.querySelectorAll('.book__days button')];
   assert.equal(buttons.length, 2, 'a day with nothing free is not offered');
   buttons[0].click();
-  assert.deepEqual([...t.document.querySelectorAll('.book__times button')].map((b) => b.textContent), ['9:00 AM'], 'full times are not offered');
+  assert.deepEqual([...t.document.querySelectorAll('.book__times button')].map((b) => b.textContent), ['9:00 AM', '10:00 AM · Full'], 'full times are shown as full');
   assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
   t.q('.book__times button').click();
   assert.match(t.q('.book__chosen').textContent, /Monday, December 7, 2026, 9:00 AM/);
@@ -57,9 +57,11 @@ test('booking: pick a day and a time, fill in the form, and get a link to cancel
   t.submit(t.q('.book__form'));
   await until(() => t.q('.help__link'), 'confirmation');
   assert.equal(t.calls.at(-1).method, 'POST');
-  assert.deepEqual(t.calls.at(-1).body, { day: '2026-12-07', time: '09:00', resource: '', name: 'Ann', email: 'ann@example.com', phone: '', note: 'hi', _hp: '' });
+  assert.deepEqual(t.calls.at(-1).body, { lang: 'en', day: '2026-12-07', time: '09:00', resource: '', name: 'Ann', email: 'ann@example.com', phone: '', note: 'hi', _hp: '' });
   assert.match(t.text(), /Thank you\. Your booking is confirmed\./);
-  assert.equal(t.q('.help__link').value, `https://rosa.example/book/#cancel=${T}`);
+  assert.equal(t.q('.help__link').value, `https://rosa.example/book/#manage=${T}`);
+  assert.match(t.q('a[download]').href, /^data:text\/calendar/);
+  assert.equal(t.document.activeElement.textContent, 'Thank you. Your booking is confirmed.', 'focus moves to the confirmation');
   t.q('.help__link').dispatchEvent(new t.window.Event('focus'));
 });
 
@@ -84,16 +86,113 @@ test('booking: no free times, or a server that is down, is said plainly', async 
   await until(() => /Something went wrong/.test(down.text()), 'error');
 });
 
-test('booking: a cancel link asks, then cancels', async () => {
-  const ok = setup(BOOKING, () => [200, { ok: true }], { hash: `#cancel=${T}` });
-  assert.equal(ok.calls.length, 0, 'nothing is loaded for a cancel link');
-  ok.q('.book button').click();
+const MINE = { title: 'Consultations', slot: 60, zone: 'UTC', resources: [], day: '2026-12-07', time: '09:00', resource: '', name: 'Ann' };
+
+test('booking: the link a guest keeps shows the booking, with a calendar file, and cancels it', async () => {
+  const ok = setup(BOOKING, (url, method) => (method === 'GET' ? [200, MINE] : [200, { ok: true }]), { hash: `#manage=${T}` });
+  await until(() => ok.q('.book__chosen'), 'the booking');
+  assert.equal(ok.calls[0].url, `/b/s_book/${T}`);
+  assert.match(ok.q('.book__chosen').textContent, /Monday, December 7, 2026, 9:00 AM/);
+  const ics = decodeURIComponent(ok.q('a[download]').href.split(',')[1]);
+  assert.match(ics, /DTSTART:20261207T090000\r\nDTEND:20261207T100000\r\nSUMMARY:Consultations/);
+  [...ok.document.querySelectorAll('.book button')].find((b) => b.textContent === 'Cancel this booking').click();
   await until(() => /was cancelled/.test(ok.text()), 'cancelled');
-  assert.deepEqual(ok.calls[0], { url: '/b/s_book/cancel', method: 'POST', body: { token: T } });
-  const missing = setup(BOOKING, () => [404, { error: 'not_found' }], { hash: `#cancel=${T}` });
-  missing.q('.book button').click();
+  assert.deepEqual(ok.calls.at(-1), { url: '/b/s_book/cancel', method: 'POST', body: { lang: 'en', token: T } });
+  // Links from before the manage page was added still work.
+  const old = setup(BOOKING, () => [200, MINE], { hash: `#cancel=${T}` });
+  await until(() => old.q('.book__chosen'), 'old link');
+  const missing = setup(BOOKING, (url, method) => (method === 'GET' ? [404, { error: 'not_found' }] : [404, { error: 'not_found' }]), { hash: `#manage=${T}` });
   await until(() => /could not find that booking/.test(missing.text()), 'not found');
-  assert.equal(missing.q('.book button').disabled, false);
+  // A booking that cannot be cancelled says so and keeps the button.
+  const stuck = setup(BOOKING, (url, method) => (method === 'GET' ? [200, { ...MINE, resource: 'Room B', title: '' }] : [404, { error: 'not_found' }]), { hash: `#manage=${T}` });
+  await until(() => stuck.q('.book__chosen'));
+  assert.match(stuck.q('.book__chosen').textContent, /Room B/);
+  const cancel = [...stuck.document.querySelectorAll('.book button')].find((b) => b.textContent === 'Cancel this booking');
+  cancel.click();
+  await until(() => /could not find that booking/.test(stuck.text()), 'cancel refused');
+  assert.equal(cancel.disabled, false);
+});
+
+test('booking: a guest changes the time of the booking they hold', async () => {
+  let move = [200, { ok: true, day: '2026-12-09', time: '13:30', resource: 'Room B' }];
+  const t = setup(BOOKING, (url, method) => (method === 'GET' ? [200, url.includes('?') ? AVAILABILITY : MINE] : move), { hash: `#manage=${T}` });
+  await until(() => t.q('.book__chosen'));
+  const change = [...t.document.querySelectorAll('.book button')].find((b) => b.textContent === 'Change the time');
+  change.click();
+  await until(() => t.q('.book__days button'), 'times');
+  // A full time cannot be moved to, and no waiting list is offered while changing.
+  [...t.document.querySelectorAll('.book__days button')][0].click();
+  [...t.document.querySelectorAll('.book__times button')][1].click();
+  assert.match(t.text(), /just taken/);
+  assert.equal(t.q('.wait'), null);
+  [...t.document.querySelectorAll('.book__days button')][1].click();
+  t.q('.book__times button').click();
+  assert.equal(t.q('input[name=name]'), null, 'no details are asked again');
+  t.submit(t.q('.book__form'));
+  await until(() => /was moved/.test(t.text()), 'moved');
+  assert.deepEqual(t.calls.at(-1), { url: '/b/s_book/move', method: 'POST', body: { lang: 'en', token: T, day: '2026-12-09', time: '13:30', resource: 'Room B' } });
+  assert.match(t.q('.book__chosen').textContent, /Wednesday, December 9, 2026, 1:30 PM · Room B/);
+});
+
+test('booking: a time that cannot be moved to is explained, and the list may not load', async () => {
+  let move = [409, { error: 'unavailable' }];
+  const t = setup(BOOKING, (url, method) => (method === 'GET' ? [200, url.includes('?') ? AVAILABILITY : MINE] : move), { hash: `#manage=${T}` });
+  await until(() => t.q('.book__chosen'));
+  [...t.document.querySelectorAll('.book button')].find((b) => b.textContent === 'Change the time').click();
+  await until(() => t.q('.book__days button'));
+  [...t.document.querySelectorAll('.book__days button')][0].click();
+  t.q('.book__times button').click();
+  t.submit(t.q('.book__form'));
+  await until(() => /just taken/.test(t.q('.book__form .form__status').textContent), 'refused');
+  assert.equal(t.q('.book__form .form__status').getAttribute('aria-live'), 'assertive');
+  const down = setup(BOOKING, (url, method) => (url.includes('?') ? [500, 'bad'] : [200, MINE]), { hash: `#manage=${T}` });
+  await until(() => down.q('.book__chosen'));
+  [...down.document.querySelectorAll('.book button')].find((b) => b.textContent === 'Change the time').click();
+  await until(() => /Something went wrong/.test(down.text()), 'no list');
+  assert.equal(move[0], 409);
+  move = null;
+});
+
+test('booking: a full time offers a waiting list, and a slow server or too many tries is told kindly', async () => {
+  let wait = [201, { ok: true }];
+  const t = setup(BOOKING, (url, method) => (method === 'GET' ? [200, AVAILABILITY] : wait));
+  await until(() => t.q('.book__days button'));
+  [...t.document.querySelectorAll('.book__days button')][0].click();
+  const full = [...t.document.querySelectorAll('.book__times button')][1];
+  assert.equal(full.className.includes('is-full'), true);
+  full.click();
+  assert.equal(t.q('.book__chosen'), null);
+  assert.match(t.q('.wait__title').textContent, /Join the waiting list/);
+  t.type('.wait input[name=name]', 'Bo');
+  t.type('.wait input[name=email]', 'bo@example.com');
+  wait = [429, { error: 'rate_limited' }];
+  t.submit(t.q('.wait'));
+  await until(() => /Too many tries/.test(t.text()), 'rate limited');
+  wait = [201, { ok: true }];
+  t.submit(t.q('.wait'));
+  await until(() => /We will email you if a place opens up/.test(t.text()), 'listed');
+  assert.deepEqual(t.calls.at(-1), { url: '/wait/booking/s_book', method: 'POST', body: { lang: 'en', item: '2026-12-07|10:00', quantity: 1, name: 'Bo', email: 'bo@example.com', _hp: '' } });
+});
+
+test('booking: a list that does not load can be tried again', async () => {
+  let up = false;
+  const t = setup(BOOKING, () => (up ? [200, AVAILABILITY] : [500, 'bad']));
+  await until(() => /Something went wrong/.test(t.text()), 'error');
+  assert.equal(t.q('[role=alert]') !== null, true);
+  up = true;
+  [...t.document.querySelectorAll('.book button')].find((b) => b.textContent === 'Try again').click();
+  await until(() => t.q('.book__days button'), 'days after retry');
+});
+
+test('the guest\'s language travels with what they send, so email comes in it', async () => {
+  for (const [language, expected] of [['pt-BR', 'pt-BR'], ['zh-Hans', 'zh-Hans'], ['de', 'de']]) {
+    const t = setup(RSVP, () => [201, { ok: true }], { language });
+    t.type('input[name=name]', 'Ann');
+    t.type('input[name=email]', 'ann@example.com');
+    t.submit(t.q('form'));
+    await until(() => t.calls.length === 1);
+    assert.equal(t.calls[0].body.lang, expected);
+  }
 });
 
 const RSVP = [{ type: 'rsvp', id: 's_rsvp', maxGuests: '3', meals: 'Beef\nFish' }];
@@ -114,7 +213,7 @@ test('RSVP: plus-ones appear as the count grows, and the answer is sent with the
   t.type('textarea[name=note]', 'nuts');
   t.submit(t.q('form'));
   await until(() => /We have your answer/.test(t.text()), 'thanks');
-  assert.deepEqual(t.calls[0].body, { name: 'Ann', email: 'ann@example.com', attending: 'yes', meal: 'Fish', party: [{ name: 'Bo', meal: 'Beef' }], note: 'nuts', _hp: '' });
+  assert.deepEqual(t.calls[0].body, { lang: 'en', name: 'Ann', email: 'ann@example.com', attending: 'yes', meal: 'Fish', party: [{ name: 'Bo', meal: 'Beef' }], note: 'nuts', _hp: '' });
   // Saying no hides the questions and sends nobody else.
   const radio = t.q('input[value=no]');
   radio.checked = true;
@@ -170,7 +269,7 @@ test('tickets: sold-out types are greyed, quantities follow what is left, and th
   t.type('input[name=email]', 'ann@example.com');
   t.submit(t.q('form'));
   await until(() => t.q('.tix__code'), 'receipt');
-  assert.deepEqual(t.calls.at(-1).body, { type: 'general', quantity: 2, name: 'Ann', email: 'ann@example.com', _hp: '' });
+  assert.deepEqual(t.calls.at(-1).body, { lang: 'en', type: 'general', quantity: 2, name: 'Ann', email: 'ann@example.com', _hp: '' });
   assert.match(t.q('.tix__code').textContent, /ABCD2345/);
   assert.match(t.text(), /General × 2/);
   assert.equal(t.q('a.btn').href, 'https://pay.example/x');
@@ -180,7 +279,8 @@ test('tickets: sold-out types are greyed, quantities follow what is left, and th
 test('tickets: sold out, refused, a free ticket and a ticket link', async () => {
   const gone = setup(TICKETS, () => [200, { types: [{ key: 'a', name: 'A', left: 0, perOrder: 1 }] }]);
   await until(() => /Sold out/.test(gone.text()), 'sold out');
-  assert.equal(gone.q('form'), null);
+  assert.equal(gone.q('form.wait') !== null, true, 'a sold-out event still offers a waiting list');
+  assert.equal(gone.q('select[name=type]'), null);
 
   let order = [409, { error: 'sold_out' }];
   const t = setup(TICKETS, (url, method) => (method === 'GET' ? [200, TYPES] : order));
@@ -227,7 +327,7 @@ test('registry: each gift says what is left, and a guest reserves one with their
   gifts = GIFTS({ items: [{ key: 'pan', wanted: 1, reserved: 1, purchased: 0, left: 0 }] });
   t.submit(pan.querySelector('form'));
   await until(() => t.calls.some((c) => c.method === 'POST'), 'claim');
-  assert.deepEqual(t.calls.find((c) => c.method === 'POST'), { url: '/gift/s_gifts/item/pan', method: 'POST', body: { kind: 'reserved', quantity: 1, name: 'Ann', email: 'ann@example.com', _hp: '' } });
+  assert.deepEqual(t.calls.find((c) => c.method === 'POST'), { url: '/gift/s_gifts/item/pan', method: 'POST', body: { lang: 'en', kind: 'reserved', quantity: 1, name: 'Ann', email: 'ann@example.com', _hp: '' } });
   // The choice is remembered on this device, so it can be changed.
   await until(() => [...pan.querySelectorAll('button')].some((b) => b.textContent === 'Give it back'), 'change buttons');
   assert.deepEqual([...pan.querySelectorAll('button')].map((b) => b.textContent), ['Mark as bought', 'Give it back']);
@@ -299,4 +399,54 @@ test('registry: a change that cannot be saved says so and keeps the buttons', as
   [...pan().querySelectorAll('button')].find((b) => b.textContent === 'Give it back').click();
   await until(() => /Something went wrong/.test(pan().textContent), 'message');
   assert.equal([...pan().querySelectorAll('button')].find((b) => b.textContent === 'Give it back').disabled, false);
+});
+
+test('RSVP: a full event keeps a waiting list, with the name and email already filled in', async () => {
+  let answer = [409, { error: 'full' }];
+  const t = setup(RSVP, (url) => (url.startsWith('/wait') ? [201, { ok: true }] : answer));
+  t.type('input[name=name]', 'Ann');
+  t.type('input[name=email]', 'ann@example.com');
+  t.submit(t.q('form'));
+  await until(() => t.q('form.wait'), 'waiting list');
+  t.submit(t.q('form[data-lp-rsvp]'));
+  await until(() => /no more room/.test(t.text()) && t.calls.length === 2, 'again');
+  assert.equal(t.document.querySelectorAll('form.wait').length, 1, 'offered once');
+  assert.equal(t.q('.wait input[name=email]').value, 'ann@example.com');
+  t.submit(t.q('form.wait'));
+  await until(() => /We will email you/.test(t.text()), 'listed');
+  assert.deepEqual(t.calls.at(-1), { url: '/wait/rsvp/s_rsvp', method: 'POST', body: { lang: 'en', item: '', quantity: 1, name: 'Ann', email: 'ann@example.com', _hp: '' } });
+  assert.match(t.text(), /Answered before\?/);
+  answer = null;
+});
+
+test('tickets: a sold-out type can still be waited for, and a waiting list that fails says so', async () => {
+  let wait = [500, { error: 'server' }];
+  const t = setup(TICKETS, (url, method) => (method === 'GET' ? [200, TYPES] : url.startsWith('/wait') ? wait : [201, {}]));
+  await until(() => t.q('form.wait'), 'waiting list');
+  assert.deepEqual([...t.document.querySelectorAll('.wait select[name=which] option')].map((o) => o.value), ['early']);
+  t.type('.wait input[name=name]', 'Bo');
+  t.type('.wait input[name=email]', 'bo@example.com');
+  t.submit(t.q('form.wait'));
+  await until(() => /Something went wrong/.test(t.q('.wait .form__status').textContent), 'failed');
+  wait = [201, { ok: true }];
+  t.submit(t.q('form.wait'));
+  await until(() => /We will email you/.test(t.text()), 'listed');
+  assert.equal(t.calls.at(-1).url, '/wait/tickets/s_tix');
+  assert.equal(t.calls.at(-1).body.item, 'early');
+});
+
+test('registry: a list that does not load says so and can be tried again', async () => {
+  let up = false;
+  const t = setup(REGISTRY, () => (up ? [200, GIFTS()] : [500, 'bad']));
+  await until(() => t.q('.empty[role=alert]'), 'alert');
+  // Trying again while the server is still down leaves the message in place.
+  t.q('.empty[role=alert] button').click();
+  await until(() => t.calls.length === 2, 'second try');
+  assert.equal(t.document.querySelectorAll('.empty[role=alert]').length, 1);
+  up = true;
+  t.q('.empty[role=alert] button').click();
+  await until(() => t.q('.gift__status'), 'gifts');
+  assert.equal(t.q('.empty[role=alert]'), null);
+  const pan = t.q('[data-gift=pan]');
+  assert.match([...pan.querySelectorAll('button')][0].getAttribute('aria-label'), /^Reserve this gift: Pan$/, 'each button says which gift it is for');
 });

@@ -198,16 +198,26 @@ and `DELETE /admin/cfg/<kind>/<id>` removes one (the answers stay).
 
 | Kind | Body |
 |---|---|
-| `booking` | `{ title, zone: "Europe/Paris", slot: 30, hours: { "1": [["09:00","12:00"],["13:00","17:00"]] }, closed: ["2026-12-25"], resources: ["Room A"], capacity: 1, lead: 2, ahead: 60 }`. `hours` is by weekday (0 Sunday to 6 Saturday, up to 3 ranges), `slot` minutes (5 to 480), `closed` days off, `resources` rooms or people (none for one calendar), `capacity` per slot per room, `lead` hours of notice, `ahead` days that can be booked. Times are the owner's wall clock in `zone` |
-| `rsvp` | `{ title, capacity: 0, maxGuests: 1, meals: ["Beef","Fish"], deadline: "2026-12-20" }`: `capacity` counts people attending (0 is no limit), `maxGuests` is the most people in one answer including the person answering (more than 1 allows plus-ones) |
-| `tickets` | `{ title, types: [{ key, name, price: "$20", free: false, limit: 100, perOrder: 10, payUrl: "https://…" }] }`: `limit` 0 is unlimited, `price` is words only, `payUrl` must be `https://` |
+| `booking` | `{ title, page, zone: "Europe/Paris", slot: 30, hours: { "1": [["09:00","12:00"],["13:00","17:00"]] }, closed: ["2026-12-25"], resources: ["Room A"], capacity: 1, lead: 2, ahead: 60 }`. `hours` is by weekday (0 Sunday to 6 Saturday, up to 3 ranges), `slot` minutes (5 to 480), `closed` days off, `resources` rooms or people (none for one calendar), `capacity` per slot per room, `lead` hours of notice, `ahead` days that can be booked. Times are the owner's wall clock in `zone`. `page` is where guests find the section (an `https://` address; the editor fills it in from the site's address): it is what lets the Worker email a link back, and nothing is emailed without it |
+| `rsvp` | `{ title, page, date: "2026-12-20", capacity: 0, maxGuests: 1, meals: ["Beef","Fish"], deadline: "2026-12-20" }`: `capacity` counts people attending (0 is no limit), `maxGuests` is the most people in one answer including the person answering (more than 1 allows plus-ones); `date` is the day of the event, used for the reminder |
+| `tickets` | `{ title, page, date, types: [{ key, name, price: "$20", free: false, limit: 100, perOrder: 10, payUrl: "https://…" }] }`: `limit` 0 is unlimited, `price` is words only, `payUrl` must be `https://`; `page` and `date` are as for `rsvp` |
 | `registry` | `{ title, items: [{ key, name, url, price, wanted: 1 }] }` |
 
 ### Appointments and rooms
 
 - `GET /b/<id>?from=YYYY-MM-DD&days=14` (1 to 31) → `{ title, slot, zone, resources, days: [{ day, slots: [{ time, left, rooms?: [{ name, left }] }] }] }`. Past slots, days off, slots inside the notice time and days beyond `ahead` are not listed.
 - `POST /b/<id>` with `{ day, time, resource?, name, email, phone?, note?, _hp? }` → `201 { ok, token, day, time, resource }`; `409 unavailable` when the slot is full, not offered, or the same address already holds it. One address may hold 5 upcoming bookings.
+- `GET /b/<id>/<token>` → `{ title, slot, zone, resources, day, time, resource, name }`: the guest's own booking, for their manage page. `404` once it is cancelled.
 - `POST /b/<id>/cancel` with `{ token }` → `200 { ok }`; the token is the booking's secret (stored as a hash).
+- `POST /b/<id>/move` with `{ token, day, time, resource? }` → `200 { ok, day, time, resource }`. The same rules as booking apply (`409 unavailable` for a taken, past or unoffered time); the old time is freed and the next person on its waiting list is told. The owner's webhook gets `booking-moved`.
+
+### Waiting lists
+
+`POST /wait/<kind>/<id>` with `{ item, quantity?, name, email, lang?, _hp? }` where `kind` is `booking` (`item` is `"YYYY-MM-DD|HH:MM"`, any room), `rsvp` (`item` is empty) or `tickets` (`item` is the ticket type key) → `201 { ok }`, or `200` when that address is already waiting for it (the place in line is kept). `400` for a time or type that does not exist. Up to 200 people wait for one thing. When a place is freed (a booking cancelled or moved, a yes turned into a no or fewer guests, a ticket order cancelled, or the owner deleting an answer), the first person in line who has not been told is emailed once, if there is truly room for them (for tickets, enough tickets for the number they asked for). Nothing is held for them: whoever takes it first gets it. The owner's webhook gets `waitlist` when someone joins and `waitlist-open` when one is told.
+
+### Email to guests
+
+Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a `page` in the section's setup; with either missing nothing is sent and everything else works. The words come in the guest's language (`lang`, one of the nine; English otherwise): a confirmation with a link to see, move or cancel the booking (`<page>#manage=<token>`), **one reminder** the day before (a booking's day by the owner's `zone`, an event's `date` by UTC, for people who said yes, and tickets that are free or paid), and "a place opened up". Reminders are sent by the scheduled run (the same daily schedule as the tidy-up) and each guest gets one. The Worker's `remind(env, now, fetch)` is exported for testing.
 
 ### RSVPs
 
@@ -238,10 +248,12 @@ and `DELETE /admin/cfg/<kind>/<id>` removes one (the answers stay).
 | `POST /admin/orders/<n>/paid`, `/unpaid`, `/cancel` | `{ ok }`; cancelling gives the tickets back |
 | `POST /admin/orders/<n>/checkin` | body `{ people? }` (default everyone) → `{ ok, checkedIn, quantity }`; `400` past the order or when cancelled |
 | `POST /admin/checkin` | body `{ code, id?, people? }`, the door: finds the order by its code → the same plus `{ name, type, status, already }` |
+| `GET /admin/waitlist?id=` | `{ items: [{ id, cfg, kind, item, quantity, name, email, at, notified }] }`; `notified` is when the person was told, or 0 |
+| `DELETE /admin/waitlist/<n>` | `{ ok }` |
 | `GET /admin/claims?id=`, `DELETE /admin/claims/<n>` | who chose which gift (the owner only) |
-| `GET /admin/export/bookings`, `/rsvps`, `/orders`, `/registry` (`?id=`) | a CSV file each, with the same spreadsheet-safe text as the forms export |
+| `GET /admin/export/bookings`, `/rsvps`, `/orders`, `/waitlist`, `/registry` (`?id=`) | a CSV file each, with the same spreadsheet-safe text as the forms export |
 
-Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, …, at }`.
+Notices to `WEBHOOK_URL`: `{ type: "booking" | "booking-moved" | "rsvp" | "order" | "waitlist" | "waitlist-open" | "gift", id, …, at }`.
 
 ## Members and customer accounts
 

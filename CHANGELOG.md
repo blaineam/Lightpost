@@ -1,5 +1,20 @@
 # Changes
 
+## Booking, events and tickets: waiting lists, changes and email
+
+- **Guests can change a booking.** The private link now opens a page with the booking, an **Add to calendar** file, **Change the time**
+  (the old time is freed) and **Cancel**. Old cancel links keep working.
+- **Waiting lists** for a full time, a full event and a sold-out ticket. When a place frees up (cancelled, moved, a yes turned into
+  a no, an order cancelled, or you deleting a row) the first person in line is told once, only if there really is room for them.
+  You see the list under each section, can remove people and download it.
+- **Emails in the guest's language** (needs the email service members already use): booking confirmation with the link, **one reminder
+  the day before** (bookings by your time zone; RSVP and tickets by a new **Day of the event** field), and "a place opened up".
+- Clearer pages: errors read out as alerts, focus moves to what just changed, a **Try again** button when a list does not load,
+  a kind message when someone tries too often, labelled gift buttons, 44px touch targets and a day strip that scrolls on phones.
+- Edge: migration `0024_booking_followups`, `GET /b/<id>/<token>`, `POST /b/<id>/move`, `POST /wait/<kind>/<id>`,
+  `/admin/waitlist`, `/admin/export/waitlist`, the scheduled run now also sends reminders. Documented in the edge API page and the
+  booking guide; translated into all nine languages.
+
 ## Interview extras, and members and payments in "Check my server"
 
 - The first-run questions can now add one booking, poll or members sign-in section when you want visitors to do more than read. The editor's check-up already explains that these need your server.
