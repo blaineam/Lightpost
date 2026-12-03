@@ -233,6 +233,8 @@ test.describe('on an edge Worker', () => {
       await page.getByLabel(/code/i).first().fill(code);
       await page.getByRole('button').filter({ hasText: /sign in|continue|confirm|verify|enter/i }).last().click();
       await expect(page.locator('[data-lp-who]')).toBeFocused();
+      // The account page is still reading orders and subscriptions; leaving now would cancel those reads and the browser would log it.
+      await page.waitForLoadState('networkidle');
     };
 
     await signIn('ann@example.com');
