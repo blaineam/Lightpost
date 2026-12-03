@@ -333,3 +333,22 @@ test('an old update workflow is mentioned, a new or missing one is not', async (
   assert.equal(has(await run('run: node scripts/update.mjs apply')), false);
   assert.equal(has(await run(null)), false);
 });
+
+test('the edge server is checked only when the site uses one', async () => {
+  const sample = kitchenSink();
+  const EDGE = 'https://lightpost-edge.rosa.workers.dev';
+  const withEdge = { ...sample, edge: { url: EDGE, adminUrl: '', count: false } };
+  const answer = (reply) => async (url) => {
+    if (new URL(url).origin === EDGE) return reply();
+    return { status: 404, headers: new Map(), text: async () => '' };
+  };
+  const run = (reply, json = withEdge) => runChecks({ siteUrl: BASE, fetch: answer(reply), now: NOW, certificate: async () => null, siteJson: json });
+  const titles = async (...a) => (await run(...a)).map((f) => f.title);
+  assert.ok((await titles(() => ({ status: 200, json: async () => ({ ok: true, name: 'lightpost-edge' }) }))).every((t) => !/forms and sign-ups/.test(t)));
+  assert.ok((await titles(() => ({ status: 503 }))).includes('Your forms and sign-ups server did not answer'));
+  assert.ok((await titles(() => { throw new Error('offline'); })).includes('Your forms and sign-ups server did not answer'));
+  assert.ok((await titles(() => ({ status: 200, json: async () => ({ name: 'other' }) }))).includes('Your forms and sign-ups address looks wrong'));
+  assert.ok((await titles(() => ({ status: 200, json: async () => { throw new Error('not json'); } }))).includes('Your forms and sign-ups address looks wrong'));
+  assert.ok((await titles(() => { throw new Error('never asked'); }, sample)).every((t) => !/forms and sign-ups/.test(t)));
+  assert.ok((await titles(() => ({ status: 404 }), { ...sample, version: 99, edge: 'x' })).every((t) => !/forms and sign-ups/.test(t)));
+});

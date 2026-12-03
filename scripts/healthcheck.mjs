@@ -72,6 +72,17 @@ async function probe(fetchFn, url, { method = 'GET' } = {}) {
   return response;
 }
 
+/** The owner's edge Worker answers `GET /` with its name. 'ok', 'odd' (answers, but is not ours) or 'down'. */
+export async function edgeHealth(url, fetchFn) {
+  const response = await probe(fetchFn, new URL('/', url).href);
+  if (!response || response.status >= 400) return 'down';
+  try {
+    return (await response.json())?.name === 'lightpost-edge' ? 'ok' : 'odd';
+  } catch {
+    return 'odd';
+  }
+}
+
 async function pool(items, size, work) {
   const queue = [...items];
   await Promise.all(Array.from({ length: Math.min(size, queue.length) }, async () => {
@@ -238,6 +249,18 @@ export async function runChecks({ siteUrl, fetch: fetchFn, now = new Date(), cer
     const errors = issues.filter((i) => i.level === 'error');
     const warnings = issues.filter((i) => i.level === 'warning');
     if (errors.length) add('fix', 'The editor’s check-up found problems', 'Open the editor, go to Publish and follow “Must fix”.', errors.map((i) => i.message));
+    const edge = (() => {
+      try {
+        return normalizeSite(siteJson).edge.url;
+      } catch {
+        return '';
+      }
+    })();
+    if (edge) {
+      const state = await edgeHealth(edge, fetchFn);
+      if (state === 'down') add('fix', 'Your forms and sign-ups server did not answer', `We tried ${edge} and got no answer. Until it is back, contact forms, sign-ups, bookings and the help desk will not work for visitors. Open the Helper and run “Check my edge server”, or look at the Worker in your Cloudflare account.`);
+      else if (state === 'odd') add('soon', 'Your forms and sign-ups address looks wrong', `${edge} answered, but not like a Lightpost edge server. Check the address in Settings.`);
+    }
     if (warnings.length) add('soon', 'The editor’s check-up has suggestions', 'Open the editor, go to Publish and look at “Worth fixing”.', warnings.map((i) => i.message));
   }
   if (updateWorkflow !== null && !updateWorkflow.includes('update.mjs')) {

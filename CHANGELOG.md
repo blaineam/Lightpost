@@ -1,5 +1,9 @@
 # Changes
 
+## Check-up looks at the edge server
+
+- If your site uses the edge server, the weekly check-up now asks it whether it is up (`GET /`, the same health check the Helper uses). A server that does not answer is a "please fix" item, because forms, sign-ups, bookings and the help desk stop working for visitors without it. An address that answers but is not a Lightpost edge server is a "worth doing soon" item.
+
 ## Subscriber publications and courses
 
 - Two new starting points, **Newsletter or publication** and **Course or lessons**, built on the members area: a free and a paid

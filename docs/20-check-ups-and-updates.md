@@ -10,6 +10,7 @@ Every Monday, and whenever you choose **Actions, Check my website, Run workflow*
 - your sitemap, and whether every address in it works;
 - the security certificate (**HTTPS**) and, for your own domain, the date it must be renewed;
 - small accessibility and speed basics: pages with no title or language, pictures with no description, links with no words, very large pictures;
+- if your site uses the edge server (forms, sign-ups, bookings, the help desk), whether it answers. When it does not, the issue says visitors' forms will not work until it is back;
 - whether your copy still has the older kind of update button, with how to get the newer one;
 - the same check-up the editor shows under **Publish**, run on `content/site.json`.
 
