@@ -210,7 +210,7 @@
   download with the existing locked-download system (same seller key, unlock links
   and codes). The editor says plainly that this protects the original file, not
   screenshots of the watermarked copy.
-- The photo helper's preview now fits a phone screen. Browser tests check the photo helper, the publish review and the history dialog at phone width.
+- The photo helper's preview now fits a phone screen. Browser tests check the photo helper, the publish review and the history dialog at phone width, in every editor language.
 - Your site logo and free Pexels photos are never watermarked automatically.
 - Everything runs in your browser; no photo is uploaded. The command line does
   not draw watermarks.

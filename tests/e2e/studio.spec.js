@@ -273,6 +273,76 @@ test.describe('publishing', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await cutOff()).toEqual([]);
   });
+
+  // The same three screens in every editor language, at phone width. Long German words and
+  // wide Japanese or Korean buttons are where text gets cut off.
+  const LANGUAGES = ['de', 'fr', 'pt-BR', 'es', 'it', 'ja', 'ko', 'zh-Hans'];
+  for (const code of LANGUAGES) {
+    test(`the photo helper, publish review and history fit a phone in ${code}`, async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'layout is the same in every engine; one is enough for every language');
+      const words = JSON.parse(await readFile(new URL(`../../studio/locales/${code}.json`, import.meta.url), 'utf8'));
+      const tr = (text, ...slots) => (words[text] ?? text).replace(/\{(\d)\}/g, (_, i) => slots[i]);
+      const server = fakeGitHub({ site: createStarter('business', 'Old name') });
+      server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://github.com/run' }]];
+      await page.route('https://api.github.com/**', async (route) => {
+        const request = route.request();
+        const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+        const { authorization } = await request.allHeaders();
+        const response = await server.fetch(request.url(), { method: request.method(), body: request.postData() ?? undefined, headers: { Authorization: authorization } });
+        return route.fulfill({ status: response.status, headers: cors, contentType: 'application/json', body: await response.text() });
+      });
+      await page.setViewportSize({ width: 375, height: 700 });
+      await start(page);
+      await page.getByLabel('Editor language').selectOption(code);
+      await expect(page.locator('html')).toHaveAttribute('lang', code);
+      const go = (name) => page.getByRole('navigation', { name: tr('Editor sections') }).getByRole('button', { name: tr(name), exact: true }).click();
+      // Text that is wider than its box, or a box wider than the screen.
+      const cutOff = () => page.evaluate(() => {
+        const bad = [];
+        if (document.documentElement.scrollWidth > window.innerWidth) bad.push('the page scrolls sideways');
+        const dialog = document.querySelector('dialog[open]');
+        if (!dialog) return ['no dialog'];
+        if (dialog.scrollWidth > dialog.clientWidth + 1) bad.push(`the dialog scrolls sideways (${dialog.scrollWidth} > ${dialog.clientWidth})`);
+        for (const el of dialog.querySelectorAll('*')) {
+          const box = el.getBoundingClientRect();
+          if (!box.width) continue;
+          const label = `${el.tagName.toLowerCase()}.${el.className} "${(el.textContent || '').trim().slice(0, 30)}"`;
+          if (box.left < -1 || box.right > window.innerWidth + 1) bad.push(`off screen: ${label}`);
+          const style = getComputedStyle(el);
+          if (/hidden|clip/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1 && el.tagName !== 'CANVAS') bad.push(`cut off: ${label}`);
+        }
+        return bad.slice(0, 6);
+      });
+
+      await go('Photos');
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: tr('+ Add photos') }).click();
+      await (await chooser).setFiles([{ name: 'Lang.png', mimeType: 'image/png', buffer: png(1200, 800, 40) }]);
+      const mine = page.locator('.asset', { hasText: 'Lang.png' });
+      await expect(mine.locator('img')).toHaveCount(1);
+      await mine.getByRole('button', { name: tr('Watermark {0}', 'Lang.png') }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel(tr('Watermark'), { exact: true }).selectOption({ label: tr('Words, like your name or ©') });
+      await dialog.getByLabel(tr('Where'), { exact: true }).selectOption('tile');
+      await expect(dialog.getByLabel(tr('Repeated mark'), { exact: true })).toBeVisible();
+      expect(await cutOff(), 'photo helper').toEqual([]);
+      await dialog.getByRole('button', { name: tr('Close'), exact: true }).click();
+
+      await go('Publish');
+      await page.getByLabel(tr('Your website’s repository')).fill('rosa/site');
+      await page.getByLabel(tr('Access token')).fill(['github', 'pat', 'E2ETEST'].join('_'));
+      await page.getByRole('button', { name: tr('Connect'), exact: true }).click();
+      await page.getByRole('button', { name: tr('What I have here') }).click();
+      await page.getByRole('button', { name: tr('Publish my website') }).click();
+      await expect(page.getByRole('button', { name: tr('Publish now') })).toBeVisible();
+      expect(await cutOff(), 'publish review').toEqual([]);
+      await page.getByRole('dialog').getByRole('button', { name: tr('Close'), exact: true }).click();
+      await page.getByRole('button', { name: tr('See earlier versions and drafts') }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect(await cutOff(), 'history').toEqual([]);
+    });
+  }
 });
 
 test('theme miniatures are sandboxed and contain no scripts', async ({ page }) => {
