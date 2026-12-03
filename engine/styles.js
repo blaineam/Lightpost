@@ -840,7 +840,9 @@ a.card__row:hover .card__title{text-decoration:underline}
 @media (max-width:520px){.book__days{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;-webkit-overflow-scrolling:touch}.book .btn,.tix .btn,.wait .btn,.gift .btn{width:100%}.book__days .btn,.book__times .btn{flex:0 0 auto;width:auto}.gift .gift__state .btn{margin-right:0}}
 @media (prefers-reduced-motion:reduce){.book *,.tix *,.gift *{transition:none!important}}
 .rsvp fieldset,.rsvp__answer{border:0;padding:0;margin:1rem 0;min-width:0}
-.rsvp select,.rsvp input:not([type=radio]),.rsvp textarea,.book select,.tix select,.wait select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.rsvp select,.rsvp input:not([type=radio]),.rsvp textarea,.book input,.book select,.book textarea,.tix input,.tix select,.wait input,.wait select,.gift input,.gift select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.book,.tix,.rsvp,.gift,.wait{overflow-wrap:anywhere}
+.book .actions .btn,.tix .actions .btn,.wait .btn{margin:0;box-sizing:border-box;max-width:100%}
 .rsvp__answer legend{font-weight:600;margin-bottom:.5rem}
 .tix__code{font-size:1.6rem;font-weight:700;letter-spacing:.12em}
 .gifts{list-style:none;padding:0;margin:0;display:grid;gap:1rem}

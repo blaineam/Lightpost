@@ -1,5 +1,11 @@
 # Changes
 
+## Phone layout of booking, RSVP, tickets and gifts, made sturdier
+
+- Every field and menu in these sections is now as wide as its box and no wider (a long menu choice no longer pushes a form sideways in
+  Safari), long words wrap, and the buttons on the booking and ticket pages have no stray margins. The browser test now runs at 375 and
+  360 px, and again with very wide letters, in Chromium and WebKit.
+
 ## Keyboard and screen-reader fixes after a visitor acts
 
 Pages are now audited after a visitor presses something (an open menu, a quiz result, poll results, an empty form, a booking or RSVP confirmation, tickets and their QR code, a gift registry with a group gift, signing in and the account page, subscriber posts behind a paywall, a timed quiz running out of time, cook mode, a shopping list, a table with no matches, the sign-in code step), with axe and the keyboard. It found five real problems, now fixed:
