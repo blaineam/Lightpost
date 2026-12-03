@@ -72,6 +72,7 @@ export function reviewPublish(app) {
 function revision(app, close, { title, detail, summary, load, restore, label, onPick }) {
   const preview = h('div', { class: 'preview', hidden: true });
   const compare = h('div', { class: 'compare', hidden: true });
+  const pagesBox = h('div', { class: 'pages', hidden: true });
   const line = h('small', {}, summary ?? '');
   const entry = h(
     'li',
@@ -117,6 +118,31 @@ function revision(app, close, { title, detail, summary, load, restore, label, on
           }
           compare.hidden = false;
         }, { 'aria-label': `Compare ${label} with my site` }),
+        restore ? button('Restore one page', async () => {
+          if (!pagesBox.hidden) {
+            pagesBox.hidden = true;
+            return;
+          }
+          try {
+            const from = await load();
+            pagesBox.replaceChildren(
+              h('p', { class: 'help' }, 'Choose a page to bring back. Only that page changes.'),
+              h('ul', {}, from.pages.map((page) => h(
+                'li',
+                {},
+                h('span', {}, raw(page.title), app.site.pages.some((p) => p.id === page.id) ? null : h('small', {}, ' ', '(not on your site now)')),
+                button('Restore this page', async () => {
+                  if (!(await app.confirm('Put this page back the way it was in that version? The rest of your site is left alone, and Undo brings back what you had.', 'Restore page'))) return;
+                  close();
+                  await app.restorePage(from, page.id);
+                }, { 'aria-label': `Restore the page ${page.title}` }),
+              ))),
+            );
+          } catch (error) {
+            pagesBox.replaceChildren(h('p', { class: 'problem' }, raw(tr(error.message))));
+          }
+          pagesBox.hidden = false;
+        }, { 'aria-label': `Restore one page from ${label}` }) : null,
         restore ? button('Restore', async () => {
           if (!(await app.confirm('Load this version into the editor? What is on screen now stays one Undo away, and nothing goes online until you publish.', 'Restore'))) return;
           close();
@@ -126,6 +152,7 @@ function revision(app, close, { title, detail, summary, load, restore, label, on
     ),
     preview,
     compare,
+    pagesBox,
   );
   return { entry, line };
 }

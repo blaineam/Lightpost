@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { backupFiles, readBackup } from '../../engine/backup.js';
-import { describe, diffSites, outline, summarize } from '../../engine/diff.js';
+import { describe, diffSites, outline, restorePage, summarize } from '../../engine/diff.js';
 import { createSection, createPage, normalizeSite } from '../../engine/model.js';
 import { createStarter } from '../../engine/starters.js';
 import { createZip, readZip } from '../../engine/zip.js';
@@ -187,4 +187,32 @@ test('draft names and version lists are cleaned up', async () => {
   assert.deepEqual(plan.revisions, [{ sha: 's', date: 'd', message: '' }]);
   files.set('lightpost-backup.json', JSON.stringify({ format: 'lightpost-backup', version: 1, revisions: 'no' }));
   assert.deepEqual(readBackup(await unpack(files)).revisions, []);
+});
+
+test('one page comes back from another version, and nothing else changes', () => {
+  const old = site();
+  old.media = { m1: { files: [{ path: 'media/a.webp' }], alt: 'x' }, m2: { files: [] } };
+  old.pages[0].sections[0].image = 'm1';
+  const now = structuredClone(old);
+  now.media = {};
+  now.pages[0].title = 'Edited';
+  now.pages[0].sections = [];
+  now.header.sticky = !now.header.sticky;
+  const back = restorePage(now, old, old.pages[0].id);
+  assert.equal(back.replaced, true);
+  assert.deepEqual(back.site.pages[0], old.pages[0]);
+  assert.deepEqual(Object.keys(back.site.media), ['m1']);
+  assert.equal(back.site.header.sticky, now.header.sticky);
+  assert.equal(back.site.pages.length, now.pages.length);
+
+  // A page that was deleted is added again, with an address nobody else uses.
+  const gone = structuredClone(now);
+  const removed = gone.pages.shift();
+  gone.pages.push({ ...structuredClone(removed), id: 'p_other', slug: removed.slug });
+  const added = restorePage(gone, old, old.pages[0].id);
+  assert.equal(added.replaced, false);
+  assert.equal(added.site.pages.at(-1).id, old.pages[0].id);
+  assert.notEqual(added.site.pages.at(-1).slug, removed.slug);
+  assert.equal(restorePage(now, old, 'nope'), null);
+  assert.equal(restorePage(now, undefined, 'nope'), null);
 });

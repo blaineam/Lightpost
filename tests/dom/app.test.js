@@ -1948,3 +1948,64 @@ test('backups show when the last one was made and can remind you', async () => {
   await t.click('Back up now');
   await until(() => t.downloads.length > before, 'downloaded');
 });
+
+test('one page can be brought back from an earlier version without touching the rest', async () => {
+  const server = fakeGitHub({ site: plain('Old') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  const pages = t.app.site.pages.length;
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://x' }]];
+  await publishNow(t);
+  await until(() => t.app.deploy?.state === 'live', 'live');
+  const [first, second] = t.app.site.pages;
+  t.app.update((d) => {
+    d.pages.shift();
+    d.meta.name = 'Changed since';
+  });
+  await t.tab('publish');
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  const row = t.$$('.history .versions li', t.dialog())[0];
+  const open = t.findButton(/^Restore one page from/, row);
+  await t.click(open);
+  await until(() => row.querySelector('.pages li'), 'pages listed');
+  assert.match(row.querySelector('.pages').textContent, /not on your site now/);
+  await t.click(t.findButton(`Restore the page ${first.title}`, row));
+  await t.answer('no');
+  assert.equal(t.app.site.pages.length, pages - 1);
+  await t.click(t.findButton(`Restore the page ${first.title}`, row));
+  await t.answer('yes');
+  await until(() => t.app.site.pages.length === pages, 'page back');
+  assert.equal(t.app.site.meta.name, 'Changed since');
+  assert.match(t.toasts(), /added back/);
+  await t.click('Undo', t.$$('.toast').at(-1));
+  assert.equal(t.app.site.pages.length, pages - 1);
+
+  // A page that is still there is put back where it stands.
+  t.app.update((d) => {
+    d.pages[0].title = 'Scribbled';
+  });
+  await t.tab('publish');
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  const again = t.$$('.history .versions li', t.dialog())[0];
+  await t.click(t.findButton(/^Restore one page from/, again));
+  await until(() => again.querySelector('.pages li'), 'pages listed again');
+  await t.click(t.findButton(`Restore the page ${second.title}`, again));
+  await t.answer('yes');
+  await until(() => /put back the way/.test(t.toasts()), 'replaced');
+  // A version that cannot be read says so, and the list can be closed again.
+  await t.tab('publish');
+  server.failures.set('GET /git/blobs', { status: 500, message: 'broken' });
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  const broken = t.$$('.history .versions li', t.dialog())[0];
+  const toggle = t.findButton(/^Restore one page from/, broken);
+  await t.click(toggle);
+  await until(() => broken.querySelector('.pages .problem'), 'page list problem');
+  await t.click(toggle);
+  assert.ok(broken.querySelector('.pages[hidden]'));
+  server.failures.clear();
+  await t.app.restorePage({ pages: [] }, 'missing');
+});

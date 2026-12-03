@@ -472,3 +472,7 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .preview[hidden], .compare[hidden], .compare-two[hidden] { display: none; }
 @media (max-width: 520px) { .revision .row { width: 100%; } .revision .row button { flex: 1; } }
 .members__codes{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;margin:.5rem 0}
+.pages { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--line); }
+.pages[hidden] { display: none; }
+.pages ul { list-style: none; margin: 0; padding: 0; }
+.pages li { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: space-between; align-items: center; padding: 0.3rem 0; }

@@ -206,6 +206,8 @@
   and files containing secret keys; nothing is replaced until it passes.
 - **Compare before restoring.** Every version and draft in History has **Compare with my site**, which
   lists what restoring it would change, so you know before you load it.
+- **Restore one page.** Bring back a single page from any version or draft without replacing the whole
+  site. A deleted page is added again; Undo undoes it.
 - **Layout.** The review and History dialogs now have their own styles: change cards with a colour edge,
   tidy version rows, and buttons that fill the width on a phone.
 - **Compare any two.** Tick two versions or drafts in History and see what changed between them.

@@ -3322,5 +3322,14 @@
  "Too many tries. Please wait a little and try again.": "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
  "{0}: the day of the event should look like 2027-06-14.": "{0}: イベントの日は 2027-06-14 の形式で入力してください。",
  "Calendar address": "カレンダーのアドレス",
- "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "このアドレスを Apple カレンダー、Google カレンダー、Outlook に追加すると、予約をそこで確認できます。アドレスを知っている人は誰でも予約を読めるため、非公開にしてください。"
+ "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "このアドレスを Apple カレンダー、Google カレンダー、Outlook に追加すると、予約をそこで確認できます。アドレスを知っている人は誰でも予約を読めるため、非公開にしてください。",
+ "Choose a page to bring back. Only that page changes.": "戻したいページを選んでください。変更されるのはそのページだけです。",
+ "Put this page back the way it was in that version? The rest of your site is left alone, and Undo brings back what you had.": "このページをそのバージョンの状態に戻しますか？サイトのほかの部分は変わらず、「元に戻す」で元の状態に戻せます。",
+ "Restore one page": "1ページを復元",
+ "Restore one page from {0}": "{0}から1ページを復元",
+ "Restore page": "ページを復元",
+ "Restore the page {0}": "ページ「{0}」を復元",
+ "Restore this page": "このページを復元",
+ "That page was added back to your site.": "そのページをサイトに戻しました。",
+ "That page was put back the way it was. Everything else is unchanged.": "そのページを元の状態に戻しました。ほかは変更されていません。"
 }

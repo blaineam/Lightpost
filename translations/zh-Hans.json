@@ -3322,5 +3322,14 @@
  "Too many tries. Please wait a little and try again.": "尝试次数过多，请稍等片刻再试。",
  "{0}: the day of the event should look like 2027-06-14.": "{0}：活动日期应类似 2027-06-14。",
  "Calendar address": "日历地址",
- "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "将此地址添加到 Apple 日历、Google 日历或 Outlook，即可在其中查看你的预约。任何拥有该地址的人都能读取预约信息，请妥善保密。"
+ "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "将此地址添加到 Apple 日历、Google 日历或 Outlook，即可在其中查看你的预约。任何拥有该地址的人都能读取预约信息，请妥善保密。",
+ "Choose a page to bring back. Only that page changes.": "请选择要找回的页面。只有该页面会改变。",
+ "Put this page back the way it was in that version? The rest of your site is left alone, and Undo brings back what you had.": "要把此页面恢复成该版本中的样子吗？网站的其余部分不会受影响，可用“撤销”找回你原来的内容。",
+ "Restore one page": "恢复一个页面",
+ "Restore one page from {0}": "从 {0} 恢复一个页面",
+ "Restore page": "恢复页面",
+ "Restore the page {0}": "恢复页面 {0}",
+ "Restore this page": "恢复此页面",
+ "That page was added back to your site.": "该页面已重新添加到你的网站。",
+ "That page was put back the way it was. Everything else is unchanged.": "该页面已恢复原样。其他内容均未更改。"
 }

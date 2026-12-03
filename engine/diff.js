@@ -7,6 +7,7 @@
 // translates the words that come from Lightpost, never the owner's own).
 
 import { createTranslator } from './i18n.js';
+import { uniqueSlug, usedMediaIds } from './model.js';
 import { SECTIONS, STYLE_FIELDS } from './schema.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -184,4 +185,28 @@ export function outline(site) {
     title: page.title,
     sections: (page.sections ?? []).map((section) => ({ id: section.id, hidden: section.hidden === true, ...nameOf(section) })),
   }));
+}
+
+/**
+ * Bring one page back from another version of the site. A page that is still
+ * here is replaced where it stands; one that was removed is added at the end,
+ * with an address nobody else uses. The page's pictures come along if the
+ * current site no longer lists them. Nothing else changes.
+ * @returns {{site: object, replaced: boolean}|null} null when that version has no such page.
+ */
+export function restorePage(site, from, pageId) {
+  const page = from?.pages?.find((p) => p.id === pageId);
+  if (!page) return null;
+  const copy = structuredClone(page);
+  const media = { ...site.media };
+  const mini = { ...from, pages: [copy], media: from.media ?? {}, header: {}, footer: {}, actionBar: {}, banner: {}, menu: {}, meta: {}, brand: {}, links: [] };
+  for (const id of usedMediaIds(mini)) if (!media[id]) media[id] = structuredClone(from.media[id]);
+  const at = site.pages.findIndex((p) => p.id === pageId);
+  const pages = [...site.pages];
+  if (at >= 0) pages[at] = copy;
+  else {
+    copy.slug = uniqueSlug(copy.title, pages.map((p) => p.slug));
+    pages.push(copy);
+  }
+  return { site: { ...site, pages, media }, replaced: at >= 0 };
 }

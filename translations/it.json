@@ -3322,5 +3322,14 @@
  "Too many tries. Please wait a little and try again.": "Troppi tentativi. Attendi un po’ e riprova.",
  "{0}: the day of the event should look like 2027-06-14.": "{0}: il giorno dell’evento deve avere la forma 2027-06-14.",
  "Calendar address": "Indirizzo del calendario",
- "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "Aggiungi questo indirizzo a Calendario di Apple, Google Calendar o Outlook per vedere lì le tue prenotazioni. Chiunque abbia l’indirizzo può leggere le prenotazioni, quindi tienilo privato."
+ "Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.": "Aggiungi questo indirizzo a Calendario di Apple, Google Calendar o Outlook per vedere lì le tue prenotazioni. Chiunque abbia l’indirizzo può leggere le prenotazioni, quindi tienilo privato.",
+ "Choose a page to bring back. Only that page changes.": "Scegli una pagina da recuperare. Cambia solo quella pagina.",
+ "Put this page back the way it was in that version? The rest of your site is left alone, and Undo brings back what you had.": "Rimettere questa pagina com’era in quella versione? Il resto del sito non viene toccato e Annulla riporta ciò che avevi.",
+ "Restore one page": "Ripristina una pagina",
+ "Restore one page from {0}": "Ripristina una pagina da {0}",
+ "Restore page": "Ripristina pagina",
+ "Restore the page {0}": "Ripristina la pagina {0}",
+ "Restore this page": "Ripristina questa pagina",
+ "That page was added back to your site.": "La pagina è stata aggiunta di nuovo al tuo sito.",
+ "That page was put back the way it was. Everything else is unchanged.": "La pagina è tornata com’era. Tutto il resto è invariato."
 }

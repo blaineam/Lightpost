@@ -2,6 +2,7 @@
 // downloads) is injected, so the whole app can be driven in tests.
 
 import { publicUrl } from '../../engine/build.js';
+import { restorePage } from '../../engine/diff.js';
 import { createFromDesign } from '../../engine/goals.js';
 import { samplePath } from '../../engine/samples.js';
 import { createStarter } from '../../engine/starters.js';
@@ -647,6 +648,13 @@ export function createApp({ root, env }) {
       } catch (error) {
         app.toast(error.message, { tone: 'bad' });
       }
+    },
+    /** Bring one page back from an earlier version or draft; the rest of the site stays as it is. */
+    async restorePage(from, pageId) {
+      const result = restorePage(store.site, from, pageId);
+      if (!result) return;
+      store.replace(result.site);
+      app.toast(result.replaced ? 'That page was put back the way it was. Everything else is unchanged.' : 'That page was added back to your site.', { action: 'Undo', onAction: () => app.undo() });
     },
     async disconnect() {
       if (!(await app.confirm('Disconnect from GitHub on this device? Your website stays online.', 'Disconnect'))) return;
