@@ -181,6 +181,7 @@ test('selling the full version reuses the locked download, and can be stopped', 
   await ready(t);
   assert.match(t.dialog().textContent, /cannot stop someone taking a screenshot/);
   await t.click('Sell the unwatermarked photo');
+  await until(() => /seller key/i.test(t.document.querySelector('dialog').textContent), 'the seller key question');
   assert.match(t.document.querySelector('dialog').textContent, /seller key/i, 'asks for the seller key first');
   const seller = t.dialog().querySelector('input[type=password]');
   seller.value = unlocker.createSellerKey();
@@ -207,6 +208,8 @@ test('selling the full version reuses the locked download, and can be stopped', 
   await ready(t);
   assert.match(t.dialog().textContent, /for sale as a locked download/);
   await t.click('Stop selling the full version');
+  await until(() => !t.app.site.media[id].original, 'selling to stop');
+  await t.idle();
   assert.ok(!t.app.site.media[id].original && !t.app.site.media[entry.original]);
   assert.ok(!t.app.page.sections.some((s) => s.type === 'unlock'));
 });
