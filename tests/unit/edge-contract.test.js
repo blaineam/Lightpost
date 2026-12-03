@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import { ROUTES } from '../../edge/worker.js';
+import { LIMITS, ROUTES, handle, sha256 } from '../../edge/worker.js';
+import { sqliteD1 } from '../edge-fakes.js';
 
 let DatabaseSync = null;
 try { ({ DatabaseSync } = await import('node:sqlite')); } catch { /* an older Node: the database test is skipped */ }
@@ -50,4 +51,32 @@ test('the database updates replay from nothing, in order, and again on a databas
   }
   assert.deepEqual(tables(), first);
   db.close();
+});
+
+// A scope the Worker counts under that has no number in LIMITS would be compared with `undefined`, and nothing would ever be limited.
+test('every counted request scope has a real limit, and every limit is counted somewhere', async () => {
+  const source = await readFile(new URL('../../edge/worker.js', import.meta.url), 'utf8');
+  const used = new Set([...source.matchAll(/\blimit(?:By)?\((?:request, )?env, now, '(\w+)'/g)].map((m) => m[1]));
+  assert.ok(used.size >= 20, 'the search found the calls');
+  for (const scope of used) assert.ok(Number.isInteger(LIMITS[scope]) && LIMITS[scope] > 0, `no limit for ${scope}`);
+  const direct = new Set([...source.matchAll(/'(\w+)'\)/g)].map((m) => m[1]));
+  for (const scope of Object.keys(LIMITS)) assert.ok(used.has(scope) || direct.has(scope), `${scope} is never counted`);
+});
+
+// Every public route that looks something up by a name or a secret answers a flood from one address with 429, never with endless answers.
+test('a flood of lookups from one address is stopped on every public route that answers them', { skip: !DatabaseSync }, async () => {
+  const site = 'https://rosa.example';
+  const samples = { id: 'abc1', token: 'T'.repeat(43), item: 'i1', kind: 'rsvp', provider: 'stripe', secret: 'S'.repeat(20) };
+  const fill = (source) => source.replace(/\(\?<(\w+)>(?:[^()]|\([^()]*\))*\)/g, (match, name) => (match.includes('\\d') ? '1' : samples[name] ?? 'x1')).replace(/^\^|\$$/g, '').replaceAll('\\/', '/').replaceAll('\\.', '.');
+  const stopped = [];
+  for (const route of ROUTES.filter((r) => !r.admin && !r.open && !r.hook)) {
+    const env = { DB: sqliteD1(DatabaseSync, MIGRATIONS), SALT: 's', ADMIN_KEY_HASH: await sha256('x'), SITE_ORIGINS: site };
+    const ask = () => handle(new Request(`https://edge.example${fill(route.path.source)}`, { method: route.method, headers: { origin: site, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }, ...(route.method === 'POST' ? { body: '{}' } : {}) }), env, {});
+    let first = 0;
+    for (let n = 1; n <= 310 && !first; n += 1) { if ((await ask()).status === 429) first = n; }
+    if (first) stopped.push(shape(route));
+  }
+  // Routes that refuse an empty body before counting are covered by their own tests; these answer the lookup itself.
+  assert.ok(stopped.length >= 14, `only ${stopped.length} routes were stopped`);
+  assert.ok(stopped.some((r) => r.includes('/b/')) && stopped.some((r) => r.includes('/rsvp/')) && stopped.some((r) => r.includes('/tix/')) && stopped.some((r) => r.includes('/gift/')));
 });

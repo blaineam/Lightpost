@@ -6,6 +6,11 @@
   does not open or a certificate problem, the publish page for broken pages, pictures or a missing sitemap, and the update page for the
   older update button. Items with no single place to fix them (a domain that must be renewed where you bought it) have no link.
 
+## The server's request limits, checked by tests
+
+- A test fails if the server counts a kind of request under a name that has no limit (it would then never be limited), or if a limit is
+  never used. Another floods every public lookup route from one address and checks that each one is stopped with "too many requests".
+
 ## Emails for answers and tickets, and a calendar button
 
 - A guest's first RSVP answer is now emailed back with the personal link to it, and a ticket order is emailed with its check-in code and the
