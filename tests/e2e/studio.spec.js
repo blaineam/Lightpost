@@ -130,7 +130,7 @@ test('download the finished website and a backup', async ({ page }) => {
   }
   expect(files.has('studio/project.json')).toBe(false);
   const backup = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download backup' }).click();
+  await page.getByRole('button', { name: 'Back up my whole site' }).click();
   expect((await backup).suggestedFilename()).toBe('corner-shop-backup.zip');
 });
 
@@ -173,6 +173,7 @@ test.describe('publishing', () => {
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await page.getByRole('button', { name: 'What I have here' }).click();
     await page.getByRole('button', { name: 'Publish my website' }).click();
+    await page.getByRole('button', { name: 'Publish now' }).click();
     await expect(page.getByText('Your website is live.').first()).toBeVisible({ timeout: 20000 });
     expect(JSON.parse(server.read('content/site.json')).meta.name).toBe('Rosa’s Repairs');
     expect(problems).toEqual([]);
