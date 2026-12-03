@@ -144,6 +144,8 @@
   and files containing secret keys; nothing is replaced until it passes.
 - **Compare before restoring.** Every version and draft in History has **Compare with my site**, which
   lists what restoring it would change, so you know before you load it.
+- **Layout.** The review and History dialogs now have their own styles: change cards with a colour edge,
+  tidy version rows, and buttons that fill the width on a phone.
 - **Compare any two.** Tick two versions or drafts in History and see what changed between them.
 - **Backup reminders.** The Publish tab shows when you last backed up and can remind you weekly or monthly,
   with a **Back up now** button in the reminder.
