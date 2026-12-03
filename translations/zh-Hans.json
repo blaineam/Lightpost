@@ -3489,5 +3489,6 @@
  "Zoom in": "放大",
  "add the calories to the nutrition. Search engines show them beside your recipe.": "请在营养信息中添加热量。搜索引擎会把它显示在你的食谱旁边。",
  "add the preparation or cooking time. Search engines show it beside your recipe.": "请添加准备时间或烹饪时间。搜索引擎会把它显示在你的食谱旁边。",
- "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "日期应为“年-月-日”格式，例如 2031-03-14，否则搜索引擎会忽略它。"
+ "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "日期应为“年-月-日”格式，例如 2031-03-14，否则搜索引擎会忽略它。",
+ "Open in my calendar app": "在我的日历应用中打开"
 }

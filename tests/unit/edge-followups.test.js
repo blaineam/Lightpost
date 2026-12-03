@@ -30,8 +30,10 @@ async function setup(extra = {}) {
   const json = async (response) => { const body = await response.json(); return { ...body, state: body.status, status: response.status }; };
   const admin = async (method, path, body) => json(await call(method, path, { key: KEY, origin: null, body }));
   const pub = async (method, path, body) => json(await call(method, path, { body }));
-  const mails = () => sent.filter((s) => s.body.type === 'member-mail').map((s) => s.body);
-  return { env, call, admin, pub, sent, mails, fetch };
+  const everyMail = () => sent.filter((s) => s.body.type === 'member-mail').map((s) => s.body);
+  // The confirmations that carry a personal link (an answer, a ticket) are counted apart, so the other tests count only their own mail.
+  const mails = () => everyMail().filter((m) => !/#(rsvp|ticket)=/.test(m.text));
+  return { env, call, admin, pub, sent, mails, everyMail, fetch };
 }
 
 const PAGE = 'https://rosa.example/book/';
@@ -510,4 +512,23 @@ test('a thank-you list: one line for each guest, with every gift they chose', as
   await admin('POST', '/admin/cfg/registry/gifts', { items: [] });
   assert.match(await (await call('GET', '/admin/export/thanks?id=gifts', { key: KEY, origin: null })).text(), /pan ×2/);
   assert.equal((await call('GET', '/admin/export/thanks?id=gifts', { origin: null })).status, 401);
+});
+
+test('an answer and a ticket are emailed back with their personal link, in the guest\'s language', async () => {
+  const { admin, pub, everyMail } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', page: 'https://rosa.example/party/', capacity: 0, maxGuests: 1, meals: [] });
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', page: 'https://rosa.example/gala/', types: [{ key: 'g', name: 'G', free: false, limit: 0, perOrder: 5, payUrl: '' }] });
+  await admin('POST', '/admin/cfg/rsvp/quiet', { title: 'Quiet', capacity: 0, maxGuests: 1, meals: [] });
+  const answer = await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', lang: 'fr' });
+  const ticket = await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...bo, lang: 'ko' });
+  const [first, second] = everyMail();
+  assert.deepEqual([first.to, first.subject], ['ann@example.com', 'Votre réponse : Party']);
+  assert.ok(first.text.includes(`https://rosa.example/party/#rsvp=${answer.token}`));
+  assert.deepEqual([second.to, second.subject], ['bo@example.com', '티켓 안내: Gala']);
+  assert.ok(second.text.includes(ticket.code));
+  assert.ok(second.text.includes(`https://rosa.example/gala/#ticket=${ticket.token}`));
+  // Answering again does not send another; a section with no page link sends nothing.
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'no' });
+  await pub('POST', '/rsvp/quiet', { ...ann, attending: 'yes' });
+  assert.equal(everyMail().length, 2);
 });

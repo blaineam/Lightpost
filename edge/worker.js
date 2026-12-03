@@ -957,11 +957,11 @@ async function moveBooking({ request, env, ctx, now, fetch, params }) {
 // -- email to guests, and the waiting list --
 
 /** A confirmation, a reminder or "a place opened up", in the guest's language. It is skipped when no page link or email service is set up. */
-async function mailGuest(env, fetch, kind, { config, to, lang: language, when = '', hash = '' }) {
+async function mailGuest(env, fetch, kind, { config, to, lang: language, when = '', hash = '', code = '' }) {
   if (!config.page) return false;
   const link = `${config.page.split('#')[0]}${hash}`;
   const [subject, text] = MAIL_TEXT[kind][lang(language)].map((part) => part
-    .replaceAll('{title}', config.title || new URL(config.page).hostname).replaceAll('{when}', when).replaceAll('{link}', link));
+    .replaceAll('{title}', config.title || new URL(config.page).hostname).replaceAll('{when}', when).replaceAll('{code}', code).replaceAll('{link}', link));
   return sendMail(env, fetch, { to, subject, text });
 }
 
@@ -1045,6 +1045,8 @@ async function saveRsvp({ env, ctx, now, fetch, id, data, mine, answer: { attend
   }
   await later(ctx, Promise.all([
     notify(env, fetch, { type: 'rsvp', id, attending, guests, ...mine, party, at: now }),
+    // The first answer is emailed back with the personal link to it, so the guest need not save the page.
+    token ? mailGuest(env, fetch, 'answered', { config, to: mine.email, lang: guestLang(data), hash: `#rsvp=${token}` }) : false,
     // Someone who had said yes and now cannot (or is bringing fewer) leaves room for the next in line.
     before?.attending === 'yes' && guests < before.guests ? openUp(env, fetch, now, 'rsvp', id, '') : false,
   ]));
@@ -1094,7 +1096,8 @@ async function postOrder({ request, env, ctx, now, fetch, params }) {
   if (data._hp) return [200, { ok: true }];
   const order = { type: str(data.type, 40), quantity: whole(data.quantity, 1, 20, 1), name: str(data.name, 100), email: email(data.email) };
   await limit(request, env, now, 'order');
-  const type = (await loadConfig(env, 'tickets', params.id)).types.find((t) => t.key === order.type) ?? fail(400, 'bad_request');
+  const config = await loadConfig(env, 'tickets', params.id);
+  const type = config.types.find((t) => t.key === order.type) ?? fail(400, 'bad_request');
   if (order.quantity > type.perOrder) fail(400, 'bad_request');
   const [token, hash] = await secret();
   const code = checkInCode();
@@ -1102,7 +1105,11 @@ async function postOrder({ request, env, ctx, now, fetch, params }) {
   const { meta } = await run(env, BOOK_SQL.ORDER_ADD, params.id, type.key, order.quantity, order.name, order.email, code, hash, status, now, type.limit, params.id, type.key, order.quantity, type.limit);
   if (!meta.changes) fail(409, 'sold_out');
   await run(env, BOOK_SQL.ORDER_LANG, guestLang(data), hash);
-  await later(ctx, notify(env, fetch, { type: 'order', id: params.id, ticket: type.name, ...order, status, at: now }));
+  await later(ctx, Promise.all([
+    notify(env, fetch, { type: 'order', id: params.id, ticket: type.name, ...order, status, at: now }),
+    // The ticket is emailed too, with its code and the link back to it.
+    mailGuest(env, fetch, 'ticket', { config, to: order.email, lang: guestLang(data), hash: `#ticket=${token}`, code }),
+  ]));
   return [201, { ok: true, token, code, status, payUrl: status === 'unpaid' ? type.payUrl : '' }];
 }
 
@@ -1621,6 +1628,28 @@ const MAIL_TEXT = {
     ko: ["자리가 났습니다: {title}", "{title}에 자리가 났습니다.\n\n먼저 신청하는 분께 돌아갑니다:\n\n{link}"],
     'pt-BR': ["Surgiu uma vaga: {title}", "Boa notícia: surgiu uma vaga para {title}.\n\nFica com quem pegar primeiro:\n\n{link}"],
     'zh-Hans': ["有空位了：{title}", "好消息：{title} 有空位了。\n\n先到先得：\n\n{link}"],
+  },
+  answered: {
+    en: ["Your answer: {title}", "Thank you. We have your answer for {title}.\n\nTo look at it or change it, open this link:\n\n{link}"],
+    de: ["Deine Antwort: {title}", "Danke. Wir haben deine Antwort für {title}.\n\nUm sie anzusehen oder zu ändern, öffne diesen Link:\n\n{link}"],
+    es: ["Tu respuesta: {title}", "Gracias. Hemos recibido tu respuesta para {title}.\n\nPara verla o cambiarla, abre este enlace:\n\n{link}"],
+    fr: ["Votre réponse : {title}", "Merci. Nous avons bien reçu votre réponse pour {title}.\n\nPour la consulter ou la modifier, ouvrez ce lien :\n\n{link}"],
+    it: ["La tua risposta: {title}", "Grazie. Abbiamo ricevuto la tua risposta per {title}.\n\nPer vederla o cambiarla, apri questo link:\n\n{link}"],
+    ja: ["ご回答: {title}", "ありがとうございます。{title} へのご回答を受け付けました。\n\n確認・変更は次のリンクから:\n\n{link}"],
+    ko: ["답변 안내: {title}", "감사합니다. {title}에 대한 답변을 받았습니다.\n\n확인하거나 변경하려면 아래 링크를 여세요:\n\n{link}"],
+    'pt-BR': ["Sua resposta: {title}", "Obrigado. Recebemos sua resposta para {title}.\n\nPara ver ou mudar, abra este link:\n\n{link}"],
+    'zh-Hans': ["你的回复：{title}", "谢谢。我们已收到你对 {title} 的回复。\n\n如需查看或更改，请打开此链接：\n\n{link}"],
+  },
+  ticket: {
+    en: ["Your ticket: {title}", "Thank you. Your ticket code for {title} is {code}. Show it at the door.\n\nTo see your ticket again, open this link:\n\n{link}"],
+    de: ["Dein Ticket: {title}", "Danke. Dein Ticketcode für {title} lautet {code}. Zeige ihn am Eingang vor.\n\nUm dein Ticket wieder zu sehen, öffne diesen Link:\n\n{link}"],
+    es: ["Tu entrada: {title}", "Gracias. El código de tu entrada para {title} es {code}. Muéstralo en la puerta.\n\nPara volver a ver tu entrada, abre este enlace:\n\n{link}"],
+    fr: ["Votre billet : {title}", "Merci. Le code de votre billet pour {title} est {code}. Présentez-le à l’entrée.\n\nPour revoir votre billet, ouvrez ce lien :\n\n{link}"],
+    it: ["Il tuo biglietto: {title}", "Grazie. Il codice del tuo biglietto per {title} è {code}. Mostralo all’ingresso.\n\nPer rivedere il biglietto, apri questo link:\n\n{link}"],
+    ja: ["チケット: {title}", "ありがとうございます。{title} のチケットコードは {code} です。入口でご提示ください。\n\nチケットをもう一度見るには次のリンクを開いてください:\n\n{link}"],
+    ko: ["티켓 안내: {title}", "감사합니다. {title} 티켓 코드는 {code}입니다. 입구에서 보여 주세요.\n\n티켓을 다시 보려면 아래 링크를 여세요:\n\n{link}"],
+    'pt-BR': ["Seu ingresso: {title}", "Obrigado. O código do seu ingresso para {title} é {code}. Mostre na entrada.\n\nPara ver o ingresso de novo, abra este link:\n\n{link}"],
+    'zh-Hans': ["你的门票：{title}", "谢谢。你在 {title} 的门票代码是 {code}，请在入口出示。\n\n如需再次查看门票，请打开此链接：\n\n{link}"],
   },
 };
 

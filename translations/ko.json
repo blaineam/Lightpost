@@ -3489,5 +3489,6 @@
  "Zoom in": "확대",
  "add the calories to the nutrition. Search engines show them beside your recipe.": "영양 정보에 칼로리를 입력하세요. 검색 엔진이 레시피 옆에 표시합니다.",
  "add the preparation or cooking time. Search engines show it beside your recipe.": "준비 시간 또는 조리 시간을 입력하세요. 검색 엔진이 레시피 옆에 표시합니다.",
- "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "날짜는 2031-03-14처럼 연-월-일 형식이어야 합니다. 그렇지 않으면 검색 엔진이 무시합니다."
+ "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "날짜는 2031-03-14처럼 연-월-일 형식이어야 합니다. 그렇지 않으면 검색 엔진이 무시합니다.",
+ "Open in my calendar app": "내 캘린더 앱에서 열기"
 }

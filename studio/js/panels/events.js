@@ -256,6 +256,7 @@ export function eventsPanel(app) {
       waiting.length ? h('p', {}, button('Download waiting list', () => attempt(async (c) => save(app, 'waitlist.csv', await c.get(`/admin/export/waitlist?id=${item.id}`))))) : null,
       mailBox,
       feed ? field('Calendar address', feedBox, 'Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.') : null,
+      feed ? h('p', {}, h('a', { class: 'btn', href: feed.replace(/^https?:/, 'webcal:') }, tr('Open in my calendar app'))) : null,
       rotate ? h('p', { class: 'help' }, rotate, ' ', tr('The old address stops working at once. Do this if it was shared by mistake.')) : null,
       kind.door ? h('div', { class: 'inbox__section inbox__door' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', checkIn), scanner ? button('Scan with the camera', scan) : h('p', { class: 'help' }, 'This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.'), camera, door) : null,
     );

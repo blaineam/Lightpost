@@ -1,5 +1,12 @@
 # Changes
 
+## Emails for answers and tickets, and a calendar button
+
+- A guest's first RSVP answer is now emailed back with the personal link to it, and a ticket order is emailed with its check-in code and the
+  link back to the ticket (needs the email service and the section's page address, as for booking confirmations). In the guest's language.
+- **Open in my calendar app** beside your booking calendar address subscribes your phone or computer in one press.
+- Translated into all nine languages.
+
 ## The first-run questions are easier on a phone
 
 - On a phone the interview's buttons stay at the bottom of the screen (Next on its own line, Skip and Not now side by side), so a long

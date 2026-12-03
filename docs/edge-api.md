@@ -220,7 +220,7 @@ and `DELETE /admin/cfg/<kind>/<id>` removes one (the answers stay).
 
 ### Email to guests
 
-Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a `page` in the section's setup; with either missing nothing is sent and everything else works. The words come in the guest's language (`lang`, one of the nine; English otherwise): a confirmation with a link to see, move or cancel the booking (`<page>#manage=<token>`), **one reminder** the day before (a booking's day by the owner's `zone`, an event's `date` by UTC, for people who said yes, and tickets that are free or paid), and "a place opened up". Reminders are sent by the scheduled run (the same daily schedule as the tidy-up) and each guest gets one. The Worker's `remind(env, now, fetch)` is exported for testing.
+Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a `page` in the section's setup; with either missing nothing is sent and everything else works. The words come in the guest's language (`lang`, one of the nine; English otherwise): a confirmation with a link to see, move or cancel the booking (`<page>#manage=<token>`), **one reminder** the day before (a booking's day by the owner's `zone`, an event's `date` by UTC, for people who said yes, and tickets that are free or paid), "a place opened up", the first RSVP answer from an address (with `<page>#rsvp=<token>`), and a ticket order (with its check-in code and `<page>#ticket=<token>`). Reminders are sent by the scheduled run (the same daily schedule as the tidy-up) and each guest gets one. The Worker's `remind(env, now, fetch)` is exported for testing.
 
 ### RSVPs
 

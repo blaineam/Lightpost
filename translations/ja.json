@@ -3489,5 +3489,6 @@
  "Zoom in": "拡大",
  "add the calories to the nutrition. Search engines show them beside your recipe.": "栄養成分にカロリーを入力してください。検索エンジンがレシピの横に表示します。",
  "add the preparation or cooking time. Search engines show it beside your recipe.": "準備時間または調理時間を入力してください。検索エンジンがレシピの横に表示します。",
- "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "日付は 2031-03-14 のように「年-月-日」で入力してください。そうでないと検索エンジンに無視されます。"
+ "the date should be year-month-day, like 2031-03-14, or search engines ignore it.": "日付は 2031-03-14 のように「年-月-日」で入力してください。そうでないと検索エンジンに無視されます。",
+ "Open in my calendar app": "カレンダーアプリで開く"
 }

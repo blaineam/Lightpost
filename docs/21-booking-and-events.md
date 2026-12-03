@@ -40,7 +40,7 @@ Add **Gift registry** and list the gifts: name, a link to where to buy it, a pri
 
 ## Your own calendar
 
-Under a Booking section's list, **Calendar address** is a private web address. Add it to Apple Calendar, Google Calendar or Outlook (as a subscribed calendar) and every booking shows up there, with the guest's name, room and contact details, and cancelled ones disappear. Anyone who has the address can read the bookings, so treat it like a password. If it was shared by mistake, press **Make a new address**: the old one stops working at once. Lightpost's server keeps no log of it.
+Under a Booking section's list, **Calendar address** is a private web address. Add it to Apple Calendar, Google Calendar or Outlook (as a subscribed calendar) and every booking shows up there, with the guest's name, room and contact details, and cancelled ones disappear. Anyone who has the address can read the bookings, so treat it like a password. **Open in my calendar app** subscribes your phone or computer in one press. If it was shared by mistake, press **Make a new address**: the old one stops working at once. Lightpost's server keeps no log of it.
 
 ## Writing to your guests
 
@@ -48,7 +48,7 @@ Under a guest list, **Message your guests** sends one email to everyone on it: t
 
 ## Emails and reminders
 
-If your server can send email (the same service as for members: set it up in the Helper) the guest gets a **confirmation** of a booking with their link, **one reminder the day before**, and a **place opened up** message from a waiting list, in their own language. For this, set the section's address (the editor does it from your site's address when you **Send my setup**), and for RSVP and tickets type the **Day of the event**. Without email nothing is sent and everything else still works.
+If your server can send email (the same service as for members: set it up in the Helper) the guest gets a **confirmation** of a booking with their link, an email with the **personal link to their RSVP answer** after their first answer, an email with their **ticket code** and the link back to the ticket, **one reminder the day before**, and a **place opened up** message from a waiting list, in their own language. For this, set the section's address (the editor does it from your site's address when you **Send my setup**), and for RSVP and tickets type the **Day of the event**. Without email nothing is sent and everything else still works.
 
 ## Lists for you, and print-outs
 

@@ -240,6 +240,8 @@ test('a booking section shows a private calendar address to subscribe to', async
   const box = t.panel.querySelector('input[readonly]');
   assert.equal(box.value, `${EDGE}/cal/s_book/${'a'.repeat(64)}.ics`);
   assert.match(t.text(), /Calendar address/);
+  // One press opens the owner's calendar app on the same address.
+  assert.equal(t.panel.querySelector('a[href^="webcal:"]').getAttribute('href'), `webcal://edge.example/cal/s_book/${'a'.repeat(64)}.ics`);
   box.dispatchEvent(new t.window.Event('focus'));
   t.choose('rsvp/s_rsvp');
   t.press('Show guests and orders');
