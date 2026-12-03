@@ -48,7 +48,14 @@ async function fits(page, where = 'main') {
   const bad = await page.evaluate((selector) => {
     const width = document.documentElement.clientWidth;
     const found = [];
-    if (document.documentElement.scrollWidth > width) found.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${width}`);
+    if (document.documentElement.scrollWidth > width) {
+      found.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${width}`);
+      // Say what is too wide, so a failure on another machine can be understood from its log.
+      for (const el of document.querySelectorAll('body *')) {
+        const box = el.getBoundingClientRect();
+        if (box.right > width + 0.5 && !el.closest('.book__days, .hp')) found.push(`  wide: ${el.tagName.toLowerCase()}.${el.className} ${Math.round(box.left)}..${Math.round(box.right)}`);
+      }
+    }
     for (const el of document.querySelectorAll(`${selector} *`)) {
       const box = el.getBoundingClientRect();
       if (!box.width || !box.height || el.closest('[hidden], .hp, svg, .sr-only')) continue;
