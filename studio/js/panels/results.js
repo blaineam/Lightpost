@@ -57,7 +57,7 @@ export function resultsPanel(app, section) {
 
   async function show() {
     problem.textContent = '';
-    const base = app.site.edge.url;
+    const base = app.site.edge.adminUrl || app.site.edge.url;
     if (!base) {
       problem.textContent = tr('Add your server address in the Grow tab first.');
       return;
