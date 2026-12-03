@@ -218,7 +218,8 @@ test('a page prints without menus or banners, in ink, with link addresses and re
   await expect(page.locator('.banner')).toBeHidden();
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('main p')).color)).toBe('rgb(17, 17, 17)');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('main a[href^="https://partner"]'), '::after').content)).toContain('https://partner.example.net/offers');
+  // Chrome and Safari resolve attr(href) to the address; Firefox reports the rule as written.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('main a[href^="https://partner"]'), '::after').content)).toMatch(/https:\/\/partner\.example\.net\/offers|attr\(href\)/);
   await expect(page.locator('.data-scroll').first()).toHaveCSS('overflow-x', 'visible');
   await expect(page.locator('.data-table thead').first()).toHaveCSS('display', 'table-header-group');
   await expect(page.locator('.data-table tbody tr').first()).toHaveCSS('break-inside', 'avoid');
