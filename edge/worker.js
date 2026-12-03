@@ -93,6 +93,7 @@ export const SQL = {
   PLAY_TOTAL: "SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ? AND kind = 'poll'",
   PLAY_LIST: 'SELECT id, kind, answers, score, max, result, at FROM play_entries WHERE play_id = ? ORDER BY id DESC LIMIT ?',
   PLAY_TOP: "SELECT json_extract(answers, '$.nick') AS nick, score, max FROM play_entries WHERE play_id = ? AND kind = 'quiz' AND score IS NOT NULL AND json_extract(answers, '$.nick') IS NOT NULL AND json_extract(answers, '$.nick') != '' ORDER BY score DESC, id ASC LIMIT 10",
+  PLAY_BOARD_CLEAR: "UPDATE play_entries SET answers = json_remove(answers, '$.nick') WHERE play_id = ? AND kind = 'quiz' AND json_extract(answers, '$.nick') IS NOT NULL",
   PLAY_COUNT: 'SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ?',
   PLAY_SUMMARY: 'SELECT play_id, kind, COUNT(*) AS total, MAX(at) AS last FROM play_entries GROUP BY play_id, kind ORDER BY last DESC LIMIT 200',
   PLAY_GET: 'SELECT id, kind, answers FROM play_entries WHERE id = ? AND play_id = ?',
@@ -585,6 +586,12 @@ async function adminDeletePlay({ env, params }) {
 
 async function adminClearPlay({ env, params }) {
   await batch(env, [[SQL.PLAY_CLEAR, params.id], [SQL.PLAY_TALLY_CLEAR, params.id]]);
+  return [200, { ok: true }];
+}
+
+/** Empties a quiz's top scores board but keeps every answer and score. */
+async function adminResetBoard({ env, params }) {
+  await run(env, SQL.PLAY_BOARD_CLEAR, params.id);
   return [200, { ok: true }];
 }
 
@@ -2586,6 +2593,7 @@ export const ROUTES = [
   { method: 'GET', path: P('/admin/play'), admin: true, run: adminPlays },
   { method: 'GET', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminPlay },
   { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminClearPlay },
+  { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/board'), admin: true, run: adminResetBoard },
   { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<entry>\\d{1,15})'), admin: true, run: adminDeletePlay },
   { method: 'DELETE', path: P('/admin/forms/(?<id>\\d{1,15})'), admin: true, run: adminDeleteForm },
   { method: 'GET', path: P('/admin/subscribers'), admin: true, run: adminSubscribers },

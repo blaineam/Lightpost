@@ -91,6 +91,19 @@ test('the owner reads totals and bars, goes through responses one at a time and 
   await until(() => t.seen.some((c) => c.method === 'DELETE' && c.path === `/admin/play/${playKey(quiz.id)}`));
 });
 
+test('a quiz with a top scores board can have the board emptied without losing answers', async () => {
+  const board = createSection('quiz', { board: true, questions: quiz.questions, tiers: [] });
+  const t = setup({ section: board, stored: 'lp_good' });
+  t.press('Show results');
+  await until(() => /2 responses/.test(t.text()));
+  t.press('Reset the top scores board');
+  await until(() => t.seen.some((c) => c.method === 'DELETE' && c.path === `/admin/play/${playKey(board.id)}/board`));
+  const plain = setup({ stored: 'lp_good' });
+  plain.press('Show results');
+  await until(() => /2 responses/.test(plain.text()));
+  assert.equal([...plain.panel.querySelectorAll('button')].some((b) => b.textContent === 'Reset the top scores board'), false);
+});
+
 test('a poll, a survey and an empty result say what they have', async () => {
   const poll = createSection('poll', { question: 'Lunch?', options: 'Pizza\nTacos' });
   const items = Array.from({ length: 3 }, (_, i) => ({ id: i + 1, kind: 'poll', answers: { c: [String(i % 2)] }, score: null, max: null, result: '', at: 1700000000000 }));

@@ -82,6 +82,13 @@ for (const [label, makeDb] of databases) {
     assert.equal((await play(8, 'Cheat', 9)).status, 400);
     assert.deepEqual(await (await call('GET', '/p/other/top')).json(), { items: [] });
     assert.equal((await call('GET', '/p/quiz/top', { origin: 'https://evil.example' })).status, 403);
+    // the owner can empty the board without losing a single answer or score
+    assert.equal((await call('DELETE', '/admin/play/quiz/board', { key: KEY, origin: null })).status, 200);
+    assert.equal((await call('DELETE', '/admin/play/quiz/board')).status, 401);
+    assert.deepEqual((await (await call('GET', '/p/quiz/top')).json()).items, []);
+    const kept = await (await call('GET', '/admin/play/quiz', { key: KEY, origin: null })).json();
+    assert.equal(kept.total, 7);
+    assert.ok(kept.items.every((i) => i.answers.nick === undefined));
   });
 
   test(`${label}: too many answers from one place are slowed down`, async () => {

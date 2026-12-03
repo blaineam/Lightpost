@@ -110,6 +110,10 @@ export function resultsPanel(app, section) {
       await api.remove(`/admin/play/${play}`);
       show();
     }, { class: 'quiet danger' });
+    const reset = section.board ? button('Reset the top scores board', async () => {
+      await api.remove(`/admin/play/${play}/board`);
+      show();
+    }, { class: 'quiet' }) : null;
     body.replaceChildren(
       h('p', {}, raw(tr('{0} responses', data.total))),
       data.total > items.length ? h('p', { class: 'help' }, raw(tr('The charts and the spreadsheet use the latest {0}.', items.length))) : null,
@@ -129,6 +133,7 @@ export function resultsPanel(app, section) {
       h('div', { class: 'row' },
         button('Download spreadsheet', () => save(app, `${play}.csv`, responsesCsv(section, items))),
         button('Download every response (questions by number)', async () => save(app, `${play}-all.csv`, await api.get(`/admin/export/play?playId=${play}`)))),
+      reset,
       clear,
     );
   }

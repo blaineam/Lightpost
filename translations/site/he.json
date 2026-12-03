@@ -91,6 +91,7 @@
  "Done: {0}": "בוצע: {0}",
  "Done.": "בוצע.",
  "Download {0}": "הורדת {0}",
+ "Download my data": "הורדת הנתונים שלי",
  "Education": "השכלה",
  "Eid Mubarak!": "עיד מובארכּ!",
  "Email address": "כתובת אימייל",
@@ -417,6 +418,7 @@
  "Your browser cannot keep the screen on, so it may dim.": "הדפדפן שלכם לא יכול להשאיר את המסך דלוק, ולכן הוא עלול לעמעם.",
  "Your code": "הקוד שלכם",
  "Your comment": "התגובה שלכם",
+ "Your data was downloaded.": "הנתונים שלך הורדו.",
  "Your details": "הפרטים שלך",
  "Your email": "האימייל שלכם",
  "Your email app will open with your answers, ready to send.": "אפליקציית האימייל שלכם תיפתח עם התשובות, מוכנות לשליחה.",
@@ -434,7 +436,5 @@
  "Your shopping list is kept on this device only.": "רשימת הקניות שלכם נשמרת במכשיר הזה בלבד.",
  "Your subscription is still running. Cancel it first, then delete your account.": "המנוי שלך עדיין פעיל. בטל אותו קודם ואז מחק את החשבון.",
  "Your subscriptions": "המנויים שלך",
- "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
- "Download my data": "הורדת הנתונים שלי",
- "Your data was downloaded.": "הנתונים שלך הורדו."
+ "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה."
 }

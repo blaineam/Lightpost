@@ -1,5 +1,9 @@
 # Changes
 
+## Reset a quiz's top scores board
+
+- **Reset the top scores board** in Results and answers empties the board for a new round and keeps every answer and score. Edge: `DELETE /admin/play/<id>/board`. Wording in all nine languages.
+
 ## What the extras need, and a mail-records check
 
 - The last screen of the first-run questions now says what each extra you ticked needs (your small server, and a mail service for members) before you build.

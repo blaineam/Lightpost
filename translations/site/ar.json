@@ -91,6 +91,7 @@
  "Done: {0}": "تم: {0}",
  "Done.": "تم.",
  "Download {0}": "تنزيل {0}",
+ "Download my data": "تنزيل بياناتي",
  "Education": "التعليم",
  "Eid Mubarak!": "عيد مبارك!",
  "Email address": "البريد الإلكتروني",
@@ -417,6 +418,7 @@
  "Your browser cannot keep the screen on, so it may dim.": "لا يستطيع متصفحك إبقاء الشاشة مضاءة، لذا قد تخفت.",
  "Your code": "رمزك",
  "Your comment": "تعليقك",
+ "Your data was downloaded.": "تم تنزيل بياناتك.",
  "Your details": "بياناتك",
  "Your email": "بريدك الإلكتروني",
  "Your email app will open with your answers, ready to send.": "سيُفتح تطبيق البريد الإلكتروني ومعه إجاباتك جاهزة للإرسال.",
@@ -434,7 +436,5 @@
  "Your shopping list is kept on this device only.": "تُحفظ قائمة التسوق على هذا الجهاز فقط.",
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
- "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
- "Download my data": "تنزيل بياناتي",
- "Your data was downloaded.": "تم تنزيل بياناتك."
+ "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب."
 }

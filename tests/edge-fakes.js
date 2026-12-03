@@ -101,6 +101,14 @@ export function fakeD1() {
     },
     [SQL.PLAY_GET]: ([id, play]) => ({ results: t.play.filter((e) => e.id === id && e.play_id === play) }),
     [SQL.PLAY_DELETE]: ([id, play]) => removeWhere(t.play, (e) => e.id === id && e.play_id === play),
+    [SQL.PLAY_BOARD_CLEAR]: ([play]) => {
+      let changes = 0;
+      for (const e of t.play) {
+        const a = JSON.parse(e.answers);
+        if (e.play_id === play && e.kind === 'quiz' && a.nick !== undefined) { delete a.nick; e.answers = JSON.stringify(a); changes++; }
+      }
+      return done({ changes });
+    },
     [SQL.PLAY_CLEAR]: ([play]) => removeWhere(t.play, (e) => e.play_id === play),
     [SQL.TICKET_STATUS]: ([status, updated, id]) => { Object.assign(t.tickets.find((x) => x.id === id), { status, updated }); return done({ changes: 1 }); },
   };
