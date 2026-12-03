@@ -342,12 +342,24 @@ const WHY = [
   [/forms and sign-ups server did not answer/, 'Messages and sign-ups sent from your site are lost until it is back.'],
   [/forms and sign-ups address looks wrong/, 'Forms and sign-ups on your site probably do not reach you.'],
 ];
+/** A button-like link to the page on GitHub where the fix is done, matched on the finding's title. */
+const FIX = [
+  [/^Your website did not open|security certificate/, 'settings/pages', 'Open your website’s Pages settings on GitHub'],
+  [/did not open$|did not load$|Search engines cannot find a sitemap/, 'actions/workflows/publish.yml', 'Open the publish page on GitHub, then press Run workflow to publish again'],
+  [/update button is the older kind/, 'actions/workflows/update.yml', 'Open the update page on GitHub'],
+];
+export function fixLink(title, repo) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '')) return '';
+  const hit = FIX.find(([pattern]) => pattern.test(title));
+  return hit ? `[${hit[2]}](https://github.com/${repo}/${hit[1]})` : '';
+}
+
 const whyOf = (title) => WHY.find(([pattern]) => pattern.test(title))?.[1] ?? '';
 
 const HEADINGS = { fix: 'Please fix these', soon: 'Worth doing soon', tip: 'Good to know' };
 
 /** The issue, in plain words. `ok` means there is nothing to fix. */
-export function renderReport(findings, { siteUrl, now = new Date() }) {
+export function renderReport(findings, { siteUrl, now = new Date(), repo = '' }) {
   const needed = findings.filter((f) => f.level !== 'tip');
   const lines = [MARKER, `We checked **${siteUrl}** on ${now.toISOString().slice(0, 10)}.`, ''];
   if (!needed.length) lines.push('Everything looks good. Nothing needs your attention.');
@@ -358,6 +370,8 @@ export function renderReport(findings, { siteUrl, now = new Date() }) {
     for (const f of group) {
       const why = whyOf(f.title);
       lines.push(`### ${f.title}`, '', ...(why ? [`**Why it matters:** ${why}`, ''] : []), f.how, '');
+      const link = fixLink(f.title, repo);
+      if (link) lines.push(`**Fix it:** ${link}`, '');
       for (const item of f.items.slice(0, LIMITS.listed)) lines.push(`- ${item}`);
       if (f.items.length > LIMITS.listed) lines.push(`- …and ${f.items.length - LIMITS.listed} more`);
       if (f.items.length) lines.push('');
@@ -428,7 +442,7 @@ export async function main({ env = process.env, root = ENGINE_ROOT, fetch: fetch
   }
   const updateWorkflow = await readFile(join(root, '.github/workflows/update.yml'), 'utf8').catch(() => null);
   const findings = await runChecks({ siteUrl, fetch: fetchFn, now, certificate, siteJson, updateWorkflow });
-  const report = renderReport(findings, { siteUrl, now });
+  const report = renderReport(findings, { siteUrl, now, repo });
   log(report.body);
   if (!repo || !env.GITHUB_TOKEN) {
     log('No GitHub token here, so no issue was written.');

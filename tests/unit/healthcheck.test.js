@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { LABEL, MARKER, checkSitemap, crawl, domainExpiry, extractLinks, fail, githubApi, internal, main, outside, pageNotes, readCertificate, renderReport, runChecks, sitemapPages, syncIssue } from '../../scripts/healthcheck.mjs';
+import { LABEL, MARKER, checkSitemap, crawl, domainExpiry, extractLinks, fail, githubApi, fixLink, internal, main, outside, pageNotes, readCertificate, renderReport, runChecks, sitemapPages, syncIssue } from '../../scripts/healthcheck.mjs';
 import { kitchenSink } from '../fixtures.js';
 
 const BASE = 'https://rosa.example/';
@@ -398,4 +398,20 @@ test('each kind of finding says in one plain sentence why it matters', () => {
   }
   const { body } = renderReport([{ level: 'soon', title: 'Something new', how: 'Do it', items: [] }], { siteUrl: BASE, now: NOW });
   assert.doesNotMatch(body, /Why it matters/);
+});
+
+test('findings point to the GitHub page where the fix is done', () => {
+  const link = (title, repo = 'rosa/site') => fixLink(title, repo);
+  assert.match(link('Your website did not open'), /\(https:\/\/github\.com\/rosa\/site\/settings\/pages\)$/);
+  assert.match(link('Your security certificate has run out'), /settings\/pages/);
+  assert.match(link('2 pages linked from your site did not open'), /actions\/workflows\/publish\.yml/);
+  assert.match(link('1 picture or file did not load'), /publish\.yml/);
+  assert.match(link('Search engines cannot find a sitemap'), /publish\.yml/);
+  assert.match(link('Your update button is the older kind'), /update\.yml/);
+  assert.equal(link('Your domain name has expired'), '');
+  assert.equal(link('Your website did not open', ''), '');
+  assert.equal(link('Your website did not open', 'not a repo'), '');
+  const finding = { level: 'fix', title: 'Your website did not open', how: 'Look', items: [] };
+  assert.match(renderReport([finding], { siteUrl: BASE, now: NOW, repo: 'rosa/site' }).body, /\*\*Fix it:\*\* \[Open your website’s Pages settings on GitHub\]\(https:\/\/github\.com\/rosa\/site\/settings\/pages\)/);
+  assert.doesNotMatch(renderReport([finding], { siteUrl: BASE, now: NOW }).body, /Fix it/);
 });

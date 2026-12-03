@@ -16,7 +16,7 @@ Every Monday, and whenever you choose **Actions, Check my website, Run workflow*
 - whether your copy still has the older kind of update button, with how to get the newer one;
 - the same check-up the editor shows under **Publish**, run on `content/site.json`.
 
-Each item in it starts with one plain sentence under **Why it matters** (for example, that browsers warn visitors when a certificate has run out), then says what to do. It then opens **one** issue in your repository called "Your website check-up", with what to fix, most urgent first. The next week it updates that same issue, and when everything is fine it adds a note and closes it. You are never sent a new issue each week.
+Each item in it starts with one plain sentence under **Why it matters** (for example, that browsers warn visitors when a certificate has run out), then says what to do, with a **Fix it** link to the GitHub page where the fix is done (your Pages settings, the publish page or the update page) when there is one. It then opens **one** issue in your repository called "Your website check-up", with what to fix, most urgent first. The next week it updates that same issue, and when everything is fine it adds a note and closes it. You are never sent a new issue each week.
 
 It does nothing until your site is published, and it does not run in copies that are not websites. To turn it off, add a repository variable named `HEALTHCHECK` with the value `off` (Settings, Secrets and variables, Actions, Variables). If it cannot find your address, add a variable named `SITE_URL`.
 

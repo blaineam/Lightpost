@@ -1,5 +1,11 @@
 # Changes
 
+## Check-up items link to where the fix is done
+
+- The weekly check-up's items now end with a **Fix it** link to the right page on your own repository: Pages settings for a website that
+  does not open or a certificate problem, the publish page for broken pages, pictures or a missing sitemap, and the update page for the
+  older update button. Items with no single place to fix them (a domain that must be renewed where you bought it) have no link.
+
 ## Emails for answers and tickets, and a calendar button
 
 - A guest's first RSVP answer is now emailed back with the personal link to it, and a ticket order is emailed with its check-in code and the
