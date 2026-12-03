@@ -41,7 +41,7 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
     if (init.headers.authorization !== 'Bearer lp_good') return reply({ error: 'unauthorized' }, { status: 401 });
     if (down) return reply({ error: 'server' }, { status: 500 });
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv; charset=utf-8' });
-    if (path === '/admin/notify') return mailFails ? reply({ error: 'mail_not_ready' }, { status: 409 }) : reply({ ok: true, sent: 2, total: 3 });
+    if (path === '/admin/notify') return mailFails === 'rate' ? reply({ error: 'rate_limited' }, { status: 429 }) : mailFails ? reply({ error: 'mail_not_ready' }, { status: 409 }) : reply({ ok: true, sent: 2, total: 3 });
     if (path.startsWith('/admin/checkin')) return init.body.includes('NOPE') ? reply({ error: 'not_found' }, { status: 404 }) : reply({ ok: true, checkedIn: 1, quantity: 2, name: 'Ann', already: 1 });
     if (init.method === 'GET' && path.startsWith('/admin/calendar?')) return reply({ path: `/cal/s_book/${'a'.repeat(64)}.ics` });
     if (init.method === 'GET' && path.startsWith('/admin/waitlist?')) return reply({ items: waiting ? WAITING : [] });
@@ -307,15 +307,22 @@ test('the owner can write to the guests on a list, after a second press to be su
   t.choose('rsvp/s_rsvp');
   t.press('Show guests and orders');
   await until(() => /Message your guests/.test(t.text()), 'box');
-  const [subject, message] = [...t.panel.querySelectorAll('.inbox__section input[type=text], .inbox__section textarea')];
+  const [subject, message] = [...t.panel.querySelectorAll('.inbox__section input:not([type=email]), .inbox__section textarea')];
   assert.equal(t.panel.querySelectorAll('.inbox__section select option').length, 2);
   // Nothing is sent without words.
   t.press('Send the message');
   await until(() => /Write a subject and a message first/.test(t.text()), 'words');
+  assert.match(t.text(), /not for marketing or newsletters/i);
   subject.value = 'Parking';
   subject.dispatchEvent(new t.window.Event('input'));
   message.value = 'Use the side gate.';
   message.dispatchEvent(new t.window.Event('input'));
+  // And somewhere for replies to go.
+  t.press('Send the message');
+  await until(() => /Add the address where replies should go/.test(t.text()), 'reply address');
+  const reply = t.panel.querySelector('.inbox__section input[type=email]');
+  reply.value = 'host@rosa.example';
+  reply.dispatchEvent(new t.window.Event('input'));
   const audience = t.panel.querySelector('.inbox__section select');
   audience.value = 'all';
   audience.dispatchEvent(new t.window.Event('change'));
@@ -324,12 +331,16 @@ test('the owner can write to the guests on a list, after a second press to be su
   assert.equal(t.seen.some((s) => s.path === '/admin/notify'), false, 'the first press only asks');
   t.press('Press again to send it to everyone chosen');
   await until(() => /Sent to 2 of 3 people/.test(t.text()), 'sent');
-  assert.deepEqual(t.seen.find((s) => s.path === '/admin/notify').body, { id: 's_rsvp', kind: 'rsvp', audience: 'all', subject: 'Parking', message: 'Use the side gate.' });
+  assert.deepEqual(t.seen.find((s) => s.path === '/admin/notify').body, { id: 's_rsvp', kind: 'rsvp', audience: 'all', replyTo: 'host@rosa.example', subject: 'Parking', message: 'Use the side gate.' });
   // A server that cannot send email says so, and a wrong key is still a wrong key.
   t.mailFails(true);
   t.press('Send the message');
   t.press('Press again to send it to everyone chosen');
   await until(() => /cannot send email yet/.test(t.text()), 'no mail');
+  t.mailFails('rate');
+  t.press('Send the message');
+  t.press('Press again to send it to everyone chosen');
+  await until(() => /Too many messages today or this hour/.test(t.text()), 'rate');
   t.key('nope');
   t.press('Send the message');
   t.press('Press again to send it to everyone chosen');

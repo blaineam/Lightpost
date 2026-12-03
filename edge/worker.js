@@ -23,7 +23,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** Requests allowed per visitor hash per hour, by what they do. */
-export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20, wait: 5, play: 30, playRead: 300 };
+export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20, wait: 5, notify: 10, play: 30, playRead: 300 };
 /** Largest request bodies, in characters. */
 export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000, book: 4_000, rsvp: 10_000, order: 2_000, gift: 3_000, wait: 2_000, play: 10_000 };
 
@@ -704,9 +704,11 @@ export const BOOK_SQL = {
   WAIT_NOTIFIED: 'UPDATE waitlist SET notified = ? WHERE id = ?',
   WAIT_LIST: "SELECT id, cfg, kind, item, quantity, name, email, at, notified FROM waitlist WHERE (? = '' OR cfg = ?) ORDER BY cfg, kind, item, id LIMIT ?",
   WAIT_DELETE: 'DELETE FROM waitlist WHERE id = ?',
-  NOTIFY_RSVP: "SELECT DISTINCT email FROM rsvps WHERE cfg = ? AND (? = 'all' OR attending = 'yes') ORDER BY email LIMIT 500",
-  NOTIFY_TICKETS: "SELECT DISTINCT email FROM orders WHERE cfg = ? AND status <> 'cancelled' AND (? = 'all' OR status IN ('confirmed', 'paid')) ORDER BY email LIMIT 500",
-  NOTIFY_BOOKING: "SELECT DISTINCT email FROM bookings WHERE cfg = ? AND status = 'booked' AND day >= ? ORDER BY email LIMIT 500",
+  NOTIFY_RSVP: "SELECT email, MIN(lang) AS lang FROM rsvps WHERE cfg = ? AND (? = 'all' OR attending = 'yes') GROUP BY email ORDER BY email LIMIT 500",
+  NOTIFY_TICKETS: "SELECT email, MIN(lang) AS lang FROM orders WHERE cfg = ? AND status <> 'cancelled' AND (? = 'all' OR status IN ('confirmed', 'paid')) GROUP BY email ORDER BY email LIMIT 500",
+  NOTIFY_BOOKING: "SELECT email, MIN(lang) AS lang FROM bookings WHERE cfg = ? AND status = 'booked' AND day >= ? GROUP BY email ORDER BY email LIMIT 500",
+  NOTIFY_ADD: "INSERT INTO member_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = CAST(member_settings.value AS INTEGER) + CAST(excluded.value AS INTEGER)",
+  NOTIFY_GET: 'SELECT value FROM member_settings WHERE key = ?',
   CAL_GEN: 'SELECT value FROM member_settings WHERE key = ?',
   CLAIM_ADD: 'INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(quantity), 0) FROM claims WHERE cfg = ? AND item = ?) + ? <= ?',
   CLAIM_TOTALS: 'SELECT item, kind, SUM(quantity) AS n FROM claims WHERE cfg = ? GROUP BY item, kind',
@@ -1180,7 +1182,47 @@ async function adminDeleteConfig({ env, params }) {
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
 }
 
+/** The plain line at the foot of every message to guests: why they are getting it, and from whom. Sent in the guest's language. */
+const NOTE_TEXT = {
+  rsvp: {
+    en: ["You are getting this email because you replied to the invitation for {title}.", "This message is only about that event and comes from {site}. Reply to this email to reach them."],
+    de: ["Du bekommst diese E-Mail, weil du auf die Einladung zu {title} geantwortet hast.", "Diese Nachricht betrifft nur diese Veranstaltung und kommt von {site}. Antworte auf diese E-Mail, um sie zu erreichen."],
+    es: ["Recibes este correo porque respondiste a la invitación a {title}.", "Este mensaje trata solo de ese evento y lo envía {site}. Responde a este correo para contactarles."],
+    fr: ["Vous recevez cet e-mail parce que vous avez répondu à l’invitation à {title}.", "Ce message concerne uniquement cet événement et provient de {site}. Répondez à cet e-mail pour les joindre."],
+    it: ["Ricevi questa email perché hai risposto all’invito a {title}.", "Questo messaggio riguarda solo quell’evento e arriva da {site}. Rispondi a questa email per contattarli."],
+    ja: ["このメールは、{title} への招待に回答されたためお送りしています。", "このメッセージはそのイベントに関するものだけで、{site} から送られています。このメールに返信すると連絡できます。"],
+    ko: ["{title} 초대에 답하셨기 때문에 이 이메일을 받으셨습니다.", "이 메시지는 해당 행사에 관한 내용만 담고 있으며 {site}에서 보냈습니다. 이 이메일에 답장하면 연락할 수 있습니다."],
+    'pt-BR': ["Você recebe este e-mail porque respondeu ao convite para {title}.", "Esta mensagem é só sobre esse evento e vem de {site}. Responda a este e-mail para falar com eles."],
+    'zh-Hans': ["你收到此邮件，是因为你回复了 {title} 的邀请。", "此消息仅与该活动有关，由 {site} 发送。回复此邮件即可联系对方。"],
+  },
+  tickets: {
+    en: ["You are getting this email because you have a ticket for {title}.", "This message is only about that event and comes from {site}. Reply to this email to reach them."],
+    de: ["Du bekommst diese E-Mail, weil du ein Ticket für {title} hast.", "Diese Nachricht betrifft nur diese Veranstaltung und kommt von {site}. Antworte auf diese E-Mail, um sie zu erreichen."],
+    es: ["Recibes este correo porque tienes una entrada para {title}.", "Este mensaje trata solo de ese evento y lo envía {site}. Responde a este correo para contactarles."],
+    fr: ["Vous recevez cet e-mail parce que vous avez un billet pour {title}.", "Ce message concerne uniquement cet événement et provient de {site}. Répondez à cet e-mail pour les joindre."],
+    it: ["Ricevi questa email perché hai un biglietto per {title}.", "Questo messaggio riguarda solo quell’evento e arriva da {site}. Rispondi a questa email per contattarli."],
+    ja: ["このメールは、{title} のチケットをお持ちのためお送りしています。", "このメッセージはそのイベントに関するものだけで、{site} から送られています。このメールに返信すると連絡できます。"],
+    ko: ["{title} 티켓을 가지고 계셔서 이 이메일을 받으셨습니다.", "이 메시지는 해당 행사에 관한 내용만 담고 있으며 {site}에서 보냈습니다. 이 이메일에 답장하면 연락할 수 있습니다."],
+    'pt-BR': ["Você recebe este e-mail porque tem um ingresso para {title}.", "Esta mensagem é só sobre esse evento e vem de {site}. Responda a este e-mail para falar com eles."],
+    'zh-Hans': ["你收到此邮件，是因为你持有 {title} 的门票。", "此消息仅与该活动有关，由 {site} 发送。回复此邮件即可联系对方。"],
+  },
+  booking: {
+    en: ["You are getting this email because you booked with {title}.", "This message is only about that event and comes from {site}. Reply to this email to reach them."],
+    de: ["Du bekommst diese E-Mail, weil du bei {title} gebucht hast.", "Diese Nachricht betrifft nur diese Veranstaltung und kommt von {site}. Antworte auf diese E-Mail, um sie zu erreichen."],
+    es: ["Recibes este correo porque hiciste una reserva con {title}.", "Este mensaje trata solo de ese evento y lo envía {site}. Responde a este correo para contactarles."],
+    fr: ["Vous recevez cet e-mail parce que vous avez réservé auprès de {title}.", "Ce message concerne uniquement cet événement et provient de {site}. Répondez à cet e-mail pour les joindre."],
+    it: ["Ricevi questa email perché hai prenotato con {title}.", "Questo messaggio riguarda solo quell’evento e arriva da {site}. Rispondi a questa email per contattarli."],
+    ja: ["このメールは、{title} でご予約いただいたためお送りしています。", "このメッセージはそのイベントに関するものだけで、{site} から送られています。このメールに返信すると連絡できます。"],
+    ko: ["{title}에 예약하셔서 이 이메일을 받으셨습니다.", "이 메시지는 해당 행사에 관한 내용만 담고 있으며 {site}에서 보냈습니다. 이 이메일에 답장하면 연락할 수 있습니다."],
+    'pt-BR': ["Você recebe este e-mail porque fez uma reserva com {title}.", "Esta mensagem é só sobre esse evento e vem de {site}. Responda a este e-mail para falar com eles."],
+    'zh-Hans': ["你收到此邮件，是因为你在 {title} 预约过。", "此消息仅与该活动有关，由 {site} 发送。回复此邮件即可联系对方。"],
+  },
+};
+
 // -- a message from the owner to the people on a list --
+
+/** The most people one site may write to in a day, whatever the lists are (a server can raise it with NOTIFY_DAILY_MAX). */
+const NOTIFY_DAILY = 1000;
 
 /**
  * One email from the owner to everyone on one of their lists (the people coming, the people with a ticket, the people with an
@@ -1188,18 +1230,34 @@ async function adminDeleteConfig({ env, params }) {
  */
 async function adminNotify({ request, env, now, fetch }) {
   const data = await readBody(request, MAX.admin);
+  // The people come only from this section's own list, never from the request: nothing in the body can name a recipient.
   const kind = ['booking', 'rsvp', 'tickets'].includes(data.kind) ? data.kind : fail(400, 'bad_request');
   const id = key(data.id);
   const subject = str(data.subject, 150).replace(/[\r\n]+/g, ' ');
   const text = str(data.message, 5000);
+  const replyTo = email(data.replyTo);
   const config = await loadConfig(env, kind, id);
   if (!mailReady(env)) fail(409, 'mail_not_ready');
+  // At most ten sends an hour for the whole site, and a set number of people a day.
+  await limitBy(env, now, 'notify', 'site');
   const audience = data.audience === 'all' ? 'all' : 'some';
   const list = kind === 'rsvp' ? await rows(env, BOOK_SQL.NOTIFY_RSVP, id, audience)
     : kind === 'tickets' ? await rows(env, BOOK_SQL.NOTIFY_TICKETS, id, audience)
       : await rows(env, BOOK_SQL.NOTIFY_BOOKING, id, wall(now, config.zone).day);
+  const day = `notify:${dayOf(now)}`;
+  const cap = Number(env.NOTIFY_DAILY_MAX) > 0 ? Number(env.NOTIFY_DAILY_MAX) : NOTIFY_DAILY;
+  await run(env, BOOK_SQL.NOTIFY_ADD, day, String(list.length));
+  if (Number((await one(env, BOOK_SQL.NOTIFY_GET, day)).value) > cap) {
+    await run(env, BOOK_SQL.NOTIFY_ADD, day, String(-list.length));
+    fail(429, 'daily_limit');
+  }
+  const site = (await settings(env)).siteName || (config.page ? new URL(config.page).hostname : '') || config.title || id;
+  const name = config.title || site;
   let sent = 0;
-  for (const { email: to } of list) if (await sendMail(env, fetch, { to, subject, text })) sent++;
+  for (const { email: to, lang: language } of list) {
+    const [why, tail] = NOTE_TEXT[kind][lang(language)].map((part) => part.replaceAll('{title}', name).replaceAll('{site}', site));
+    if (await sendMail(env, fetch, { to, replyTo, subject: `[${site}] ${subject}`, text: `${text}\n\n--\n${why}\n${tail}` })) sent++;
+  }
   return [200, { ok: true, sent, total: list.length }];
 }
 
@@ -1577,9 +1635,9 @@ const NOTICE_TEXT = {
 
 /** Each email service as the request it needs. The Worker never sends mail any other way. */
 export const MAILERS = {
-  resend: (mail, env) => ({ url: 'https://api.resend.com/emails', headers: { authorization: `Bearer ${env.MAIL_KEY}` }, body: { from: env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text } }),
-  postmark: (mail, env) => ({ url: 'https://api.postmarkapp.com/email', headers: { 'x-postmark-server-token': env.MAIL_KEY }, body: { From: env.MAIL_FROM, To: mail.to, Subject: mail.subject, TextBody: mail.text } }),
-  brevo: (mail, env) => ({ url: 'https://api.brevo.com/v3/smtp/email', headers: { 'api-key': env.MAIL_KEY }, body: { sender: { email: env.MAIL_FROM }, to: [{ email: mail.to }], subject: mail.subject, textContent: mail.text } }),
+  resend: (mail, env) => ({ url: 'https://api.resend.com/emails', headers: { authorization: `Bearer ${env.MAIL_KEY}` }, body: { from: env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text, ...(mail.replyTo && { reply_to: mail.replyTo }) } }),
+  postmark: (mail, env) => ({ url: 'https://api.postmarkapp.com/email', headers: { 'x-postmark-server-token': env.MAIL_KEY }, body: { From: env.MAIL_FROM, To: mail.to, Subject: mail.subject, TextBody: mail.text, ...(mail.replyTo && { ReplyTo: mail.replyTo }) } }),
+  brevo: (mail, env) => ({ url: 'https://api.brevo.com/v3/smtp/email', headers: { 'api-key': env.MAIL_KEY }, body: { sender: { email: env.MAIL_FROM }, to: [{ email: mail.to }], subject: mail.subject, textContent: mail.text, ...(mail.replyTo && { replyTo: { email: mail.replyTo } }) } }),
   // Any automation of the owner's (Zapier, Make, n8n) that sends the message.
   webhook: (mail, env) => ({ url: env.MAIL_TARGET, headers: env.MAIL_KEY ? { authorization: `Bearer ${env.MAIL_KEY}` } : {}, body: { type: 'member-mail', ...mail } }),
 };

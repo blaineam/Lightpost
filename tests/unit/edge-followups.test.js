@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import worker, { handle, remind, sha256 } from '../../edge/worker.js';
+import worker, { MAILERS, handle, remind, sha256 } from '../../edge/worker.js';
 import { sqliteD1 } from '../edge-fakes.js';
 
 const { DatabaseSync } = await import('node:sqlite');
@@ -405,10 +405,13 @@ test('the owner can write to everyone on a list, one email each, in the owner\'s
   await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
   await pub('POST', '/rsvp/party', { ...bo, attending: 'maybe' });
   const base = mails().length;
-  const note = { id: 'party', kind: 'rsvp', subject: 'Parking\r\nchanged', message: 'Use the side gate.' };
+  const note = { id: 'party', kind: 'rsvp', subject: 'Parking\r\nchanged', message: 'Use the side gate.', replyTo: 'host@rosa.example' };
   // Those who said yes, then everyone who answered.
   assert.deepEqual(await admin('POST', '/admin/notify', note).then((r) => [r.sent, r.total]), [1, 1]);
-  assert.deepEqual(mails().slice(base).map((m) => [m.to, m.subject, m.text]), [['ann@example.com', 'Parking changed', 'Use the side gate.']]);
+  const first = mails().slice(base)[0];
+  // Every email says whose it is and why it came, and replies go to the owner.
+  assert.deepEqual([first.to, first.subject, first.replyTo], ['ann@example.com', '[rosa.example] Parking changed', 'host@rosa.example']);
+  assert.match(first.text, /^Use the side gate\.\n\n--\nYou are getting this email because you replied to the invitation for Party\.\nThis message is only about that event and comes from rosa\.example\. Reply to this email to reach them\.$/);
   assert.deepEqual(await admin('POST', '/admin/notify', { ...note, audience: 'all' }).then((r) => [r.sent, r.total]), [2, 2]);
 
   // Tickets: free and paid, not unpaid or cancelled, unless everyone is asked.
@@ -430,6 +433,8 @@ test('the owner can write to everyone on a list, one email each, in the owner\'s
   // Not a list, no words, nothing set up, a visitor, or no email service.
   assert.equal((await admin('POST', '/admin/notify', { ...note, kind: 'registry' })).status, 400);
   assert.equal((await admin('POST', '/admin/notify', { ...note, subject: '' })).status, 400);
+  assert.equal((await admin('POST', '/admin/notify', { ...note, replyTo: '' })).status, 400, 'replies need somewhere to go');
+  assert.equal((await admin('POST', '/admin/notify', { ...note, replyTo: 'not an address' })).status, 400);
   assert.equal((await admin('POST', '/admin/notify', { ...note, id: 'nothing' })).status, 404);
   assert.equal((await call('POST', '/admin/notify', { body: note })).status, 401);
   const quiet = await setup({ MAIL_PROVIDER: undefined });
@@ -443,6 +448,49 @@ test('a message that cannot be delivered is counted as not sent', async () => {
   await admin('POST', '/admin/cfg/rsvp/party', { capacity: 0, maxGuests: 1, meals: [] });
   await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
   const refuse = async () => new Response('no', { status: 500 });
-  const result = await handle(new Request('https://edge.example/admin/notify', { method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }, body: JSON.stringify({ id: 'party', kind: 'rsvp', subject: 'Hi', message: 'There' }) }), env, {}, { now: NOW, fetch: refuse });
+  const result = await handle(new Request('https://edge.example/admin/notify', { method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }, body: JSON.stringify({ id: 'party', kind: 'rsvp', subject: 'Hi', message: 'There', replyTo: 'host@rosa.example' }) }), env, {}, { now: NOW, fetch: refuse });
   assert.deepEqual(await result.json(), { ok: true, sent: 0, total: 1 });
+});
+
+test('writing to guests cannot be bent into mail to strangers, and is limited', async () => {
+  const { admin, pub, mails, env } = await setup({ NOTIFY_DAILY_MAX: '3' });
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', capacity: 0, maxGuests: 1, meals: [], page: 'https://rosa.example/party/' });
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', types: [{ key: 'g', name: 'G', free: true, limit: 0, perOrder: 5, payUrl: '' }] });
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes', lang: 'de' });
+  await pub('POST', '/tix/gala', { type: 'g', quantity: 1, ...bo, lang: 'ja' });
+  const note = { id: 'party', kind: 'rsvp', subject: 'Hello', message: 'Hi', replyTo: 'host@rosa.example' };
+  // Addresses named in the request are ignored: only this list's own people are written to.
+  const sneaky = await admin('POST', '/admin/notify', { ...note, to: 'stranger@example.com', emails: ['x@example.com'], recipients: 'y@example.com', cc: 'z@example.com' });
+  assert.deepEqual([sneaky.sent, sneaky.total], [1, 1]);
+  assert.deepEqual(mails().map((m) => m.to), ['ann@example.com']);
+  // The tickets list has only its own people, and the foot of the email is in each guest's language.
+  await admin('POST', '/admin/notify', { ...note, id: 'gala', kind: 'tickets' });
+  assert.match(mails().at(-1).text, /チケットをお持ちのため/);
+  assert.match(mails()[0].text, /Du bekommst diese E-Mail/);
+  // Three people a day on this server: the next one is refused, and the count is given back.
+  assert.equal((await admin('POST', '/admin/notify', { ...note, audience: 'all' })).sent, 1);
+  const refused = await admin('POST', '/admin/notify', { ...note, id: 'gala', kind: 'tickets', audience: 'all' });
+  assert.deepEqual([refused.status, refused.error], [429, 'daily_limit']);
+  const before = mails().length;
+  await admin('POST', '/admin/cfg/rsvp/other', { capacity: 0, maxGuests: 1, meals: [] });
+  assert.equal((await admin('POST', '/admin/notify', { ...note, id: 'other' })).total, 0, 'an empty list uses none of the day');
+  assert.equal(mails().length, before);
+  assert.equal(env.NOTIFY_DAILY_MAX, '3');
+});
+
+test('writing to guests is limited to ten times an hour, and the owner\'s address goes in the mail service\'s reply field', async () => {
+  const { admin, pub } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { capacity: 0, maxGuests: 1, meals: [] });
+  await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
+  const note = { id: 'party', kind: 'rsvp', subject: 'Hello', message: 'Hi', replyTo: 'host@rosa.example' };
+  for (let i = 0; i < 10; i++) assert.equal((await admin('POST', '/admin/notify', note)).status, 200);
+  assert.equal((await admin('POST', '/admin/notify', note)).status, 429);
+  // Each email service gets the reply address in its own field.
+  const mail = { to: 'a@example.com', subject: 'S', text: 'T', replyTo: 'host@rosa.example' };
+  const env = { MAIL_KEY: 'k', MAIL_FROM: 'from@rosa.example', MAIL_TARGET: 'https://mail.example/x' };
+  assert.equal(MAILERS.resend(mail, env).body.reply_to, 'host@rosa.example');
+  assert.equal(MAILERS.postmark(mail, env).body.ReplyTo, 'host@rosa.example');
+  assert.deepEqual(MAILERS.brevo(mail, env).body.replyTo, { email: 'host@rosa.example' });
+  assert.equal(MAILERS.webhook(mail, env).body.replyTo, 'host@rosa.example');
+  for (const name of ['resend', 'postmark', 'brevo']) assert.equal(JSON.stringify(MAILERS[name]({ ...mail, replyTo: undefined }, env).body).toLowerCase().includes('reply'), false);
 });

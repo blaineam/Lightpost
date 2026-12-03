@@ -12,7 +12,7 @@ export function edgeClient({ fetch, base, key }) {
       headers: { authorization: `Bearer ${key}`, ...(body && { 'content-type': 'application/json' }) },
       ...(body && { body: JSON.stringify(body) }),
     });
-    if (!response.ok) throw new Error(response.status === 401 ? 'key' : response.status === 409 ? 'conflict' : 'server');
+    if (!response.ok) throw new Error(response.status === 401 ? 'key' : response.status === 409 ? 'conflict' : response.status === 429 ? 'rate' : 'server');
     return response.headers.get('content-type')?.startsWith('text/csv') ? response.text() : response.json();
   };
   return { get: (path) => call('GET', path), post: (path, body = {}) => call('POST', path, body), put: (path, body = {}) => call('PUT', path, body), remove: (path) => call('DELETE', path) };

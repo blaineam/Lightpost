@@ -125,12 +125,16 @@ export function eventsPanel(app) {
     const waiting = item.kind === 'registry' ? [] : (await api.get(`/admin/waitlist?id=${item.id}&limit=200`)).items.filter((w) => w.kind === item.kind);
     const line = h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, WAIT_HEAD.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, waiting.map((w) => h('tr', {}, [w.name, w.email, w.item, w.quantity, w.notified ? tr('Told') : ''].map((c) => h('td', {}, raw(c))), h('td', {}, act('Remove', () => api.remove(`/admin/waitlist/${w.id}`)))))));
     // A message to the people on this list, sent from the owner's own server, one email each.
-    const mail = { subject: '', message: '', audience: 'some' };
+    const mail = { subject: '', message: '', audience: 'some', replyTo: '' };
     const mailNote = h('p', { role: 'status', class: 'help' });
     let armed = false;
     const sendButton = button('Send the message', () => attempt(async (c) => {
       if (!mail.subject.trim() || !mail.message.trim()) {
         mailNote.textContent = tr('Write a subject and a message first.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.replyTo.trim())) {
+        mailNote.textContent = tr('Add the address where replies should go.');
         return;
       }
       // The first press only asks; the second sends.
@@ -142,16 +146,18 @@ export function eventsPanel(app) {
       armed = false;
       sendButton.textContent = tr('Send the message');
       try {
-        const done = await c.post('/admin/notify', { id: item.id, kind: item.kind, audience: mail.audience, subject: mail.subject.trim(), message: mail.message.trim() });
+        const done = await c.post('/admin/notify', { id: item.id, kind: item.kind, audience: mail.audience, replyTo: mail.replyTo.trim(), subject: mail.subject.trim(), message: mail.message.trim() });
         mailNote.textContent = tr('Sent to {0} of {1} people.', done.sent, done.total);
       } catch (error) {
         if (error.message === 'key') throw error;
-        mailNote.textContent = tr('Your server cannot send email yet. Set it up in the Helper first.');
+        mailNote.textContent = tr(error.message === 'rate' ? 'Too many messages today or this hour. Try again later.' : 'Your server cannot send email yet. Set it up in the Helper first.');
       }
     }));
     const mailBox = item.kind === 'registry' ? null : h('div', { class: 'inbox__section' },
       h('h4', {}, 'Message your guests'),
+      h('p', { class: 'help' }, 'For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.'),
       field('Who gets it?', select(AUDIENCES[item.kind].map(([value, label]) => [value, tr(label)]), mail.audience, (v) => { mail.audience = v; }), 'Sent from your own server, one email each. Guests never see each other.'),
+      field('Replies go to', input('', (v) => { mail.replyTo = v; }, { type: 'email', autocomplete: 'email' }), 'Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.'),
       field('Subject', input('', (v) => { mail.subject = v; })),
       field('Message', textarea('', (v) => { mail.message = v; }, { rows: 4 })),
       sendButton, mailNote);

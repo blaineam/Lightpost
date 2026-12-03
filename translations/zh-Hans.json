@@ -3442,5 +3442,10 @@
  "Sent to {0} of {1} people.": "已发送给 {1} 人中的 {0} 人。",
  "Who gets it?": "发给谁？",
  "Write a subject and a message first.": "请先填写主题和消息。",
- "Your server cannot send email yet. Set it up in the Helper first.": "你的服务器还不能发送邮件。请先在助手中设置。"
+ "Your server cannot send email yet. Set it up in the Helper first.": "你的服务器还不能发送邮件。请先在助手中设置。",
+ "Add the address where replies should go.": "请填写接收回复的地址。",
+ "For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.": "仅用于与此活动有关的消息，例如时间或地点变更、停车、提醒。不得用于营销或通讯邮件。宾客是为这次活动把地址给你的，每封邮件都会说明他们为何收到。",
+ "Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.": "宾客回复邮件时会发到此地址。你的网站名称会加在每封邮件的主题和末尾。",
+ "Replies go to": "回复发送至",
+ "Too many messages today or this hour. Try again later.": "今天或这一小时内发送的消息过多，请稍后再试。"
 }

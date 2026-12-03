@@ -3442,5 +3442,10 @@
  "Sent to {0} of {1} people.": "{1}人中{0}人に送信しました。",
  "Who gets it?": "送信先",
  "Write a subject and a message first.": "先に件名とメッセージを入力してください。",
- "Your server cannot send email yet. Set it up in the Helper first.": "サーバーはまだメールを送信できません。先にヘルパーで設定してください。"
+ "Your server cannot send email yet. Set it up in the Helper first.": "サーバーはまだメールを送信できません。先にヘルパーで設定してください。",
+ "Add the address where replies should go.": "返信の宛先アドレスを入力してください。",
+ "For messages about this event only, such as a change of time or place, parking, or a reminder. Not for marketing or newsletters. Guests gave you their address for this event, and every email tells them why they are getting it.": "このイベントに関する連絡専用です（時間や場所の変更、駐車場、リマインダーなど）。宣伝やニュースレターには使わないでください。ゲストはこのイベントのためにアドレスを教えており、各メールにはお届けする理由が書かれます。",
+ "Guests who answer the email reach this address. Your site name is added to the subject and the foot of every email.": "ゲストがメールに返信すると、このアドレスに届きます。サイト名は件名と各メールの末尾に加えられます。",
+ "Replies go to": "返信先",
+ "Too many messages today or this hour. Try again later.": "本日またはこの1時間に送信しすぎです。後でもう一度お試しください。"
 }

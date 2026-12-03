@@ -1,5 +1,13 @@
 # Changes
 
+## Writing to guests: safer
+
+- Messages to guests are for the event only, and the editor says so. Each email has your site's name in the subject, replies go to an
+  address you give, and a plain line at the foot (in the guest's language) says why they are getting it: they replied, hold a ticket or booked.
+- Only the people on that section's own list can be written to; a request cannot name anyone else.
+- Limits: 500 people a send, 10 sends an hour and 1000 people a day for the site (`NOTIFY_DAILY_MAX` changes the day's number).
+  Documented in the edge API page and the booking guide; translated into all nine languages.
+
 ## Write to your guests
 
 - **Message your guests:** under each RSVP, ticket and booking list, write one email and send it to the people who said yes, who hold a
