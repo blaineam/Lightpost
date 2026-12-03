@@ -330,3 +330,12 @@ test('Settings links to the owner’s own update and check-up pages, only when c
     assert.equal(off.$('[data-update="links"]'), null);
   }
 });
+
+test('on a phone the interview’s buttons stay at the bottom of the screen and long choices wrap', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../../studio/studio.css', import.meta.url), 'utf8');
+  const phone = css.slice(css.indexOf('/* On a phone: long choices wrap'));
+  assert.match(phone, /\.interview__choice > span \{[^}]*overflow-wrap: anywhere/);
+  assert.match(phone, /@media \(max-width: 560px\) \{\s*\.interview__buttons \{[^}]*position: sticky; bottom: 0/);
+  assert.match(phone, /env\(safe-area-inset-bottom/);
+});

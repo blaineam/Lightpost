@@ -432,7 +432,15 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .interview__review dt { font-weight: 650; }
 .interview__review dd { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
 .interview__buttons button { min-height: 2.75rem; }
-@media (max-width: 560px) { .interview__buttons { flex-direction: column; align-items: stretch; } }
+/* On a phone: long choices wrap instead of widening the page, the lists stay inside the box, and the
+   buttons stay in reach at the bottom of the screen however long the question is. */
+.interview__choice > span { min-width: 0; overflow-wrap: anywhere; }
+.interview ul { padding-left: 1.2rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .interview__buttons { flex-flow: row wrap; align-items: stretch; gap: 0.4rem; position: sticky; bottom: 0; z-index: 2; margin: 0 -0.25rem; padding: 0.6rem 0.25rem calc(0.6rem + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+  .interview__buttons > * { flex: 1 1 40%; }
+  .interview__buttons > .primary { flex-basis: 100%; order: -1; }
+}
 .box[data-update] { margin: 0 0 1rem; }
 .inbox__list{list-style:none;padding:0;margin:.5rem 0;display:grid;gap:.5rem}
 .inbox__list li{padding:.5rem .75rem;border:1px solid var(--line,#ccc);border-radius:.5rem;overflow-wrap:anywhere}

@@ -1,5 +1,11 @@
 # Changes
 
+## The first-run questions are easier on a phone
+
+- On a phone the interview's buttons stay at the bottom of the screen (Next on its own line, Skip and Not now side by side), so a long
+  question, such as the extras with their checkboxes, never hides them. Long choices wrap inside the box and the list of what the
+  extras need stays inside it too. Checked at 375 px wide: no sideways scrolling.
+
 ## Check-up items say why they matter
 
 - Every kind of finding in the weekly check-up's issue now starts with one plain sentence under **Why it matters** (visitors see an
