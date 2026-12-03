@@ -245,3 +245,27 @@ test('an update note appears only when GitHub has something newer, and never blo
     assert.equal(quiet.$('[data-update="note"]').hidden, true);
   }
 });
+
+test('Settings links to the owner’s own update and check-up pages, only when connected', async () => {
+  const db = memoryDb();
+  await db.set('connection', { repo: 'rosa/site', token: 'x', branch: 'main' });
+  const on = await boot({ db });
+  await on.app.createFromInterview({});
+  on.app.showTab('settings');
+  await on.settle();
+  const links = [...on.document.querySelectorAll('[data-update="links"] a')].map((a) => [a.textContent, a.href, a.rel]);
+  assert.deepEqual(links, [
+    ['Open the update page', 'https://github.com/rosa/site/actions/workflows/update.yml', 'noopener'],
+    ['Open the check-up page', 'https://github.com/rosa/site/actions/workflows/healthcheck.yml', 'noopener'],
+  ]);
+
+  const bad = memoryDb();
+  await bad.set('connection', { repo: 'not a repo', token: 'x', branch: 'main' });
+  for (const d of [bad, memoryDb()]) {
+    const off = await boot({ db: d });
+    await off.app.createFromInterview({});
+    off.app.showTab('settings');
+    await off.settle();
+    assert.equal(off.$('[data-update="links"]'), null);
+  }
+});

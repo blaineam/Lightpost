@@ -2515,5 +2515,9 @@
  "Your admin key": "La tua chiave di amministrazione",
  "Your server did not answer. Check the address.": "Il tuo server non ha risposto. Controlla l’indirizzo.",
  "Delete form messages and closed help requests after this many days (empty keeps them)": "Elimina i messaggi dei moduli e le richieste di assistenza chiuse dopo questo numero di giorni (vuoto: conserva tutto)",
- "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "Scrivi un numero di giorni tra 1 e 3650, oppure lascia vuoto per conservare tutto."
+ "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "Scrivi un numero di giorni tra 1 e 3650, oppure lascia vuoto per conservare tutto.",
+ "Open the update page": "Apri la pagina degli aggiornamenti",
+ "Open the check-up page": "Apri la pagina dei controlli",
+ "Updates and check-ups": "Aggiornamenti e controlli",
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "Si apre la pagina del tuo sito su GitHub. Premendo Run workflow lì si avvia. Non cambia nulla finché non unisci un aggiornamento."
 }

@@ -1,5 +1,9 @@
 # Changes
 
+## Buttons for updates and check-ups
+
+- Settings now has **Open the update page** and **Open the check-up page**, which open your own website's workflow pages on GitHub so you can press Run workflow without hunting for them. They appear when the editor is connected to GitHub.
+
 ## Check-up notices an old update button
 
 - The weekly check-up now says so, in plain words, when your copy still has the older "Update Lightpost" workflow that changes your site without showing you first, and how to get the newer one.

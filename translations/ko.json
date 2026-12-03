@@ -2515,5 +2515,9 @@
  "Your admin key": "내 관리자 키",
  "Your server did not answer. Check the address.": "서버가 응답하지 않습니다. 주소를 확인하세요.",
  "Delete form messages and closed help requests after this many days (empty keeps them)": "양식 메시지와 종료된 도움 요청을 이 일수가 지나면 삭제 (비워 두면 보관)",
- "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "1에서 3650 사이의 일수를 입력하세요. 모두 보관하려면 비워 두세요."
+ "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "1에서 3650 사이의 일수를 입력하세요. 모두 보관하려면 비워 두세요.",
+ "Open the update page": "업데이트 페이지 열기",
+ "Open the check-up page": "점검 페이지 열기",
+ "Updates and check-ups": "업데이트와 점검",
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHub에 있는 웹사이트 페이지가 열립니다. 거기서 Run workflow를 누르면 시작됩니다. 업데이트를 병합하기 전에는 아무것도 바뀌지 않습니다."
 }

@@ -2515,5 +2515,9 @@
  "Your admin key": "你的管理密钥",
  "Your server did not answer. Check the address.": "你的服务器没有响应。请检查地址。",
  "Delete form messages and closed help requests after this many days (empty keeps them)": "表单消息和已关闭的求助请求在这么多天后删除（留空则一直保留）",
- "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "请输入 1 到 3650 之间的天数，留空则全部保留。"
+ "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "请输入 1 到 3650 之间的天数，留空则全部保留。",
+ "Open the update page": "打开更新页面",
+ "Open the check-up page": "打开检查页面",
+ "Updates and check-ups": "更新与检查",
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "这会打开你的网站在 GitHub 上的页面。在那里点击 Run workflow 即可开始。在你合并更新之前不会有任何变化。"
 }

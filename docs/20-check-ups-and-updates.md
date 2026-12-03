@@ -21,7 +21,9 @@ It does nothing until your site is published, and it does not run in copies that
 
 When a newer Lightpost exists, the editor shows a note in **Publish** and **Settings**. It only looks; it never gets in the way, and shows nothing if you are offline.
 
-To update: **Actions, Update Lightpost, Run workflow**. This opens a **pull request**, a page on GitHub that shows the update before it happens. It says what is new in plain words and whether your website still builds with it. Press **Merge pull request** to accept (your website publishes again by itself) or **Close pull request** to skip. Nothing changes until you merge.
+To update: in the editor, open **Settings** and press **Open the update page** (or go to **Actions, Update Lightpost** on GitHub), then press **Run workflow**. **Open the check-up page** does the same for the weekly check.
+
+The buttons appear once you have connected your website to GitHub. Older steps still work: **Actions, Update Lightpost, Run workflow**. This opens a **pull request**, a page on GitHub that shows the update before it happens. It says what is new in plain words and whether your website still builds with it. Press **Merge pull request** to accept (your website publishes again by itself) or **Close pull request** to skip. Nothing changes until you merge.
 
 Updates replace the program (`engine`, `studio`, `scripts`, `translations`, `docs`, `tests` and a few top-level files) and **never** `content/`, where your words, pictures and settings live.
 

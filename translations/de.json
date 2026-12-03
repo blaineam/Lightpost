@@ -2515,5 +2515,9 @@
  "Your admin key": "Dein Admin-Schlüssel",
  "Your server did not answer. Check the address.": "Dein Server hat nicht geantwortet. Prüfe die Adresse.",
  "Delete form messages and closed help requests after this many days (empty keeps them)": "Formularnachrichten und geschlossene Hilfeanfragen nach so vielen Tagen löschen (leer behält sie)",
- "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "Gib eine Anzahl Tage zwischen 1 und 3650 ein, oder lass das Feld leer, um alles zu behalten."
+ "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "Gib eine Anzahl Tage zwischen 1 und 3650 ein, oder lass das Feld leer, um alles zu behalten.",
+ "Open the update page": "Update-Seite öffnen",
+ "Open the check-up page": "Check-up-Seite öffnen",
+ "Updates and check-ups": "Updates und Check-ups",
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "Das öffnet die Seite Ihrer Website auf GitHub. Ein Klick auf Run workflow dort startet es. Nichts ändert sich, bevor Sie ein Update zusammenführen."
 }

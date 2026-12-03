@@ -2515,5 +2515,9 @@
  "Your admin key": "あなたの管理キー",
  "Your server did not answer. Check the address.": "サーバーから応答がありません。アドレスを確認してください。",
  "Delete form messages and closed help requests after this many days (empty keeps them)": "フォームのメッセージと終了したヘルプのリクエストを、この日数が過ぎたら削除する（空欄なら残す）",
- "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "日数を1〜3650の数字で入力してください。すべて残す場合は空欄にします。"
+ "Type a number of days between 1 and 3650, or leave it empty to keep everything.": "日数を1〜3650の数字で入力してください。すべて残す場合は空欄にします。",
+ "Open the update page": "更新ページを開く",
+ "Open the check-up page": "チェックアップのページを開く",
+ "Updates and check-ups": "更新とチェックアップ",
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHubにあるあなたのサイトのページが開きます。そこでRun workflowを押すと開始されます。更新をマージするまで何も変わりません。"
 }

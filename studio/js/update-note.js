@@ -26,3 +26,23 @@ export function updateNote(app) {
   });
   return note;
 }
+
+/** Two links to the owner's own GitHub pages: run an update, or run a check-up now. */
+export function workflowLinks(app) {
+  const repo = app.project.connection?.repo;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '')) return null;
+  const page = (file) => `https://github.com/${repo}/actions/workflows/${file}`;
+  return h(
+    'div',
+    { class: 'box', dataset: { update: 'links' } },
+    h('strong', {}, 'Updates and check-ups'),
+    h('p', { class: 'help' }, 'These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.'),
+    h(
+      'p',
+      {},
+      h('a', { class: 'button', href: page('update.yml'), target: '_blank', rel: 'noopener' }, 'Open the update page'),
+      ' ',
+      h('a', { class: 'button', href: page('healthcheck.yml'), target: '_blank', rel: 'noopener' }, 'Open the check-up page'),
+    ),
+  );
+}

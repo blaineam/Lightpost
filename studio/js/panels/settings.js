@@ -8,7 +8,7 @@ import { renderFields } from '../forms.js';
 import { advancedControls } from './extras.js';
 import { languageControls } from './languages.js';
 import { setPath } from '../store.js';
-import { updateNote } from '../update-note.js';
+import { updateNote, workflowLinks } from '../update-note.js';
 
 const f = (key, type, label, extra = {}) => ({ key, type, label, ...extra });
 const CURRENCIES = ['USD', 'CAD', 'GBP', 'EUR', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'JPY', 'MXN', 'BRL', 'INR', 'ZAR', 'SGD', 'HKD', 'PLN'];
@@ -79,6 +79,7 @@ export function settingsPanel(app) {
   return [
     h('h2', {}, 'Settings'),
     updateNote(app),
+    workflowLinks(app),
     ...groups,
     h('details', { class: 'box', open: app.open.has('settings:languages') || Boolean(app.translating), ontoggle: (e) => app.open[e.target.open ? 'add' : 'delete']('settings:languages') }, h('summary', {}, 'Languages'), languageControls(app)),
     ...social,
