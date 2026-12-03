@@ -1338,10 +1338,10 @@ export const MEMBER_SQL = {
   LOG_LIST: "SELECT l.id, l.at, l.member_id, m.email, l.what, l.target FROM member_log l LEFT JOIN members m ON m.id = l.member_id WHERE (? = 0 OR l.member_id = ?) AND (? = '' OR l.target = ?) ORDER BY l.id DESC LIMIT ?",
   MORDER_ADD: 'INSERT OR IGNORE INTO member_orders (member_id, provider, ref, alt, title, product, amount, currency, status, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ORDERS_OF: 'SELECT id, provider, title, product, amount, currency, status, at FROM member_orders WHERE member_id = ? ORDER BY id DESC LIMIT 200',
-  ORDER_FIND: 'SELECT id, member_id, product, provider FROM member_orders WHERE provider = ? AND (ref = ? OR (alt != \'\' AND alt = ?))',
+  ORDER_FIND: 'SELECT id, member_id, product, provider, status FROM member_orders WHERE provider = ? AND (ref = ? OR (alt != \'\' AND alt = ?))',
   MORDER_STATUS: 'UPDATE member_orders SET status = ? WHERE id = ?',
   SUB_UPSERT: "INSERT INTO member_subs (member_id, provider, ext, customer, plan, status, renews, cancel_at_end, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, ext) DO UPDATE SET status = excluded.status, cancel_at_end = excluded.cancel_at_end, renews = CASE WHEN excluded.renews > 0 THEN excluded.renews ELSE renews END, plan = CASE WHEN excluded.plan != '' THEN excluded.plan ELSE plan END, customer = CASE WHEN excluded.customer != '' THEN excluded.customer ELSE customer END",
-  SUB_BY_EXT: 'SELECT id, member_id, plan, customer, renews FROM member_subs WHERE provider = ? AND ext = ?',
+  SUB_BY_EXT: 'SELECT id, member_id, plan, customer, renews, status FROM member_subs WHERE provider = ? AND ext = ?',
   SUBS_OF: 'SELECT id, provider, ext, customer, plan, status, renews, cancel_at_end, at FROM member_subs WHERE member_id = ? ORDER BY id DESC',
   SUB_OF: 'SELECT id, provider, ext, customer, plan FROM member_subs WHERE member_id = ? AND id = ?',
   SUB_FLAG: 'UPDATE member_subs SET cancel_at_end = ? WHERE id = ?',
@@ -1436,6 +1436,43 @@ const MAIL_TEXT = {
   },
 };
 
+// What a member is told when a payment event changes their membership: welcome, a failed payment, the end.
+const NOTICE_TEXT = {
+  welcome: {
+    en: ["Welcome to {site}", "Thank you. Your membership at {site} is now active. Sign in to see what is open to you:\n\n{link}"],
+    de: ["Willkommen bei {site}", "Danke. Deine Mitgliedschaft bei {site} ist jetzt aktiv. Melde dich an, um zu sehen, was dir offensteht:\n\n{link}"],
+    es: ["Te damos la bienvenida a {site}", "Gracias. Tu membresía en {site} ya está activa. Entra para ver a qué tienes acceso:\n\n{link}"],
+    fr: ["Bienvenue sur {site}", "Merci. Votre abonnement à {site} est maintenant actif. Connectez-vous pour voir ce qui vous est ouvert :\n\n{link}"],
+    it: ["Benvenuto su {site}", "Grazie. Il tuo abbonamento a {site} è ora attivo. Accedi per vedere cosa ti è aperto:\n\n{link}"],
+    ja: ["{site} へようこそ", "ありがとうございます。{site} のメンバーシップが有効になりました。ログインして、利用できる内容をご覧ください:\n\n{link}"],
+    ko: ["{site}에 오신 것을 환영합니다", "감사합니다. {site} 멤버십이 활성화되었습니다. 로그인해서 이용할 수 있는 내용을 확인하세요:\n\n{link}"],
+    'pt-BR': ["Boas-vindas a {site}", "Obrigado. Sua assinatura de {site} agora está ativa. Entre para ver o que está liberado para você:\n\n{link}"],
+    'zh-Hans': ["欢迎加入 {site}", "谢谢。你在 {site} 的会员资格已生效。登录即可查看向你开放的内容：\n\n{link}"],
+  },
+  failed: {
+    en: ["Your payment for {site} did not go through", "We could not take your latest payment for {site}. Your access stays open for a few days. Please update your payment details from your account:\n\n{link}"],
+    de: ["Deine Zahlung für {site} ist nicht durchgegangen", "Wir konnten deine letzte Zahlung für {site} nicht einziehen. Dein Zugang bleibt noch einige Tage offen. Bitte aktualisiere deine Zahlungsdaten in deinem Konto:\n\n{link}"],
+    es: ["No se pudo procesar tu pago de {site}", "No pudimos cobrar tu último pago de {site}. Tu acceso seguirá abierto unos días. Actualiza tus datos de pago desde tu cuenta:\n\n{link}"],
+    fr: ["Votre paiement pour {site} n’a pas abouti", "Nous n’avons pas pu prélever votre dernier paiement pour {site}. Votre accès reste ouvert quelques jours. Mettez à jour vos moyens de paiement depuis votre compte :\n\n{link}"],
+    it: ["Il pagamento per {site} non è andato a buon fine", "Non siamo riusciti a incassare il tuo ultimo pagamento per {site}. Il tuo accesso resta aperto per qualche giorno. Aggiorna i dati di pagamento dal tuo account:\n\n{link}"],
+    ja: ["{site} のお支払いが完了しませんでした", "{site} の最新のお支払いを受け付けられませんでした。アクセスは数日間そのままご利用いただけます。アカウントからお支払い情報を更新してください:\n\n{link}"],
+    ko: ["{site} 결제가 완료되지 않았습니다", "{site}의 최근 결제를 처리하지 못했습니다. 접근 권한은 며칠 더 유지됩니다. 계정에서 결제 정보를 업데이트해 주세요:\n\n{link}"],
+    'pt-BR': ["Seu pagamento de {site} não foi concluído", "Não conseguimos cobrar seu último pagamento de {site}. Seu acesso continua aberto por alguns dias. Atualize seus dados de pagamento na sua conta:\n\n{link}"],
+    'zh-Hans': ["你在 {site} 的付款未成功", "我们无法收取你在 {site} 的最新一笔款项。你的访问权限还会保留几天。请在账户中更新付款信息：\n\n{link}"],
+  },
+  ended: {
+    en: ["Your membership at {site} has ended", "Your membership at {site} has ended. You are welcome back any time:\n\n{link}"],
+    de: ["Deine Mitgliedschaft bei {site} ist beendet", "Deine Mitgliedschaft bei {site} ist beendet. Du bist jederzeit wieder willkommen:\n\n{link}"],
+    es: ["Tu membresía en {site} ha terminado", "Tu membresía en {site} ha terminado. Serás bienvenido de nuevo cuando quieras:\n\n{link}"],
+    fr: ["Votre abonnement à {site} est terminé", "Votre abonnement à {site} est terminé. Vous serez toujours le bienvenu :\n\n{link}"],
+    it: ["Il tuo abbonamento a {site} è terminato", "Il tuo abbonamento a {site} è terminato. Sarai sempre il benvenuto:\n\n{link}"],
+    ja: ["{site} のメンバーシップが終了しました", "{site} のメンバーシップが終了しました。いつでもまたお越しください:\n\n{link}"],
+    ko: ["{site} 멤버십이 종료되었습니다", "{site} 멤버십이 종료되었습니다. 언제든 다시 오세요:\n\n{link}"],
+    'pt-BR': ["Sua assinatura de {site} terminou", "Sua assinatura de {site} terminou. Você é bem-vindo de volta a qualquer momento:\n\n{link}"],
+    'zh-Hans': ["你在 {site} 的会员资格已结束", "你在 {site} 的会员资格已结束。欢迎随时回来：\n\n{link}"],
+  },
+};
+
 /** Each email service as the request it needs. The Worker never sends mail any other way. */
 export const MAILERS = {
   resend: (mail, env) => ({ url: 'https://api.resend.com/emails', headers: { authorization: `Bearer ${env.MAIL_KEY}` }, body: { from: env.MAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text } }),
@@ -1496,6 +1533,8 @@ async function settings(env) {
     siteName: String(found.siteName ?? '').slice(0, 100),
     tiers: json(found.tiers, []),
     plans: json(found.plans, []),
+    language: lang(found.language),
+    notices: found.notices !== 'off',
   };
 }
 
@@ -1981,6 +2020,7 @@ function plainEvent(data) {
 }
 
 /** Make the member's access, orders and subscription match what the provider says. */
+/** Returns the notice the member should get ("welcome", "failed" or "ended"), or nothing; a repeated event gives none. */
 async function applyEvent(env, now, ev) {
   const config = await settings(env);
   const sub = ev.sub ? await one(env, SQL.SUB_BY_EXT, ev.provider, ev.sub) : null;
@@ -1991,28 +2031,46 @@ async function applyEvent(env, now, ev) {
     await run(env, SQL.MEMBER_ADD, address, '', 'active', now, ev.provider);
     memberId = (await one(env, SQL.MEMBER_BY_EMAIL, address)).id;
   }
-  if (!memberId) return;
+  if (!memberId) return null;
   const plan = ev.plan || sub?.plan || '';
   const grants = config.plans.filter((p) => p.plan === plan);
   const status = ev.type === 'failed' ? 'past_due' : ev.type === 'end' || ev.type === 'refund' ? 'cancelled' : ev.status ?? 'active';
   // A subscription keeps access until its paid period ends plus a few days; each renewal moves that date on.
   const until = ev.renews ? ev.renews + GRACE : ev.sub ? now + 35 * DAY : 0;
 
+  let notice = null;
+  const held = unexpired(await rows(env, SQL.ACCESS_OF, memberId), now);
   if (ev.type === 'refund') {
     const order = await one(env, SQL.ORDER_FIND, ev.provider, ev.ref ?? '', ev.alt ?? '');
+    if (order && order.status !== 'refunded' && plan) notice = 'ended';
     if (order) {
       await run(env, SQL.MORDER_STATUS, 'refunded', order.id);
       await run(env, SQL.ACCESS_REVOKE_REF, memberId, ev.provider, order.product);
     }
     if (plan) await run(env, SQL.ACCESS_REVOKE_REF, memberId, ev.provider, plan);
   } else if (ev.type === 'end') {
+    if (plan && sub?.status !== 'cancelled' && grants.some((g) => held.some((a) => a.kind === g.kind && a.name === g.name))) notice = 'ended';
     if (plan) await run(env, SQL.ACCESS_REVOKE_REF, memberId, ev.provider, plan);
   } else if (ev.type === 'paid' || ev.type === 'update') {
     if (ev.type === 'paid' && ev.order && ev.ref) await run(env, SQL.MORDER_ADD, memberId, ev.provider, ev.ref, ev.alt ?? '', ev.title || plan || 'Order', plan || ev.product || '', ev.amount ?? 0, ev.currency ?? '', 'paid', now);
+    // The first time a plan opens something the member did not have, they are welcomed; a repeated event finds it open already.
+    if (ev.type === 'paid' && grants.some((g) => !held.some((a) => a.kind === g.kind && a.name === g.name))) notice = 'welcome';
     // A change that carries no new paid-until date leaves access as it was.
     for (const g of ev.type === 'paid' || ev.renews ? grants : []) await run(env, SQL.ACCESS_SET, memberId, g.kind, g.name, until, ev.provider, plan);
   }
+  if (ev.type === 'failed' && sub?.status !== 'past_due') notice = 'failed';
   if (ev.sub) await run(env, SQL.SUB_UPSERT, memberId, ev.provider, ev.sub, ev.customer ?? '', plan, status, ev.renews ?? 0, ev.cancelAtEnd ? 1 : 0, now);
+  return notice ? { memberId, notice } : null;
+}
+
+/** Tell the member, in the owner's language, if the owner has not turned notices off. */
+async function sendNotice(env, fetch, request, { memberId, notice }) {
+  const sets = await settings(env);
+  const member = await one(env, SQL.MEMBER_BY_ID, memberId);
+  if (!sets.notices || !member || member.status === 'blocked') return false;
+  const base = siteBase(request, env);
+  const [subject, text] = NOTICE_TEXT[notice][sets.language].map((part) => part.replaceAll('{site}', sets.siteName || new URL(base).hostname).replaceAll('{link}', `${base}${sets.accountPath}`));
+  return sendMail(env, fetch, { to: member.email, subject, text });
 }
 
 /** The signature header Stripe sends, and the same form for the plain hook: t=<seconds>,v1=<hmac of "t.body">. */
@@ -2027,7 +2085,7 @@ async function signedBody(request, secretKey, now) {
   return text;
 }
 
-async function memberWebhook({ request, env, now, params }) {
+async function memberWebhook({ request, env, ctx, now, params, fetch }) {
   await limit(request, env, now, 'hook');
   let ev;
   if (params.provider === 'gumroad') {
@@ -2043,7 +2101,8 @@ async function memberWebhook({ request, env, now, params }) {
     if (!body || typeof body !== 'object') fail(400, 'bad_request');
     ev = params.provider === 'stripe' ? stripeEvent(body) : plainEvent(body);
   }
-  if (ev) await applyEvent(env, now, ev);
+  const told = ev ? await applyEvent(env, now, ev) : null;
+  if (told) await later(ctx, sendNotice(env, fetch, request, told));
   // A valid message is always answered "received", so the provider does not keep retrying what is of no interest.
   return [200, { ok: true, received: Boolean(ev) }];
 }
@@ -2256,6 +2315,8 @@ async function adminSaveSettings({ request, env }) {
   if (data.signup !== undefined) puts.push(['signup', data.signup === false ? 'closed' : 'open']);
   if (data.accountPath !== undefined) puts.push(['accountPath', pathOf(data.accountPath, null) ?? fail(400, 'bad_request')]);
   if (data.siteName !== undefined) puts.push(['siteName', str(data.siteName, 100, { optional: true })]);
+  if (data.notices !== undefined) puts.push(['notices', data.notices === false ? 'off' : 'on']);
+  if (data.language !== undefined) puts.push(['language', lang(data.language)]);
   if (data.tiers !== undefined) {
     if (!Array.isArray(data.tiers) || data.tiers.length > 20) fail(400, 'bad_request');
     const tiers = data.tiers.map((t) => ({ id: String(t?.id ?? '').toLowerCase(), label: str(t?.label, 60) }));
@@ -2347,6 +2408,7 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/admin/members/gifts'), admin: true, run: adminGiftMake },
   { method: 'GET', path: P('/admin/members/gifts'), admin: true, run: adminGiftList },
   { method: 'DELETE', path: P('/admin/members/gifts/(?<id>\\d{1,15})'), admin: true, run: adminGiftDelete },
+  { method: 'POST', path: P('/admin/members/test-mail'), admin: true, run: adminTestMail },
   { method: 'GET', path: P('/admin/members/log'), admin: true, run: adminLog },
   { method: 'GET', path: P('/admin/members/content'), admin: true, run: adminContentList },
   { method: 'PUT', path: P('/admin/members/content/(?<id>[^/]{1,80})'), admin: true, run: adminContentPut },
@@ -2388,6 +2450,16 @@ async function adminGiftMake({ request, env, ctx, now, fetch }) {
     await later(ctx, sendMail(env, fetch, { to, subject, text: body }));
   }
   return [201, { ok: true, codes }];
+}
+
+/** Send one message through the owner's mail service, so setting it up can be checked without a real sign-in. */
+async function adminTestMail({ request, env, fetch }) {
+  const data = await readBody(request, MAX.admin);
+  const to = email(data.to);
+  const sets = await settings(env);
+  const [subject, text] = MAIL_TEXT.login[sets.language].map((part) => part.replaceAll('{site}', sets.siteName || new URL(siteBase(request, env)).hostname).replaceAll('{link}', '(a test: there is no link)').replaceAll('{code}', 'TEST-TEST').replaceAll('{minutes}', '15'));
+  const sent = mailReady(env) && await sendMail(env, fetch, { to, subject, text });
+  return [200, { ok: true, configured: mailReady(env), sent: Boolean(sent) }];
 }
 
 async function adminGiftList({ env }) {

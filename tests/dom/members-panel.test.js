@@ -18,7 +18,7 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
   const seen = [];
   const saved = [];
   const state = {
-    settings: { signup: true, accountPath: '/account/', siteName: '', tiers: [], plans: [{ plan: 'price_1', kind: 'tier', name: 'plus' }], mail: true, mailer: 'resend', stripe: true, gumroad: false, hook: false },
+    settings: { signup: true, accountPath: '/account/', siteName: '', tiers: [], plans: [{ plan: 'price_1', kind: 'tier', name: 'plus' }], mail: true, notices: true, mailer: 'resend', stripe: true, gumroad: false, hook: false },
     members: { items: [person(), person({ id: 2, email: 'bob@example.com', name: '', status: 'blocked', seen: 0, access: [] })], total: 2 },
     log: { items: [{ id: 1, at: 1700000000000, memberId: 1, email: 'ann@example.com', what: 'view', target: 's-x' }] },
     content: { items: [{ id: 'old-one' }] },
@@ -36,6 +36,7 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
     if (path === '/admin/members/settings' && init.method === 'GET') return reply(state.settings);
     if (path.startsWith('/admin/members?')) return reply(state.members);
     if (path.startsWith('/admin/members/log')) return reply(state.log);
+    if (path === '/admin/members/test-mail') return reply({ ok: true, configured: true, sent: state.mailSent !== false });
     if (path === '/admin/members/gifts' && init.method === 'GET') return reply(state.gifts);
     if (path === '/admin/members/gifts' && init.method === 'POST') return reply({ ok: true, codes: ['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF'] }, { status: 201 });
     if (path === '/admin/members/content' && init.method === 'GET') return reply(state.content);
@@ -134,11 +135,15 @@ test('levels and plans are edited here and saved to the server with the site nam
   const signup = [...t.panel.querySelectorAll('label.check')].find((l) => l.textContent === 'Anyone can sign up').querySelector('input');
   signup.checked = false;
   signup.dispatchEvent(new t.window.Event('change'));
+  const notices = [...t.panel.querySelectorAll('label.check')].find((l) => /^Email people when they join/.test(l.textContent)).querySelector('input');
+  assert.equal(notices.checked, true);
+  notices.checked = false;
+  notices.dispatchEvent(new t.window.Event('change'));
   assert.equal(t.app.site.members.signup, false);
   t.press('Save levels and plans to my server');
   await until(() => t.seen.some((s) => s.method === 'POST' && s.path === '/admin/members/settings'), 'saved');
   const sent = t.seen.find((s) => s.method === 'POST').body;
-  assert.deepEqual(sent, { signup: false, siteName: 'Rosa', accountPath: '/blog/account/', tiers: [{ id: 'promax', label: 'Pro' }], plans: [{ plan: 'price_9', kind: 'group', name: 'club' }] });
+  assert.deepEqual(sent, { signup: false, siteName: 'Rosa', accountPath: '/blog/account/', tiers: [{ id: 'promax', label: 'Pro' }], plans: [{ plan: 'price_9', kind: 'group', name: 'club' }], notices: false, language: 'en' });
   await until(() => /Saved\./.test(t.text()), 'said so');
 });
 
@@ -252,7 +257,7 @@ test('people: search, give and take away access, invite, block, delete, add', as
   await until(() => t.seen.some((s) => s.method === 'DELETE' && s.path === '/admin/members/1'), 'deleted');
 
   await tick(20);
-  t.type('input[type=email]', 'new@example.com');
+  t.type('input[type=email]:not([aria-label])', 'new@example.com');
   const labels = [...t.panel.querySelectorAll('.field')];
   t.type('input', 'Newbie', labels.find((l) => l.textContent.startsWith('Name')));
   t.type('input', 'Plus', labels.find((l) => l.textContent.startsWith('Level (optional)')));
@@ -373,4 +378,20 @@ test('gift codes: made here, shown once, listed with who used them, and withdraw
   empty.press('Make gift codes', plain);
   await until(() => empty.seen.some((s) => s.method === 'POST' && s.path === '/admin/members/gifts'), 'posted');
   assert.deepEqual(empty.seen.find((s) => s.method === 'POST' && s.path === '/admin/members/gifts').body, { kind: 'tier', name: '', days: 0, count: 1, lang: 'en' });
+});
+
+test('a test email says whether the mail service took it, and is offered only when mail is set up', async () => {
+  const t = setup();
+  await t.open();
+  t.type('[aria-label="Send a test email to"]', 'me@example.com');
+  t.press('Send a test email');
+  await until(() => /Test email sent/.test(t.text()), 'sent');
+  assert.deepEqual(t.seen.find((s) => s.path === '/admin/members/test-mail').body, { to: 'me@example.com' });
+  const refused = setup({ answers: { mailSent: false } });
+  await refused.open();
+  refused.press('Send a test email');
+  await until(() => /did not accept it/.test(refused.text()), 'refused');
+  const none = setup({ answers: { settings: { signup: true, plans: [], mail: false, stripe: false, gumroad: false, hook: false } } });
+  await none.open();
+  assert.equal(none.panel.querySelector('[aria-label="Send a test email to"]'), null);
 });

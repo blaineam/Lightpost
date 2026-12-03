@@ -10,6 +10,14 @@
 ## Quiz question banks
 
 - A quiz can **mix up the order** of its questions and choices on every try, and **ask only some** (5, 10, 15 or 20) of a longer list, so each visitor gets a different set. Answers and the editor's results stay tied to the question as written. The check-up warns when the list is not longer than the number asked. Wording in all nine languages.
+## Notices to members, and a test email
+
+- **Members are emailed when it matters:** a welcome when a plan first opens something for them, a note when a payment fails, and a
+  note when their membership ends or is refunded. Once each (a repeated message from Stripe or Gumroad stays silent), in your
+  site's language, with a link to the account page only. Turn them off in the members panel; blocked people are never mailed.
+- **Send a test email** from the members panel to check that your mail service accepts a message
+  (`POST /admin/members/test-mail`, so the Helper can check too).
+- All new wording translated into the nine languages, with edge and panel tests.
 
 ## A recipe blog: recipes, an index, cook mode and a shopping list
 

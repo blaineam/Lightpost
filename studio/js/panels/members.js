@@ -25,7 +25,7 @@ export function membersPanel(app) {
   let key = remembered(window);
   let keep = Boolean(key);
   let query = '';
-  let settings = { plans: [] };
+  let settings = { plans: [], notices: true };
   // Gift codes just made: shown until the next time the panel is opened.
   let fresh = '';
   const server = () => app.site.edge.adminUrl || app.site.edge.url;
@@ -87,12 +87,15 @@ export function membersPanel(app) {
       h('ul', { class: 'inbox__list' }, plans),
       button('Add a plan', () => { settings.plans.push({ plan: '', kind: 'tier', name: '' }); render(); }),
       check('Anyone can sign up', app.site.members.signup, (on) => app.update((d) => { d.members.signup = on; })),
+      check('Email people when they join, when a payment fails and when their membership ends', settings.notices, (on) => { settings.notices = on; }),
       button('Save levels and plans to my server', () => guard((api) => api.post('/admin/members/settings', {
         signup: app.site.members.signup,
         siteName: app.site.meta.name,
         accountPath: accountPath(),
         tiers: app.site.members.tiers.filter((t) => t.id).map((t) => ({ id: t.id, label: t.label || t.id })),
         plans: settings.plans.filter((p) => p.plan && p.name),
+        notices: settings.notices,
+        language: app.site.meta.language,
       }), 'Saved.')),
     );
   }
@@ -302,6 +305,19 @@ export function membersPanel(app) {
     );
   }
 
+  function testMail() {
+    let to = '';
+    return h(
+      'div',
+      { class: 'row' },
+      input(to, (v) => { to = v; }, { type: 'email', 'aria-label': 'Send a test email to', placeholder: 'you@example.com' }),
+      button('Send a test email', () => guard(async (api) => {
+        const got = await api.post('/admin/members/test-mail', { to });
+        done.textContent = got.sent ? tr('Test email sent. Check your inbox.') : tr('Your mail service did not accept it. Check its key and sender address in the Helper.');
+      })),
+    );
+  }
+
   function setup(info) {
     const line = (ok, label) => h('li', {}, `${ok ? '✓' : '–'} ${tr(label)}`);
     return h(
@@ -310,6 +326,7 @@ export function membersPanel(app) {
       h('h4', {}, 'Set up'),
       h('ul', { class: 'inbox__list' }, line(info.mail, 'Email for sign-in links'), line(info.stripe, 'Stripe sales and renewals'), line(info.gumroad, 'Gumroad sales'), line(info.hook, 'Other payment providers')),
       info.mail ? null : h('p', { class: 'help' }, 'Sign-in links are sent by email, through a mail service of your own. Add one in the Helper’s “Members” settings.'),
+      info.mail ? testMail() : null,
     );
   }
 
@@ -331,7 +348,7 @@ export function membersPanel(app) {
     try {
       const [info, found, log, presents] = await Promise.all([api.get('/admin/members/settings'), api.get(`/admin/members?limit=50&q=${encodeURIComponent(query)}`), api.get('/admin/members/log?limit=50'), api.get('/admin/members/gifts')]);
       remember(window, keep ? key : '');
-      settings = { plans: info.plans };
+      settings = { plans: info.plans, notices: info.notices };
       current = { api, found, log, info, presents: presents.items };
       render();
     } catch (error) {

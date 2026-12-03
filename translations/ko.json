@@ -3348,5 +3348,10 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대"
+ "Zoom in": "확대",
+ "Email people when they join, when a payment fails and when their membership ends": "가입할 때, 결제가 실패할 때, 멤버십이 끝날 때 이메일로 알리기",
+ "Send a test email to": "테스트 이메일 받을 주소",
+ "Send a test email": "테스트 이메일 보내기",
+ "Test email sent. Check your inbox.": "테스트 이메일을 보냈습니다. 받은편지함을 확인하세요.",
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "메일 서비스가 받아들이지 않았습니다. Helper에서 키와 보내는 주소를 확인하세요."
 }

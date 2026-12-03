@@ -3348,5 +3348,10 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Email people when they join, when a payment fails and when their membership ends": "参加したとき、支払いに失敗したとき、メンバーシップが終了したときにメールで知らせる",
+ "Send a test email to": "テストメールの送信先",
+ "Send a test email": "テストメールを送る",
+ "Test email sent. Check your inbox.": "テストメールを送信しました。受信トレイを確認してください。",
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "メールサービスが受け付けませんでした。Helper でキーと送信元アドレスを確認してください。"
 }

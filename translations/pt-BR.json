@@ -3348,5 +3348,10 @@
  "YouTube or Vimeo link": "Link do YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou um clipe curto seu.",
  "Zine": "Zine",
- "Zoom in": "Ampliar"
+ "Zoom in": "Ampliar",
+ "Email people when they join, when a payment fails and when their membership ends": "Avisar por e-mail quando alguém entra, um pagamento falha ou a assinatura termina",
+ "Send a test email to": "Enviar um e-mail de teste para",
+ "Send a test email": "Enviar um e-mail de teste",
+ "Test email sent. Check your inbox.": "E-mail de teste enviado. Confira sua caixa de entrada.",
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "Seu serviço de e-mail não aceitou. Verifique a chave e o endereço do remetente no Helper."
 }

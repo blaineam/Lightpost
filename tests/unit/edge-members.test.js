@@ -526,7 +526,7 @@ test('import and export members as a spreadsheet: safe cells, repeat-proof, hone
 test('settings: levels in order, plans that grant access, and what is set up', real, async () => {
   const { admin, json } = await setup({ MAIL_PROVIDER: 'resend', MAIL_KEY: 'k', MAIL_FROM: 'a@b.example', GUMROAD_SECRET: undefined, HOOK_SECRET: undefined });
   const empty = await json(await admin('GET', '/admin/members/settings'));
-  assert.deepEqual(empty, { signup: true, accountPath: '/account/', siteName: '', tiers: [], plans: [], mail: true, mailer: 'resend', stripe: true, gumroad: false, hook: false });
+  assert.deepEqual(empty, { signup: true, accountPath: '/account/', siteName: '', tiers: [], plans: [], language: 'en', notices: true, mail: true, mailer: 'resend', stripe: true, gumroad: false, hook: false });
   const saved = await admin('POST', '/admin/members/settings', { signup: false, accountPath: '/members/', siteName: 'Rosa', tiers: [{ id: 'free', label: 'Free' }, { id: 'gold-club', label: 'Club' }], plans: [{ plan: 'price_1ABC', kind: 'tier', name: 'gold-club' }] });
   assert.equal(saved.status, 200);
   const now = await json(await admin('GET', '/admin/members/settings'));
@@ -939,4 +939,72 @@ test('an account with a subscription this Worker cannot stop is not deleted', re
   // A subscription already set to end does not hold the account back.
   await noKey.env.DB.prepare('UPDATE member_subs SET cancel_at_end = 1').run();
   assert.equal((await lee.me('DELETE', '/m/me', { confirm: true })).status, 200);
+});
+
+const invoice = (over = {}) => stripeSigned('whsec_test', { type: 'invoice.paid', data: { object: { id: 'in_1', customer_email: 'pat@example.com', subscription: 'sub_1', customer: 'cus_1', lines: { data: [{ price: { id: 'price_plus' }, period: { end: 2_000_000_000 } }] }, ...over } } });
+
+test('members are told when they are welcomed, when a payment fails and when it ends, once each, in the owner\'s language', real, async () => {
+  const { admin, call, mails, last, env } = await setup();
+  await admin('POST', '/admin/members/settings', { plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }], siteName: 'Rosa', language: 'de' });
+  await call('POST', '/m/hook/stripe', invoice());
+  assert.equal(mails().length, 1);
+  assert.equal(last().to, 'pat@example.com');
+  assert.match(last().subject, /^Willkommen bei Rosa/);
+  assert.match(last().text, /https:\/\/rosa\.example\/account\//);
+  assert.ok(!/#lp=|\{/.test(last().text), 'no sign-in secret and no unfilled placeholder');
+  // The same message again, or the next renewal, tells nobody anything.
+  await call('POST', '/m/hook/stripe', invoice());
+  await call('POST', '/m/hook/stripe', invoice({ id: 'in_2' }));
+  assert.equal(mails().length, 1);
+
+  const failed = stripeSigned('whsec_test', { type: 'invoice.payment_failed', data: { object: { id: 'in_3', customer_email: 'pat@example.com', subscription: 'sub_1', customer: 'cus_1', lines: { data: [{ price: { id: 'price_plus' } }] } } } });
+  await call('POST', '/m/hook/stripe', failed);
+  assert.match(last().subject, /nicht durchgegangen/);
+  await call('POST', '/m/hook/stripe', failed);
+  assert.equal(mails().length, 2, 'a repeat of the failure says nothing new');
+
+  const ended = stripeSigned('whsec_test', { type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', customer: 'cus_1', status: 'canceled', items: { data: [{ price: { id: 'price_plus' } }] } } } });
+  await call('POST', '/m/hook/stripe', ended);
+  assert.match(last().subject, /beendet/);
+  await call('POST', '/m/hook/stripe', ended);
+  assert.equal(mails().length, 3);
+
+  // A refund tells the member once, and only for an order that was still paid.
+  const hook = (body) => { const text = JSON.stringify(body); const at = NOW / 1000; return { raw: text, origin: null, headers: { 'x-lightpost-signature': `t=${at},v1=${createHmac('sha256', 'hook-secret').update(`${at}.${text}`).digest('hex')}` } }; };
+  await call('POST', '/m/hook/hook', hook({ type: 'paid', email: 'bea@example.com', ref: 'o1', plan: 'price_plus', title: 'Book' }));
+  assert.equal(mails().length, 4);
+  await call('POST', '/m/hook/hook', hook({ type: 'refund', email: 'bea@example.com', ref: 'o1', plan: 'price_plus' }));
+  assert.match(last().subject, /beendet/);
+  assert.equal(mails().length, 5);
+  await call('POST', '/m/hook/hook', hook({ type: 'refund', email: 'bea@example.com', ref: 'o1', plan: 'price_plus' }));
+  assert.equal(mails().length, 5);
+
+  // A blocked member, or an owner who turned notices off, is not mailed.
+  await admin('POST', '/admin/members/settings', { notices: false });
+  await call('POST', '/m/hook/stripe', stripeSigned('whsec_test', { type: 'invoice.paid', data: { object: { id: 'in_9', customer_email: 'cy@example.com', subscription: 'sub_9', customer: 'cus_9', lines: { data: [{ price: { id: 'price_plus' }, period: { end: 2_000_000_000 } }] } } } }));
+  assert.equal(mails().length, 5);
+  await admin('POST', '/admin/members/settings', { notices: true, language: 'xx' });
+  const id = (await env.DB.prepare("SELECT id FROM members WHERE email = 'dee@example.com'").first())?.id;
+  assert.equal(id, undefined);
+  await call('POST', '/m/hook/hook', hook({ type: 'paid', email: 'dee@example.com', ref: 'o2', plan: 'price_plus' }));
+  assert.match(last().subject, /^Welcome to Rosa/, 'an unknown language falls back to English');
+  await env.DB.prepare("UPDATE members SET status = 'blocked' WHERE email = 'dee@example.com'").run();
+  const before = mails().length;
+  await call('POST', '/m/hook/hook', hook({ type: 'failed', email: 'dee@example.com', plan: 'price_plus', sub: 'zz' }));
+  assert.equal(mails().length, before, 'blocked members are not mailed');
+});
+
+test('a test email shows the owner whether the mail service works', real, async () => {
+  const { admin, mails, last, call } = await setup();
+  const sent = await (await admin('POST', '/admin/members/test-mail', { to: 'Me@Example.com' })).json();
+  assert.deepEqual(sent, { ok: true, configured: true, sent: true });
+  assert.equal(last().to, 'me@example.com');
+  assert.ok(!/#lp=/.test(last().text) && !/\{/.test(last().text));
+  assert.equal(mails().length, 1);
+  assert.equal((await admin('POST', '/admin/members/test-mail', { to: 'nope' })).status, 400);
+  assert.equal((await call('POST', '/admin/members/test-mail', { body: { to: 'a@example.com' } })).status, 401);
+  const none = await setup({ MAIL_PROVIDER: '' });
+  assert.deepEqual(await (await none.admin('POST', '/admin/members/test-mail', { to: 'a@example.com' })).json(), { ok: true, configured: false, sent: false });
+  const down = await setup({}, { fetchStatus: 500 });
+  assert.deepEqual(await (await down.admin('POST', '/admin/members/test-mail', { to: 'a@example.com' })).json(), { ok: true, configured: true, sent: false });
 });

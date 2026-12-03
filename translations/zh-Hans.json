@@ -3348,5 +3348,10 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Email people when they join, when a payment fails and when their membership ends": "在有人加入、付款失败或会员资格结束时发邮件通知",
+ "Send a test email to": "把测试邮件发到",
+ "Send a test email": "发送测试邮件",
+ "Test email sent. Check your inbox.": "测试邮件已发送。请查看收件箱。",
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "你的邮件服务没有接收。请在 Helper 中检查密钥和发件地址。"
 }
