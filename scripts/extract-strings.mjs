@@ -200,7 +200,7 @@ export async function extract(root = ENGINE_ROOT) {
 }
 
 /** Files whose text the Helper shows (the Helper page, what it reports, and the DNS and GitHub wording it shares with the editor). */
-export const HELPER_SOURCES = ['scripts/helper-page.mjs', 'scripts/helper-setup.mjs', 'scripts/helper-folder.mjs', 'scripts/cloudflare.mjs', 'engine/health.js', 'studio/js/domain.js', 'studio/js/github.js'];
+export const HELPER_SOURCES = ['scripts/helper-page.mjs', 'scripts/helper-setup.mjs', 'scripts/helper-folder.mjs', 'scripts/helper-edge.mjs', 'scripts/cloudflare.mjs', 'engine/health.js', 'studio/js/domain.js', 'studio/js/github.js'];
 
 export async function extractHelper(root = ENGINE_ROOT) {
   return [...await textIn(root, HELPER_SOURCES)].sort((a, b) => a.localeCompare(b, 'en'));

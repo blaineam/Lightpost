@@ -56,6 +56,7 @@ A debug build can be driven by a script: `LIGHTPOST_HELPER_SCRIPT=file.js` runs 
 |---|---|
 | `engine/` | Content model and schema, themes and contrast, renderer, styles, visitor script, build, SEO, audit, QR, PDF, ZIP, encryption |
 | `studio/js/` | Editor: store and history, project/persistence, GitHub client, preview, forms, panels |
+| `edge/` | The edge Worker (forms, sign-ups, visits, help desk) and its D1 migrations; contract in `edge-api.md` |
 | `helper-app/` | The Helper desktop app: Rust shell (`src-tauri/`), page glue (`web-src/`), `prepare.mjs` |
 | `translations/` | Source translations keyed by English text |
 | `tests/unit`, `tests/dom` | `node:test` (jsdom for the editor) |

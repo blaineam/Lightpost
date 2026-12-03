@@ -1,6 +1,8 @@
 // The one page the Helper shows. Plain HTML and a little script, no libraries.
 // Every word is looked up in the visitor's language; English is the key.
 
+import { PROVIDER_NAMES } from '../edge/worker.js';
+
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Words the page's script uses. Listed here so each one gets translated and sent along. */
@@ -38,6 +40,10 @@ export const CLIENT_TEXT = [
   'Nothing changed: what is online already matches this folder.',
   'Worth a look',
   'Fix this first',
+  'Setting up…',
+  'Your Worker is ready at:',
+  'Your admin key. It is shown only once, so copy it somewhere safe now:',
+  'Updated. Your admin key is unchanged.',
 ];
 
 /**
@@ -64,7 +70,7 @@ h1{font-size:1.6rem;margin:.2rem 0 .4rem}h2{font-size:1.15rem}.soft{color:var(--
 ol{padding-left:1.2rem}li{margin:.8rem 0}
 label{display:block;font-weight:600;margin-top:.8rem}
 label.choice{display:flex;gap:.5rem;align-items:center;font-weight:400;margin:.3rem 0}
-input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:.6rem;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit;font:inherit}
+input[type=text],input[type=password],select{width:100%;box-sizing:border-box;padding:.6rem;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit;font:inherit}
 button{margin-top:1.2rem;padding:.7rem 1.2rem;border:0;border-radius:.4rem;background:var(--accent);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
 button.quiet{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-top:.6rem}
 button:disabled{opacity:.5}a{color:var(--accent)}a.open{display:inline-block;padding:.7rem 1.2rem;border-radius:.4rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
@@ -126,6 +132,19 @@ ${app ? `<button id="pick" type="button" class="quiet">${words('Choose a folder�
 <label class="choice"><input id="confirm" type="checkbox"> ${words('This folder should replace what is online now')}</label>
 <button id="folderPublish" type="button">${words('Publish this folder')}</button>
 <div id="folderLog" role="status" aria-live="polite"></div>
+<h2>${words('Forms, sign-ups, visitor counts and a help desk')}</h2>
+<p class="soft">${words('One small program in your own Cloudflare account that receives what a static website cannot: contact forms, newsletter sign-ups, visit counts and help-desk messages. Nobody else sees the data.')}</p>
+<p class="soft">${words('This needs a token with a few more permissions. {0}, then paste it here.', link(links.cloudflareEdge ?? links.cloudflare, 'Make a Cloudflare token for this'))}</p>
+<label for="edgeCf">${words('Cloudflare token for this step')}</label><input id="edgeCf" type="password" autocomplete="off">
+${field('edgeSites', 'Your website’s address, like https://rosasbakery.com', OFF)}
+${field('edgeHook', 'Also send form messages to this web address (optional)', OFF)}
+<label for="edgeMail">${words('Where new subscribers go')}</label>
+<select id="edgeMail"><option value="">${words('Only keep them here')}</option>${Object.entries(PROVIDER_NAMES).map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>
+${field('edgeTarget', 'The list, form or group id; for Webhook and Shoutfetti, the web address', OFF)}
+<label for="edgeKey">${words('The service’s key or token')}</label><input id="edgeKey" type="password" autocomplete="off">
+<label class="choice"><input id="edgeRotate" type="checkbox"> ${words('Make a new admin key (the old one stops working)')}</label>
+<button id="edgeGo" type="button">${words('Set up forms and sign-ups')}</button>
+<div id="edgeLog" role="status" aria-live="polite"></div>
 </main>
 ${app ? '<script src="app.js"></script>\n<script>' : `<script nonce="${nonce}">`}
 const $ = (id) => document.getElementById(id);
@@ -269,6 +288,34 @@ $('folderPublish').addEventListener('click', async () => {
       }
     }
   } catch { folderLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
+});
+const edgeLog = $('edgeLog');
+const edgeLine = (text, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; p.textContent = text; edgeLog.append(p); return p; };
+$('edgeGo').addEventListener('click', async () => {
+  edgeLog.replaceChildren(); edgeLine(tr('Setting up…'));
+  const provider = $('edgeMail').value;
+  try {
+    const response = await post('/api/edge/deploy', {
+      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
+      newsletter: provider ? { provider, target: value('edgeTarget'), key: value('edgeKey') } : null,
+    });
+    const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+    for (;;) {
+      const { done, value: chunk } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(chunk, { stream: true });
+      let at;
+      while ((at = buffer.indexOf('\n')) >= 0) {
+        const message = JSON.parse(buffer.slice(0, at)); buffer = buffer.slice(at + 1);
+        if (message.report) edgeLine(message.report);
+        if (message.error) edgeLine(message.error, 'bad');
+        if (message.result) {
+          const p = edgeLine(tr('Your Worker is ready at:') + ' ', 'good'); p.append(Object.assign(document.createElement('code'), { textContent: message.result.url }));
+          if (message.result.adminKey) { edgeLine(tr('Your admin key. It is shown only once, so copy it somewhere safe now:')); edgeLine(message.result.adminKey).style.fontFamily = 'monospace'; } else edgeLine(tr('Updated. Your admin key is unchanged.'));
+        }
+      }
+    }
+  } catch { edgeLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
 });
 refresh();
 </script></body></html>

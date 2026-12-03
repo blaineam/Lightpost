@@ -46,12 +46,16 @@ await cp(join(ROOT, 'engine/fonts'), join(WEB, 'engine/fonts'), { recursive: tru
 // boot.js asks the page's own language module which language to open.
 await mkdir(join(WEB, 'engine'), { recursive: true });
 await cp(join(ROOT, 'engine/i18n.js'), join(WEB, 'engine/i18n.js'));
+// The edge Worker is uploaded as text, so it travels as a file of its own.
+await mkdir(join(WEB, 'edge'), { recursive: true });
+await cp(join(ROOT, 'edge/worker.js'), join(WEB, 'edge/worker.js'));
 for (const name of ['app.js', 'boot.js', 'index.html']) await cp(join(HERE, 'web-src', name), join(WEB, name));
 
 const links = {
   template: 'https://github.com/blaineam/lightpost/generate',
   github: (await import('../studio/js/github.js')).tokenUrl(),
   cloudflare: (await import('../scripts/cloudflare.mjs')).tokenUrl(),
+  cloudflareEdge: (await import('../scripts/cloudflare.mjs')).tokenUrl({ edge: true }),
   editor: 'lightpost:editor',
 };
 for (const lang of ['en', ...Object.keys(HELPER_LOCALES)]) {

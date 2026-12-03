@@ -12,9 +12,16 @@ export class CloudflareError extends Error {
   }
 }
 
-/** Cloudflare's token page with the two permissions the Helper needs already ticked. */
-export function tokenUrl() {
-  const groups = JSON.stringify([{ key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }, { key: 'registrar_domains', type: 'edit' }]);
+/**
+ * Cloudflare's token page with the permissions the Helper needs already ticked. The domain
+ * steps need zone, DNS and registrar; the edge Worker (`edge: true`) also needs to edit
+ * Workers scripts and D1 databases, so that button asks for those on top.
+ */
+export function tokenUrl({ edge = false } = {}) {
+  const groups = JSON.stringify([
+    { key: 'zone', type: 'edit' }, { key: 'dns', type: 'edit' }, { key: 'registrar_domains', type: 'edit' },
+    ...(edge ? [{ key: 'workers_scripts', type: 'edit' }, { key: 'd1', type: 'edit' }] : []),
+  ]);
   return `https://dash.cloudflare.com/profile/api-tokens?${new URLSearchParams({ permissionGroupKeys: groups, name: 'Lightpost Helper' })}`;
 }
 
@@ -25,10 +32,11 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
   async function call(method, path, body) {
     let response;
     try {
+      const upload = body instanceof FormData;
       response = await fetch(`${BASE}${path}`, {
         method,
-        headers: { authorization: `Bearer ${token}`, ...(body && { 'content-type': 'application/json' }) },
-        ...(body && { body: JSON.stringify(body) }),
+        headers: { authorization: `Bearer ${token}`, ...(body && !upload && { 'content-type': 'application/json' }) },
+        ...(body && { body: upload ? body : JSON.stringify(body) }),
       });
     } catch {
       throw new CloudflareError('Could not reach Cloudflare. Check your internet connection and try again.', { code: 'offline' });
@@ -114,6 +122,60 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
         work = await call('GET', `${base}/registrations/${domain}/registration-status`);
       }
       return { pending: work.state !== 'succeeded' };
+    },
+
+    // ---- the edge Worker: a D1 database and a script --------------------------------
+
+    /** The D1 database with this name, or null. */
+    async database(accountId, name) {
+      return (await call('GET', `/accounts/${accountId}/d1/database?name=${encodeURIComponent(name)}`)).find((d) => d.name === name) ?? null;
+    },
+
+    createDatabase(accountId, name) {
+      return call('POST', `/accounts/${accountId}/d1/database`, { name });
+    },
+
+    /** One SQL statement; resolves with its rows. */
+    async query(accountId, databaseId, sql, params = []) {
+      const [first] = await call('POST', `/accounts/${accountId}/d1/database/${databaseId}/query`, { sql, params });
+      return first?.results ?? [];
+    },
+
+    /** Names of the Workers in the account. */
+    async workers(accountId) {
+      return (await call('GET', `/accounts/${accountId}/workers/scripts`)).map((w) => w.id);
+    },
+
+    /** Upload a Worker (a module and its bindings) as one multipart request. */
+    uploadWorker(accountId, name, { source, bindings, keepBindings = [] }) {
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify({ main_module: 'worker.js', compatibility_date: '2025-01-01', bindings, ...(keepBindings.length && { keep_bindings: keepBindings }) })], { type: 'application/json' }));
+      form.append('worker.js', new Blob([source], { type: 'application/javascript+module' }), 'worker.js');
+      return call('PUT', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`, form);
+    },
+
+    /** The account's workers.dev name, or null before one is chosen. */
+    async workersSubdomain(accountId) {
+      try {
+        return (await call('GET', `/accounts/${accountId}/workers/subdomain`)).subdomain ?? null;
+      } catch (error) {
+        if (error.status === 404) return null;
+        throw error;
+      }
+    },
+
+    async setWorkersSubdomain(accountId, subdomain) {
+      return (await call('PUT', `/accounts/${accountId}/workers/subdomain`, { subdomain })).subdomain;
+    },
+
+    /** Serve a Worker from its workers.dev address. */
+    async enableWorkersDev(accountId, name) {
+      await call('POST', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/subdomain`, { enabled: true });
+    },
+
+    /** Serve a Worker from an address on one of the owner's own domains. */
+    async attachDomain(accountId, { hostname, service, zoneId }) {
+      await call('PUT', `/accounts/${accountId}/workers/domains`, { hostname, service, zone_id: zoneId, environment: 'production' });
     },
 
     async removeRecord(zoneId, id) {

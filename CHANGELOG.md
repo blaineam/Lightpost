@@ -1,5 +1,18 @@
 # Changes
 
+## The edge: forms, sign-ups, visit counts and a help desk
+
+- A small Cloudflare Worker (`edge/`, one plain file, no dependencies) with a D1 database that gives a
+  static site what it cannot do alone: contact form posts, newsletter sign-ups with recorded consent
+  (sent on to Mailchimp, Buttondown, Kit, MailerLite, a webhook or Shoutfetti), cookie-free visit counts
+  with a live view, and help-desk tickets with a secret link per ticket. It runs in the owner's own
+  Cloudflare account; no server of Lightpost's is involved. Spam traps, size limits and per-visitor rate
+  limits, CORS limited to the owner's sites, an admin key stored only as a hash, and nothing logged.
+- The Helper has a new section that creates the database, uploads the Worker, sets its secrets and
+  returns its address and a one-time admin key. The Cloudflare token button for it asks for the extra
+  Workers and D1 permissions; the domain button is unchanged.
+- The contract is in `docs/edge-api.md` for the site sections and the dashboard that use it.
+
 ## Publish with confidence: what will change, history and backups
 
 - **What will change.** Pressing **Publish my website** first compares your draft with the site that is

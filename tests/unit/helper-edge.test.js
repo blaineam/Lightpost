@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
+import { EdgeError, NEWSLETTER_PROVIDERS, cleanNewsletter, cleanOrigin, deployEdge } from '../../scripts/helper-edge.mjs';
+import { createRoutes } from '../../scripts/helper-routes.mjs';
+import { helperPage } from '../../scripts/helper-page.mjs';
+import { MIGRATIONS } from '../../edge/migrations.js';
+import { nodeFiles } from '../helpers.js';
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
+const BASE = 'https://api.cloudflare.com/client/v4';
+const counter = () => { let n = 0; return (size) => new Uint8Array(size).fill(++n); };
+
+/** A fake Cloudflare account: remembers the database, its rows and the uploaded Worker. */
+function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = null, fail = null } = {}) {
+  const state = { calls: [], queries: [], upload: null, applied: [], database, workers: [...workers], subdomain, domains: [], enabled: [] };
+  const fetch = async (url, init = {}) => {
+    const path = url.replace(BASE, '');
+    const method = init.method ?? 'GET';
+    state.calls.push(`${method} ${path}`);
+    if (fail) return json({ success: false, errors: [{ message: 'nope' }] }, fail);
+    if (path === '/accounts') return json({ success: true, result: [{ id: 'acc' }] });
+    if (path.startsWith('/zones?name=')) { const z = zones[decodeURIComponent(path.split('=')[1])]; return json({ success: true, result: z ? [z] : [] }); }
+    if (path.startsWith('/accounts/acc/d1/database?name=')) return json({ success: true, result: state.database ? [state.database] : [{ name: 'other', uuid: 'x' }] });
+    if (path === '/accounts/acc/d1/database') { state.database = { name: JSON.parse(init.body).name, uuid: 'db1' }; return json({ success: true, result: state.database }); }
+    if (path === '/accounts/acc/d1/database/db1/query') {
+      const { sql, params } = JSON.parse(init.body);
+      state.queries.push(sql);
+      if (/^SELECT name FROM _migrations/.test(sql)) return json({ success: true, result: [{ results: state.applied.map((name) => ({ name })) }] });
+      if (/^INSERT INTO _migrations/.test(sql)) state.applied.push(params[0]);
+      return json({ success: true, result: [{}] });
+    }
+    if (path === '/accounts/acc/workers/scripts' && method === 'GET') return json({ success: true, result: state.workers.map((id) => ({ id })) });
+    if (path.startsWith('/accounts/acc/workers/scripts/') && method === 'PUT') {
+      state.upload = { form: init.body, headers: init.headers };
+      return json({ success: true, result: {} });
+    }
+    if (path === '/accounts/acc/workers/subdomain' && method === 'GET') return state.subdomain ? json({ success: true, result: { subdomain: state.subdomain } }) : json({ success: false, errors: [{ message: 'none' }] }, 404);
+    if (path === '/accounts/acc/workers/subdomain') { state.subdomain = JSON.parse(init.body).subdomain; return json({ success: true, result: { subdomain: state.subdomain } }); }
+    if (path.endsWith('/subdomain')) { state.enabled.push(path); return json({ success: true, result: {} }); }
+    if (path === '/accounts/acc/workers/domains') { state.domains.push(JSON.parse(init.body)); return json({ success: true, result: {} }); }
+    throw new Error(`unexpected ${method} ${path}`);
+  };
+  return { state, fetch, cloudflare: createCloudflare({ token: 'T', fetch }) };
+}
+
+const uploaded = async (state) => ({
+  metadata: JSON.parse(await state.upload.form.get('metadata').text()),
+  source: await state.upload.form.get('worker.js').text(),
+});
+const base = { source: 'export default {}', siteOrigins: 'https://rosasbakery.com/', bytes: counter() };
+
+test('the token link for the edge Worker adds Workers and D1; the domain link is unchanged', () => {
+  const keys = (options) => JSON.parse(new URL(tokenUrl(options)).searchParams.get('permissionGroupKeys')).map((g) => g.key);
+  assert.deepEqual(keys(), ['zone', 'dns', 'registrar_domains']);
+  assert.deepEqual(keys({ edge: true }), ['zone', 'dns', 'registrar_domains', 'workers_scripts', 'd1']);
+});
+
+test('deploy: a new account gets a database, migrations, a Worker with its settings and a workers.dev address', async () => {
+  const { state, cloudflare } = fakeAccount();
+  const steps = [];
+  const result = await deployEdge({
+    ...base, cloudflare, adminOrigins: ['http://localhost:4000'], webhookUrl: 'https://hooks.example/in',
+    newsletter: { provider: 'buttondown', target: '', key: 'bd' }, report: (s) => steps.push(s),
+  });
+  assert.equal(result.url, 'https://lightpost-edge.rosa.workers.dev');
+  assert.match(result.adminKey, /^lp_[A-Za-z0-9_-]{43}$/);
+  assert.equal(result.updated, false);
+  assert.equal(steps.length, 4);
+  assert.equal(state.queries.filter((q) => q.startsWith('CREATE TABLE ')).length, 1 + MIGRATIONS[0].statements.filter((s) => s.startsWith('CREATE TABLE')).length);
+  assert.deepEqual(state.applied, ['0001_init']);
+
+  const { metadata, source } = await uploaded(state);
+  assert.equal(source, 'export default {}');
+  assert.equal(metadata.main_module, 'worker.js');
+  assert.equal(metadata.keep_bindings, undefined);
+  const named = Object.fromEntries(metadata.bindings.map((b) => [b.name, b]));
+  assert.deepEqual(named.DB, { type: 'd1', name: 'DB', id: 'db1' });
+  assert.equal(named.SITE_ORIGINS.text, 'https://rosasbakery.com');
+  assert.equal(named.ADMIN_ORIGINS.text, 'http://localhost:4000');
+  assert.equal(named.WEBHOOK_URL.text, 'https://hooks.example/in');
+  assert.equal(named.NEWSLETTER_KEY.type, 'secret_text');
+  // Only a hash of the key is sent.
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(result.adminKey)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  assert.equal(named.ADMIN_KEY_HASH.text, hash);
+  assert.equal(JSON.stringify(metadata).includes(result.adminKey), false);
+  assert.equal(named.SALT.type, 'secret_text');
+  assert.deepEqual(state.enabled, ['/accounts/acc/workers/scripts/lightpost-edge/subdomain']);
+});
+
+test('deploy: choosing a workers.dev name when the account has none, and a custom address on the owner’s domain', async () => {
+  const first = fakeAccount({ subdomain: null });
+  const made = await deployEdge({ ...base, cloudflare: first.cloudflare });
+  assert.match(made.url, /^https:\/\/lightpost-edge\.lightpost-[a-z0-9]+\.workers\.dev$/);
+
+  const custom = fakeAccount({ zones: { 'rosasbakery.com': { id: 'z1', status: 'active' } } });
+  const result = await deployEdge({ ...base, cloudflare: custom.cloudflare, domain: 'edge.rosasbakery.com', name: 'my-edge' });
+  assert.equal(result.url, 'https://edge.rosasbakery.com');
+  assert.deepEqual(custom.state.domains, [{ hostname: 'edge.rosasbakery.com', service: 'my-edge', zone_id: 'z1', environment: 'production' }]);
+  const apex = await deployEdge({ ...base, cloudflare: custom.cloudflare, domain: 'rosasbakery.com' });
+  assert.equal(apex.url, 'https://rosasbakery.com');
+
+  const inactive = fakeAccount({ zones: { 'rosasbakery.com': { id: 'z1', status: 'pending' } } });
+  await assert.rejects(deployEdge({ ...base, cloudflare: inactive.cloudflare, domain: 'edge.rosasbakery.com' }), { code: 'zone' });
+  await assert.rejects(deployEdge({ ...base, cloudflare: fakeAccount().cloudflare, domain: 'edge.rosasbakery.com' }), { code: 'zone' });
+});
+
+test('deploy: an update keeps the key and the secrets, a database that exists is reused, migrations are not repeated', async () => {
+  const { state, cloudflare } = fakeAccount({ workers: ['lightpost-edge'], database: { name: 'lightpost-edge-db', uuid: 'db1' } });
+  state.applied.push('0001_init');
+  const result = await deployEdge({ ...base, cloudflare });
+  assert.equal(result.adminKey, null);
+  assert.equal(result.updated, true);
+  assert.equal(state.calls.some((c) => c === 'POST /accounts/acc/d1/database'), false);
+  assert.equal(state.queries.some((q) => q.startsWith('CREATE TABLE ') && !q.includes('_migrations')), false);
+  const { metadata } = await uploaded(state);
+  assert.deepEqual(metadata.keep_bindings, ['secret_text']);
+  assert.deepEqual(metadata.bindings.map((b) => b.name), ['DB', 'SITE_ORIGINS']);
+
+  const rotated = await deployEdge({ ...base, cloudflare, rotateKey: true });
+  assert.match(rotated.adminKey, /^lp_/);
+  assert.equal((await uploaded(state)).metadata.bindings.some((b) => b.name === 'ADMIN_KEY_HASH'), true);
+});
+
+test('deploy: checks everything before touching Cloudflare, in plain words', async () => {
+  const { cloudflare, state } = fakeAccount();
+  const bad = (options, code) => assert.rejects(deployEdge({ ...base, cloudflare, ...options }), (error) => error instanceof EdgeError && error.code === code);
+  await bad({ siteOrigins: '' }, 'origin');
+  await bad({ siteOrigins: 'rosasbakery.com' }, 'origin');
+  await bad({ siteOrigins: 'http://rosasbakery.com' }, 'origin');
+  await bad({ adminOrigins: ['nope'] }, 'origin');
+  await bad({ name: 'Bad Name' }, 'name');
+  await bad({ webhookUrl: 'http://x.example' }, 'webhook');
+  await bad({ webhookUrl: 'nonsense' }, 'webhook');
+  await bad({ domain: '!!' }, 'domain');
+  await bad({ newsletter: { provider: 'carrier-pigeon' } }, 'newsletter');
+  assert.deepEqual(state.calls, []);
+  assert.equal((await deployEdge({ ...base, siteOrigins: ['https://a.example', 'http://localhost:3000', 'https://a.example/x'], cloudflare, webhookUrl: undefined, adminOrigins: undefined })).updated, false);
+  assert.equal((await uploaded(state)).metadata.bindings.find((b) => b.name === 'SITE_ORIGINS').text, 'https://a.example,http://localhost:3000');
+  assert.equal(cleanOrigin('https://a.example/path?x'), 'https://a.example');
+  assert.equal(cleanOrigin('http://127.0.0.1:8080'), 'http://127.0.0.1:8080');
+  assert.equal(cleanOrigin('ftp://a.example'), '');
+});
+
+test('newsletter settings: each service asks for what it needs', () => {
+  assert.equal(cleanNewsletter(null), null);
+  assert.equal(cleanNewsletter({ provider: '' }), null);
+  assert.deepEqual(cleanNewsletter({ provider: 'kit', target: ' 7 ', key: ' k ' }), { provider: 'kit', target: '7', key: 'k' });
+  assert.deepEqual(cleanNewsletter({ provider: 'webhook', target: 'https://h.example/x' }), { provider: 'webhook', target: 'https://h.example/x', key: '' });
+  assert.throws(() => cleanNewsletter({ provider: 'shoutfetti', target: 'http://h.example' }), { code: 'newsletter' });
+  assert.throws(() => cleanNewsletter({ provider: 'webhook', target: 'x' }), { code: 'newsletter' });
+  assert.throws(() => cleanNewsletter({ provider: 'kit' }), { code: 'newsletter' });
+  assert.throws(() => cleanNewsletter({ provider: 'mailchimp', target: '', key: 'abc-us1' }), { code: 'newsletter' });
+  assert.throws(() => cleanNewsletter({ provider: 'mailchimp', target: 'l', key: 'abc' }), { code: 'newsletter' });
+  assert.deepEqual(NEWSLETTER_PROVIDERS, ['mailchimp', 'buttondown', 'kit', 'mailerlite', 'webhook', 'shoutfetti']);
+});
+
+test('deploy: a token without the new permissions, or no account, says so plainly', async () => {
+  await assert.rejects(deployEdge({ ...base, cloudflare: fakeAccount({ fail: 403 }).cloudflare }), (e) => e.code === 'permission' && /Workers and databases/.test(e.message));
+  await assert.rejects(deployEdge({ ...base, cloudflare: fakeAccount({ fail: 500 }).cloudflare }), (e) => e.name === 'CloudflareError');
+  const empty = createCloudflare({ token: 'T', fetch: async () => json({ success: true, result: [] }) });
+  await assert.rejects(deployEdge({ ...base, cloudflare: empty }), { code: 'account' });
+  const given = fakeAccount();
+  assert.equal((await deployEdge({ ...base, cloudflare: given.cloudflare, accountId: 'acc' })).updated, false);
+  assert.equal(given.state.calls.includes('GET /accounts'), false);
+});
+
+test('Cloudflare client: a failed workers.dev lookup other than "none yet" is an error; uploads send form data', async () => {
+  const broken = createCloudflare({ token: 'T', fetch: async () => json({ success: false, errors: [{ message: 'down' }] }, 500) });
+  await assert.rejects(broken.workersSubdomain('acc'), { status: 500 });
+  const seen = [];
+  const cf = createCloudflare({ token: 'T', fetch: async (url, init) => { seen.push(init); return json({ success: true, result: [] }); } });
+  await cf.uploadWorker('acc', 'w', { source: 'x', bindings: [] });
+  assert.equal(seen[0].body instanceof FormData, true);
+  assert.equal(seen[0].headers['content-type'], undefined);
+  assert.equal((await cf.query('acc', 'db', 'SELECT 1')).length, 0);
+});
+
+test('route: deploys with the Worker text the app hands it, streams progress in the person’s language, and ends with a result or an error', async () => {
+  const account = fakeAccount();
+  const routes = createRoutes({ fetch: account.fetch, files: nodeFiles, edgeSource: async () => 'worker text' });
+  const sent = [];
+  await routes.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://rosasbakery.com', lang: 'de' }, (m) => sent.push(m));
+  assert.equal(sent[0].report, 'Dein Cloudflare-Konto wird gesucht…');
+  assert.match(sent.at(-1).result.adminKey, /^lp_/);
+  assert.equal(await account.state.upload.form.get('worker.js').text(), 'worker text');
+
+  const failed = [];
+  await routes.edgeDeploy({ siteOrigins: '', lang: 'fr', rotateKey: true }, (m) => failed.push(m));
+  assert.match(failed.at(-1).error, /adresse de votre site/);
+});
+
+test('the Helper page has the edge section, with its words, its route and the extra-permission link', () => {
+  const links = { template: 'https://t', github: 'https://g', cloudflare: 'https://c', cloudflareEdge: 'https://edge-token' };
+  const html = helperPage({ secret: 'S', nonce: 'N', links });
+  assert.match(html, /href="https:\/\/edge-token"/);
+  assert.match(html, /id="edgeGo"/);
+  assert.match(html, /\/api\/edge\/deploy/);
+  assert.match(html, /<option value="shoutfetti">Shoutfetti<\/option>/);
+  assert.match(html, /Your admin key\. It is shown only once/);
+  assert.match(helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'https://plain' } }), /href="https:\/\/plain"/);
+});
+

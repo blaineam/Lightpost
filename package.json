@@ -13,7 +13,7 @@
     "start": "node scripts/serve.mjs",
     "ai": "node scripts/ai.mjs",
     "test": "node --test \"tests/unit/*.test.js\" \"tests/dom/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"engine/**\" --test-coverage-include=\"studio/js/**\" --test-coverage-include=\"scripts/**\" --test-coverage-exclude=\"studio/js/main.js\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 \"tests/unit/*.test.js\" \"tests/dom/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"engine/**\" --test-coverage-include=\"studio/js/**\" --test-coverage-include=\"scripts/**\" --test-coverage-include=\"edge/**\" --test-coverage-exclude=\"studio/js/main.js\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 \"tests/unit/*.test.js\" \"tests/dom/*.test.js\"",
     "test:e2e": "playwright test",
     "check": "npm run coverage && npm run test:e2e"
   },

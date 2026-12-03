@@ -7,7 +7,7 @@
 (() => {
   const { invoke } = window.__TAURI__.core;
   const pageFetch = window.fetch.bind(window);
-  const names = { '/api/search': 'search', '/api/setup': 'setup', '/api/folder/build': 'folderBuild', '/api/folder/publish': 'folderPublish' };
+  const names = { '/api/search': 'search', '/api/setup': 'setup', '/api/edge/deploy': 'edgeDeploy', '/api/folder/build': 'folderBuild', '/api/folder/publish': 'folderPublish' };
   const encoder = new TextEncoder();
 
   // GitHub refuses a request that says nothing about who is asking.
@@ -36,7 +36,7 @@
   const load = async () => {
     if (routes) return routes;
     const { createRoutes } = await import('./scripts/helper-routes.mjs');
-    routes = createRoutes({ fetch: netFetch, files, preview });
+    routes = createRoutes({ fetch: netFetch, files, preview, edgeSource: async () => (await pageFetch('edge/worker.js')).text() });
     return routes;
   };
 
@@ -53,7 +53,7 @@
     if (!name) return pageFetch(url, init);
     const body = JSON.parse(init.body);
     const route = (await load())[name];
-    return name === 'setup' || name === 'folderPublish' ? lines((send) => route(body, send)) : json(await route(body));
+    return name === 'setup' || name === 'edgeDeploy' || name === 'folderPublish' ? lines((send) => route(body, send)) : json(await route(body));
   };
 
   document.addEventListener('click', (event) => {

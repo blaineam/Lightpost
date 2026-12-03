@@ -7,6 +7,7 @@ import { createTranslator, matchLanguage } from '../engine/i18n.js';
 import { checkDomain, detectProvider } from '../studio/js/domain.js';
 import { createGitHub, parseRepo } from '../studio/js/github.js';
 import { createCloudflare } from './cloudflare.mjs';
+import { deployEdge } from './helper-edge.mjs';
 import { problemsIn, publishFolder, readFolder } from './helper-folder.mjs';
 import { searchDomains, setUp } from './helper-setup.mjs';
 import { HELPER_LOCALES } from './locales-helper.mjs';
@@ -18,10 +19,11 @@ export const speak = (lang) => createTranslator(HELPER_LOCALES[matchLanguage(lan
  * @param {object} deps
  * @param {typeof fetch} deps.fetch        the network, for Cloudflare, GitHub and DNS lookups
  * @param {object} deps.files              reads a folder, see helper-folder.mjs
+ * @param {() => Promise<string>} deps.edgeSource  the text of the edge Worker (edge/worker.js) to upload
  * @param {(input: {folder: string, dir: string, raw: object, site: object, read: Function}) => Promise<string>} deps.preview
  *        builds the folder's website for looking at and says where to look
  */
-export function createRoutes({ fetch, files, preview, wait, tries, dnsTries }) {
+export function createRoutes({ fetch, files, preview, edgeSource, wait, tries, dnsTries }) {
   /** Answer with one result, or with the error in the person's own language. */
   const answer = async (body, work) => {
     try {
@@ -65,6 +67,16 @@ export function createRoutes({ fetch, files, preview, wait, tries, dnsTries }) {
       });
     }),
 
+    edgeDeploy: (body, send) => stream(body, send, async (say) => deployEdge({
+      cloudflare: createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }),
+      source: await edgeSource(),
+      siteOrigins: body.siteOrigins,
+      webhookUrl: body.webhookUrl,
+      newsletter: body.newsletter,
+      rotateKey: body.rotateKey === true,
+      report: (report) => send({ report: say(report) }),
+    })),
+
     folderBuild: (body) => answer(body, async (say) => {
       const folder = await readFolder(body.folder, files);
       const url = await preview({ folder: body.folder, ...folder });
@@ -88,6 +100,7 @@ export function createRoutes({ fetch, files, preview, wait, tries, dnsTries }) {
 export const ROUTE_NAMES = {
   '/api/search': 'search',
   '/api/setup': 'setup',
+  '/api/edge/deploy': 'edgeDeploy',
   '/api/folder/build': 'folderBuild',
   '/api/folder/publish': 'folderPublish',
 };
