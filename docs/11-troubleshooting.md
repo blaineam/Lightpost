@@ -14,13 +14,13 @@ new one ([step 4](02-publish-with-github.md)).
 and your website repository must be selected.
 
 **"Someone published from another device."** Choose which version wins. The other
-stays under **Earlier versions**.
+stays under **See earlier versions and drafts**.
 
 **The editor is empty on my other computer.** Work saved "on this device" stays
 there. Open your site from GitHub, or restore a backup.
 
 **My work disappeared.** Browsers can clear saved data, and private windows never
-keep it. Use **Earlier versions** or a backup file.
+keep it. Use **See earlier versions and drafts** or a backup file.
 
 **A picture is missing.** The device you published from did not have it. Add it
 again and publish.

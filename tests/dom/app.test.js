@@ -654,6 +654,13 @@ test('check-up blocks publishing until errors are fixed', async () => {
   assert.equal(t.app.selected, 's_bad');
 });
 
+/** The Publish button shows what will change first; this presses it and agrees. */
+async function publishNow(t) {
+  await t.click('Publish my website');
+  await until(() => t.dialog()?.querySelector('[data-choice="publish"]'), 'review');
+  await t.click(t.dialog().querySelector('[data-choice="publish"]'));
+}
+
 async function connectInEditor(t, choice = 'mine') {
   await t.tab('publish');
   await t.type('Your website’s repository', 'rosa/site');
@@ -679,7 +686,7 @@ test('connect, publish, watch it go live, restore a version and disconnect', asy
     [{ name: 'Publish website', status: 'in_progress', html_url: 'https://github.com/r' }],
     [{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://github.com/r' }],
   ];
-  await t.click('Publish my website');
+  await publishNow(t);
   await until(() => t.app.deploy?.state === 'live', 'live');
   await t.idle();
   assert.equal(JSON.parse(server.read('content/site.json')).meta.name, 'Rosa');
@@ -714,13 +721,13 @@ test('publishing: failures, missing permission and slow builds', async () => {
   await connectInEditor(t);
 
   server.failures.set('POST /git/blobs', { status: 403, message: 'no' });
-  await t.click('Publish my website');
+  await publishNow(t);
   assert.equal(t.app.deploy.state, 'error');
   assert.match(t.panel().textContent, /not allowed/);
   server.failures.clear();
 
   server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'failure', html_url: 'https://x' }]];
-  await t.click('Publish my website');
+  await publishNow(t);
   await until(() => t.app.deploy.state === 'failed', 'failed');
   assert.match(t.toasts(), /Publishing failed/);
 
@@ -750,7 +757,7 @@ test('two devices: conflicts ask which version wins', async () => {
   const theirs = JSON.stringify(plain('Theirs'));
 
   server.commitElsewhere('content/site.json', theirs);
-  t.findButton('Publish my website').click();
+  await publishNow(t);
   await t.answer('theirs');
   await until(() => t.app.site.meta.name === 'Theirs', 'theirs');
   await t.idle();
@@ -760,7 +767,7 @@ test('two devices: conflicts ask which version wins', async () => {
   server.commitElsewhere('content/site.json', JSON.stringify(plain('Third')));
   await t.tab('publish');
   server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://x' }]];
-  t.findButton('Publish my website').click();
+  await publishNow(t);
   await t.answer('mine');
   await until(() => t.app.deploy?.state === 'live', 'live');
   assert.equal(JSON.parse(server.read('content/site.json')).meta.name, 'Mine again');
@@ -770,7 +777,7 @@ test('two devices: conflicts ask which version wins', async () => {
   await t.type('Name of your site or business', 'Undecided');
   server.commitElsewhere('content/site.json', theirs);
   await t.tab('publish');
-  t.findButton('Publish my website').click();
+  await publishNow(t);
   await until(() => t.dialog(), 'dialog');
   await t.click('Close', t.dialog());
   assert.equal(t.app.site.meta.name, 'Undecided');
@@ -864,7 +871,7 @@ test('download, backup, restore and start over', async () => {
   await t.tab('publish');
   await t.click('Download my website (.zip)');
   await until(() => t.downloads.length, 'zip');
-  await t.click('Download backup');
+  await t.click('Back up my whole site');
   await until(() => t.downloads.length === 2, 'backup');
   assert.deepEqual(t.downloads.map((d) => d.name), ['restored-website.zip', 'restored-backup.zip']);
   assert.ok((await readZip(t.downloads[0].data)).has('shop/index.html'));
@@ -876,15 +883,23 @@ test('download, backup, restore and start over', async () => {
   });
   await t.idle();
   await t.app.downloadWebsite();
+  const before = t.downloads.length;
+  await t.app.downloadBackup();
+  assert.match(t.toasts(), /secret key/);
+  assert.equal(t.downloads.length, before);
+  t.app.update((d) => {
+    d.footer.text = '';
+  });
   await t.app.downloadBackup();
   assert.match(t.toasts(), /could not be included/);
 
   t.queue.push([file('bad.zip', 'application/zip', 'nope')]);
   await t.tab('publish');
-  await t.click('Restore a backup');
+  await t.click('Restore from a backup');
   await until(() => t.toasts().includes('not a ZIP'), 'toast');
   t.queue.push([new File([zip], 'b.zip')]);
-  await t.click('Restore a backup');
+  await t.click('Restore from a backup');
+  await t.answer('yes');
   await until(() => t.app.site.brand.logo === '', 'restored');
   await t.idle();
 
@@ -1065,7 +1080,8 @@ test('code in a restored backup is left out unless knowingly kept', async () => 
   const restore = async (js, domains) => {
     await t.tab('publish');
     t.queue.push([codedBackup(js, domains)]);
-    await t.click('Restore a backup');
+    await t.click('Restore from a backup');
+    await t.answer('yes');
     await until(() => t.dialog(), 'code question');
   };
   // Closing the question counts as no.
@@ -1093,7 +1109,8 @@ test('code in a restored backup is left out unless knowingly kept', async () => 
   // The same code again is not asked about twice.
   await t.tab('publish');
   t.queue.push([codedBackup(t.app.site.custom.js)]);
-  await t.click('Restore a backup');
+  await t.click('Restore from a backup');
+  await t.answer('yes');
   await t.idle();
   assert.ok(!t.dialog());
 });
@@ -1652,4 +1669,203 @@ test('the Helper is offered again where the owner is about to choose a domain', 
   const nudge = online().querySelector('.helper-card--compact');
   assert.match(nudge.textContent, /Want it easier\?[\s\S]*buys your domain and sets up all the technical settings/);
   assert.ok(nudge.querySelector('a[href$="05-your-own-domain.md"]'));
+});
+
+/* ---------- what will change, history and whole-site backup ---------- */
+
+const plain = (name) => createStarter('business', name, { photos: '' });
+
+test('publishing shows what will change first, and Show me opens the section', async () => {
+  const server = fakeGitHub({ site: plain('Old') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  await t.click('Publish my website');
+  await until(() => t.dialog()?.querySelector('.changes'), 'changes');
+  const show = t.findButton('Show me', t.dialog());
+  assert.ok(show);
+  await t.click(show);
+  assert.ok(!t.dialog());
+
+  // Cancelling publishes nothing.
+  await t.tab('publish');
+  await t.click('Publish my website');
+  await until(() => t.dialog()?.querySelector('.changes'), 'changes');
+  await t.click(t.dialog().querySelector('[data-choice="cancel"]'));
+  assert.equal(JSON.parse(server.read('content/site.json')).meta.name, 'Old');
+  assert.equal(t.app.deploy, null);
+
+  // Publish it, then there is nothing left to say.
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://x' }]];
+  await publishNow(t);
+  await until(() => t.app.deploy?.state === 'live', 'live');
+  await t.tab('publish');
+  await t.click('Publish my website');
+  await until(() => /Nothing is different/.test(t.dialog()?.textContent ?? ''), 'no changes');
+  await t.click(t.dialog().querySelector('[data-choice="cancel"]'));
+
+  // Not being able to compare does not stop publishing.
+  server.failures.set('GET /git/ref', { status: 500, message: 'offline-ish' });
+  await t.click('Publish my website');
+  await until(() => /could not compare/.test(t.dialog()?.textContent ?? ''), 'could not compare');
+  assert.match(t.dialog().textContent, /GitHub said: offline-ish/);
+  assert.ok(t.dialog().querySelector('[data-choice="publish"]'));
+  await t.click('Close', t.dialog());
+  server.failures.clear();
+
+  // Busy or with items to fix, the button does not open anything.
+  t.app.busy = true;
+  await t.app.reviewPublish();
+  t.app.busy = false;
+  assert.ok(!t.dialog());
+  t.app.update((d) => {
+    d.pages[0].sections.push({ ...d.pages[0].sections[0], id: 's_bad', buttons: [{ label: 'x', href: 'nonsense', style: 'primary' }] });
+  });
+  await t.app.reviewPublish();
+  assert.ok(!t.dialog());
+});
+
+test('history lists published versions and drafts, previews them and restores with a way back', async () => {
+  const server = fakeGitHub({ site: plain('Old') });
+  const t = await boot({ server });
+  await create(t);
+  // Not connected: drafts only.
+  await t.tab('publish');
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  assert.match(t.dialog().textContent, /Connect to GitHub[\s\S]*No drafts yet[\s\S]*Nothing yet/);
+  await t.click('Close', t.dialog());
+
+  await connectInEditor(t);
+  await t.tab('brand');
+  await t.type('Name of your site or business', 'Middle');
+  await t.app.saveDraft('Idea');
+  await t.tab('publish');
+  server.runs = [[{ name: 'Publish website', status: 'completed', conclusion: 'success', html_url: 'https://x' }]];
+  await publishNow(t);
+  await until(() => t.app.deploy?.state === 'live', 'live');
+  await t.tab('brand');
+  await t.type('Name of your site or business', 'Newest');
+
+  await t.tab('publish');
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  await until(() => t.$$('.history .revision small:last-child', t.dialog()).every((small) => small.textContent), 'lines');
+  const text = t.dialog().textContent;
+  assert.match(text, /Idea/);
+  assert.match(text, /If opened:/);
+  assert.match(text, /The earliest version listed/);
+
+  // Preview toggles a read-only outline.
+  const preview = t.findButton(/^Preview Idea/, t.dialog());
+  await t.click(preview);
+  assert.ok(t.$('.outline', t.dialog()));
+  await t.click(preview);
+  assert.ok(t.$('.preview[hidden]', t.dialog()));
+  const first = t.$$('.history .versions li', t.dialog()).find((li) => /first/.test(li.textContent));
+  await t.click(t.findButton(/^Preview \d/, first));
+  assert.ok(first.querySelector('.outline'));
+
+  // Restore asks first; declining changes nothing.
+  await t.click(t.findButton(/^Restore \d/, first));
+  await t.answer('no');
+  assert.equal(t.app.site.meta.name, 'Newest');
+  await t.click(t.findButton(/^Restore \d/, first));
+  await t.answer('yes');
+  await until(() => t.app.site.meta.name === 'Old', 'restored');
+  await t.click('Undo', t.$$('.toast').at(-1));
+  assert.equal(t.app.site.meta.name, 'Newest');
+
+  // A saved draft comes back the same way.
+  await t.tab('publish');
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  await t.click(t.findButton(/^Restore Idea/, t.dialog()));
+  await t.answer('yes');
+  await until(() => t.app.site.meta.name === 'Middle', 'draft restored');
+
+  // Versions that cannot be read, and history that cannot be fetched.
+  await t.tab('publish');
+  server.failures.set('GET /git/blobs', { status: 500, message: 'broken' });
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  await until(() => /Could not read this version/.test(t.dialog().textContent), 'unreadable');
+  await t.click(t.findButton(/^Preview \d/, t.dialog()));
+  assert.match(t.dialog().textContent, /GitHub said: broken/);
+  await t.click('Close', t.dialog());
+  server.failures.clear();
+  server.failures.set('GET /commits', { status: 500, message: 'no history' });
+  await t.click('See earlier versions and drafts');
+  await t.app.historyReady;
+  assert.match(t.dialog().textContent, /no history/);
+  await t.click('Close', t.dialog());
+  server.failures.clear();
+  // Closing the dialog while versions are still being read stops the work.
+  await t.click('See earlier versions and drafts');
+  await t.click('Close', t.dialog());
+  await t.app.historyReady;
+});
+
+test('a whole-site backup carries drafts and the version list, and restoring checks first', async () => {
+  const server = fakeGitHub({ site: plain('Old') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  await t.app.saveDraft('Holiday');
+  await t.tab('publish');
+  await t.click('Back up my whole site');
+  await until(() => t.downloads.length, 'backup');
+  assert.match(t.toasts(), /Backup saved, with 1 draft/);
+  const files = await readZip(t.downloads[0].data);
+  assert.ok([...files.keys()].some((k) => /^drafts\/.+\.json$/.test(k)));
+  assert.match(new TextDecoder().decode(files.get('lightpost-backup.json')), /"revisions": \[\n\s+\{/);
+  // Even if GitHub's list cannot be fetched, the backup is made.
+  server.failures.set('GET /commits', { status: 500, message: 'x' });
+  await t.app.downloadBackup();
+  assert.equal(t.downloads.length, 2);
+  server.failures.clear();
+
+  // Restoring on another browser: confirmation, drafts and the version list arrive.
+  const other = await boot({});
+  await create(other, 'blank', 'Other');
+  await other.tab('publish');
+  other.queue.push([new File([t.downloads[0].data], 'b.zip')]);
+  await other.click('Restore from a backup');
+  await other.answer('no');
+  assert.equal(other.app.site.meta.name, 'Other');
+  other.queue.push([new File([t.downloads[0].data], 'b.zip')]);
+  await other.click('Restore from a backup');
+  await other.answer('yes');
+  await until(() => other.app.site.meta.name === t.app.site.meta.name, 'restored');
+  await other.click('Undo', other.$$('.toast').at(-1));
+  assert.equal(other.app.site.meta.name, 'Other');
+  assert.equal((await other.app.project.drafts()).length, 1);
+  assert.equal((await other.app.project.backupRevisions()).length > 0, true);
+  await other.tab('publish');
+  await other.click('See earlier versions and drafts');
+  await other.app.historyReady;
+  assert.match(other.dialog().textContent, /Holiday[\s\S]*From your last backup[\s\S]*first/);
+  await other.click('Close', other.dialog());
+
+  // The same drafts again are not duplicated; a different one with the same id is kept apart.
+  const [draft] = await other.app.project.drafts();
+  await other.app.project.applyBackup({ media: new Map(), drafts: [draft], revisions: [], site: other.app.site });
+  assert.equal((await other.app.project.drafts()).length, 1);
+  await other.app.project.applyBackup({ media: new Map(), drafts: [{ ...draft, site: { ...draft.site, meta: { name: 'Different' } } }], revisions: [], site: other.app.site });
+  const all = await other.app.project.drafts();
+  assert.equal(all.length, 2);
+  assert.ok(all.some((d) => /\(restored\)/.test(d.name)));
+
+  // A secret is refused when making a backup, and when opening one.
+  t.app.update((d) => {
+    d.footer.text = ['sk_', 'live_', 'a'.repeat(20)].join('');
+  });
+  const count = t.downloads.length;
+  await t.app.downloadBackup();
+  assert.equal(t.downloads.length, count);
+  const evil = createZip(new Map([['content/site.json', JSON.stringify({ footer: { text: ['sk_', 'live_', 'b'.repeat(20)].join('') } })]]));
+  other.queue.push([new File([evil], 'e.zip')]);
+  await other.click('Restore from a backup');
+  await until(() => /secret/.test(other.toasts()), 'refused');
+  assert.equal(other.app.site.meta.name, 'Other');
 });

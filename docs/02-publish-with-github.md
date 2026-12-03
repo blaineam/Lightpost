@@ -60,14 +60,16 @@ nothing else.
 4. Press **Connect**, then **Turn on free hosting** under **Put my website online**.
 5. Press **Publish my website** whenever you change something.
 
-The editor tells you when the new version is live.
+The editor first lists what will change compared with what is online, with a **Show me**
+button for each change, and publishes only when you press **Publish now**. It tells you when
+the new version is live. See [History and backup](20-history-and-backup.md).
 
 ## Editing later, from anywhere
 
 Open your `…/edit/` address on any device. Choose **Open my website from
 GitHub** and paste a token (you can make one per device). If you changed your
 site on two devices, Lightpost asks which version to keep. The other one stays
-under **Earlier versions**.
+under **See earlier versions and drafts**.
 
 ## If your token is lost or stolen
 

@@ -173,7 +173,7 @@ export function publishPanel(app) {
   const online = connection
     ? [
       h('p', {}, 'Connected to ', h('strong', {}, raw(connection.repo))),
-      button(app.busy ? 'Publishing…' : 'Publish my website', () => app.publish(), { class: 'primary wide', disabled: !ready || app.busy }),
+      button(app.busy ? 'Publishing…' : 'Publish my website', () => app.reviewPublish(), { class: 'primary wide', disabled: !ready || app.busy }),
       ready ? null : h('p', { class: 'problem' }, 'Fix the items marked “Must fix” first.'),
       statusBox(app),
       onlineBox(app),
@@ -212,13 +212,15 @@ export function publishPanel(app) {
     ready ? button('Download for offline viewing (no web server needed)', () => app.downloadWebsite({ offline: true }), { class: 'wide' }) : null,
     h('p', { class: 'help' }, 'The offline copy opens straight from a folder or USB stick, so a site never has to be public. Password pages and locked downloads need a web address.'),
     h('ul', {}, h('li', {}, guide('03-publish-with-cloudflare.md', 'Cloudflare guide')), h('li', {}, guide('04-publish-with-s3.md', 'Amazon S3 guide')), h('li', {}, guide('05-your-own-domain.md', 'Use your own domain'))),
-    h('h3', {}, 'Backup'),
+    h('h3', {}, 'History and backup'),
     h('p', { class: 'help' }, app.project.persistent ? 'Your work saves automatically in this browser. A backup keeps it safe if the browser is cleared.' : 'This browser is not letting us save. Download a backup before you close this page.'),
+    h('p', {}, button('See earlier versions and drafts', () => app.openHistory())),
     h(
       'div',
       { class: 'row' },
-      button('Download backup', () => app.downloadBackup()),
-      button('Restore a backup', () => app.restoreBackup()),
+      button('Back up my whole site', () => app.downloadBackup()),
+      button('Restore from a backup', () => app.restoreBackup()),
     ),
+    h('p', { class: 'help' }, 'A backup is one file with your pages, pictures, saved drafts and the list of published versions. Restoring checks the file first and changes nothing if it is not right.'),
   ];
 }

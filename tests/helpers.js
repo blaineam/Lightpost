@@ -216,9 +216,14 @@ export function fakeGitHub({ site, files = {}, repo = 'rosa/site', canPush = tru
       return reply(200, {});
     }
     if (path === '/commits') {
+      // Like GitHub: newest first, only commits that changed ?path=, at most ?per_page=.
+      const only = u.searchParams.get('path');
+      const limit = Number(u.searchParams.get('per_page') || 30);
       const list = [];
-      for (let sha = state.head; sha; sha = commits.get(sha).parents[0]) {
+      for (let sha = state.head; sha && list.length < limit; sha = commits.get(sha).parents[0]) {
         const c = commits.get(sha);
+        const parent = c.parents[0] && trees.get(commits.get(c.parents[0]).tree).entries.get(only);
+        if (only && trees.get(c.tree).entries.get(only) === parent) continue;
         list.push({ sha, commit: { message: `${c.message}\n\ndetails`, author: { date: c.date } } });
       }
       return reply(200, list);

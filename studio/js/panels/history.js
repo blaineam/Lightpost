@@ -1,0 +1,192 @@
+// Confidence around publishing: a "What will change" review before anything
+// goes online, and a timeline of earlier versions (published ones from GitHub,
+// and drafts kept on this device) that can be read and restored.
+
+import { describe, diffSites, outline, summarize } from '../../../engine/diff.js';
+import { button, h } from '../dom.js';
+import { raw, tr } from '../i18n.js';
+
+const say = (text) => raw(text);
+const when = (date) => new Date(date).toLocaleString();
+
+/** Pages and sections of a version, read-only. */
+function outlineList(site) {
+  const pages = outline(site);
+  return h(
+    'ul',
+    { class: 'outline' },
+    pages.map((page) => h(
+      'li',
+      {},
+      h('strong', {}, raw(page.title)),
+      h('ul', {}, page.sections.map((s) => h('li', {}, raw(tr(s.word) + s.more), s.hidden ? h('small', {}, ' ', '(hidden)') : null))),
+    )),
+  );
+}
+
+function changeList(app, result, close) {
+  if (result.empty) return h('p', { class: 'help' }, 'Nothing is different from what is online.');
+  const here = (pageId) => app.site.pages.some((p) => p.id === pageId);
+  return h(
+    'ul',
+    { class: 'changes' },
+    result.changes.map((change) => h(
+      'li',
+      { class: change.kind },
+      say(describe(change, tr)),
+      change.pageId && here(change.pageId)
+        ? button('Show me', () => {
+          close();
+          app.goTo({ pageId: change.pageId, sectionId: change.sectionId });
+        }, { class: 'quiet' })
+        : null,
+    )),
+  );
+}
+
+/** Compare the draft with what is online, then let the owner publish. */
+export function reviewPublish(app) {
+  app.openDialog('What will change', (close) => {
+    const body = h('div', {}, h('p', { class: 'help', role: 'status' }, 'Comparing with what is online…'));
+    const go = button('Publish now', () => {
+      close();
+      app.publish();
+    }, { class: 'primary', dataset: { choice: 'publish' } });
+    const actions = h('div', { class: 'row' }, go, button('Not yet', close, { dataset: { choice: 'cancel' } }));
+    app.reviewed = (async () => {
+      try {
+        const online = await app.project.peek();
+        const result = diffSites(online, await app.project.seal(app.site));
+        body.replaceChildren(h('p', {}, h('strong', {}, raw(summarize(result, tr)))), changeList(app, result, close));
+      } catch (error) {
+        body.replaceChildren(h('p', { class: 'help' }, 'We could not compare with the online version, so we cannot list what will change.'), h('p', { class: 'problem' }, raw(tr(error.message))));
+      }
+    })();
+    return h('div', {}, body, h('p', { class: 'help' }, 'Publishing replaces the online version. You can come back to this one in History.'), actions);
+  });
+  return app.reviewed;
+}
+
+/** One line in the timeline. */
+function revision(app, close, { title, detail, summary, load, restore, label }) {
+  const preview = h('div', { class: 'preview', hidden: true });
+  const line = h('small', {}, summary ?? '');
+  const entry = h(
+    'li',
+    {},
+    h(
+      'div',
+      { class: 'revision' },
+      h('span', {}, raw(title), detail ? h('small', {}, raw(detail)) : null, line),
+      h(
+        'span',
+        { class: 'row' },
+        button('Preview', async () => {
+          if (!preview.hidden) {
+            preview.hidden = true;
+            return;
+          }
+          try {
+            preview.replaceChildren(outlineList(await load()));
+          } catch (error) {
+            preview.replaceChildren(h('p', { class: 'problem' }, raw(tr(error.message))));
+          }
+          preview.hidden = false;
+        }, { 'aria-label': `Preview ${label}` }),
+        restore ? button('Restore', async () => {
+          if (!(await app.confirm('Load this version into the editor? What is on screen now stays one Undo away, and nothing goes online until you publish.', 'Restore'))) return;
+          close();
+          await restore();
+        }, { 'aria-label': `Restore ${label}` }) : null,
+      ),
+    ),
+    preview,
+  );
+  return { entry, line };
+}
+
+/** The timeline of earlier versions. */
+export function openHistory(app) {
+  const { project } = app;
+  app.openDialog('History', (close) => {
+    const published = h('ul', { class: 'versions' });
+    const drafts = h('ul', { class: 'versions' });
+    const backed = h('ul', { class: 'versions' });
+    const message = h('p', { class: 'help', role: 'status' });
+    const root = h(
+      'div',
+      { class: 'history' },
+      h('p', { class: 'help' }, 'Restoring loads a version here so you can look it over. It never changes what is online, and Undo brings back what you had.'),
+      h('h3', {}, 'Published versions'),
+      message,
+      published,
+      h('h3', {}, 'Drafts on this device'),
+      drafts,
+      h('h3', {}, 'From your last backup'),
+      backed,
+    );
+    const alive = () => root.isConnected;
+
+    const sites = new Map();
+    const siteAt = async (sha) => {
+      if (!sites.has(sha)) sites.set(sha, await project.peek(sha));
+      return sites.get(sha);
+    };
+
+    app.historyReady = (async () => {
+      const current = await project.seal(app.site);
+      const local = await project.drafts();
+      drafts.replaceChildren(...local.map((d) => {
+        const { entry, line } = revision(app, close, {
+          title: d.name, detail: when(d.updated), label: d.name,
+          load: () => project.openDraft(d.id),
+          restore: () => app.openDraft(d.id),
+        });
+        project.openDraft(d.id).then((site) => {
+          line.textContent = tr('If opened: {0}', summarize(diffSites(current, site), tr));
+        }).catch(() => {});
+        return entry;
+      }));
+      if (!local.length) drafts.replaceChildren(h('li', {}, h('span', {}, 'No drafts yet. Save one from the Publish tab.')));
+
+      const earlier = await project.backupRevisions();
+      backed.replaceChildren(...earlier.map((r) => h('li', {}, h('span', {}, raw(when(r.date)), h('small', {}, raw(r.message))))));
+      if (!earlier.length) backed.replaceChildren(h('li', {}, h('span', {}, 'Nothing yet. A backup keeps a list of published versions.')));
+
+      if (!project.github) {
+        message.textContent = tr('Connect to GitHub on the Publish tab to see published versions.');
+        return;
+      }
+      let items;
+      try {
+        items = await project.github.history(15);
+      } catch (error) {
+        message.textContent = tr(error.message);
+        return;
+      }
+      message.textContent = items.length ? '' : tr('Nothing has been published yet.');
+      const lines = items.map((v, i) => {
+        const { entry, line } = revision(app, close, {
+          title: when(v.date), detail: v.message, label: when(v.date),
+          load: () => siteAt(v.sha),
+          restore: () => app.restoreVersion(v.sha),
+        });
+        published.append(entry);
+        return [line, i];
+      });
+      // What each one changed: its site compared with the one before it.
+      for (const [line, i] of lines) {
+        if (!alive()) return;
+        try {
+          line.textContent = items[i + 1]
+            ? summarize(diffSites(await siteAt(items[i + 1].sha), await siteAt(items[i].sha)), tr)
+            : tr('The earliest version listed');
+        } catch {
+          line.textContent = tr('Could not read this version');
+        }
+      }
+    })();
+    return root;
+  });
+  return app.historyReady;
+}

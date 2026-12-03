@@ -36,6 +36,7 @@ export const GUIDES = [
   ['docs/01-start-here.md', 'start/quick-start', 'start', 'Make and publish a website in about fifteen minutes, with no technical knowledge.'],
   ['docs/12-concepts.md', 'start/how-it-works', 'start', 'Sites, pages, sections, pictures, the editor and the build, explained in one sitting.'],
   ['docs/02-publish-with-github.md', 'publish/github-pages', 'publish', 'The recommended way: free hosting, edit from any device, one button to publish.'],
+  ['docs/20-history-and-backup.md', 'publish/history-and-backup', 'publish', 'See what will change before publishing, restore earlier versions and back up your whole site.'],
   ['docs/03-publish-with-cloudflare.md', 'publish/cloudflare', 'publish', 'The quickest start: drag one file onto Cloudflare Pages.'],
   ['docs/04-publish-with-s3.md', 'publish/amazon-s3', 'publish', 'Host on Amazon Web Services with CloudFront.'],
   ['docs/05-your-own-domain.md', 'publish/your-own-domain', 'publish', 'Use an address like www.yourname.com.'],

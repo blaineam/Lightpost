@@ -5,6 +5,7 @@ import { buildSite } from '../../engine/build.js';
 import { MEDIA_PATH, mediaPaths, newId, normalizeSite, usedMediaIds } from '../../engine/model.js';
 import { unlocker } from '../../engine/lock.js';
 import { sealSite } from '../../engine/private.js';
+import { backupFiles, readBackup } from '../../engine/backup.js';
 import { createZip, readZip } from '../../engine/zip.js';
 import { createGitHub, parseRepo, toBase64 } from './github.js';
 import { EDIT_PAGE } from '../../engine/editpage.js';
@@ -245,34 +246,52 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
       return result;
     },
 
-    /** The editable project: a ZIP of the repository's content/ folder. */
-    async backup(site) {
+    /** A version of the site on GitHub (now, or at a commit), without making it the one being edited. */
+    async peek(ref) {
+      return normalizeSite((await github.load(ref)).site);
+    },
+
+    /**
+     * Everything needed to start over on another device: the site, its
+     * pictures, the saved drafts and the list of published versions. It is also
+     * a valid copy of the repository's content/ folder.
+     */
+    async backup(site, { revisions = [] } = {}) {
       const clean = await seal(site);
-      const files = new Map([['content/site.json', `${JSON.stringify(clean, null, 2)}\n`]]);
+      const media = new Map();
       const missing = [];
       for (const path of mediaPaths(clean)) {
         const bytes = await read(path);
-        if (bytes) files.set(`content/${path}`, bytes);
+        if (bytes) media.set(path, bytes);
         else missing.push(path);
       }
-      return { zip: createZip(files), missing };
+      const drafts = await project.drafts();
+      return { zip: createZip(backupFiles({ site: clean, media, drafts, revisions })), missing, drafts: drafts.length };
     },
 
+    /** Check a backup file completely. Changes nothing. */
+    async inspectBackup(bytes) {
+      return readBackup(await readZip(bytes));
+    },
+
+    /** Put a checked backup in place: pictures, drafts (never replacing a different one) and the version list. */
+    async applyBackup(plan) {
+      for (const [path, data] of plan.media) await put(path, data);
+      for (const draft of plan.drafts) {
+        const existing = await db.get(`draft:${draft.id}`);
+        if (!existing) await db.set(`draft:${draft.id}`, draft);
+        else if (JSON.stringify(existing.site) !== JSON.stringify(draft.site)) {
+          const id = newId('d');
+          await db.set(`draft:${id}`, { ...draft, id, name: `${draft.name} (restored)` });
+        }
+      }
+      if (plan.revisions.length) await db.set('backupRevisions', plan.revisions);
+      return plan.site;
+    },
+    backupRevisions: async () => (await db.get('backupRevisions')) ?? [],
+
     async restoreBackup(bytes) {
-      const files = await readZip(bytes);
-      const document = files.get('content/site.json') ?? files.get('site.json');
-      if (!document) throw new Error('That ZIP is not a Lightpost backup (it has no site.json).');
-      let site;
-      try {
-        site = normalizeSite(JSON.parse(new TextDecoder().decode(document)));
-      } catch (error) {
-        throw new Error(`The backup could not be read: ${error.message}`);
-      }
-      for (const [name, data] of files) {
-        const path = name.replace(/^content\//, '');
-        if (MEDIA_PATH.test(path)) await put(path, data);
-      }
-      return site;
+      return project.applyBackup(await project.inspectBackup(bytes));
     },
 
     /** The finished website, ready to upload to any static host. */

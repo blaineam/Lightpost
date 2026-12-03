@@ -23,6 +23,7 @@ import { brandPanel, designPanel } from './panels/look.js';
 import { reviewCode } from './panels/extras.js';
 import { libraryPanel } from './panels/library.js';
 import { pagePanel } from './panels/page.js';
+import { openHistory, reviewPublish } from './panels/history.js';
 import { publishPanel } from './panels/publish.js';
 import { qrPanel } from './panels/qr.js';
 import { settingsPanel } from './panels/settings.js';
@@ -643,6 +644,17 @@ export function createApp({ root, env }) {
       app.refresh();
     },
 
+    /** The Publish button: show what will change online, then publish if the owner agrees. */
+    async reviewPublish() {
+      if (app.busy) return;
+      if (!canPublish(checkSite(store.site, { sizes: project.sizes() }))) {
+        app.showTab('publish');
+        return;
+      }
+      await reviewPublish(app);
+    },
+    openHistory: () => openHistory(app),
+
     async publish({ force = false } = {}) {
       if (app.busy) return;
       if (!canPublish(checkSite(store.site, { sizes: project.sizes() }))) {
@@ -725,27 +737,36 @@ export function createApp({ root, env }) {
       app.toast(missing.length ? `Downloaded, but ${missing.length} file(s) could not be found.` : 'Downloaded. Upload this ZIP to your web host.', { tone: missing.length ? 'bad' : '' });
     },
     async downloadBackup() {
-      if (findSecrets(store.site).length) app.toast('Your site contains something that looks like a secret key. Remove it.', { tone: 'bad' });
-      const { zip, missing } = await project.backup(store.site);
+      if (findSecrets(store.site).length) {
+        app.toast('Your site contains something that looks like a secret key. Remove it before making a backup.', { tone: 'bad' });
+        return;
+      }
+      // The list of published versions, when we can get it, travels with the backup.
+      const revisions = await Promise.resolve(project.github?.history(50)).catch(() => []) ?? [];
+      const { zip, missing, drafts } = await project.backup(store.site, { revisions });
       app.download(`${slugify(store.site.meta.name, 'website')}-backup.zip`, zip, 'application/zip');
-      if (missing.length) app.toast(`${missing.length} file(s) could not be included.`, { tone: 'bad' });
+      app.toast(missing.length ? `${missing.length} file(s) could not be included.` : `Backup saved, with ${drafts} draft(s). Keep it somewhere safe.`, { tone: missing.length ? 'bad' : '' });
     },
     async restoreBackup() {
       const [file] = await env.pickFiles({ accept: '.zip,application/zip', multiple: false });
       if (!file) return;
       try {
-        const site = await project.restoreBackup(new Uint8Array(await file.arrayBuffer()));
+        // Check everything first: nothing is replaced until the backup is known to be good.
+        const plan = await project.inspectBackup(new Uint8Array(await file.arrayBuffer()));
+        const { site } = plan;
+        if (store && !(await app.confirm(`Restore “${site.meta.name}” from this backup? It has ${site.pages.length} page(s), ${plan.media.size} picture(s) and ${plan.drafts.length} draft(s). It replaces what is on screen; Undo brings that back.`, 'Restore'))) return;
         const mine = store?.site.custom ?? { js: '', domains: '' };
         const brought = ['js', 'domains'].some((key) => site.custom[key].trim() && site.custom[key] !== mine[key]);
         if (brought && !(await reviewCode(app, site.custom))) {
           Object.assign(site.custom, { js: mine.js, domains: mine.domains });
           app.toast('The code in that backup was left out.');
         }
+        await project.applyBackup(plan);
         if (store) {
           store.replace(site);
           await app.flush();
         } else await app.openSite(site, { dirty: true });
-        app.toast('Backup restored.');
+        app.toast('Backup restored.', store ? { action: 'Undo', onAction: () => app.undo() } : {});
       } catch (error) {
         if (store) app.toast(error.message, { tone: 'bad' });
         else app.openDialog('Could not restore', () => h('p', {}, error.message));

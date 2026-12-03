@@ -1,5 +1,20 @@
 # Changes
 
+## Publish with confidence: what will change, history and backups
+
+- **What will change.** Pressing **Publish my website** first compares your draft with the site that is
+  online and lists it in plain words: pages, sections, text, pictures, menu, design and settings, with
+  names and counts and a **Show me** button that opens the section. Publishing still waits for **Publish now**.
+- **History.** **See earlier versions and drafts** lists published versions (from GitHub's history of your
+  site) and saved drafts, each with a date, a one-line summary of what changed, a read-only outline and a
+  **Restore** button. Restoring loads the version as your draft after asking, never changes what is online,
+  and can be undone.
+- **Back up my whole site / Restore from a backup.** One ZIP with the site, pictures, drafts and the list
+  of published versions. Restoring checks the whole file first and refuses unknown formats, damaged files
+  and files containing secret keys; nothing is replaced until it passes.
+- The comparison lives in `engine/diff.js` and the backup format in `engine/backup.js`, both pure, so the
+  Helper and CI can reuse them.
+
 ## Photo helper: watermarks and selling the original
 
 - A **Photo helper** on the Photos tab: choose how large web photos are, and put a
