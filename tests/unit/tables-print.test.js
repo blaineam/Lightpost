@@ -113,3 +113,9 @@ test('a searchable table carries a hidden search box, translated', () => {
   assert.ok(!doc(site([table({ data: 'a,b\n1,2', filterable: true })])).querySelector('[data-filter]'), 'one row needs no search');
   assert.ok(!doc(site([table({ data: 'a,b\n1,2\n3,4', filterable: false })])).querySelector('[data-filter]'));
 });
+
+test('print rules leave out the live booking and ticket boxes and keep events together', () => {
+  const css = buildCss(site([]));
+  assert.match(css, /\.book,\.tix,\.book__wait/);
+  assert.match(css, /\.event,\.gift\{break-inside:avoid/);
+});

@@ -253,6 +253,9 @@
   It is found by the site search, can be translated, and the check-up flags an empty or ragged table.
 - **Import a CSV file** and **Export table (CSV)** buttons in the editor, so a table can round-trip
   through any spreadsheet app.
+- **Printing events and registries:** the live booking and ticket boxes and the answer form stay
+  off paper (they cannot be used there); event and gift lists print as plain rows that do not split
+  across pages.
 - **Searchable tables:** switch on "Let visitors search the table" and a search box hides the
   rows that do not match, with a "No rows match" note and a spoken count. Printing is unaffected.
 - **Sortable columns:** switch on "Let visitors sort by a column" and the column names become

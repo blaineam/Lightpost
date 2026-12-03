@@ -250,5 +250,7 @@ Every page of a published site prints cleanly with no settings to change. Menus,
 banner, floating buttons, search, forms, videos and decorations are left out. Colours become dark
 ink on white (kept readable, and ink-friendly), the address of each link to another website is
 printed after it, and cards, table rows and pictures are not split across pages. A table's header
-row repeats on every page. A résumé prints as its own one-column sheet.
+row repeats on every page. The live booking and ticket boxes stay off paper, because they cannot be
+used there, while event lists and gift registries print as plain rows. A résumé prints as its own
+one-column sheet.
 
