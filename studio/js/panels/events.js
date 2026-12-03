@@ -2,7 +2,7 @@
 // (edge/worker.js). The sections' setup is sent from here, and each list can be downloaded as a
 // spreadsheet or printed for the door.
 
-import { edgeSections, edgeSetup } from '../../../engine/events.js';
+import { edgeSections, edgeSetup, giftKeys } from '../../../engine/events.js';
 import { publicUrl } from '../../../engine/build.js';
 import { esc, plainText } from '../../../engine/safe.js';
 import { button, check, field, h, input, select, textarea } from '../dom.js';
@@ -57,8 +57,21 @@ const KINDS = {
     row: (c) => [c.item, c.quantity, word(c.kind), c.name, c.email, c.note],
     actions: (c, api) => [['Remove', () => api.remove(`/admin/claims/${c.id}`)]],
     sheet: 'registry',
+    thanks: true,
   },
 };
+
+/** One line for each guest who chose gifts, with what they chose, for writing thank-you notes (the same grouping as the spreadsheet). */
+export function thanksOf(claims, section) {
+  const names = new Map(giftKeys(section).map((key, i) => [key, section.items.filter((g) => g.name)[i]?.name ?? key]));
+  const people = new Map();
+  for (const c of claims) {
+    const who = people.get(c.email) ?? [c.name, c.email, []];
+    who[2].push(`${names.get(c.item) ?? c.item}${c.quantity > 1 ? ` ×${c.quantity}` : ''}${c.kind === 'purchased' ? '' : ` (${tr(c.kind === 'pledged' ? 'Chipping in' : 'Reserved')})`}`);
+    people.set(c.email, who);
+  }
+  return [...people.values()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, mail, gifts]) => [name, mail, gifts.join('; ')]);
+}
 
 /** A page of its own, ready for the printer: big text, a box to tick, no screen styling. */
 export function printHtml(title, head, rows, { boxes = false } = {}) {
@@ -225,6 +238,16 @@ export function eventsPanel(app) {
           return;
         }
         page.document.write(printHtml(title, kind.head.map((c) => tr(c)), rows.map(kind.row), { boxes: Boolean(kind.door) }));
+        page.document.close();
+        page.print();
+      })) : null,
+      rows.length && kind.thanks ? h('p', {}, button('Download thank-you list', () => attempt(async (c) => save(app, 'thanks.csv', await c.get(`/admin/export/thanks?id=${item.id}`)))), ' ', button('Print the thank-you list', () => {
+        const page = window.open('', '_blank');
+        if (!page) {
+          problem.textContent = tr('Allow pop-ups to print.');
+          return;
+        }
+        page.document.write(printHtml(title, [tr('Name'), tr('Email'), tr('Gifts')], thanksOf(rows, item.section), { boxes: true }));
         page.document.close();
         page.print();
       })) : null,

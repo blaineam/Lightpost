@@ -1411,6 +1411,31 @@ const exportWaitlist = exportOf(['page', 'for', 'item', 'how many', 'name', 'ema
   (env, id) => rows(env, BOOK_SQL.WAIT_LIST, id, id, 10000),
   (w) => [w.cfg, w.kind, w.item, w.quantity, w.name, w.email, stamp(w.at), w.notified ? stamp(w.notified) : '']);
 
+/**
+ * One line for each person who chose gifts, for writing thank-you notes: who they are, and what they gave (a reservation is marked
+ * as one, since it may not have been bought yet). Gift names come from the setup, the key if the setup is gone.
+ */
+export const thanksRows = (claims, names) => {
+  const people = new Map();
+  for (const c of claims) {
+    const who = people.get(c.email) ?? { name: c.name, email: c.email, gifts: [] };
+    const gift = names.get(`${c.cfg}|${c.item}`) ?? c.item;
+    who.gifts.push(`${gift}${c.quantity > 1 ? ` ×${c.quantity}` : ''}${c.kind === 'purchased' ? '' : ` (${c.kind === 'pledged' ? 'chipped in' : 'reserved'}${c.kind === 'pledged' && c.note ? `: ${c.note}` : ''})`}`);
+    people.set(c.email, who);
+  }
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+
+async function exportThanks({ env, url }) {
+  const id = forId(url);
+  const names = new Map();
+  for (const row of await rows(env, BOOK_SQL.CFG_LIST, 'registry', 'registry')) {
+    for (const gift of JSON.parse(row.data).items) names.set(`${row.id}|${gift.key}`, gift.name);
+  }
+  const people = thanksRows(await rows(env, BOOK_SQL.CLAIM_LIST, id, id, 10000), names);
+  return [200, table(['name', 'email', 'gifts'], people.map((p) => [p.name, p.email, p.gifts.join('; ')]))];
+}
+
 const exportRegistry = exportOf(['page', 'gift', 'how many', 'status', 'name', 'email', 'note', 'chosen'],
   (env, id) => rows(env, BOOK_SQL.CLAIM_LIST, id, id, 10000),
   (c) => [c.cfg, c.item, c.quantity, c.kind, c.name, c.email, c.note, stamp(c.at)]);
@@ -2754,6 +2779,7 @@ export const ROUTES = [
   { method: 'GET', path: P('/admin/export/orders'), admin: true, run: exportOrders },
   { method: 'GET', path: P('/admin/export/waitlist'), admin: true, run: exportWaitlist },
   { method: 'GET', path: P('/admin/export/registry'), admin: true, run: exportRegistry },
+  { method: 'GET', path: P('/admin/export/thanks'), admin: true, run: exportThanks },
   ...MEMBER_ROUTES,
 ];
 

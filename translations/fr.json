@@ -3450,5 +3450,7 @@
  "Too many messages today or this hour. Try again later.": "Trop de messages aujourd’hui ou cette heure-ci. Réessayez plus tard.",
  "Your progress": "Votre progression",
  "Mark as done": "Marquer comme terminé",
- "Done. Mark as not done": "Terminé. Marquer comme non terminé"
+ "Done. Mark as not done": "Terminé. Marquer comme non terminé",
+ "Download thank-you list": "Télécharger la liste de remerciements",
+ "Print the thank-you list": "Imprimer la liste de remerciements"
 }

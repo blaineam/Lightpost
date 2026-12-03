@@ -494,3 +494,20 @@ test('writing to guests is limited to ten times an hour, and the owner\'s addres
   assert.equal(MAILERS.webhook(mail, env).body.replyTo, 'host@rosa.example');
   for (const name of ['resend', 'postmark', 'brevo']) assert.equal(JSON.stringify(MAILERS[name]({ ...mail, replyTo: undefined }, env).body).toLowerCase().includes('reply'), false);
 });
+
+test('a thank-you list: one line for each guest, with every gift they chose', async () => {
+  const { admin, pub, call } = await setup();
+  await admin('POST', '/admin/cfg/registry/gifts', { items: [{ key: 'pan', name: 'Casserole dish', wanted: 2 }, { key: 'trip', name: 'Honeymoon', wanted: 1, group: true }, { key: 'rug', name: 'Rug', wanted: 1 }] });
+  await pub('POST', '/gift/gifts/item/pan', { kind: 'purchased', quantity: 2, ...bo });
+  await pub('POST', '/gift/gifts/item/rug', { kind: 'reserved', ...bo });
+  await pub('POST', '/gift/gifts/item/trip', { kind: 'pledged', note: '$50, with love', ...ann });
+  const text = await (await call('GET', '/admin/export/thanks?id=gifts', { key: KEY, origin: null })).text();
+  const lines = text.trim().split('\r\n');
+  assert.equal(lines[0], 'name,email,gifts');
+  assert.match(lines[1], /^Ann Lee,ann@example\.com,"?Honeymoon \(chipped in: \$50, with love\)"?$/);
+  assert.match(lines[2], /^Bo Ray,bo@example\.com,"?Casserole dish ×2; Rug \(reserved\)"?$/);
+  // A gift taken out of the setup is still listed, by its key.
+  await admin('POST', '/admin/cfg/registry/gifts', { items: [] });
+  assert.match(await (await call('GET', '/admin/export/thanks?id=gifts', { key: KEY, origin: null })).text(), /pan ×2/);
+  assert.equal((await call('GET', '/admin/export/thanks?id=gifts', { origin: null })).status, 401);
+});

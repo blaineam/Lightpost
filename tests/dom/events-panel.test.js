@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { normalizeSite } from '../../engine/model.js';
-import { eventsPanel, printHtml } from '../../studio/js/panels/events.js';
+import { eventsPanel, printHtml, thanksOf } from '../../studio/js/panels/events.js';
 import { setupDom, tick, until } from '../helpers.js';
 
 const EDGE = 'https://edge.example';
@@ -351,4 +351,31 @@ test('the owner can write to the guests on a list, after a second press to be su
   t.press('Show guests and orders');
   await until(() => /Surprise/.test(t.text()), 'claims');
   assert.doesNotMatch(t.text(), /Message your guests/);
+});
+
+test('the registry gives a thank-you list to download and to print, one line for each guest', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.choose('registry/s_gifts');
+  t.press('Show guests and orders');
+  await until(() => /Surprise/.test(t.text()), 'claims');
+  t.press('Download thank-you list');
+  await until(() => t.written.includes('thanks.csv'), 'download');
+  assert.ok(t.seen.some((s) => s.path === '/admin/export/thanks?id=s_gifts'));
+  t.press('Print the thank-you list');
+  assert.match(t.printed[0], /<th>Name<\/th><th>Email<\/th><th>Gifts<\/th>/);
+  assert.match(t.printed[0], /Ann/);
+  assert.match(t.printed[0], /Pan \(Reserved\)/);
+  assert.match(t.printed[0], /<td class="box">/);
+});
+
+test('the thank-you list groups each guest\'s gifts, by name, with how many and how they chose', () => {
+  const section = { items: [{ name: 'Pan' }, { name: '' }, { name: 'Trip' }] };
+  const claims = [
+    { item: 'trip', quantity: 1, kind: 'pledged', name: 'Bo', email: 'b@b.co' },
+    { item: 'pan', quantity: 2, kind: 'purchased', name: 'Ann', email: 'a@b.co' },
+    { item: 'pan-2', quantity: 1, kind: 'reserved', name: 'Ann', email: 'a@b.co' },
+    { item: 'gone', quantity: 1, kind: 'purchased', name: 'Bo', email: 'b@b.co' },
+  ];
+  assert.deepEqual(thanksOf(claims, section), [['Ann', 'a@b.co', 'Pan ×2; pan-2 (Reserved)'], ['Bo', 'b@b.co', 'Trip (Chipping in); gone']]);
 });

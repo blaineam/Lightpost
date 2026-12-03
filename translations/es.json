@@ -3450,5 +3450,7 @@
  "Too many messages today or this hour. Try again later.": "Demasiados mensajes hoy o en esta hora. Inténtalo más tarde.",
  "Your progress": "Tu progreso",
  "Mark as done": "Marcar como hecho",
- "Done. Mark as not done": "Hecho. Marcar como no hecho"
+ "Done. Mark as not done": "Hecho. Marcar como no hecho",
+ "Download thank-you list": "Descargar la lista de agradecimientos",
+ "Print the thank-you list": "Imprimir la lista de agradecimientos"
 }

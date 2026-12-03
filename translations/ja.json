@@ -3450,5 +3450,7 @@
  "Too many messages today or this hour. Try again later.": "本日またはこの1時間に送信しすぎです。後でもう一度お試しください。",
  "Your progress": "進捗",
  "Mark as done": "完了にする",
- "Done. Mark as not done": "完了済み。未完了に戻す"
+ "Done. Mark as not done": "完了済み。未完了に戻す",
+ "Download thank-you list": "お礼リストをダウンロード",
+ "Print the thank-you list": "お礼リストを印刷"
 }

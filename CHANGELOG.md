@@ -1,5 +1,11 @@
 # Changes
 
+## A thank-you list for the gift registry
+
+- **Download thank-you list** and **Print the thank-you list** under the registry: one line for each guest with every gift they chose, how
+  many, and whether it was only reserved or was a chipped-in amount, with a tick box on the printed page. Edge: `GET /admin/export/thanks`.
+  Documented and translated into all nine languages.
+
 ## The member account page, checked on a phone
 
 - A browser test now signs a member in at phone width (375 px) and checks the whole account page: no sideways scrolling, buttons big
