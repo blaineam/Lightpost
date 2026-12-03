@@ -2706,5 +2706,9 @@
  "Give it back": "Devolver",
  "Where to buy": "Onde comprar",
  "Thank you. We have noted it.": "Obrigado. Anotamos.",
- "Sorry, someone just chose that gift.": "Desculpe, alguém acabou de escolher esse presente."
+ "Sorry, someone just chose that gift.": "Desculpe, alguém acabou de escolher esse presente.",
+ "Address for reading your inbox in the editor (optional)": "Endereço para ler sua caixa de entrada no editor (opcional)",
+ "The editor can only read a server at a workers.dev address. If your server has a name of your own, paste the workers.dev address the Helper showed you here. Visitors still use the address above.": "O editor só consegue ler um servidor com endereço workers.dev. Se o seu servidor tem um nome próprio, cole aqui o endereço workers.dev que o Helper mostrou. Os visitantes continuam usando o endereço acima.",
+ "The editor can only read a server at a workers.dev address. Paste that address in “Address for reading your inbox in the editor” above.": "O editor só consegue ler um servidor com endereço workers.dev. Cole esse endereço acima, em “Endereço para ler sua caixa de entrada no editor”.",
+ "The editor reads your inbox at this address:": "O editor lê sua caixa de entrada neste endereço:"
 }

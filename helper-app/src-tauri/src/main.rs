@@ -424,3 +424,43 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("the Helper could not start");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_path_stays_inside_the_site() {
+        assert_eq!(clean("/").as_deref(), Some("index.html"));
+        assert_eq!(clean("/about/").as_deref(), Some("about/index.html"));
+        assert_eq!(clean("/media/my%20photo.jpg").as_deref(), Some("media/my photo.jpg"));
+        assert_eq!(clean("/../secret"), None);
+        assert_eq!(clean("/a/../../b"), None);
+    }
+
+    #[test]
+    fn the_helper_reads_only_the_content_folder_of_the_chosen_folder() {
+        assert_eq!(content_file("/site", "content/site.json").unwrap(), Path::new("/site/content/site.json"));
+        for bad in ["site.json", "content/../secret", "/etc/passwd", "content/../../x", "other/content/x"] {
+            assert!(content_file("/site", bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn files_are_served_with_their_own_type() {
+        assert_eq!(mime("index.html"), "text/html; charset=utf-8");
+        assert_eq!(mime("a/b/style.CSS"), "text/css; charset=utf-8");
+        assert_eq!(mime("photo.webp"), "image/webp");
+        assert_eq!(mime("noextension"), "application/octet-stream");
+    }
+
+    #[test]
+    fn the_programs_own_addresses_differ_by_system() {
+        let url = scheme_url("lightpost-preview", "a/b");
+        if cfg!(windows) {
+            assert_eq!(url, "http://lightpost-preview.localhost/a/b");
+        } else {
+            assert_eq!(url, "lightpost-preview://localhost/a/b");
+        }
+    }
+}

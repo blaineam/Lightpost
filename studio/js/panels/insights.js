@@ -87,6 +87,7 @@ const GROW_GROUPS = [
   ]],
   ['Forms, sign-ups and visit counts on your own server', 'edge', [
     f('url', 'text', 'Your Lightpost server address', { placeholder: 'https://lightpost-edge.you.workers.dev', help: 'Set it up in the Lightpost Helper (“Forms, sign-ups, visitor counts and a help desk”) and paste the address it shows. Then Contact and Email sign-up sections can use it, and you can add a Help desk section.' }),
+    f('adminUrl', 'text', 'Address for reading your inbox in the editor (optional)', { placeholder: 'https://lightpost-edge.you.workers.dev', help: 'The editor can only read a server at a workers.dev address. If your server has a name of your own, paste the workers.dev address the Helper showed you here. Visitors still use the address above.' }),
     f('count', 'toggle', 'Count visits on my own server (no cookies, no personal data)', { default: false, help: 'Counts pages and where visitors came from, without cookies or addresses. Mention it in your privacy notice.' }),
   ]],
   ['Visitor counts (optional, cookie-free)', 'analytics', [

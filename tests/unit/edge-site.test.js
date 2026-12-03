@@ -25,9 +25,11 @@ test('only a secure address is kept as the edge server', () => {
   assert.equal(edgeOrigin('https://me:secret@edge.example'), '');
   assert.equal(edgeOrigin('nonsense'), '');
   assert.equal(edgeOrigin(undefined), '');
-  assert.deepEqual(make({ edge: { url: EDGE, count: true }, sections: [] }).edge, { url: EDGE, count: true });
-  assert.deepEqual(make({ sections: [] }).edge, { url: '', count: false });
-  assert.deepEqual(make({ edge: { url: 'http://x.example', count: 'yes' }, sections: [] }).edge, { url: '', count: false });
+  assert.deepEqual(make({ edge: { url: EDGE, adminUrl: '', count: true }, sections: [] }).edge, { url: EDGE, adminUrl: '', count: true });
+  assert.equal(make({ edge: { url: EDGE, adminUrl: 'https://edge-two.rosa.workers.dev/x' }, sections: [] }).edge.adminUrl, 'https://edge-two.rosa.workers.dev');
+  assert.equal(make({ edge: { url: EDGE, adminUrl: 'http://x.example' }, sections: [] }).edge.adminUrl, '');
+  assert.deepEqual(make({ sections: [] }).edge, { url: '', adminUrl: '', count: false });
+  assert.deepEqual(make({ edge: { url: 'http://x.example', count: 'yes' }, sections: [] }).edge, { url: '', adminUrl: '', count: false });
 });
 
 test('a contact form posts to the owner’s server, with a trap, a status line and a connection rule', () => {

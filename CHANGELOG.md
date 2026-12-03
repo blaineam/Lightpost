@@ -53,6 +53,9 @@
   name. The Helper asks you in a window of the system's own before it sends your admin key to a
   server, and only to that one; the Helper's window itself still may only reach Cloudflare, GitHub
   and public DNS (the broad `workers.dev` allowance is gone again).
+- A server with a name of your own can be read in the editor too: the Helper now always switches on the
+  server's `workers.dev` address as well, shows it, and the Grow tab has a field for it. The Helper's
+  Rust code now has its own unit tests (`cargo test`).
 - The editor's connection rule now allows `*.workers.dev`, so the inbox can reach your server.
 - Optional tidy-up: the Helper can set how many days form messages and closed help requests are kept;
   older ones are deleted once a day. Sign-ups and open requests are never deleted this way.

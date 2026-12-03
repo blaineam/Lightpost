@@ -334,7 +334,7 @@ export function normalizeSite(input) {
       code: /^[A-Za-z0-9-]{1,64}$/.test(str(obj(s.analytics).code).trim()) ? s.analytics.code.trim() : '',
     },
     // The owner's own edge Worker (forms, sign-ups, visit counts, help desk): only a secure origin is kept.
-    edge: { url: edgeOrigin(obj(s.edge).url), count: obj(s.edge).count === true },
+    edge: { url: edgeOrigin(obj(s.edge).url), adminUrl: edgeOrigin(obj(s.edge).adminUrl), count: obj(s.edge).count === true },
     footer: {
       text: str(footer.text),
       showCredit: footer.showCredit === true,

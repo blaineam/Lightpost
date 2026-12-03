@@ -211,7 +211,7 @@ Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, â€
 edit and D1 edit, on top of the domain ones; `tokenUrl({ edge: true })` opens the token page with them ticked) to:
 create the D1 database `<name>-db`, run the migrations not yet recorded in its `_migrations` table,
 upload the Worker with its settings and secrets in one request, and enable `<name>.<account>.workers.dev`
-(or attach a hostname on one of the owner's own domains). It returns `{ url, adminKey, name, updated }`.
+(and, when asked, also attach a hostname on one of the owner's own domains). It returns `{ url, adminUrl, adminKey, name, updated }`: `url` is the address visitors use (the own name when given), `adminUrl` is always the `workers.dev` address.
 `adminKey` is shown once; only its hash is kept. Running it again updates the Worker and keeps the key
 (`adminKey` is `null`) unless `rotateKey` is set. Settings the owner changes in the Helper (origins,
 webhook, newsletter) are re-sent every time.
@@ -223,7 +223,9 @@ The Helper's second section reads the server with the admin key (`readInbox`) an
 - `edge_allow` shows a window of the system's own that asks, in the owner's language, whether the Helper may send the admin key to that server. Only a secure address on a public name is accepted (no IP numbers, `localhost` or local-network names, no user name in the address). The answer lasts until the Helper is closed; nothing else can add a server.
 - `edge_request` talks only to a server that was allowed: GET or POST, a plain path made of letters, digits and `/-_.?=&%`, an `authorization: Bearer` header and a small JSON body. It never follows a redirect, gives up after 20 seconds and reads at most 4 MB.
 
-This works the same for a `workers.dev` address and for a name of your own. The deploy form's optional "editor address" becomes `ADMIN_ORIGINS`.
+This works the same for a `workers.dev` address and for a name of your own.
+
+**The editor** (Grow â†’ Your inbox and visitors) is a web page with a fixed connection rule in `studio/index.html`, which allows `https://*.workers.dev` and cannot name a domain the owner picks later (a page cannot widen its own rule). So it reads the server at `site.edge.adminUrl` (a `workers.dev` address) when that is set, otherwise at `site.edge.url`, and says so plainly when neither is a `workers.dev` address. Published sites are different: their rule is built per site and allows exactly `site.edge.url`. The deploy form's optional "editor address" becomes `ADMIN_ORIGINS`.
 
 ## Changing the database
 

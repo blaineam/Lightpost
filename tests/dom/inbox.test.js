@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import { edgeClient, inboxPanel } from '../../studio/js/panels/inbox.js';
 import { setupDom, until } from '../helpers.js';
 
-const EDGE = 'https://edge.example';
+const EDGE = 'https://edge.rosa.workers.dev';
 const reply = (data, { status = 200, type = 'application/json' } = {}) => ({ ok: status < 400, status, headers: { get: () => type }, json: async () => data, text: async () => data });
 
-function setup({ url = EDGE, answers = {}, stored, noStorage = false } = {}) {
+function setup({ url = EDGE, adminUrl = '', answers = {}, stored, noStorage = false } = {}) {
   const dom = setupDom();
   const { window } = dom;
   if (noStorage) Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
@@ -34,7 +34,7 @@ function setup({ url = EDGE, answers = {}, stored, noStorage = false } = {}) {
     if (path === '/admin/tickets/7') return reply({ ...state.tickets[0], messages: [{ from: 'visitor', body: 'Where?', at: 1 }, { from: 'owner', body: 'Soon', at: 2 }] });
     return reply({ ok: true }, { status: 201 });
   };
-  const app = { site: { edge: { url } }, env: { window, fetch } };
+  const app = { site: { edge: { url, adminUrl } }, env: { window, fetch } };
   window.URL.createObjectURL = (blob) => { saved.push(blob); return 'blob:x'; };
   window.HTMLAnchorElement.prototype.click = function click() { saved.push(this.download); };
   const panel = inboxPanel(app);
@@ -156,4 +156,17 @@ test('when the browser will not keep anything, the inbox still works and a faile
   t.state.down = true;
   t.press('Send reply');
   await until(() => /Could not reach your server/.test(t.text()), 'reply failure');
+});
+
+test('a server on a name of the owner’s own is read at its workers.dev address, and the editor says so when there is none', async () => {
+  const own = setup({ url: 'https://edge.rosasbakery.com' });
+  own.key('lp_good');
+  own.press('Show my inbox');
+  assert.match(own.text(), /can only read a server at a workers\.dev address/);
+  assert.equal(own.seen.length, 0, 'nothing is sent to an address the editor may not reach');
+  const both = setup({ url: 'https://edge.rosasbakery.com', adminUrl: EDGE });
+  both.key('lp_good');
+  both.press('Show my inbox');
+  await until(() => /Right now/.test(both.text()), 'workers.dev address used');
+  assert.ok(both.seen.length > 0);
 });

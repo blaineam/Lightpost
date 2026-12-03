@@ -60,9 +60,14 @@ export function inboxPanel(app) {
 
   async function show() {
     problem.textContent = '';
-    const base = app.site.edge.url;
+    const base = app.site.edge.adminUrl || app.site.edge.url;
     if (!base) {
       problem.textContent = tr('Add your server address above first.');
+      return;
+    }
+    // The editor's connection rule is fixed, so it can reach only workers.dev.
+    if (!new URL(base).hostname.endsWith('.workers.dev')) {
+      problem.textContent = tr('The editor can only read a server at a workers.dev address. Paste that address in “Address for reading your inbox in the editor” above.');
       return;
     }
     const api = edgeClient({ fetch: app.env.fetch, base, key });

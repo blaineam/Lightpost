@@ -66,6 +66,7 @@ test('deploy: a new account gets a database, migrations, a Worker with its setti
     newsletter: { provider: 'buttondown', target: '', key: 'bd' }, report: (s) => steps.push(s),
   });
   assert.equal(result.url, 'https://lightpost-edge.rosa.workers.dev');
+  assert.equal(result.adminUrl, result.url);
   assert.match(result.adminKey, /^lp_[A-Za-z0-9_-]{43}$/);
   assert.equal(result.updated, false);
   assert.equal(steps.length, 4);
@@ -100,6 +101,8 @@ test('deploy: choosing a workers.dev name when the account has none, and a custo
   const custom = fakeAccount({ zones: { 'rosasbakery.com': { id: 'z1', status: 'active' } } });
   const result = await deployEdge({ ...base, cloudflare: custom.cloudflare, domain: 'edge.rosasbakery.com', name: 'my-edge' });
   assert.equal(result.url, 'https://edge.rosasbakery.com');
+  assert.equal(result.adminUrl, 'https://my-edge.rosa.workers.dev', 'the editor can always use the workers.dev address');
+  assert.deepEqual(custom.state.enabled, ['/accounts/acc/workers/scripts/my-edge/subdomain']);
   assert.deepEqual(custom.state.domains, [{ hostname: 'edge.rosasbakery.com', service: 'my-edge', zone_id: 'z1', environment: 'production' }]);
   const apex = await deployEdge({ ...base, cloudflare: custom.cloudflare, domain: 'rosasbakery.com' });
   assert.equal(apex.url, 'https://rosasbakery.com');

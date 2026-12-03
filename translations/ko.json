@@ -2706,5 +2706,9 @@
  "Give it back": "되돌리기",
  "Where to buy": "구매처",
  "Thank you. We have noted it.": "감사합니다. 기록했습니다.",
- "Sorry, someone just chose that gift.": "죄송합니다. 방금 다른 분이 그 선물을 골랐습니다."
+ "Sorry, someone just chose that gift.": "죄송합니다. 방금 다른 분이 그 선물을 골랐습니다.",
+ "Address for reading your inbox in the editor (optional)": "편집기에서 받은 편지함을 읽을 주소 (선택)",
+ "The editor can only read a server at a workers.dev address. If your server has a name of your own, paste the workers.dev address the Helper showed you here. Visitors still use the address above.": "편집기는 workers.dev 주소의 서버만 읽을 수 있습니다. 서버에 자신의 이름이 있다면 도우미가 보여 준 workers.dev 주소를 여기에 붙여넣으세요. 방문자는 위의 주소를 계속 사용합니다.",
+ "The editor can only read a server at a workers.dev address. Paste that address in “Address for reading your inbox in the editor” above.": "편집기는 workers.dev 주소의 서버만 읽을 수 있습니다. 그 주소를 위의 ‘편집기에서 받은 편지함을 읽을 주소’에 붙여넣으세요.",
+ "The editor reads your inbox at this address:": "편집기는 이 주소에서 받은 편지함을 읽습니다:"
 }

@@ -42,7 +42,7 @@ export const CLIENT_TEXT = [
   'Fix this first',
   'Setting up…',
   'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
-  'Your Worker is ready at:',
+  'Your Worker is ready at:', 'The editor reads your inbox at this address:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
 ];
@@ -323,6 +323,7 @@ $('edgeGo').addEventListener('click', async () => {
         if (message.error) edgeLine(message.error, 'bad');
         if (message.result) {
           const p = edgeLine(tr('Your Worker is ready at:') + ' ', 'good'); p.append(Object.assign(document.createElement('code'), { textContent: message.result.url }));
+          if (message.result.adminUrl !== message.result.url) { const q = edgeLine(tr('The editor reads your inbox at this address:') + ' '); q.append(Object.assign(document.createElement('code'), { textContent: message.result.adminUrl })); }
           if (message.result.adminKey) { edgeLine(tr('Your admin key. It is shown only once, so copy it somewhere safe now:')); edgeLine(message.result.adminKey).style.fontFamily = 'monospace'; } else edgeLine(tr('Updated. Your admin key is unchanged.'));
         }
       }

@@ -121,16 +121,16 @@ export async function deployEdge({
     await cloudflare.setSchedule(account, name, keep ? ['17 3 * * *'] : []);
 
     report('Giving it a web address…');
-    let url;
+    // Every server also has its workers.dev address, which the editor can always reach.
+    const subdomain = await cloudflare.workersSubdomain(account) ?? await cloudflare.setWorkersSubdomain(account, `lightpost-${base64url(bytes(5)).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`);
+    await cloudflare.enableWorkersDev(account, name);
+    const adminUrl = `https://${name}.${subdomain}.workers.dev`;
+    let url = adminUrl;
     if (zone) {
       await cloudflare.attachDomain(account, { hostname: host, service: name, zoneId: zone.id });
       url = `https://${host}`;
-    } else {
-      const subdomain = await cloudflare.workersSubdomain(account) ?? await cloudflare.setWorkersSubdomain(account, `lightpost-${base64url(bytes(5)).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`);
-      await cloudflare.enableWorkersDev(account, name);
-      url = `https://${name}.${subdomain}.workers.dev`;
     }
-    return { url, adminKey, name, updated };
+    return { url, adminUrl, adminKey, name, updated };
   } catch (error) {
     if (error.code === 'permission') throw new EdgeError('The token cannot manage Workers and databases. Make a new one with the button in this section and paste it again.', 'permission');
     throw error;
