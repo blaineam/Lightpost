@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 import { MIGRATIONS, migrateSite } from '../../engine/migrations.js';
 import { SCHEMA_VERSION, normalizeSite } from '../../engine/model.js';
-import { isNewer, latestVersion, parseVersion } from '../../engine/updates.js';
+import { isNewer, latestVersion, parseVersion, plainNotes } from '../../engine/updates.js';
 import { VERSION } from '../../engine/version.js';
 import { PROGRAM_FILES, PROGRAM_FOLDERS, applyUpdate, fail, main, parseChangelog, summarize, whatsNew } from '../../scripts/update.mjs';
 
@@ -175,4 +175,12 @@ test('migrations run in order, skip versions that need nothing, and never change
   assert.equal(migrateSite(newer, { steps, target: 2 }), newer);
   assert.equal(migrateSite(null, { steps, target: 2 }), null);
   assert.ok(MIGRATIONS.every((m) => m.to <= SCHEMA_VERSION && m.to > m.from));
+});
+
+test('release notes are cut down to a few plain lines', async () => {
+  assert.deepEqual(plainNotes('# Big\n\n* **One** [a](http://x)\n1. Two\n> Three\nFull Changelog: x\nhttps://x.example/y\n- 4\n- 5\n- 6\n- 7'), ['Big', 'One a', 'Two', 'Three', '4', '5']);
+  assert.deepEqual(plainNotes('x'.repeat(300), { lines: 1, width: 10 }), ['xxxxxxxxx…']);
+  assert.deepEqual(plainNotes(undefined), []);
+  const found = await latestVersion(async () => new Response(JSON.stringify({ tag_name: 'v2.0.0', body: '- Hello' }), { status: 200 }));
+  assert.deepEqual(found.notes, ['Hello']);
 });

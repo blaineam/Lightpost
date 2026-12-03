@@ -3466,5 +3466,6 @@
  "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "In dieser Sicherung fehlen {0} Bilddatei(en). Beim Wiederherstellen entstünden Lücken.",
  "This file has no list of contents, so it may be an older kind of backup.": "Diese Datei hat kein Inhaltsverzeichnis, es ist also vielleicht eine ältere Art von Sicherung.",
  "To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.": "So fügst du ihn hinzu: Öffne {0}, gehe zur Domain-Seite und kopiere jeden dort für {1} genannten Eintrag in die DNS-Einstellungen deiner Domain. Drücke danach noch einmal „Meinen Server prüfen“.",
- "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} gibt jedem Konto einen eigenen Signatur-Eintrag, deshalb kann der Helfer ihn nicht prüfen. Öffne {0}, gehe zur Domain-Seite und achte darauf, dass {1} als bestätigt angezeigt wird."
+ "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} gibt jedem Konto einen eigenen Signatur-Eintrag, deshalb kann der Helfer ihn nicht prüfen. Öffne {0}, gehe zur Domain-Seite und achte darauf, dass {1} als bestätigt angezeigt wird.",
+ "What changed": "Was sich geändert hat"
 }

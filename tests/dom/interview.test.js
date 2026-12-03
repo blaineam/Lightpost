@@ -267,6 +267,22 @@ test('every question can be skipped, and skipping all builds a friendly sample',
   assert.equal(t.app.site.meta.name, 'My website');
 });
 
+test('the update note tells what changed in plain words, and shows nothing odd from the release text', async () => {
+  const body = '## What\u2019s new\n- **Bigger** photos, see [the guide](https://x.example/g)\n- <script>alert(1)</script>Safer `forms`\n\nFull Changelog: https://x.example/c';
+  const t = await boot({ latest: { tag_name: 'v99.0.0', html_url: 'https://github.com/blaineam/lightpost/releases/tag/v99.0.0', body } });
+  await t.app.createFromInterview({});
+  t.app.showTab('publish');
+  await t.settle();
+  const items = [...t.document.querySelectorAll('[data-update="notes"] li')].map((li) => li.textContent);
+  assert.deepEqual(items, ['What\u2019s new', 'Bigger photos, see the guide', 'alert(1)Safer forms']);
+  assert.equal(t.$('[data-update="note"]').querySelector('script'), null);
+  const bare = await boot({ latest: { tag_name: 'v99.0.0' } });
+  await bare.app.createFromInterview({});
+  bare.app.showTab('publish');
+  await bare.settle();
+  assert.equal(bare.$('[data-update="notes"]'), null);
+});
+
 test('an update note appears only when GitHub has something newer, and never blocks', async () => {
   const newer = await boot({ latest: { tag_name: 'v99.0.0', html_url: 'https://github.com/blaineam/lightpost/releases/tag/v99.0.0' } });
   await newer.app.createFromInterview({});

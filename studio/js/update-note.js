@@ -15,6 +15,8 @@ export function updateNote(app) {
     note.replaceChildren(
       h('strong', {}, raw(tr('A newer Lightpost is ready: {0} (you have {1}).', latest.version, VERSION))),
       h('p', {}, 'To update: open your website’s page on GitHub, choose Actions, then “Update Lightpost”, then Run workflow. It opens a pull request that explains what changed. Nothing changes until you press Merge, and your own words and photos are never touched.'),
+      latest.notes ? h('strong', {}, tr('What changed')) : null,
+      latest.notes ? h('ul', { dataset: { update: 'notes' } }, ...latest.notes.map((line) => h('li', {}, line))) : null,
       h('p', {}, h('a', { href: latest.url, target: '_blank', rel: 'noopener' }, 'What is new')),
       h(
         'details',

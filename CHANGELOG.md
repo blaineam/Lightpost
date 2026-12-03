@@ -1,5 +1,11 @@
 # Changes
 
+## The update notice says what changed, in plain words
+
+- When a newer Lightpost is ready, the notice in Publish and Settings now lists the first few lines of the release's description under
+  **What changed**, with the Markdown marks and links taken off, so it reads as plain sentences. It is shown as plain text only. If the
+  release has no description, the notice looks as it did before. Documented and translated into all nine languages.
+
 ## Check my server: signing records for Brevo, and what to do next
 
 - **Check my server** now checks the DKIM signing records for **Brevo** too (`brevo1` and `brevo2`, both must be there), as well as Resend.
