@@ -49,6 +49,10 @@ test('a sign-up sends the agreement and its words, and a failure is said plainly
   const status = bad.document.querySelector('[data-edge-signup] .form__status');
   await until(() => status.textContent.startsWith('Something went wrong'), 'failure');
   assert.ok(status.classList.contains('is-bad'));
+  const html = setup({ answer: () => [200, {}] });
+  html.window.fetch = async () => ({ ok: false, status: 502, json: async () => { throw new Error('not json'); } });
+  html.submit('[data-edge-signup]');
+  await until(() => html.document.querySelector('[data-edge-signup] .form__status').textContent.startsWith('Something went wrong'), 'not json');
   const broken = setup({ answer: () => { throw new Error('offline'); } });
   broken.window.fetch = async () => { throw new Error('offline'); };
   broken.submit('[data-edge-form]');
@@ -71,6 +75,7 @@ test('opening a help request shows the private link and the conversation, and re
   assert.equal(window.location.hash, `#ticket=${TOKEN}`);
   assert.equal(document.querySelector('[data-help-open]').hidden, true);
   assert.equal(document.querySelector('.help__link').value, `https://rosa.example/help/#ticket=${TOKEN}`);
+  document.querySelector('.help__link').dispatchEvent(new window.Event('focus'));
   assert.deepEqual([...document.querySelectorAll('.help__message strong')].map((x) => x.textContent), ['You', 'From us']);
   assert.equal(document.querySelectorAll('.help__message--owner p')[0].textContent, 'On its way');
 
@@ -125,6 +130,12 @@ test('one visit note is sent, with the page and where the visitor came from, unl
 
   const fallback = setup({ answer: () => [204, {}], navigator: { sendBeacon: () => false } });
   assert.deepEqual(fallback.calls.map((c) => [c.url, c.method]), [[`${EDGE}/v`, 'POST']]);
+  // A beacon that cannot be sent is quietly dropped.
+  const dropped = setupDom(PAGE, 'https://rosa.example/');
+  dropped.window.fetch = () => Promise.reject(new Error('offline'));
+  Object.defineProperty(dropped.window.navigator, 'sendBeacon', { value: () => false, configurable: true });
+  initSite(dropped.window);
+  await tick(5);
   const none = setup({ answer: () => [204, {}], navigator: { sendBeacon: undefined } });
   assert.equal(none.calls.length, 1);
 });
