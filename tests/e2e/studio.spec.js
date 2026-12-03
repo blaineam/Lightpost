@@ -93,8 +93,22 @@ test('watermark a photo in a real browser, then take it off', async ({ page }) =
   await dialog.getByLabel('Words', { exact: true }).fill('© Rosa');
   await expect(dialog.getByRole('img', { name: 'Preview of the photo with your watermark' })).toBeVisible();
   if (test.info().project.name === 'chromium') expect(await audit(page)).toEqual([]);
+  // The other modes and the selling part, with the same accessibility audit.
+  if (test.info().project.name === 'chromium') {
+    await dialog.getByLabel('Where', { exact: true }).selectOption('tile');
+    expect(await audit(page), 'repeated mark').toEqual([]);
+    await dialog.getByLabel('Watermark', { exact: true }).selectOption({ label: 'No watermark (take it off)' });
+    expect(await audit(page), 'no watermark').toEqual([]);
+    await dialog.getByLabel('Watermark', { exact: true }).selectOption({ label: 'Words, like your name or ©' });
+  }
   await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(mine.getByText('Watermarked', { exact: true })).toBeVisible();
+  if (test.info().project.name === 'chromium') {
+    await page.getByRole('button', { name: 'Watermark Shop.png' }).click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Sell the unwatermarked photo' })).toBeVisible();
+    expect(await audit(page), 'selling part').toEqual([]);
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  }
   const thumb = mine.locator('img');
   await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
 
