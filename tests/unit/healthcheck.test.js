@@ -325,3 +325,11 @@ test('a sitemap that lists pages which do not open is reported', async () => {
   const findings = await runChecks({ siteUrl: BASE, fetch: fetchFn, now: NOW, certificate: async () => null });
   assert.deepEqual(findings.map((f) => f.items), [['/gone/ (error 404)']]);
 });
+
+test('an old update workflow is mentioned, a new or missing one is not', async () => {
+  const run = (updateWorkflow) => runChecks({ siteUrl: BASE, fetch: site({}), now: NOW, certificate: async () => null, updateWorkflow });
+  const has = (f) => f.some((x) => x.title.includes('update button'));
+  assert.equal(has(await run('run: git pull')), true);
+  assert.equal(has(await run('run: node scripts/update.mjs apply')), false);
+  assert.equal(has(await run(null)), false);
+});

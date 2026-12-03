@@ -191,7 +191,7 @@ const path = (url) => {
  * Run every check. Each finding has a `level` ("fix" or "soon" or "tip"), a short plain `title`,
  * what to `do` about it, and a list of `items`.
  */
-export async function runChecks({ siteUrl, fetch: fetchFn, now = new Date(), certificate = readCertificate, siteJson = null }) {
+export async function runChecks({ siteUrl, fetch: fetchFn, now = new Date(), certificate = readCertificate, siteJson = null, updateWorkflow = null }) {
   const findings = [];
   const add = (level, title, how, items = []) => findings.push({ level, title, how, items });
   const base = new URL(siteUrl).href;
@@ -239,6 +239,9 @@ export async function runChecks({ siteUrl, fetch: fetchFn, now = new Date(), cer
     const warnings = issues.filter((i) => i.level === 'warning');
     if (errors.length) add('fix', 'The editor’s check-up found problems', 'Open the editor, go to Publish and follow “Must fix”.', errors.map((i) => i.message));
     if (warnings.length) add('soon', 'The editor’s check-up has suggestions', 'Open the editor, go to Publish and look at “Worth fixing”.', warnings.map((i) => i.message));
+  }
+  if (updateWorkflow !== null && !updateWorkflow.includes('update.mjs')) {
+    add('tip', 'Your update button is the older kind', 'It still changes your website without showing you first. To get the newer one, which opens a pull request you can read, copy .github/workflows/update.yml (and healthcheck.yml) from the Lightpost repository into yours. See “Check-ups and updates” in the guide.');
   }
   return findings;
 }
@@ -324,7 +327,8 @@ export async function main({ env = process.env, root = ENGINE_ROOT, fetch: fetch
     log('Your website has not been published yet, so there is nothing to check. Publish it first.');
     return 'unpublished';
   }
-  const findings = await runChecks({ siteUrl, fetch: fetchFn, now, certificate, siteJson });
+  const updateWorkflow = await readFile(join(root, '.github/workflows/update.yml'), 'utf8').catch(() => null);
+  const findings = await runChecks({ siteUrl, fetch: fetchFn, now, certificate, siteJson, updateWorkflow });
   const report = renderReport(findings, { siteUrl, now });
   log(report.body);
   if (!repo || !env.GITHUB_TOKEN) {

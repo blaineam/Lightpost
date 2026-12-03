@@ -10,6 +10,7 @@ Every Monday, and whenever you choose **Actions, Check my website, Run workflow*
 - your sitemap, and whether every address in it works;
 - the security certificate (**HTTPS**) and, for your own domain, the date it must be renewed;
 - small accessibility and speed basics: pages with no title or language, pictures with no description, links with no words, very large pictures;
+- whether your copy still has the older kind of update button, with how to get the newer one;
 - the same check-up the editor shows under **Publish**, run on `content/site.json`.
 
 It then opens **one** issue in your repository called "Your website check-up", with what to fix, most urgent first. The next week it updates that same issue, and when everything is fine it adds a note and closes it. You are never sent a new issue each week.

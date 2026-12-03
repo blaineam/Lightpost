@@ -1,5 +1,9 @@
 # Changes
 
+## Check-up notices an old update button
+
+- The weekly check-up now says so, in plain words, when your copy still has the older "Update Lightpost" workflow that changes your site without showing you first, and how to get the newer one.
+
 ## The edge: forms, sign-ups, visit counts and a help desk
 
 - A small Cloudflare Worker (`edge/`, one plain file, no dependencies) with a D1 database that gives a
