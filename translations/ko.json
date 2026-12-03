@@ -2538,5 +2538,9 @@
  "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "서버에 쓸 내 웹 주소 (선택, Cloudflare에 있는 웹사이트, 예: edge.rosasbakery.com)",
  "Your server answers (version {0}).": "서버가 응답합니다 (버전 {0}).",
  "Let visitors sort by a column": "방문자가 열별로 정렬하게 하기",
- "The column names become buttons. Needs a header row.": "열 이름이 버튼이 됩니다. 머리글 행이 필요합니다."
+ "The column names become buttons. Needs a header row.": "열 이름이 버튼이 됩니다. 머리글 행이 필요합니다.",
+ "Allow": "허용",
+ "Let the Helper send your admin key to {0}? Only say yes if this is your own Lightpost server.": "도우미가 관리자 키를 {0}(으)로 보내도록 허용할까요? 내 Lightpost 서버일 때만 허용하세요.",
+ "You did not allow the Helper to talk to that server.": "그 서버와 통신하는 것을 허용하지 않았습니다.",
+ "Your Lightpost server": "내 Lightpost 서버"
 }

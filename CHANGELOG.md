@@ -32,6 +32,10 @@
   Cloudflare), and a **Check my server** button: it says whether the server answers, the admin key
   works, the database is ready and what is switched on (allowed websites, sign-up service, webhook,
   how long things are kept). The check shows no secrets.
+- The Helper's inbox buttons and **Check my server** now also work for a server on your own domain
+  name. The Helper asks you in a window of the system's own before it sends your admin key to a
+  server, and only to that one; the Helper's window itself still may only reach Cloudflare, GitHub
+  and public DNS (the broad `workers.dev` allowance is gone again).
 - The editor's connection rule now allows `*.workers.dev`, so the inbox can reach your server.
 - Optional tidy-up: the Helper can set how many days form messages and closed help requests are kept;
   older ones are deleted once a day. Sign-ups and open requests are never deleted this way.

@@ -11,6 +11,8 @@ fn main() {
             "preview_put",
             "open_preview",
             "open_editor",
+            "edge_allow",
+            "edge_request",
             "debug_log",
         ]),
     ))

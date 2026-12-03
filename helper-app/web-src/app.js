@@ -36,7 +36,8 @@
   const load = async () => {
     if (routes) return routes;
     const { createRoutes } = await import('./scripts/helper-routes.mjs');
-    routes = createRoutes({ fetch: netFetch, files, preview, edgeSource: async () => (await pageFetch('edge/worker.js')).text() });
+    const { createEdgeNet } = await import('./scripts/helper-edge-net.mjs');
+    routes = createRoutes({ fetch: netFetch, files, preview, edgeNet: createEdgeNet(invoke), edgeSource: async () => (await pageFetch('edge/worker.js')).text() });
     return routes;
   };
 

@@ -161,7 +161,7 @@ export async function selfTest({ fetch, edgeUrl, key }) {
 }
 
 /** The https origin of a server address, or ''. */
-function edgeOriginOf(value) {
+export function edgeOriginOf(value) {
   try {
     const url = new URL(String(value ?? '').trim());
     return url.protocol === 'https:' && !url.username ? url.origin : '';

@@ -8,6 +8,7 @@ import { checkDomain, detectProvider } from '../studio/js/domain.js';
 import { createGitHub, parseRepo } from '../studio/js/github.js';
 import { createCloudflare } from './cloudflare.mjs';
 import { deployEdge, readInbox, selfTest } from './helper-edge.mjs';
+import { reachEdge } from './helper-edge-net.mjs';
 import { problemsIn, publishFolder, readFolder } from './helper-folder.mjs';
 import { searchDomains, setUp } from './helper-setup.mjs';
 import { HELPER_LOCALES } from './locales-helper.mjs';
@@ -19,11 +20,12 @@ export const speak = (lang) => createTranslator(HELPER_LOCALES[matchLanguage(lan
  * @param {object} deps
  * @param {typeof fetch} deps.fetch        the network, for Cloudflare, GitHub and DNS lookups
  * @param {object} deps.files              reads a folder, see helper-folder.mjs
+ * @param {{allow: Function, fetch: Function}} [deps.edgeNet]  how to reach the owner's own server when the window may not (see helper-edge-net.mjs)
  * @param {() => Promise<string>} deps.edgeSource  the text of the edge Worker (edge/worker.js) to upload
  * @param {(input: {folder: string, dir: string, raw: object, site: object, read: Function}) => Promise<string>} deps.preview
  *        builds the folder's website for looking at and says where to look
  */
-export function createRoutes({ fetch, files, preview, edgeSource, wait, tries, dnsTries }) {
+export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null, wait, tries, dnsTries }) {
   /** Answer with one result, or with the error in the person's own language. */
   const answer = async (body, work) => {
     try {
@@ -80,9 +82,9 @@ export function createRoutes({ fetch, files, preview, edgeSource, wait, tries, d
       report: (report) => send({ report: say(report) }),
     })),
 
-    edgeInbox: (body) => answer(body, () => readInbox({ fetch, edgeUrl: body.edgeUrl, key: body.adminKey, action: body.action, id: body.id, message: body.message })),
+    edgeInbox: (body) => answer(body, async (say) => readInbox({ fetch: await reachEdge({ net: edgeNet, fetch, edgeUrl: body.edgeUrl, say }), edgeUrl: body.edgeUrl, key: body.adminKey, action: body.action, id: body.id, message: body.message })),
 
-    edgeTest: (body) => answer(body, () => selfTest({ fetch, edgeUrl: body.edgeUrl, key: body.adminKey })),
+    edgeTest: (body) => answer(body, async (say) => selfTest({ fetch: await reachEdge({ net: edgeNet, fetch, edgeUrl: body.edgeUrl, say }), edgeUrl: body.edgeUrl, key: body.adminKey })),
 
     folderBuild: (body) => answer(body, async (say) => {
       const folder = await readFolder(body.folder, files);

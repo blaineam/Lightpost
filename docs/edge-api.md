@@ -216,11 +216,14 @@ upload the Worker with its settings and secrets in one request, and enable `<nam
 (`adminKey` is `null`) unless `rotateKey` is set. Settings the owner changes in the Helper (origins,
 webhook, newsletter) are re-sent every time.
 
-The Helper can attach the Worker to a name on one of your own Cloudflare websites (for example `edge.rosasbakery.com`; the website must be active at Cloudflare). The Helper's own window may only reach `*.workers.dev`, so for a custom name use the editor's inbox for reading is not possible either (the editor's connection rule allows `*.workers.dev` only), and note that **Check my server** and the inbox buttons in the Helper need the workers.dev address.
+The Helper can attach the Worker to a name on one of your own Cloudflare websites (for example `edge.rosasbakery.com`; the website must be active at Cloudflare).
 
-The Helper's second section reads the server with the admin key (`readInbox`): the two CSV exports,
-and the ticket list, thread, reply, close and reopen calls above, from the Helper's own window (which
-may reach `*.workers.dev` for this). The deploy form's optional "editor address" becomes `ADMIN_ORIGINS`.
+The Helper's second section reads the server with the admin key (`readInbox`) and checks it (`selfTest`): the two CSV exports, the ticket list, thread, reply, close and reopen calls above, and `GET /admin/check`. The Helper's window may only reach Cloudflare, GitHub and public DNS, so these calls go through two small commands of the program instead (`edge_allow` and `edge_request` in `helper-app/src-tauri/src/main.rs`, rules in `src/edge.rs`):
+
+- `edge_allow` shows a window of the system's own that asks, in the owner's language, whether the Helper may send the admin key to that server. Only a secure address on a public name is accepted (no IP numbers, `localhost` or local-network names, no user name in the address). The answer lasts until the Helper is closed; nothing else can add a server.
+- `edge_request` talks only to a server that was allowed: GET or POST, a plain path made of letters, digits and `/-_.?=&%`, an `authorization: Bearer` header and a small JSON body. It never follows a redirect, gives up after 20 seconds and reads at most 4 MB.
+
+This works the same for a `workers.dev` address and for a name of your own. The deploy form's optional "editor address" becomes `ADMIN_ORIGINS`.
 
 ## Changing the database
 

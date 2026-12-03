@@ -2538,5 +2538,9 @@
  "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "Il tuo indirizzo web per il server (facoltativo, un sito che hai su Cloudflare, come edge.rosasbakery.com)",
  "Your server answers (version {0}).": "Il tuo server risponde (versione {0}).",
  "Let visitors sort by a column": "Lascia che i visitatori ordinino per colonna",
- "The column names become buttons. Needs a header row.": "I nomi delle colonne diventano pulsanti. Serve una riga di intestazione."
+ "The column names become buttons. Needs a header row.": "I nomi delle colonne diventano pulsanti. Serve una riga di intestazione.",
+ "Allow": "Consenti",
+ "Let the Helper send your admin key to {0}? Only say yes if this is your own Lightpost server.": "Vuoi che l’Helper invii la tua chiave di amministrazione a {0}? Di’ di sì solo se è il tuo server Lightpost.",
+ "You did not allow the Helper to talk to that server.": "Non hai consentito all’Helper di comunicare con quel server.",
+ "Your Lightpost server": "Il tuo server Lightpost"
 }

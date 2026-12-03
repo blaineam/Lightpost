@@ -12,6 +12,8 @@
     "allow-preview-put",
     "allow-open-preview",
     "allow-open-editor",
+    "allow-edge-allow",
+    "allow-edge-request",
     "allow-debug-log",
     "dialog:allow-open",
     { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }] },
@@ -20,8 +22,7 @@
       "allow": [
         { "url": "https://api.cloudflare.com/*" },
         { "url": "https://api.github.com/*" },
-        { "url": "https://cloudflare-dns.com/*" },
-        { "url": "https://*.workers.dev/*" }
+        { "url": "https://cloudflare-dns.com/*" }
       ]
     }
   ]

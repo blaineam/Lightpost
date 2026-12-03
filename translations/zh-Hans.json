@@ -2538,5 +2538,9 @@
  "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "服务器使用你自己的网址（可选，你在 Cloudflare 上的网站，例如 edge.rosasbakery.com）",
  "Your server answers (version {0}).": "你的服务器有响应（版本 {0}）。",
  "Let visitors sort by a column": "允许访客按列排序",
- "The column names become buttons. Needs a header row.": "列名会变成按钮。需要表头行。"
+ "The column names become buttons. Needs a header row.": "列名会变成按钮。需要表头行。",
+ "Allow": "允许",
+ "Let the Helper send your admin key to {0}? Only say yes if this is your own Lightpost server.": "允许助手把你的管理密钥发送到 {0} 吗？只有这是你自己的 Lightpost 服务器时才选择允许。",
+ "You did not allow the Helper to talk to that server.": "你没有允许助手与该服务器通信。",
+ "Your Lightpost server": "你的 Lightpost 服务器"
 }

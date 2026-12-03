@@ -2538,5 +2538,9 @@
  "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "サーバーに使う自分のウェブアドレス（任意。Cloudflare にあるウェブサイトで、例: edge.rosasbakery.com）",
  "Your server answers (version {0}).": "サーバーから応答がありました（バージョン {0}）。",
  "Let visitors sort by a column": "訪問者が列で並べ替えられるようにする",
- "The column names become buttons. Needs a header row.": "列の名前がボタンになります。見出し行が必要です。"
+ "The column names become buttons. Needs a header row.": "列の名前がボタンになります。見出し行が必要です。",
+ "Allow": "許可する",
+ "Let the Helper send your admin key to {0}? Only say yes if this is your own Lightpost server.": "ヘルパーが管理キーを {0} に送ってもよいですか？ あなた自身の Lightpost サーバーである場合だけ「許可する」を選んでください。",
+ "You did not allow the Helper to talk to that server.": "そのサーバーとの通信は許可されませんでした。",
+ "Your Lightpost server": "あなたの Lightpost サーバー"
 }

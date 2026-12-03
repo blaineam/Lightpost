@@ -14,12 +14,15 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod edge;
+
 use include_dir::{include_dir, Dir};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::{Component, Path, PathBuf},
     sync::Mutex,
 };
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri::{
     http::{header, Request, Response},
     ipc, AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent,
@@ -31,6 +34,18 @@ static EDITOR: Dir = include_dir!("$CARGO_MANIFEST_DIR/../web-editor");
 /// The website last built, by path, for the preview window.
 #[derive(Default)]
 struct Preview(Mutex<HashMap<String, Vec<u8>>>);
+
+/// The servers the owner has said the Helper may talk to, for as long as it is open.
+#[derive(Default)]
+struct EdgeHosts(Mutex<HashSet<String>>);
+
+/// What a server answered: the status, the kind of content and the text.
+#[derive(serde::Serialize)]
+struct EdgeReply {
+    status: u16,
+    content_type: String,
+    body: String,
+}
 
 /// An address on one of this program's own schemes. Windows serves custom schemes as http.
 fn scheme_url(scheme: &str, path: &str) -> String {
@@ -248,6 +263,97 @@ fn open_editor(app: AppHandle) -> Result<(), String> {
     )
 }
 
+/// Asks the owner, in a window of the system's own, whether the Helper may talk to their server.
+/// The words come from the page so they are in the owner's language. Nothing else can add a
+/// server to the list, and it is gone when the Helper closes.
+#[tauri::command]
+async fn edge_allow(
+    app: AppHandle,
+    state: State<'_, EdgeHosts>,
+    address: String,
+    title: String,
+    message: String,
+    allow: String,
+    refuse: String,
+) -> Result<String, String> {
+    let origin = edge::origin_of(&address).ok_or("address")?;
+    if state.0.lock().expect("edge lock").contains(&origin) {
+        return Ok(origin);
+    }
+    let (sent, answer) = std::sync::mpsc::channel();
+    app.dialog()
+        .message(message.replace("{0}", &origin))
+        .title(title)
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(allow, refuse))
+        .show(move |yes| {
+            let _ = sent.send(yes);
+        });
+    if answer.recv().unwrap_or(false) {
+        state.0.lock().expect("edge lock").insert(origin.clone());
+        Ok(origin)
+    } else {
+        Err("declined".into())
+    }
+}
+
+/// One request to a server the owner allowed: only GET or POST, only a plain path, never
+/// following a redirect to somewhere else, with a time limit and a size limit.
+#[tauri::command]
+async fn edge_request(
+    state: State<'_, EdgeHosts>,
+    origin: String,
+    method: String,
+    path: String,
+    authorization: Option<String>,
+    body: Option<String>,
+) -> Result<EdgeReply, String> {
+    let origin = edge::origin_of(&origin).ok_or("address")?;
+    if !state.0.lock().expect("edge lock").contains(&origin) {
+        return Err("not allowed".into());
+    }
+    if !edge::safe_method(&method) || !edge::safe_path(&path) {
+        return Err("bad request".into());
+    }
+    if body.as_ref().is_some_and(|b| b.len() > 40_000) {
+        return Err("too large".into());
+    }
+    let client = tauri_plugin_http::reqwest::Client::builder()
+        .redirect(tauri_plugin_http::reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(20))
+        .user_agent("Lightpost-Helper")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let url = format!("{origin}{path}");
+    let mut request = if method == "GET" { client.get(url) } else { client.post(url) };
+    if let Some(value) = authorization {
+        if !value.starts_with("Bearer ") || !value.bytes().all(|b| (0x21..0x7f).contains(&b) || b == b' ') {
+            return Err("bad request".into());
+        }
+        request = request.header("authorization", value);
+    }
+    if let Some(text) = body {
+        request = request.header("content-type", "application/json").body(text);
+    }
+    let response = request.send().await.map_err(|_| "unreachable")?;
+    let status = response.status().as_u16();
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let bytes = response.bytes().await.map_err(|_| "unreachable")?;
+    if bytes.len() > 4_000_000 {
+        return Err("too large".into());
+    }
+    Ok(EdgeReply {
+        status,
+        content_type,
+        body: String::from_utf8_lossy(&bytes).into_owned(),
+    })
+}
+
 /// For testing a debug build from a script: prints a line from the page. Does nothing in a release.
 #[tauri::command]
 fn debug_log(message: String) {
@@ -263,6 +369,7 @@ fn main() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Preview::default())
+        .manage(EdgeHosts::default())
         .register_uri_scheme_protocol("lightpost-preview", |ctx, request| {
             serve_preview(ctx.app_handle(), &request)
         })
@@ -275,6 +382,8 @@ fn main() {
             preview_put,
             open_preview,
             open_editor,
+            edge_allow,
+            edge_request,
             debug_log
         ])
         .on_window_event(|window, event| {

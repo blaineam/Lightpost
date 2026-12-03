@@ -2116,6 +2116,7 @@ name = "lightpost-helper"
 version = "0.3.0"
 dependencies = [
  "include_dir",
+ "serde",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
