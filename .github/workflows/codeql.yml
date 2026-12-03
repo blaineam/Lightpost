@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: '23 4 * * 2'
 
+# Only the newest run for a branch matters; an older one is cancelled instead of finishing
+# (and mailing a result nobody needs).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
