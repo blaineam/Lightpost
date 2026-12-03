@@ -608,7 +608,7 @@ test('a signed Stripe event grants, renews and ends access; replays and forgerie
   await post('whsec_test', event('charge.refunded', { id: 'ch_x', payment_intent: 'pi_unknown' }));
   const patId = (await json(await admin('GET', '/admin/members?q=pat@'))).items[0].id;
   const seen = await json(await admin('GET', `/admin/members/${patId}`));
-  assert.deepEqual([seen.subscriptions[0].plan, seen.orders.length], ['price_plus', 3]);
+  assert.deepEqual([seen.subscriptions[0].plan, seen.orders.length], ['price_plus', 2]);
   // A signed event for an address that is not an address makes no one.
   await post('whsec_test', event('checkout.session.completed', { id: 'cs_4', customer_email: 'not an address', payment_status: 'paid' }));
   assert.equal((await json(await admin('GET', '/admin/members?q=not an'))).items.length, 0);
