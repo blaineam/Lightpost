@@ -20,7 +20,7 @@ test.beforeEach(async ({ context, browserName }) => {
 for (const type of Object.keys(SECTIONS)) {
   for (const mode of ['light', 'dark']) {
     test(`the “${type}” section is accessible (${mode})`, async ({ page, browserName }) => {
-      test.skip(browserName === 'firefox', 'Firefox does not launch on this machine');
+      test.skip(browserName === 'firefox', 'Firefox does not launch on this machine, so these audits are written for Chrome and Safari only');
       const problems = [];
       page.on('pageerror', (error) => problems.push(error.message));
       await standInEdge(page.context(), new URL(page.url() === 'about:blank' ? test.info().project.use.baseURL : page.url()).origin);
@@ -46,7 +46,7 @@ async function editorAudit(page) {
 
 for (const [type, def] of Object.entries(SECTIONS)) {
   test(`the editor form for the “${type}” section is accessible`, async ({ page, browserName }) => {
-    test.skip(browserName === 'firefox', 'Firefox does not launch on this machine');
+    test.skip(browserName === 'firefox', 'Firefox does not launch on this machine, so these audits are written for Chrome and Safari only');
     const problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
     await page.emulateMedia({ reducedMotion: 'reduce' });

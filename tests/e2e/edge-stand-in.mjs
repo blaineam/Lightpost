@@ -16,10 +16,16 @@ export const ADMIN_KEY = `lp_${'k'.repeat(43)}`;
  */
 export async function standInEdge(context, origin) {
   const { DatabaseSync } = await import('node:sqlite');
-  const env = { DB: sqliteD1(DatabaseSync, MIGRATIONS), SALT: 'salt', ADMIN_KEY_HASH: await sha256(ADMIN_KEY), SITE_ORIGINS: origin };
+  const env = {
+    DB: sqliteD1(DatabaseSync, MIGRATIONS), SALT: 'salt', ADMIN_KEY_HASH: await sha256(ADMIN_KEY), SITE_ORIGINS: origin,
+    // Mail goes to a web address the test can read, instead of to anyone.
+    MAIL_PROVIDER: 'webhook', MAIL_TARGET: 'https://mail.example/in',
+  };
   const mail = [];
   const send = async (url, init) => {
-    mail.push({ url, body: init?.body ? JSON.parse(init.body) : null });
+    let body = init?.body ?? null;
+    try { body = JSON.parse(body); } catch { /* not JSON: kept as it is */ }
+    mail.push({ url, body });
     return new Response('{}');
   };
   let visitor = 0;

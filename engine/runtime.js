@@ -1252,11 +1252,21 @@ export function initMembers(window, enhanceScope = enhance) {
     const values = (el) => Object.fromEntries([...el.elements].filter((x) => x.name && x.name !== '_hp' && x.type !== 'submit').map((x) => [x.name, x.value.trim()]));
     let who = null;
 
+    // True from the moment a visitor signs in until their account is on screen: the sign-in form they
+    // were using is hidden then, so focus is given to the account's first line rather than lost.
+    let justArrived = false;
     const show = (signedIn) => {
       pane('in').hidden = signedIn;
       pane('out').hidden = !signedIn;
+      const line = signedIn && justArrived ? app.querySelector('[data-lp-who]') : null;
+      if (line) {
+        justArrived = false;
+        line.setAttribute('tabindex', '-1');
+        line.focus();
+      }
     };
     const arrive = (data) => {
+      justArrived = true;
       remember(edge, data);
       const back = recall(BACK, 'sessionStorage');
       keep(BACK, '', 'sessionStorage');

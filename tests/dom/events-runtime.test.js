@@ -325,6 +325,7 @@ test('registry: each gift says what is left, and a guest reserves one with their
   const pan = t.q('[data-gift=pan]');
   [...pan.querySelectorAll('button')].find((b) => b.textContent === 'Reserve this gift').click();
   assert.equal(pan.querySelector('select[name=quantity]'), null, 'one gift needs no number');
+  assert.equal(t.document.activeElement, pan.querySelector('input[name=name]'), 'the form that replaced the button starts with focus');
   pan.querySelector('input[name=name]').value = 'Ann';
   pan.querySelector('input[name=email]').value = 'ann@example.com';
   gifts = GIFTS({ items: [{ key: 'pan', wanted: 1, reserved: 1, purchased: 0, left: 0 }] });
@@ -334,6 +335,7 @@ test('registry: each gift says what is left, and a guest reserves one with their
   // The choice is remembered on this device, so it can be changed.
   await until(() => [...pan.querySelectorAll('button')].some((b) => b.textContent === 'Give it back'), 'change buttons');
   assert.deepEqual([...pan.querySelectorAll('button')].map((b) => b.textContent), ['Mark as bought', 'Give it back']);
+  assert.equal(t.document.activeElement, pan.querySelector('.gift__status'), 'after the list is drawn again, focus is on the gift acted on');
   const towels = t.q('[data-gift=towels]');
   [...towels.querySelectorAll('button')].find((b) => b.textContent === 'I bought this gift').click();
   t.window.document.querySelector('[data-gift=towels] input[name=name]').value = 'Bo';

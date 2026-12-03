@@ -105,8 +105,11 @@ language is incomplete.
   it with the real Worker over an in-memory SQLite database.
 - `tests/e2e/states.a11y.spec.js` audits what a visitor sees after acting (an open menu, a quiz
   result, poll results, a form error, a booking or RSVP confirmation, cook mode, a shopping list,
-  a table with no matches, the sign-in code step) with axe and the keyboard: focus must land on
-  what replaced the control that was pressed, never on the page.
+  a table with no matches, tickets and their QR code, the gift registry, signing in, subscriber
+  posts behind a paywall, a timed quiz that runs out of time) with axe and the keyboard: focus
+  must land on what replaced the control that was pressed, never on the page. The timed quiz uses
+  Playwright's fake clock (`page.clock.runFor`, which fires every tick; `fastForward` fires an
+  interval only once).
 - The test server's port comes from the checkout's folder (4200 to 4899; 4188 on CI), so two
   checkouts can run the browser tests at once. `E2E_PORT` overrides it.
 - Playwright's WebKit build can stall loading many ES modules (a bare page of 40

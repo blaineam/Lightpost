@@ -340,7 +340,9 @@ export function initEvents(window, qr = () => '') {
         window.localStorage.setItem(storeKey, JSON.stringify(all));
       } catch { /* the choice is simply not remembered on this device */ }
     };
-    const load = () => ask(base).then((data) => {
+    // `landOn` names the gift the visitor just acted on: what they pressed is gone once the list is
+    // drawn again, so focus goes to that gift's status line rather than to the top of the page.
+    const load = (landOn) => ask(base).then((data) => {
       for (const gift of list.querySelectorAll('[data-gift]')) {
         const item = data.items.find((i) => i.key === gift.dataset.gift);
         const state = gift.querySelector('.gift__state');
@@ -355,7 +357,7 @@ export function initEvents(window, qr = () => '') {
             b.disabled = true;
             try {
               await work();
-              await load();
+              await load(item.key);
             } catch (error) {
               b.disabled = false;
               show(status, fail(error, { taken: 'Sorry, someone just chose that gift.' }), true);
@@ -379,14 +381,21 @@ export function initEvents(window, qr = () => '') {
                 const made = await ask(`${base}/item/${item.key}`, { kind, quantity: Number(many.value || 1), name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), ...(item.group && { note: form.elements.amount.value.trim() }), _hp: form.elements._hp.value })
                   .catch((error) => { throw new Error(fail(error, { taken: 'Sorry, someone just chose that gift.' })); });
                 keep(item.key, { token: made.token, kind });
-                await load();
+                await load(item.key);
               }, status);
               state.replaceChildren(form);
+              // The button that opened the form is gone, so the visitor starts in the form.
+              form.elements.name.focus();
             });
             buttons.push(b);
           }
         }
         state.replaceChildren(el('p', { class: 'gift__status' }, label), ...buttons, status);
+      }
+      const landing = landOn && [...list.querySelectorAll('[data-gift]')].find((g) => g.dataset.gift === landOn)?.querySelector('.gift__status');
+      if (landing) {
+        landing.setAttribute('tabindex', '-1');
+        landing.focus();
       }
     });
     const trouble = unreachable(() => load().then(() => trouble.remove()).catch(() => {}));

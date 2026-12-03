@@ -149,6 +149,26 @@ for (const type of Object.keys(SECTIONS)) {
   }
 }
 
+{
+  // A gift list with an ordinary gift and a group gift (the page for the registry state audit).
+  const gifts = createSection('registry', { heading: 'Our *gift list*', items: [{ name: 'Pan', price: '$40', wanted: '1' }, { name: 'Honeymoon fund', wanted: '1', group: true }] });
+  const site = createStarter('blank', 'Registry');
+  await make('state-registry', normalizeSite({ ...site, edge: { url: EDGE, adminUrl: '', count: false }, pages: [{ ...site.pages[0], sections: [gifts] }] }));
+  // A quiz with a clock (the page for the timer audit).
+  const timed = createSection('quiz', { heading: 'Beat the *clock*', time: '30', questions: [{ question: 'First?', type: 'single', options: 'Yes\nNo', correct: '1' }, { question: 'Second?', type: 'single', options: 'Yes\nNo', correct: '1' }] });
+  await make('state-quiz-timed', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections: [timed] }] }));
+}
+
+{
+  // Posts for subscribers: a free start with a break, and a post that is only for members (the paywall state audit).
+  const site = createStarter('blank', 'Subscribers');
+  const posts = createSection('posts', { heading: 'Our *writing*', items: [
+    { title: 'A post with a free start', date: '2026-11-20', summary: 'The first part is free.', body: 'The free start.\n\n[paywall]\n\nThe rest is for subscribers.', access: 'tier', accessName: 'paid' },
+    { title: 'A whole post for members', date: '2026-11-10', summary: 'Sign in to read it.', body: 'Only for members.', access: 'members' },
+  ] });
+  await make('state-paywall', normalizeSite({ ...site, edge: { url: EDGE, adminUrl: '', count: false }, members: { tiers: [{ id: 'paid', label: 'Paid', url: 'https://pay.example.net/paid' }], signup: true }, pages: [{ ...site.pages[0], sections: [posts] }] }));
+}
+
 // The finer design features together, light and dark.
 for (const mode of ['light', 'dark']) {
   const base = createStarter('blank', 'Showcase');

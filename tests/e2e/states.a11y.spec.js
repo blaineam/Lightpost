@@ -8,7 +8,7 @@ import { standInEdge } from './edge-stand-in.mjs';
 
 let edge;
 test.beforeEach(async ({ context, browserName, baseURL }) => {
-  test.skip(browserName === 'firefox', 'Firefox does not launch on this machine');
+  test.skip(browserName === 'firefox', 'Firefox does not launch on this machine, so these audits are written for Chrome and Safari only');
   edge = await standInEdge(context, new URL(baseURL).origin);
   if (browserName !== 'webkit') return;
   // Playwright's WebKit sometimes never sends one of many requests; fetching for it avoids that.
@@ -103,6 +103,31 @@ test('a table searched for something that is not there', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a timed quiz: the clock running, then time is up', async ({ page }) => {
+  const errors = problems(page);
+  await quiet(page);
+  // A clock the test moves, so thirty seconds take no time.
+  await page.clock.install();
+  await page.goto('/state-quiz-timed/');
+  const clock = page.locator('[data-clock]');
+  expect(await audit(page), 'before the clock starts').toEqual([]);
+  // The clock starts with the first answer.
+  await page.getByRole('radio').first().focus();
+  await page.keyboard.press('Space');
+  await expect(clock).toContainText('Time left: 0:30');
+  expect(await audit(page), 'the clock running').toEqual([]);
+  await page.clock.runFor(21_000);
+  // At ten seconds the visitor is told, in words (the clock itself is not read out every second).
+  await expect(page.locator('.play__live, [role=status]').filter({ hasText: 'Time left: 0:10' }).first()).toBeAttached();
+  await page.clock.runFor(31_000);
+  const result = page.locator('.play__result');
+  await expect(result).toBeVisible();
+  await expect(result).toContainText('Time is up.');
+  await expect(result).toBeFocused();
+  expect(await audit(page), 'time is up').toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test.describe('on an edge Worker', () => {
   test('a poll: voting, then the results', async ({ page }) => {
     const errors = problems(page);
@@ -149,12 +174,53 @@ test.describe('on an edge Worker', () => {
     await expect(page.getByLabel(/code/i).first()).toBeVisible();
     expect(await audit(page), 'code step').toEqual([]);
     expect(await focusKept(page)).toBe(true);
+    // The code arrives by email; typing it signs the member in and shows their account.
+    await expect.poll(() => edge.mail.length).toBeGreaterThan(0);
+    const code = /([A-Z0-9]{4}-[A-Z0-9]{4})/.exec(edge.mail.at(-1).body.text)?.[1];
+    expect(code, 'the emailed code').toBeTruthy();
+    await page.getByLabel(/code/i).first().fill(code);
+    await page.getByRole('button').filter({ hasText: /sign in|continue|confirm|verify|enter/i }).last().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.account__block, [data-account-signed-in]').first()).toBeVisible();
+    // The sign-in form is gone, so focus is on the first line of the account.
+    await expect(page.locator('[data-lp-who]')).toBeFocused();
+    expect(await audit(page), 'signed in').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('subscriber posts: a free start with a paywall, and a post only for members', async ({ page }) => {
+    const errors = problems(page);
+    await quiet(page);
+    await page.goto('/state-paywall/');
+    expect(await audit(page), 'the list of posts').toEqual([]);
+    await page.getByRole('link', { name: 'A post with a free start' }).first().click();
+    // The teaser is public, and the way to read on is the next stop for the keyboard.
+    await expect(page.getByText('The free start.')).toBeVisible();
+    await expect(page.getByText('The rest is for subscribers.')).toHaveCount(0);
+    await expect(page.locator('.paywall__note')).toBeVisible();
+    expect(await audit(page), 'the paywall').toEqual([]);
+    const subscribe = page.locator('.gate__actions').getByRole('link', { name: 'Subscribe' });
+    await subscribe.focus();
+    await expect(subscribe).toBeFocused();
+    await page.goBack();
+    await page.getByRole('link', { name: 'A whole post for members' }).first().click();
+    await expect(page.getByText('Only for members.')).toHaveCount(0);
+    await expect(page.locator('.member-gate')).toBeVisible();
+    expect(await audit(page), 'a post only for members').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a page locked to members: the prompt, signed out', async ({ page }) => {
+    const errors = problems(page);
+    await quiet(page);
+    await page.goto('/feature-memberlock-light/');
+    await expect(page.locator('.member-gate')).toBeVisible();
+    expect(await audit(page), 'locked').toEqual([]);
     expect(errors).toEqual([]);
   });
   /** The owner has set a section up on their Worker (in real life the Helper does this when they publish). */
-  const configure = async (page, config) => {
+  const configure = async (page, config, kind = page.url().match(/feature-(\w+)-/)?.[1]) => {
     const id = await page.locator('main > section').first().getAttribute('id');
-    const kind = id && (await page.locator('main > section').first().getAttribute('class')).includes('booking') ? 'booking' : 'rsvp';
     const done = await edge.admin('POST', `/admin/cfg/${kind}/${id}`, config);
     expect(done.status).toBe(200);
     await page.reload();
@@ -211,6 +277,61 @@ test.describe('on an edge Worker', () => {
     // The button was switched off while sending, which drops focus in a browser; it must come back.
     await expect(send).toBeFocused();
     expect(await audit(page), 'the confirmation').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('tickets: the form, then the ticket with its QR code', async ({ page }) => {
+    const errors = problems(page);
+    await quiet(page);
+    await page.goto('/feature-eventtickets-light/');
+    await configure(page, { title: 'Gala', types: [{ key: 'ga', name: 'General', price: '$20', limit: 50, perOrder: 4 }, { key: 'kid', name: 'Child', free: true }] }, 'tickets');
+    const form = page.locator('.tix form').first();
+    await expect(form.locator('select[name=type]')).toBeVisible();
+    expect(await audit(page), 'the form').toEqual([]);
+    await form.getByLabel('Your name').fill('Ann Lee');
+    await form.getByLabel('Your email').fill('ann@example.com');
+    const send = form.locator('button[type=submit]');
+    await send.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.tix__code')).toContainText('Your ticket code is');
+    await expect(page.locator('.tix__qr svg')).toBeVisible();
+    // The picture of the code has words for a screen reader, and focus is on the ticket, not nowhere.
+    expect(await page.locator('.tix__qr svg').getAttribute('aria-label') ?? await page.locator('.tix__qr svg title').textContent()).toMatch(/ticket code/i);
+    expect(await focusKept(page)).toBe(true);
+    expect(await audit(page), 'the ticket').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('gift registry: reserving a gift and chipping in on a group gift', async ({ page }) => {
+    const errors = problems(page);
+    await quiet(page);
+    await page.goto('/state-registry/');
+    // The page knows its gifts by name; the owner's Worker is told the same names, one of them a group gift.
+    const gifts = await page.evaluate(() => [...document.querySelectorAll('[data-gift]')].map((li) => ({ key: li.dataset.gift, name: li.querySelector('.gift__name').textContent })));
+    await configure(page, { title: 'Our list', items: [{ ...gifts[0], price: '$40', wanted: 1 }, { ...gifts[1], group: true, wanted: 1 }] }, 'registry');
+    const reserve = page.getByRole('button', { name: /Reserve this gift: Pan/ });
+    await expect(reserve).toBeVisible();
+    expect(await audit(page), 'the list').toEqual([]);
+    await reserve.focus();
+    await page.keyboard.press('Enter');
+    // The button the visitor pressed is replaced by a form; focus must go into it.
+    const form = page.locator('.gift__form').first();
+    await expect(form).toBeVisible();
+    await expect(form.locator('input').first()).toBeFocused();
+    expect(await audit(page), 'the gift form').toEqual([]);
+    await form.getByLabel('Your name').fill('Ann Lee');
+    await form.getByLabel('Your email').fill('ann@example.com');
+    await form.locator('button[type=submit]').focus();
+    await page.keyboard.press('Enter');
+    // The form is replaced by the gift's new state, and focus lands on it.
+    await expect(page.locator('.gift__status').first()).toHaveText('Reserved');
+    await expect(page.locator('.gift__status').first()).toBeFocused();
+    expect(await audit(page), 'reserved').toEqual([]);
+
+    await page.getByRole('button', { name: /I will chip in: Honeymoon fund/ }).click();
+    await expect(page.locator('input[name=amount]')).toBeVisible();
+    await expect(page.locator('.gift__form input').first()).toBeFocused();
+    expect(await audit(page), 'the group gift form').toEqual([]);
     expect(errors).toEqual([]);
   });
 });

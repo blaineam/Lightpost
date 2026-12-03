@@ -142,6 +142,7 @@ test('asking for a link, then typing the code, signs them in', async () => {
   t.set('[data-lp-code] [name=code]', 'ABCD-EFGH');
   t.submit('[data-lp-code]');
   await until(() => t.q('[data-lp-pane=out]').hidden === false, 'signed in');
+  assert.equal(t.q('[data-lp-who]').ownerDocument.activeElement, t.q('[data-lp-who]'), 'the sign-in form is gone, so focus is on the account');
   assert.deepEqual(t.calls.filter((c) => c.path === '/m/verify').map((c) => c.body), [{ email: 'ann@example.com', code: 'abcd-wrong', cookie: false }, { email: 'ann@example.com', code: 'ABCD-EFGH', cookie: false }]);
   // Too many requests, and a server that is down.
   const busy = setup({ server: { reply: () => [429, { error: 'rate_limited' }] } });
