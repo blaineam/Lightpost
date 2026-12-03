@@ -69,7 +69,7 @@ A poll, quiz, survey or "which one are you" can sit on more than one page. Give 
 
 ## Seeing and exporting results
 
-Select a poll, quiz, survey, picker or game and open **Results and answers** at the bottom of its panel. Type your admin key (the one the Helper showed you; tick the box to remember it on that computer). You get totals, a bar for every choice, averages, the latest typed answers, one response at a time (with a button to delete it), the right answer marked in each quiz question's bars, the name given for the top scores board, and spreadsheets: **Download spreadsheet** has a column for each question in words, and **Download every response** reads the whole database with questions by number. Text that would run as a formula in a spreadsheet is made plain.
+Select a poll, quiz, survey, picker or game and open **Results and answers** at the bottom of its panel. Type your admin key (the one the Helper showed you; tick the box to remember it on that computer). You get totals, a bar for every choice, averages, the latest typed answers, an **Answers by day** chart, one response at a time (with a button to delete it), the right answer marked in each quiz question's bars, the name given for the top scores board, and spreadsheets: **Download spreadsheet** has a column for each question in words, and **Download every response** reads the whole database with questions by number. Text that would run as a formula in a spreadsheet is made plain.
 
 Use **Try it** at the top of the editor to use the section like a visitor. Answers you send while trying it are kept like any others, so delete them before you publish.
 

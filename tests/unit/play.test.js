@@ -199,6 +199,10 @@ test('the editor sums up answers: bars, averages, words, scores and results', ()
   const quiz = section('quiz', { questions: [{ question: 'Q1', type: 'single', options: 'a\nb', correct: '1', explain: '' }, { question: 'Q2', type: 'text', options: '', correct: 'x', explain: '' }] });
   const scored = summarize(quiz, [{ id: 1, at: 1, answers: { q1: '0', q2: 'typed' }, score: 1, max: 2, result: 'Ok' }, { id: 2, at: 2, answers: { q1: '1' }, score: 2, max: 2, result: 'Top' }, { id: 3, at: 3, answers: {}, score: 0, max: 0, result: '' }]);
   assert.equal(scored.averageScore, 0.75);
+  assert.deepEqual(scored.days, [{ label: '1970-01-01', count: 3, share: 1 }]);
+  const spread = summarize(quiz, [{ id: 1, at: Date.UTC(2026, 11, 1), answers: {} }, { id: 2, at: Date.UTC(2026, 11, 2), answers: {} }, { id: 3, at: Date.UTC(2026, 11, 2), answers: {} }]);
+  assert.deepEqual(spread.days.map((d) => [d.label, d.count, d.share]), [['2026-12-01', 1, 0.5], ['2026-12-02', 2, 1]]);
+  assert.equal(summarize(quiz, Array.from({ length: 20 }, (_, i) => ({ id: i, at: i * 86400000, answers: {} }))).days.length, 14);
   assert.deepEqual(scored.outcomes.map((o) => o.label).sort(), ['Ok', 'Top']);
   assert.deepEqual(scored.blocks[0].rows.map((r) => r.label).sort(), ['a', 'b']);
   assert.deepEqual(scored.blocks[0].rows.filter((r) => r.right).map((r) => r.label), ['a']);

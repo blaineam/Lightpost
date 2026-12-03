@@ -114,6 +114,7 @@ export function resultsPanel(app, section) {
       h('p', {}, raw(tr('{0} responses', data.total))),
       data.total > items.length ? h('p', { class: 'help' }, raw(tr('The charts and the spreadsheet use the latest {0}.', items.length))) : null,
       found.averageScore === null ? null : h('p', {}, raw(tr('Average score: {0}', percent(found.averageScore)))),
+      found.days.length > 1 ? h('section', { class: 'results__block' }, h('h5', {}, 'Answers by day'), bars(found.days, items.length)) : null,
       found.outcomes.length ? h('section', { class: 'results__block' }, h('h5', {}, 'Results people got'), bars(found.outcomes, items.length)) : null,
       ...found.blocks.map((block) => h(
         'section',

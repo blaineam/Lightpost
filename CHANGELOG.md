@@ -1,5 +1,9 @@
 # Changes
 
+## Answers by day
+
+- **Results and answers** in the editor now shows how many answers came in on each of the latest 14 days, in words and bars, once there are answers from more than one day. Wording in all nine languages.
+
 ## Phone layout of booking, RSVP, tickets and gifts, made sturdier
 
 - Every field and menu in these sections is now as wide as its box and no wider (a long menu choice no longer pushes a form sideways in
