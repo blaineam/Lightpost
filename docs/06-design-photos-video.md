@@ -141,7 +141,7 @@ under one photo. Everything happens in your browser. No photo is uploaded.
   are still removed.
 - **Watermark.** Put your name, a © line or your logo on the copy visitors see.
   Choose the letters, size, place (a corner, the middle, or repeated across the
-  whole photo), how strong it is and, for words, the colour. **Automatic** looks
+  whole photo, tilted or straight), how strong it is and, for words, the colour. **Automatic** looks
   at the spot behind the words and picks light or dark, with a soft outline, so
   it stays readable on any photo. A live preview shows the result before you
   apply it.

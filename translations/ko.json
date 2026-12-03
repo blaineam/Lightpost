@@ -2280,7 +2280,7 @@
  "Stop selling the full version": "전체 버전 판매 중단",
  "Stop the preview": "미리보기 끝내기",
  "Storefront": "상점 진열창",
- "Straight": "직선",
+ "Straight": "똑바로",
  "street address": "상세 주소",
  "Street address": "상세 주소",
  "Strict columns, numbered sections and plenty of order.": "엄격한 단 구성과 번호 매긴 섹션으로 질서 정연합니다.",
@@ -2929,5 +2929,7 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대"
+ "Zoom in": "확대",
+ "Repeated mark": "반복 워터마크",
+ "Tilted": "비스듬히"
 }

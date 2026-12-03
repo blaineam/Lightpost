@@ -26,7 +26,7 @@ export const PRESETS = {
 /** The largest size the kept original is stored at, for re-marking later. */
 export const SOURCE_WIDTH = 4000;
 
-export const DEFAULT_MARK = { mode: 'text', text: '', font: 'sans', size: 5, position: 'br', opacity: 60, ink: 'auto', logo: '', logoSize: 20 };
+export const DEFAULT_MARK = { mode: 'text', text: '', font: 'sans', size: 5, position: 'br', opacity: 60, ink: 'auto', logo: '', logoSize: 20, tilt: true };
 
 const clamp = (value, low, high, fallback) => {
   const n = Number(value);
@@ -53,6 +53,7 @@ export function cleanMark(raw) {
     ink: pick(r.ink, INKS, DEFAULT_MARK.ink),
     logo,
     logoSize: clamp(r.logoSize, 5, 80, DEFAULT_MARK.logoSize),
+    tilt: r.tilt !== false,
   };
 }
 
@@ -110,7 +111,7 @@ export function paintMark(ctx, width, height, mark, logo = null) {
     const h = Math.max(1, Math.round((w * logo.height) / logo.width));
     if (m.position === 'tile') {
       ctx.translate(width / 2, height / 2);
-      ctx.rotate(-Math.PI / 6);
+      if (m.tilt) ctx.rotate(-Math.PI / 6);
       ctx.translate(-width / 2, -height / 2);
       for (const [x, y] of tiles(width, height, w * 2.2, h * 3)) ctx.drawImage(logo, x + width / 2, y + height / 2, w, h);
     } else {
@@ -134,7 +135,7 @@ export function paintMark(ctx, width, height, mark, logo = null) {
   };
   if (m.position === 'tile') {
     ctx.translate(width / 2, height / 2);
-    ctx.rotate(-Math.PI / 6);
+    if (m.tilt) ctx.rotate(-Math.PI / 6);
     for (const [x, y] of tiles(width, height, boxWidth * 1.6, px * 4)) draw(m.ink === 'black' ? 'black' : 'white', x - boxWidth / 2, y);
   } else {
     const at = place(m.position, width, height, boxWidth, px, margin);

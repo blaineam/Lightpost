@@ -57,6 +57,12 @@ const addPhoto = async (t, ...names) => {
   t.queue.push(names.map((n) => file(n, 'image/jpeg')));
   await t.app.uploadMany('image', () => {});
 };
+/** Apply runs on after the click returns; it closes the dialog as its last step. */
+const apply = async (t) => {
+  await t.click('Apply');
+  await until(() => !t.dialog(), 'the watermark to finish');
+  await t.idle();
+};
 const open = async (t) => {
   await t.app.goTo({ tab: 'library' });
   await t.idle();
@@ -77,13 +83,14 @@ test('a watermark goes on every photo, new photos get it too, and it comes off a
   await t.set('Letters', 'serif');
   await t.set('Colour', 'black');
   await t.set('Where', 'tile');
+  await t.set('Repeated mark', 'false');
   await t.set('Size of web photos', 'small');
   await t.set('Use these settings');
   assert.ok(t.dialog().querySelector('canvas'), 'live preview');
-  await t.click('Apply');
+  await apply(t);
   const media = Object.values(t.app.site.media).filter((m) => !m.sample);
   assert.equal(media.length, 2);
-  assert.ok(media.every((m) => m.mark?.text === '© Rosa' && m.source));
+  assert.ok(media.every((m) => m.mark?.text === '© Rosa' && m.source && m.mark.tilt === false));
   assert.ok(media.every((m) => m.files.at(-1).width <= 1600));
   assert.match(t.document.querySelector('.panel').textContent, /Watermarked/);
   assert.deepEqual(await t.app.photoSettings().then((s) => [s.preset, s.mark.text]), ['small', '© Rosa']);
@@ -105,7 +112,7 @@ test('a watermark goes on every photo, new photos get it too, and it comes off a
   await ready(t);
   assert.match(t.dialog().textContent, /Put a watermark|Sell the unwatermarked/);
   await t.set('Watermark', 'off');
-  await t.click('Apply');
+  await apply(t);
   assert.ok(!t.app.site.media[id].mark);
   assert.equal(Object.values(t.app.site.media).filter((m) => m.mark).length, 2);
 });
@@ -128,8 +135,7 @@ test('a text watermark needs words, a picture watermark needs a picture', async 
   slider.dispatchEvent(new t.window.Event('input', { bubbles: true }));
   await t.idle();
   assert.equal(t.dialog().querySelector('output').textContent, '30%');
-  const applied = await t.click('Apply');
-  assert.equal(applied, undefined);
+  await apply(t);
   assert.equal(t.app.site.media[ids[0]].mark.mode, 'image');
   assert.ok(!t.app.site.media[ids[1]].mark, 'the logo is never marked with itself');
   assert.ok(t.codecs.overlays.some((o) => o === true));
@@ -154,7 +160,7 @@ test('only one photo: no logos to pick, gallery scope, animated pictures skipped
   await t.set('Words', 'Hi');
   const scope = await t.set('Apply to', 'g:s_g');
   assert.ok([...scope.options].some((o) => o.value === 'g:s_g'));
-  await t.click('Apply');
+  await apply(t);
   assert.ok(t.app.site.media[id].mark);
   assert.ok(!t.app.site.media[gif].mark);
 });
@@ -169,7 +175,7 @@ test('selling the full version reuses the locked download, and can be stopped', 
   assert.match(t.dialog().textContent, /Put a watermark on this photo first/);
   await t.set('Watermark', 'text');
   await t.set('Words', '© Rosa');
-  await t.click('Apply');
+  await apply(t);
 
   await t.click(`Watermark ${t.app.site.media[id].name}`);
   await ready(t);

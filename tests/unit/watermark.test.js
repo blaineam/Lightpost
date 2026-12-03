@@ -54,6 +54,10 @@ test('text watermarks are drawn with a halo, and the colour follows the photo', 
   const black = fakeContext();
   paintMark(black, 1000, 500, { mode: 'text', text: 'Rosa', ink: 'black', position: 'tile' });
   assert.ok(names(black).includes('rotate') && names(black).filter((n) => n === 'fillText').length > 4);
+  const flat = fakeContext();
+  paintMark(flat, 1000, 500, { mode: 'text', text: 'Rosa', position: 'tile', tilt: false });
+  assert.ok(!names(flat).includes('rotate'), 'straight rows are not rotated');
+  assert.equal(cleanMark({ mode: 'text', text: 'a', tilt: 'no' }).tilt, true);
   assert.equal(paintMark(fakeContext(), 10, 10, { mode: 'off' }), false);
 });
 

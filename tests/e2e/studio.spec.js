@@ -77,6 +77,34 @@ test('build a site: type on the page, add photos, and keep it after reload', asy
   expect(problems).toEqual([]);
 });
 
+test('watermark a photo in a real browser, then take it off', async ({ page }) => {
+  const problems = watch(page);
+  await start(page);
+  await tab(page, 'Photos');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: '+ Add photos' }).click();
+  await (await chooser).setFiles([{ name: 'Shop.png', mimeType: 'image/png', buffer: png(1800, 1200, 40) }]);
+  const mine = page.locator('.asset', { hasText: 'Shop.png' });
+  await expect(mine.locator('img')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Watermark Shop.png' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Watermark', { exact: true }).selectOption({ label: 'Words, like your name or ©' });
+  await dialog.getByLabel('Words', { exact: true }).fill('© Rosa');
+  await expect(dialog.getByRole('img', { name: 'Preview of the photo with your watermark' })).toBeVisible();
+  if (test.info().project.name === 'chromium') expect(await audit(page)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(mine.getByText('Watermarked', { exact: true })).toBeVisible();
+  const thumb = mine.locator('img');
+  await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Watermark Shop.png' }).click();
+  await page.getByRole('dialog').getByLabel('Watermark', { exact: true }).selectOption({ label: 'No watermark (take it off)' });
+  await page.getByRole('dialog').getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(mine.getByText('Watermarked', { exact: true })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('phone, tablet and desktop previews are truly responsive', async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   await start(page);

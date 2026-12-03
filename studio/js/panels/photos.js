@@ -5,7 +5,7 @@
 import { createSection } from '../../../engine/model.js';
 import { DEFAULT_MARK, cleanMark, paintMark } from '../../../engine/watermark.js';
 import { raw } from '../i18n.js';
-import { button, check, field, h, input, select } from '../dom.js';
+import { button, check, field, h, input, select, uid } from '../dom.js';
 import { mimeOf } from '../project.js';
 import { remakePhoto } from '../media.js';
 import { sellerKeySetup } from './extras.js';
@@ -18,6 +18,7 @@ const SIZES = [
 ];
 const MODES = [['off', 'No watermark (take it off)'], ['text', 'Words, like your name or ©'], ['image', 'A picture, like your logo']];
 const FONTS = [['sans', 'Clean'], ['serif', 'Classic'], ['script', 'Handwritten'], ['mono', 'Typewriter']];
+const TILTS = [['true', 'Tilted'], ['false', 'Straight']];
 const SPOTS = [
   ['br', 'Bottom right'], ['bl', 'Bottom left'], ['bc', 'Bottom centre'], ['mc', 'Middle'], ['tr', 'Top right'], ['tl', 'Top left'], ['tc', 'Top centre'],
   ['tile', 'Repeated across the whole photo'],
@@ -165,7 +166,8 @@ export function photoHelper(app, targets = null) {
         value.textContent = `${e.target.value}${unit}`;
         set(key, Number(e.target.value));
       } });
-      return h('div', { class: 'field' }, h('label', {}, label, ' ', value), control);
+      control.id = uid();
+      return h('div', { class: 'field' }, h('label', { for: control.id }, label, ' ', value), control);
     };
 
     const scopes = () => [
@@ -218,7 +220,8 @@ export function photoHelper(app, targets = null) {
           range('Size', 'logoSize', 5, 80, '%'),
         ] : []),
         ...(state.mode === 'off' ? [] : [
-          field('Where', select(SPOTS, state.position, (v) => set('position', v))),
+          field('Where', select(SPOTS, state.position, (v) => set('position', v, true))),
+          ...(state.position === 'tile' ? [field('Repeated mark', select(TILTS, String(state.tilt), (v) => set('tilt', v === 'true')))] : []),
           range('How strong', 'opacity', 10, 100, '%'),
         ]),
         field('Size of web photos', select(SIZES, state.preset, (v) => set('preset', v))),

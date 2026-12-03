@@ -112,6 +112,7 @@
   watermark (your words or your logo) on the copy visitors see. Pick font, size,
   place, strength and colour, with a live preview. **Automatic** colour stays
   readable on any photo.
+- A mark repeated across the photo can be tilted or straight.
 - Apply it to one photo, a gallery or the whole site, or to every photo you add
   from now on, and take it off again without re-adding photos. The untouched
   original stays on your device and is never published.
