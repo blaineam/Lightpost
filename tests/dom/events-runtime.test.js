@@ -10,7 +10,7 @@ import { setupDom, until } from '../helpers.js';
 const EDGE = 'https://edge.example';
 const T = 'T'.repeat(43);
 
-function setup(sections, answer, { hash = '', noStorage = false, language = 'en' } = {}) {
+function setup(sections, answer, { hash = '', noStorage = false, language = 'en', noQr = false } = {}) {
   const site = normalizeSite({ meta: { name: 'Rosa', language, description: 'x' }, edge: { url: EDGE }, pages: [{ id: 'home', title: 'Home', sections }] });
   const html = renderPage(site, site.pages[0], { asset: (p) => p, page: () => '', today: '2026-12-02' });
   const dom = setupDom(html, `https://rosa.example/book/${hash}`);
@@ -23,7 +23,8 @@ function setup(sections, answer, { hash = '', noStorage = false, language = 'en'
     const [status, data] = await answer(url.replace(EDGE, ''), init.method, init.body ? JSON.parse(init.body) : undefined);
     return { ok: status < 400, status, json: async () => (data === 'bad' ? Promise.reject(new Error('x')) : data) };
   };
-  initEvents(window, qrLite);
+  if (noQr) initEvents(window);
+  else initEvents(window, qrLite);
   const q = (selector) => document.querySelector(selector);
   const type = (selector, value) => { const el = q(selector); el.value = value; el.dispatchEvent(new window.Event('input', { bubbles: true })); el.dispatchEvent(new window.Event('change', { bubbles: true })); };
   const submit = (form) => form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
@@ -491,6 +492,9 @@ test('the ticket shows its code as a picture the door can scan', async () => {
   const plain = setup(TICKETS, () => [200, { ticket: 'General', quantity: 2, code: 'x'.repeat(200), status: 'paid', payUrl: '' }], { hash: `#ticket=${T}` });
   await until(() => plain.q('.tix__code'), 'words');
   assert.equal(plain.q('.tix__qr'), null);
+  const bare = setup(TICKETS, () => [200, { ticket: 'General', quantity: 1, code: 'ABCD2345', status: 'paid', payUrl: '' }], { hash: `#ticket=${T}`, noQr: true });
+  await until(() => bare.q('.tix__code'), 'words only');
+  assert.equal(bare.q('.tix__qr'), null);
 });
 
 test('registry: a group gift shows how many are chipping in, and a guest says what they will give', async () => {

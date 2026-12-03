@@ -260,7 +260,7 @@ test('at the door the camera can read a ticket, where the browser can', async ()
   t.window.navigator.mediaDevices = { getUserMedia: async () => ({ getTracks: () => [{ stop: () => stopped.push(1) }] }) };
   t.window.HTMLMediaElement.prototype.play = async () => {};
   let seen = 0;
-  t.window.BarcodeDetector = class { async detect() { seen++; return seen < 2 ? [] : [{ rawValue: 'ABCD2345' }]; } };
+  t.window.BarcodeDetector = class { async detect() { seen++; if (seen === 1) throw new Error('not ready'); return seen < 3 ? [] : [{ rawValue: 'ABCD2345' }]; } };
   // The panel decides at the moment it shows a list whether a camera is possible.
   t.key('lp_good');
   t.choose('tickets/s_tix');
