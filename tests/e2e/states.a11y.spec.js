@@ -252,6 +252,30 @@ test.describe('on an edge Worker', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the whole account page on a phone: nothing spills sideways, buttons are big enough, and axe is quiet', async ({ page }) => {
+    const errors = problems(page);
+    await quiet(page);
+    await page.setViewportSize({ width: 375, height: 740 });
+    expect((await edge.admin('POST', '/admin/members/settings', { tiers: [{ id: 'free', label: 'Free' }, { id: 'paid', label: 'Paid' }], siteName: 'Rosa' })).status).toBe(200);
+    expect((await edge.admin('POST', '/admin/members', { email: 'cy@example.com', name: 'Cy', tier: 'paid' })).status).toBe(201);
+    await page.goto('/state-paywall/');
+    await page.getByLabel(/email/i).first().fill('cy@example.com');
+    const before = edge.mail.length;
+    await page.getByRole('button').filter({ hasText: /code|link|sign in|continue/i }).first().click();
+    await expect.poll(() => edge.mail.length).toBeGreaterThan(before);
+    const code = /([A-Z0-9]{4}-[A-Z0-9]{4})/.exec(edge.mail.at(-1).body.text)?.[1];
+    await page.getByLabel(/code/i).first().fill(code);
+    await page.getByRole('button').filter({ hasText: /sign in|continue|confirm|verify|enter/i }).last().click();
+    await expect(page.locator('[data-lp-who]')).toBeFocused();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-lp-redeem]')).toBeVisible();
+    expect(await audit(page), 'the signed-in account on a phone').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling').toBe(true);
+    const small = await page.evaluate(() => [...document.querySelectorAll('.account .btn, .account button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 36).map((b) => b.textContent.trim()));
+    expect(small, 'buttons too small to tap').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test('a page locked to members: the prompt, signed out', async ({ page }) => {
     const errors = problems(page);
     await quiet(page);

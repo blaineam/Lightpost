@@ -1,5 +1,10 @@
 # Changes
 
+## The member account page, checked on a phone
+
+- A browser test now signs a member in at phone width (375 px) and checks the whole account page: no sideways scrolling, buttons big
+  enough to tap, and no axe accessibility problems, in Chrome and Safari.
+
 ## Writing to guests: safer
 
 - Messages to guests are for the event only, and the editor says so. Each email has your site's name in the subject, replies go to an
