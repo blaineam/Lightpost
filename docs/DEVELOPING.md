@@ -100,7 +100,15 @@ language is incomplete.
   desktop and phone width) on a page of its own, and the editor's form for each type. A new
   section type is covered automatically: `server.mjs` builds a `feature-<type>-<mode>` site for
   every entry in `SECTIONS`, using its `sample`. Firefox does not launch on every machine, so
-  that spec skips it.
+  that spec skips it. Sections that draw nothing without an edge Worker (booking, polls, sign-in,
+  the help desk) are built with a stand-in address, and `tests/e2e/edge-stand-in.mjs` answers for
+  it with the real Worker over an in-memory SQLite database.
+- `tests/e2e/states.a11y.spec.js` audits what a visitor sees after acting (an open menu, a quiz
+  result, poll results, a form error, a booking or RSVP confirmation, cook mode, a shopping list,
+  a table with no matches, the sign-in code step) with axe and the keyboard: focus must land on
+  what replaced the control that was pressed, never on the page.
+- The test server's port comes from the checkout's folder (4200 to 4899; 4188 on CI), so two
+  checkouts can run the browser tests at once. `E2E_PORT` overrides it.
 - Playwright's WebKit build can stall loading many ES modules (a bare page of 40
   empty modules does too). The WebKit project therefore fetches through
   Playwright.

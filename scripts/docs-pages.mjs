@@ -475,7 +475,7 @@ Needs only Node.js 20 or newer. Nothing to install.
 
 ## Environment
 
-- \`E2E_PORT\`: the port the test server uses (tests only).
+- \`E2E_PORT\`: the port the test server uses (tests only). Unset, it is 4188 on CI and a port between 4200 and 4899 worked out from the folder's path elsewhere, so checkouts side by side do not collide.
 - The editor stores nothing on a server. Work is saved in the browser, or in your repository when you connect GitHub.
 `,
   };

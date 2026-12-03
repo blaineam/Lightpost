@@ -75,9 +75,11 @@ export function initEvents(window, qr = () => '') {
   const hash = (name) => new RegExp(`(?:^|[#&])${name}=([\\w-]{43})`).exec(window.location.hash)?.[1];
   const pageLink = (name, token) => `${window.location.origin}${window.location.pathname}#${name}=${token}`;
   const linkBox = (text, address) => {
-    const box = el('input', { class: 'help__link', readonly: '', value: address });
+    // The sentence above the link is the link's name for a screen reader.
+    const note = el('p', { class: 'fineprint', id: `lp-event-${++serial}` }, text);
+    const box = el('input', { class: 'help__link', readonly: '', value: address, 'aria-labelledby': note.id });
     box.addEventListener('focus', () => box.select());
-    return [el('p', { class: 'fineprint' }, text), box];
+    return [note, box];
   };
   const fail = (error, words = {}) => say(words[error.code] ?? (error.code === 'rate_limited' ? 'Too many tries. Please wait a little and try again.' : 'Something went wrong. Please try again in a moment.'));
   const option = (value, text, disabled = false) => {
@@ -90,6 +92,8 @@ export function initEvents(window, qr = () => '') {
   const submitting = (form, work, status) => form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = form.querySelector('button[type=submit]');
+    // A browser takes focus away from a button that is switched off; give it back when it is on again.
+    const hadFocus = document.activeElement === button;
     button.disabled = true;
     show(status, say('Sending…'));
     try {
@@ -98,6 +102,7 @@ export function initEvents(window, qr = () => '') {
       show(status, error.message, true);
     }
     button.disabled = false;
+    if (hadFocus && button.isConnected && (!document.activeElement || document.activeElement === document.body)) button.focus();
   });
 
   // ---- booking ----

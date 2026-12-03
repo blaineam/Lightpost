@@ -75,6 +75,7 @@ test('opening a help request shows the private link and the conversation, and re
   assert.equal(window.location.hash, `#ticket=${TOKEN}`);
   assert.equal(document.querySelector('[data-help-open]').hidden, true);
   assert.equal(document.querySelector('.help__link').value, `https://rosa.example/help/#ticket=${TOKEN}`);
+  assert.match(document.getElementById(document.querySelector('.help__link').getAttribute('aria-labelledby')).textContent, /Keep this link/, 'the link box is named by the sentence above it');
   document.querySelector('.help__link').dispatchEvent(new window.Event('focus'));
   assert.deepEqual([...document.querySelectorAll('.help__message strong')].map((x) => x.textContent), ['You', 'From us']);
   assert.equal(document.querySelectorAll('.help__message--owner p')[0].textContent, 'On its way');

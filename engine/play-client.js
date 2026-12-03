@@ -164,12 +164,18 @@ export function initPlay(window) {
         box.hidden = true;
       }
     };
-    const finish = async (words) => {
+    // After a vote the button the visitor pressed is gone, so focus goes to what replaced it.
+    const finish = async (words, moveFocus = false) => {
       form.hidden = true;
       thanks.textContent = words;
       thanks.hidden = false;
       tell(app, words);
       if (cfg.results !== 'hidden') await showResults();
+      if (moveFocus) {
+        const target = box.hidden ? thanks : box;
+        target.tabIndex = -1;
+        target.focus();
+      }
     };
     if (closed) finish(fmt(cfg, 'This poll is closed.'));
     else if (store.get(memory)) finish(fmt(cfg, 'You have already voted. Here are the results.'));
@@ -185,7 +191,7 @@ export function initPlay(window) {
       button.disabled = false;
       if (!sent.ok) return tell(app, fmt(cfg, 'Something went wrong. Please try again in a moment.'));
       store.set(memory, '1');
-      return finish(sent.data.duplicate ? fmt(cfg, 'You have already voted. Here are the results.') : cfg.thanks);
+      return finish(sent.data.duplicate ? fmt(cfg, 'You have already voted. Here are the results.') : cfg.thanks, true);
     });
   };
 

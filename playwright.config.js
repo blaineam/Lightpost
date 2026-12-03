@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.E2E_PORT) || 4188;
+// Several checkouts (or sessions) may run the tests at once, so the port comes from this folder's
+// path: the same every time here (the config is read again by every worker), different elsewhere.
+// CI has one checkout and keeps 4188. E2E_PORT overrides both.
+const fromFolder = () => 4200 + ([...process.cwd()].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 1000, 7) % 700);
+const PORT = Number(process.env.E2E_PORT) || (process.env.CI ? 4188 : fromFolder());
 
 export default defineConfig({
   testDir: 'tests/e2e',

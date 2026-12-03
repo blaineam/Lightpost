@@ -1,5 +1,15 @@
 # Changes
 
+## Keyboard and screen-reader fixes after a visitor acts
+
+Pages are now audited after a visitor presses something (an open menu, a quiz result, poll results, an empty form, a booking or RSVP confirmation, cook mode, a shopping list, a table with no matches, the sign-in code step), with axe and the keyboard. It found three real problems, now fixed:
+
+- **After voting in a poll, keyboard focus was lost.** The Vote button disappears, so focus fell to the top of the page. It now moves to the results (or the thank-you line when results are hidden), and a page that opens already voted does not take focus.
+- **After sending an RSVP, or any form that switches its button off while sending, focus was lost.** It is given back to the button.
+- **The "keep this link" box on a booking confirmation, an RSVP answer and a help desk ticket had no name for a screen reader.** The sentence above it now names it.
+
+Also: the browser tests now pick their port from the checkout's folder (4200 to 4899, or 4188 on CI), so two checkouts can run them at once. Earlier section audits skipped booking, polls, sign-in and the help desk, which draw nothing without an edge Worker; they are now audited against the real Worker.
+
 ## Door check-in without a camera, and a phone check of the new sections
 
 - **Check-in works on any phone.** Browsers that cannot read QR codes (Safari on iPhone) are told so in the check-in box and typing or pasting

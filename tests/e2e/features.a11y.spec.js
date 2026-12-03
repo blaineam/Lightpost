@@ -4,21 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 
+import { audit } from './a11y.mjs';
+
 import { SECTIONS } from '../../engine/schema.js';
+import { standInEdge } from './edge-stand-in.mjs';
 
 const require = createRequire(import.meta.url);
 const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
-
-async function audit(page) {
-  // Fades and slides that will end are allowed to end first; endless loops are left.
-  await page.evaluate(() => Promise.race([
-    Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
-    new Promise((resolve) => setTimeout(resolve, 4000)),
-  ]));
-  await page.evaluate(axeSource);
-  const result = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
-  return result.violations.map((v) => `${v.id}: ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-}
 
 test.beforeEach(async ({ context, browserName }) => {
   if (browserName !== 'webkit') return;
@@ -31,8 +23,12 @@ for (const type of Object.keys(SECTIONS)) {
       test.skip(browserName === 'firefox', 'Firefox does not launch on this machine');
       const problems = [];
       page.on('pageerror', (error) => problems.push(error.message));
+      await standInEdge(page.context(), new URL(page.url() === 'about:blank' ? test.info().project.use.baseURL : page.url()).origin);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`/feature-${type}-${mode}/`);
+      // A section that draws nothing would pass any audit, so make sure there is something to audit.
+      const drawn = await page.evaluate(() => [...document.querySelectorAll('main > section')].filter((el) => el.querySelector('.wrap, form, button, input, ul, p')).length);
+      expect(drawn, 'the section draws something').toBeGreaterThan(0);
       expect(await audit(page), 'desktop').toEqual([]);
       await page.setViewportSize({ width: 360, height: 740 });
       expect(await audit(page), 'phone').toEqual([]);

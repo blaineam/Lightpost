@@ -18,6 +18,7 @@ import { THEMES } from '../../engine/theme.js';
 import { ENGINE_ROOT, build } from '../../scripts/build.mjs';
 import { staticServer } from '../../scripts/serve.mjs';
 import { kitchenSink } from '../fixtures.js';
+import { EDGE } from './edge-stand-in.mjs';
 import { png } from './png.mjs';
 
 const port = Number(process.argv[2]) || 4188;
@@ -130,6 +131,9 @@ for (const family of Object.keys(FAMILIES)) {
   ];
   site.banner = { text: 'A banner that should not print', href: '', };
   await make('tables', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections }] }));
+  // A table visitors can search and sort (the page for the state audit).
+  const searchable = createSection('datatable', { heading: 'Plans', caption: 'Plans and prices', data: [wide, ...rows.slice(0, 12)].join('\n'), rowHeads: true, filterable: true, sortable: true });
+  await make('state-table', normalizeSite({ ...createStarter('blank', 'Searchable'), pages: [{ ...site.pages[0], sections: [searchable] }] }));
 }
 
 // Every section type on a page of its own, with its sample content, light and dark.
@@ -138,7 +142,10 @@ for (const type of Object.keys(SECTIONS)) {
   for (const mode of ['light', 'dark']) {
     const site = createStarter('blank', `About ${SECTIONS[type].label}`);
     site.design = { ...site.design, mode };
-    await make(`feature-${type}-${mode}`, normalizeSite({ ...site, pages: [{ ...site.pages[0], sections: [createSection(type)] }] }));
+    // Booking, polls, sign-in and the help desk draw nothing without an edge Worker's address, so
+    // the page has one; the tests answer for it (tests/e2e/edge-stand-in.mjs).
+    const edge = { url: EDGE, adminUrl: '', count: false };
+    await make(`feature-${type}-${mode}`, normalizeSite({ ...site, edge, pages: [{ ...site.pages[0], sections: [createSection(type)] }] }));
   }
 }
 

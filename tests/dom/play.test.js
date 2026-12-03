@@ -311,6 +311,7 @@ test('a poll takes one vote, shows live results and remembers the vote', async (
   assert.equal(m.calls[0].body.kind, 'poll');
   assert.match(m.calls[0].body.voter, /^[0-9a-f]{24}$/);
   assert.equal(m.$('form').hidden, true);
+  assert.equal(m.dom.window.document.activeElement, m.$('.play__results'), 'focus moves to the results, not to nowhere');
   assert.deepEqual(m.$$('.play__num').map((n) => n.textContent), ['67% · 2 votes', '33% · 1 vote']);
   assert.equal(m.$('.play__results .fineprint').textContent, '3 votes');
   assert.equal(m.$('.play__fill').style.getPropertyValue('--w'), '67%');
@@ -324,6 +325,7 @@ test('a poll takes one vote, shows live results and remembers the vote', async (
   await until(() => again.window.document.querySelector('.play__results .fineprint')?.textContent === '1 vote');
   assert.equal(again.window.document.querySelector('.play__thanks').textContent, 'You have already voted. Here are the results.');
   assert.equal(again.window.document.querySelector('.play__results .fineprint').textContent, '1 vote');
+  assert.equal(again.window.document.activeElement, again.window.document.body, 'a page that opens already voted does not take focus');
 });
 
 test('a poll copes with duplicates, failures, closing dates, hidden results and a missing server', async () => {
@@ -334,6 +336,7 @@ test('a poll copes with duplicates, failures, closing dates, hidden results and 
   await until(() => !dupe.$('.play__thanks').hidden);
   assert.equal(dupe.$('.play__thanks').textContent, 'You have already voted. Here are the results.');
   assert.equal(dupe.$('.play__results').hidden, true);
+  assert.equal(dupe.dom.window.document.activeElement, dupe.$('.play__thanks'), 'with no results, focus goes to the thanks');
   assert.equal(dupe.calls.length, 1);
 
   const broken = mount([['poll', { question: 'Q', options: 'A\nB' }]], { status: 500 });

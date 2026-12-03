@@ -680,8 +680,11 @@ export function initSite(window, enhanceScope = enhance) {
         return el;
       };
       add('h3', ticket.subject);
-      add('p', say('Keep this link. It is how you will see our answer:'), 'fineprint');
+      const keep = add('p', say('Keep this link. It is how you will see our answer:'), 'fineprint');
       const link = add('input', '', 'help__link');
+      // The sentence above the link is the link's name for a screen reader.
+      keep.id = `lp-help-keep-${token.slice(0, 8)}`;
+      link.setAttribute('aria-labelledby', keep.id);
       link.readOnly = true;
       link.value = `${window.location.origin}${window.location.pathname}#ticket=${token}`;
       link.addEventListener('focus', () => link.select());

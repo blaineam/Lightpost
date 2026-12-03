@@ -62,6 +62,7 @@ test('booking: pick a day and a time, fill in the form, and get a link to cancel
   assert.deepEqual(t.calls.at(-1).body, { lang: 'en', day: '2026-12-07', time: '09:00', resource: '', name: 'Ann', email: 'ann@example.com', phone: '', note: 'hi', _hp: '' });
   assert.match(t.text(), /Thank you\. Your booking is confirmed\./);
   assert.equal(t.q('.help__link').value, `https://rosa.example/book/#manage=${T}`);
+  assert.match(t.document.getElementById(t.q('.help__link').getAttribute('aria-labelledby')).textContent, /open this link/, 'the link box is named by the sentence above it');
   assert.match(t.q('a[download]').href, /^data:text\/calendar/);
   assert.equal(t.document.activeElement.textContent, 'Thank you. Your booking is confirmed.', 'focus moves to the confirmation');
   t.q('.help__link').dispatchEvent(new t.window.Event('focus'));
