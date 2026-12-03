@@ -96,6 +96,18 @@ export function initRecipes(window) {
       row.rq.textContent = factor === 1 && !prefs.system ? original : amountText(q, qmax, row.unit, row.one, row.many, prefs.system);
       if (row.rw) row.rw.textContent = (qmax || q) > 1 ? row.rw.dataset.many : row.rw.dataset.one;
     }
+    // Oven temperatures in the steps follow the unit switch, unless the owner wrote both.
+    for (const step of all('.recipe__text', article)) {
+      const walker = document.createTreeWalker(step, 4);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        node.original ??= node.data;
+        node.data = node.original.replace(/(?<![\d.(])(\d+(?:\.\d+)?)\s*°\s*([CF])\b(?!\s*\()/g, (found, n, unit) => {
+          if (prefs.system === 'metric' && unit === 'F') return `${Math.round(((n - 32) * 5) / 9 / 5) * 5}°C`;
+          if (prefs.system === 'us' && unit === 'C') return `${Math.round(((n * 9) / 5 + 32) / 5) * 5}°F`;
+          return found;
+        });
+      }
+    }
     const count = article.querySelector('.recipe__count');
     if (count) count.textContent = people;
     return factor;

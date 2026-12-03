@@ -59,7 +59,7 @@ Every word the page shows (labels, buttons, messages) is translated into your si
 
 ## What it does not do
 
-- It does not convert between metric and US for "a can of tomatoes" or other things with no weight or volume in the line, and it does not convert oven temperatures; write both, as the starter does ("220°C (425°F)").
+- It does not convert "a can of tomatoes" or other things with no weight or volume in the line. Oven temperatures such as "350°F" follow the US and metric buttons, rounded to the nearest 5; where you wrote both ("220°C (425°F)"), your own words stay.
 - Scaling changes the number in front of each line. A step that says "add half the butter" is not rewritten.
 - The shopping list adds up lines that have the same words and the same unit. "1 cup milk" and "250 ml milk" stay as two lines.
 - Favourites and the shopping list live in one browser on one device, so they are not shared between a phone and a laptop.

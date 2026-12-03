@@ -227,6 +227,17 @@ test('cook mode says so when the browser cannot keep the screen on, and asks aga
   bare.click(bare.$('.recipe__cook'));
 });
 
+test('oven temperatures follow the unit switch, unless both are already written', () => {
+  const m = mount([soup({ steps: [{ text: 'Bake at 350°F for **20** minutes, then 200 ° C.', image: '' }, { text: 'Or 220°C (425°F) as written, and 180°C only.', image: '' }, { text: 'No degrees here.', image: '' }] })]);
+  const steps = () => m.$$('.recipe__text').map((x) => x.textContent);
+  m.click(m.$('.recipe__unit[data-system="metric"]'));
+  assert.deepEqual(steps(), ['Bake at 175°C for 20 minutes, then 200 ° C.', 'Or 220°C (425°F) as written, and 180°C only.', 'No degrees here.']);
+  m.click(m.$('.recipe__unit[data-system="us"]'));
+  assert.deepEqual(steps(), ['Bake at 350°F for 20 minutes, then 390°F.', 'Or 220°C (425°F) as written, and 355°F only.', 'No degrees here.']);
+  m.click(m.$('.recipe__unit[data-system=""]'));
+  assert.equal(steps()[0], 'Bake at 350°F for 20 minutes, then 200 ° C.');
+});
+
 test('print and favourites', () => {
   const m = mount([soup()]);
   m.click(m.$('.recipe__print'));
