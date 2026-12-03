@@ -130,6 +130,7 @@ in `SITE_ORIGINS` or `ADMIN_ORIGINS`.
 | Call | Answer |
 |---|---|
 | `GET /live` | `{ now, live, today: { views, visitors }, topPages: [{ path, views, visitors }], topReferrers: [{ referrer, views, visitors }], topCountries: [{ country, views, visitors }] }`; `live` is distinct visitors in the last 5 minutes; tops are today's, 10 each (`referrer: ""` is direct, `country: "XX"` unknown) |
+| `GET /admin/check` | `{ ok, version, database, sites, editors, webhook, newsletter, keepDays }`: what is set up, never a secret. The Helper's **Check my server** button uses it |
 | `GET /admin/stats?days=30` | `{ days: [{ day, views, visitors }], topPages, topReferrers, topCountries }`, 1 to 90 days, oldest first, zero-filled; tops sum the days (visitors are summed per day, so not unique across days) |
 | `GET /admin/forms?formId=&limit=50` | `{ items: [{ id, formId, fields, at, forwarded }] }` newest first, `limit` up to 200 |
 | `GET /admin/export/forms?formId=` | a CSV file (up to 10 000 newest posts, one column per field name); text starting with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet never runs it |
@@ -214,6 +215,8 @@ upload the Worker with its settings and secrets in one request, and enable `<nam
 `adminKey` is shown once; only its hash is kept. Running it again updates the Worker and keeps the key
 (`adminKey` is `null`) unless `rotateKey` is set. Settings the owner changes in the Helper (origins,
 webhook, newsletter) are re-sent every time.
+
+The Helper can attach the Worker to a name on one of your own Cloudflare websites (for example `edge.rosasbakery.com`; the website must be active at Cloudflare). The Helper's own window may only reach `*.workers.dev`, so for a custom name use the editor's inbox for reading, and note that **Check my server** and the inbox buttons in the Helper need the workers.dev address.
 
 The Helper's second section reads the server with the admin key (`readInbox`): the two CSV exports,
 and the ticket list, thread, reply, close and reopen calls above, from the Helper's own window (which

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
-import { EdgeError, NEWSLETTER_PROVIDERS, cleanNewsletter, cleanOrigin, deployEdge, readInbox } from '../../scripts/helper-edge.mjs';
+import { EdgeError, NEWSLETTER_PROVIDERS, cleanNewsletter, cleanOrigin, deployEdge, readInbox, selfTest } from '../../scripts/helper-edge.mjs';
 import { createRoutes } from '../../scripts/helper-routes.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
 import { MIGRATIONS } from '../../edge/migrations.js';
@@ -209,6 +209,9 @@ test('the Helper page has the edge section, with its words, its route and the ex
   assert.match(html, /\/api\/edge\/inbox/);
   assert.match(html, /id="inboxTickets"/);
   assert.match(html, /id="edgeAdmin"/);
+  assert.match(html, /id="edgeDomain"/);
+  assert.match(html, /id="inboxTest"/);
+  assert.match(html, /\/api\/edge\/test/);
   assert.match(helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'https://plain' } }), /href="https:\/\/plain"/);
 });
 
@@ -273,4 +276,42 @@ test('deploy: a retention time sets the setting and a daily schedule', async () 
   const sent = [];
   await routes.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://a.example', retentionDays: '0' }, (m) => sent.push(m));
   assert.match(sent.at(-1).error, /1 und 3650|1 and 3650/);
+});
+
+const test_server = (overrides = {}) => async (url, init = {}) => {
+  const path = url.replace(edge, '');
+  if (overrides.down) throw new Error('offline');
+  if (path === '/') return overrides.notOurs ? json({ hello: 1 }) : json({ ok: true, name: 'lightpost-edge', version: 4 });
+  if (path === '/admin/check') {
+    if (init.headers.authorization !== 'Bearer lp_ok') return new Response('{}', { status: 401 });
+    if (overrides.broken) return new Response('{}', { status: 500 });
+    return json({ ok: true, version: 4, database: true, sites: 2, editors: 0, webhook: false, newsletter: 'kit', keepDays: 90 });
+  }
+  return new Response('{}', { status: 404 });
+};
+
+test('self-test: the server answers, the key opens it, and what is set up is reported', async () => {
+  const full = await selfTest({ fetch: test_server(), edgeUrl: edge, key: ' lp_ok ' });
+  assert.deepEqual(full, { version: 4, key: true, settings: { ok: true, version: 4, database: true, sites: 2, editors: 0, webhook: false, newsletter: 'kit', keepDays: 90 } });
+  assert.deepEqual(await selfTest({ fetch: test_server(), edgeUrl: edge, key: '' }), { version: 4, key: null, settings: null });
+  assert.deepEqual(await selfTest({ fetch: test_server({ broken: true }), edgeUrl: edge, key: 'lp_ok' }), { version: 4, key: false, settings: null });
+  const bad = (options, code) => assert.rejects(selfTest({ fetch: test_server(), edgeUrl: edge, key: 'lp_ok', ...options }), (e) => e.code === code);
+  await bad({ edgeUrl: 'http://x.example' }, 'origin');
+  await bad({ key: 'lp_wrong' }, 'key');
+  await bad({ fetch: test_server({ down: true }) }, 'unreachable');
+  await bad({ fetch: test_server({ notOurs: true }) }, 'unreachable');
+  await bad({ fetch: async () => new Response('x', { status: 404 }) }, 'unreachable');
+  const cut = await selfTest({ fetch: async (url) => { if (url.endsWith('/')) return json({ name: 'lightpost-edge', version: 1 }); throw new Error('offline'); }, edgeUrl: edge, key: 'k' });
+  assert.equal(cut.key, false, 'a server that answers but then drops the key check is reported as not opened');
+});
+
+test('route: the check and the custom address reach the right places', async () => {
+  const routes = createRoutes({ fetch: test_server(), files: nodeFiles, edgeSource: async () => 'x' });
+  assert.equal((await routes.edgeTest({ edgeUrl: edge, adminKey: 'lp_ok' })).settings.sites, 2);
+  assert.equal((await routes.edgeTest({ edgeUrl: edge, adminKey: 'lp_bad', lang: 'de' })).error, 'Dieser Admin-Schlüssel stimmt nicht.');
+  const account = fakeAccount({ zones: { 'rosasbakery.com': { id: 'z1', status: 'active' } } });
+  const deployer = createRoutes({ fetch: account.fetch, files: nodeFiles, edgeSource: async () => 'x' });
+  const sent = [];
+  await deployer.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://rosasbakery.com', domain: 'edge.rosasbakery.com' }, (m) => sent.push(m));
+  assert.equal(sent.at(-1).result.url, 'https://edge.rosasbakery.com');
 });

@@ -137,6 +137,39 @@ export async function deployEdge({
   }
 }
 
+/**
+ * The self-test: is the Worker there, does the admin key open it, and is it set up the way the owner
+ * chose? Answers a list of plain facts; the page words them.
+ */
+export async function selfTest({ fetch, edgeUrl, key }) {
+  const origin = edgeOriginOf(edgeUrl);
+  if (!origin) throw new EdgeError('Type the address of your Lightpost server, like https://lightpost-edge.you.workers.dev.', 'origin');
+  let health;
+  try {
+    const response = await fetch(`${origin}/`, { method: 'GET' });
+    health = response.ok ? await response.json() : null;
+  } catch { health = null; }
+  if (health?.name !== 'lightpost-edge') throw new EdgeError('Your server did not answer. Check the address.', 'unreachable');
+  const result = { version: health.version, key: null, settings: null };
+  if (String(key ?? '').trim()) {
+    const response = await fetch(`${origin}/admin/check`, { method: 'GET', headers: { authorization: `Bearer ${String(key).trim()}` } }).catch(() => null);
+    if (response?.status === 401) throw new EdgeError('That admin key is not right.', 'key');
+    result.key = Boolean(response?.ok);
+    result.settings = response?.ok ? await response.json() : null;
+  }
+  return result;
+}
+
+/** The https origin of a server address, or ''. */
+function edgeOriginOf(value) {
+  try {
+    const url = new URL(String(value ?? '').trim());
+    return url.protocol === 'https:' && !url.username ? url.origin : '';
+  } catch {
+    return '';
+  }
+}
+
 const ACTIONS = {
   forms: ['GET', () => '/admin/export/forms'],
   subscribers: ['GET', () => '/admin/export/subscribers'],
@@ -152,11 +185,7 @@ const ACTIONS = {
  * Answers `{ csv }` for the two spreadsheets and the server's own JSON for everything else.
  */
 export async function readInbox({ fetch, edgeUrl, key, action, id = '', message = '' }) {
-  let origin = '';
-  try {
-    const url = new URL(String(edgeUrl ?? '').trim());
-    origin = url.protocol === 'https:' && !url.username ? url.origin : '';
-  } catch { /* handled below */ }
+  const origin = edgeOriginOf(edgeUrl);
   if (!origin) throw new EdgeError('Type the address of your Lightpost server, like https://lightpost-edge.you.workers.dev.', 'origin');
   if (!String(key ?? '').trim()) throw new EdgeError('Type your admin key.', 'key');
   const [method, path] = ACTIONS[action] ?? [];

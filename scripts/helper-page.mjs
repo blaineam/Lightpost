@@ -41,7 +41,7 @@ export const CLIENT_TEXT = [
   'Worth a look',
   'Fix this first',
   'Setting up…',
-  'Reading…', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
+  'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
   'Your Worker is ready at:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
@@ -139,6 +139,7 @@ ${app ? `<button id="pick" type="button" class="quiet">${words('Choose a folder�
 <label for="edgeCf">${words('Cloudflare token for this step')}</label><input id="edgeCf" type="password" autocomplete="off">
 ${field('edgeSites', 'Your website’s address, like https://rosasbakery.com', OFF)}
 ${field('edgeAdmin', 'Also let the editor on this address read the inbox (optional)', OFF)}
+${field('edgeDomain', 'Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)', OFF)}
 ${field('edgeKeep', 'Delete form messages and closed help requests after this many days (empty keeps them)', OFF)}
 ${field('edgeHook', 'Also send form messages to this web address (optional)', OFF)}
 <label for="edgeMail">${words('Where new subscribers go')}</label>
@@ -154,6 +155,7 @@ ${field('inboxUrl', 'Your Lightpost server address', OFF)}
 <button id="inboxForms" type="button">${words('Show form messages')}</button>
 <button id="inboxSubs" type="button">${words('Show sign-ups')}</button>
 <button id="inboxTickets" type="button">${words('Show help requests')}</button>
+<button id="inboxTest" type="button">${words('Check my server')}</button>
 <div id="inboxOut" role="status" aria-live="polite"></div>
 </main>
 ${app ? '<script src="app.js"></script>\n<script>' : `<script nonce="${nonce}">`}
@@ -306,7 +308,7 @@ $('edgeGo').addEventListener('click', async () => {
   const provider = $('edgeMail').value;
   try {
     const response = await post('/api/edge/deploy', {
-      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
+      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), domain: value('edgeDomain'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
       newsletter: provider ? { provider, target: value('edgeTarget'), key: value('edgeKey') } : null,
     });
     const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
@@ -370,6 +372,24 @@ const showTickets = async () => {
     }
   } catch (error) { inboxOut.replaceChildren(); fail(error); }
 };
+$('inboxTest').addEventListener('click', async () => {
+  inboxOut.replaceChildren(); say('p', tr('Reading…'));
+  try {
+    const found = await (await post('/api/edge/test', { edgeUrl: value('inboxUrl'), adminKey: value('inboxKey') })).json();
+    if (found.error) throw new Error(found.error);
+    inboxOut.replaceChildren();
+    say('p', tr('Your server answers (version {0}).', found.version), 'good');
+    if (found.key === null) { say('p', tr('Type your admin key too, to check the rest.')); return; }
+    if (!found.key) { say('p', tr('Your server did not answer. Check the address.'), 'bad'); return; }
+    const c = found.settings;
+    say('p', tr('The admin key works.'), 'good');
+    say('p', c.database ? tr('The database is ready.') : tr('The database is not ready. Run the setup again.'), c.database ? 'good' : 'bad');
+    say('p', tr('Websites allowed to use it: {0}', c.sites));
+    say('p', c.newsletter ? tr('Sign-ups are passed on to {0}.', c.newsletter) : tr('Sign-ups are only kept on your server.'));
+    if (c.webhook) say('p', tr('Form messages are also sent to your webhook.'));
+    say('p', c.keepDays ? tr('Form messages and closed help requests are deleted after {0} days.', c.keepDays) : tr('Nothing is deleted automatically.'));
+  } catch (error) { inboxOut.replaceChildren(); fail(error); }
+});
 $('inboxForms').addEventListener('click', () => showCsv('forms'));
 $('inboxSubs').addEventListener('click', () => showCsv('subscribers'));
 $('inboxTickets').addEventListener('click', showTickets);

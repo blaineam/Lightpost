@@ -2523,5 +2523,18 @@
  "Compare the two I picked": "고른 두 개 비교",
  "From {0} to {1}": "{0}에서 {1}(으)로",
  "Pick {0} to compare": "{0}을(를) 비교 대상으로 선택",
- "These two are the same.": "이 둘은 같습니다."
+ "These two are the same.": "이 둘은 같습니다.",
+ "Check my server": "내 서버 확인",
+ "Form messages and closed help requests are deleted after {0} days.": "양식 메시지와 종료된 도움 요청은 {0}일 후 삭제됩니다.",
+ "Form messages are also sent to your webhook.": "양식 메시지는 웹훅으로도 전송됩니다.",
+ "Nothing is deleted automatically.": "자동으로 삭제되는 것은 없습니다.",
+ "Sign-ups are only kept on your server.": "가입 정보는 내 서버에만 보관됩니다.",
+ "Sign-ups are passed on to {0}.": "가입 정보는 {0}(으)로 전달됩니다.",
+ "The admin key works.": "관리자 키가 작동합니다.",
+ "The database is not ready. Run the setup again.": "데이터베이스가 준비되지 않았습니다. 설정을 다시 실행하세요.",
+ "The database is ready.": "데이터베이스가 준비되었습니다.",
+ "Type your admin key too, to check the rest.": "나머지를 확인하려면 관리자 키도 입력하세요.",
+ "Websites allowed to use it: {0}": "사용이 허용된 웹사이트: {0}",
+ "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "서버에 쓸 내 웹 주소 (선택, Cloudflare에 있는 웹사이트, 예: edge.rosasbakery.com)",
+ "Your server answers (version {0}).": "서버가 응답합니다 (버전 {0})."
 }

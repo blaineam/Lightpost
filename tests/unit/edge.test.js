@@ -370,6 +370,17 @@ for (const [label, makeDb] of databases) {
     assert.equal((await (await admin({ call }, 'GET', '/admin/subscribers')).json()).items.length, 1, 'sign-ups are never deleted this way');
   });
 
+  test(`${label}: the check tells the owner what is set up, without any secret, and only with the key`, async () => {
+    const { call, env } = await setup({ WEBHOOK_URL: 'https://hooks.example/in', NEWSLETTER_PROVIDER: 'kit', NEWSLETTER_KEY: 'secret-key', RETENTION_DAYS: '45' });
+    assert.equal((await call('GET', '/admin/check', { origin: null })).status, 401);
+    const found = await (await admin({ call }, 'GET', '/admin/check')).json();
+    assert.deepEqual(found, { ok: true, version: 1, database: true, sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45 });
+    assert.equal(JSON.stringify(found).includes('secret-key'), false);
+    const bare = await setup({ ADMIN_ORIGINS: '' });
+    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0 });
+    void env;
+  });
+
   test(`${label}: only the owner's key opens the admin endpoints`, async () => {
     const { call } = await setup();
     for (const path of ['/live', '/admin/stats', '/admin/forms', '/admin/export/forms', '/admin/subscribers', '/admin/tickets', '/admin/tickets/1']) {

@@ -2523,5 +2523,18 @@
  "Compare the two I picked": "選んだ2つを比較",
  "From {0} to {1}": "{0}から{1}へ",
  "Pick {0} to compare": "{0}を比較対象に選ぶ",
- "These two are the same.": "この2つは同じです。"
+ "These two are the same.": "この2つは同じです。",
+ "Check my server": "サーバーを確認する",
+ "Form messages and closed help requests are deleted after {0} days.": "フォームのメッセージと終了したヘルプのリクエストは {0} 日後に削除されます。",
+ "Form messages are also sent to your webhook.": "フォームのメッセージは Webhook にも送られます。",
+ "Nothing is deleted automatically.": "自動で削除されるものはありません。",
+ "Sign-ups are only kept on your server.": "登録はあなたのサーバーにだけ保存されます。",
+ "Sign-ups are passed on to {0}.": "登録は {0} に引き継がれます。",
+ "The admin key works.": "管理キーは使えます。",
+ "The database is not ready. Run the setup again.": "データベースの準備ができていません。セットアップをもう一度行ってください。",
+ "The database is ready.": "データベースの準備ができています。",
+ "Type your admin key too, to check the rest.": "残りを確認するには、管理キーも入力してください。",
+ "Websites allowed to use it: {0}": "利用を許可しているウェブサイト: {0}",
+ "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "サーバーに使う自分のウェブアドレス（任意。Cloudflare にあるウェブサイトで、例: edge.rosasbakery.com）",
+ "Your server answers (version {0}).": "サーバーから応答がありました（バージョン {0}）。"
 }

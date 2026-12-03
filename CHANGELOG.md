@@ -28,6 +28,10 @@
 - The Helper can also read your server: show form messages and sign-ups (to copy into a spreadsheet),
   and read, answer, close and reopen help requests. It can let the editor at another address (for
   example one running on your own computer) read the inbox.
+- The Helper form has a field for your own web address for the server (a website you keep at
+  Cloudflare), and a **Check my server** button: it says whether the server answers, the admin key
+  works, the database is ready and what is switched on (allowed websites, sign-up service, webhook,
+  how long things are kept). The check shows no secrets.
 - Optional tidy-up: the Helper can set how many days form messages and closed help requests are kept;
   older ones are deleted once a day. Sign-ups and open requests are never deleted this way.
 - Forms and subscribers can be downloaded as spreadsheets (CSV); a visitor's text that would run as a

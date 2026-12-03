@@ -7,7 +7,7 @@
 (() => {
   const { invoke } = window.__TAURI__.core;
   const pageFetch = window.fetch.bind(window);
-  const names = { '/api/search': 'search', '/api/setup': 'setup', '/api/edge/deploy': 'edgeDeploy', '/api/edge/inbox': 'edgeInbox', '/api/folder/build': 'folderBuild', '/api/folder/publish': 'folderPublish' };
+  const names = { '/api/search': 'search', '/api/setup': 'setup', '/api/edge/deploy': 'edgeDeploy', '/api/edge/inbox': 'edgeInbox', '/api/edge/test': 'edgeTest', '/api/folder/build': 'folderBuild', '/api/folder/publish': 'folderPublish' };
   const encoder = new TextEncoder();
 
   // GitHub refuses a request that says nothing about who is asking.

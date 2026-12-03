@@ -2523,5 +2523,18 @@
  "Compare the two I picked": "Comparer les deux choisies",
  "From {0} to {1}": "De {0} à {1}",
  "Pick {0} to compare": "Choisir {0} pour comparer",
- "These two are the same.": "Ces deux versions sont identiques."
+ "These two are the same.": "Ces deux versions sont identiques.",
+ "Check my server": "Vérifier mon serveur",
+ "Form messages and closed help requests are deleted after {0} days.": "Les messages des formulaires et les demandes d’aide closes sont supprimés après {0} jours.",
+ "Form messages are also sent to your webhook.": "Les messages des formulaires sont aussi envoyés à votre webhook.",
+ "Nothing is deleted automatically.": "Rien n’est supprimé automatiquement.",
+ "Sign-ups are only kept on your server.": "Les inscriptions ne sont conservées que sur votre serveur.",
+ "Sign-ups are passed on to {0}.": "Les inscriptions sont transmises à {0}.",
+ "The admin key works.": "La clé d’administration fonctionne.",
+ "The database is not ready. Run the setup again.": "La base de données n’est pas prête. Relancez la configuration.",
+ "The database is ready.": "La base de données est prête.",
+ "Type your admin key too, to check the rest.": "Saisissez aussi votre clé d’administration pour vérifier le reste.",
+ "Websites allowed to use it: {0}": "Sites web autorisés à l’utiliser : {0}",
+ "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "Votre propre adresse web pour le serveur (facultatif, un site que vous avez chez Cloudflare, comme edge.rosasbakery.com)",
+ "Your server answers (version {0}).": "Votre serveur répond (version {0})."
 }

@@ -34,6 +34,7 @@ export const SQL = {
   FORM_ADD: 'INSERT INTO forms (form_id, fields, at, forwarded) VALUES (?, ?, ?, 0)',
   FORM_FORWARDED: 'UPDATE forms SET forwarded = 1 WHERE id = ?',
   FORM_LIST: "SELECT id, form_id, fields, at, forwarded FROM forms WHERE (? = '' OR form_id = ?) ORDER BY id DESC LIMIT ?",
+  CHECK_TABLES: "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('forms', 'subscribers', 'tickets', 'daily')",
   FORM_EXPIRE: 'DELETE FROM forms WHERE at < ?',
   MESSAGES_EXPIRE: "DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)",
   TICKETS_EXPIRE: "DELETE FROM tickets WHERE status = 'closed' AND updated < ?",
@@ -348,6 +349,23 @@ async function stats({ env, now, url }) {
     series.push({ day, views: row?.views ?? 0, visitors: row?.visitors ?? 0 });
   }
   return [200, { days: series, topPages: named(top(found, 'page'), 'path'), topReferrers: named(top(found, 'referrer'), 'referrer'), topCountries: named(top(found, 'country'), 'country') }];
+}
+
+/** What is set up, without any secret: for the Helper's self-test. */
+async function adminCheck({ env }) {
+  const kept = Number(env.RETENTION_DAYS);
+  // A real read, so a database that was never migrated shows up here and not on a visitor's first message.
+  const tables = (await rows(env, SQL.CHECK_TABLES)).length;
+  return [200, {
+    ok: true,
+    version: VERSION,
+    database: tables > 0,
+    sites: list(env.SITE_ORIGINS).length,
+    editors: list(env.ADMIN_ORIGINS).length,
+    webhook: Boolean(env.WEBHOOK_URL),
+    newsletter: env.NEWSLETTER_PROVIDER ? String(env.NEWSLETTER_PROVIDER) : '',
+    keepDays: Number.isFinite(kept) && kept >= 1 ? kept : 0,
+  }];
 }
 
 const count = (url, fallback = 50) => Math.min(200, Math.max(1, Math.floor(Number(url.searchParams.get('limit'))) || fallback));
@@ -1822,6 +1840,7 @@ const ROUTES = [
   { method: 'GET', path: P('/t/(?<token>[^/]+)'), run: getTicket },
   { method: 'POST', path: P('/t/(?<token>[^/]+)/reply'), run: replyTicket },
   { method: 'GET', path: P('/live'), admin: true, run: live },
+  { method: 'GET', path: P('/admin/check'), admin: true, run: adminCheck },
   { method: 'GET', path: P('/admin/stats'), admin: true, run: stats },
   { method: 'GET', path: P('/admin/forms'), admin: true, run: adminForms },
   { method: 'GET', path: P('/admin/export/forms'), admin: true, run: exportForms },

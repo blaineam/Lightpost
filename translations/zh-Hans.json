@@ -2523,5 +2523,18 @@
  "Compare the two I picked": "比较我选的两项",
  "From {0} to {1}": "从 {0} 到 {1}",
  "Pick {0} to compare": "选择 {0} 进行比较",
- "These two are the same.": "这两项相同。"
+ "These two are the same.": "这两项相同。",
+ "Check my server": "检查我的服务器",
+ "Form messages and closed help requests are deleted after {0} days.": "表单消息和已关闭的求助请求会在 {0} 天后删除。",
+ "Form messages are also sent to your webhook.": "表单消息也会发送到你的 Webhook。",
+ "Nothing is deleted automatically.": "不会自动删除任何内容。",
+ "Sign-ups are only kept on your server.": "订阅只保存在你的服务器上。",
+ "Sign-ups are passed on to {0}.": "订阅会转交给 {0}。",
+ "The admin key works.": "管理密钥有效。",
+ "The database is not ready. Run the setup again.": "数据库尚未就绪。请重新运行设置。",
+ "The database is ready.": "数据库已就绪。",
+ "Type your admin key too, to check the rest.": "也请输入管理密钥，以检查其余部分。",
+ "Websites allowed to use it: {0}": "允许使用它的网站：{0}",
+ "Your own web address for the server (optional, a website you have at Cloudflare, like edge.rosasbakery.com)": "服务器使用你自己的网址（可选，你在 Cloudflare 上的网站，例如 edge.rosasbakery.com）",
+ "Your server answers (version {0}).": "你的服务器有响应（版本 {0}）。"
 }
