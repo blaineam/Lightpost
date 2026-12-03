@@ -2439,5 +2439,14 @@
  "Where new subscribers go": "새 구독자가 가는 곳",
  "Your admin key. It is shown only once, so copy it somewhere safe now:": "관리자 키입니다. 한 번만 표시되므로 지금 안전한 곳에 복사해 두세요:",
  "Your website’s address, like https://rosasbakery.com": "웹사이트 주소, 예: https://rosasbakery.com",
- "Your Worker is ready at:": "Worker가 준비되었습니다:"
+ "Your Worker is ready at:": "Worker가 준비되었습니다:",
+ "Back up now": "지금 백업",
+ "Every month": "매달",
+ "Every week": "매주",
+ "It has been more than {0} days since your last backup.": "마지막 백업 이후 {0}일이 넘게 지났습니다.",
+ "Last backup: {0}.": "마지막 백업: {0}.",
+ "Never": "안 함",
+ "No backup made on this device yet.": "이 기기에서는 아직 백업을 만들지 않았습니다.",
+ "Remind me to back up": "백업 알림",
+ "You have not made a backup yet.": "아직 백업을 만들지 않았습니다."
 }

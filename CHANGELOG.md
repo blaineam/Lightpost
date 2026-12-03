@@ -29,6 +29,8 @@
 - **Back up my whole site / Restore from a backup.** One ZIP with the site, pictures, drafts and the list
   of published versions. Restoring checks the whole file first and refuses unknown formats, damaged files
   and files containing secret keys; nothing is replaced until it passes.
+- **Backup reminders.** The Publish tab shows when you last backed up and can remind you weekly or monthly,
+  with a **Back up now** button in the reminder.
 - The comparison lives in `engine/diff.js` and the backup format in `engine/backup.js`, both pure, so the
   Helper and CI can reuse them.
 

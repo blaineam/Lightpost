@@ -289,6 +289,10 @@ export function createProject({ db, fetch, URL: urls = globalThis.URL, studioBas
       return plan.site;
     },
     backupRevisions: async () => (await db.get('backupRevisions')) ?? [],
+    /** When a backup was last made on this device, and how often to be reminded (days; 0 is never). */
+    backupSchedule: async () => ({ last: Number(await db.get('lastBackup')) || 0, every: Number(await db.get('backupEvery')) || 0 }),
+    markBackup: () => db.set('lastBackup', Date.now()),
+    setBackupEvery: (days) => db.set('backupEvery', Number(days) || 0),
 
     async restoreBackup(bytes) {
       return project.applyBackup(await project.inspectBackup(bytes));

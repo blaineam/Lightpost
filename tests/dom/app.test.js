@@ -1869,3 +1869,37 @@ test('a whole-site backup carries drafts and the version list, and restoring che
   await until(() => /secret/.test(other.toasts()), 'refused');
   assert.equal(other.app.site.meta.name, 'Other');
 });
+
+test('backups show when the last one was made and can remind you', async () => {
+  const t = await boot({});
+  await create(t);
+  await t.tab('publish');
+  await until(() => /No backup made on this device yet/.test(t.$('.help[role="status"]')?.textContent ?? ''), 'none yet');
+  await until(() => t.$('select option[value="30"]'), 'schedule');
+  await t.app.project.setBackupEvery(7);
+  await t.app.remindBackup();
+  assert.match(t.toasts(), /not made a backup yet/);
+  await t.app.downloadBackup();
+  await t.tab('publish');
+  await until(() => /Last backup: /.test(document.body.textContent), 'last backup');
+  await t.app.project.setBackupEvery(7);
+  // Recently backed up: no nudge. Long ago: a nudge that backs up.
+  const before = t.downloads.length;
+  await t.app.remindBackup();
+  assert.ok(!/since your last backup/.test(t.toasts()));
+  await t.app.project.setBackupEvery(0);
+  await t.app.remindBackup();
+  await t.app.project.setBackupEvery(30);
+  const db = t.app.project.backupSchedule;
+  assert.equal((await db()).every, 30);
+  const real = Date.now;
+  Date.now = () => real() + 40 * 86400000;
+  try {
+    await t.app.remindBackup();
+  } finally {
+    Date.now = real;
+  }
+  assert.match(t.toasts(), /more than 30 days since your last backup/);
+  await t.click('Back up now');
+  await until(() => t.downloads.length > before, 'downloaded');
+});

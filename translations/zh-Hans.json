@@ -2439,5 +2439,14 @@
  "Where new subscribers go": "新订阅者发往何处",
  "Your admin key. It is shown only once, so copy it somewhere safe now:": "你的管理密钥。它只显示一次，请现在复制并保存到安全的地方：",
  "Your website’s address, like https://rosasbakery.com": "你的网站地址，例如 https://rosasbakery.com",
- "Your Worker is ready at:": "你的 Worker 已就绪，地址是："
+ "Your Worker is ready at:": "你的 Worker 已就绪，地址是：",
+ "Back up now": "立即备份",
+ "Every month": "每月",
+ "Every week": "每周",
+ "It has been more than {0} days since your last backup.": "距离你上次备份已超过 {0} 天。",
+ "Last backup: {0}.": "上次备份：{0}。",
+ "Never": "从不",
+ "No backup made on this device yet.": "此设备上还没有做过备份。",
+ "Remind me to back up": "提醒我备份",
+ "You have not made a backup yet.": "你还没有做过备份。"
 }

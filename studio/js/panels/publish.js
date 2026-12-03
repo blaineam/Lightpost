@@ -3,7 +3,7 @@
 
 import { raw, tr } from '../i18n.js';
 import { canPublish, checkSite } from '../../../engine/health.js';
-import { button, check, field, h, input } from '../dom.js';
+import { button, check, field, h, input, select } from '../dom.js';
 import { guessRepo, tokenUrl } from '../github.js';
 import { helperCard } from './helper.js';
 import { onlineBox } from './online.js';
@@ -166,6 +166,22 @@ export function draftsBox(app) {
   );
 }
 
+/** When the last backup was made, and how often to be reminded. Filled in once the device answers. */
+function backupSchedule(app) {
+  const last = h('p', { class: 'help', role: 'status' }, '');
+  const box = h('div', {}, last);
+  app.project.backupSchedule().then(({ last: when, every }) => {
+    last.textContent = when ? `Last backup: ${new Date(when).toLocaleDateString()}.` : 'No backup made on this device yet.';
+    box.append(
+      field(
+        'Remind me to back up',
+        select([['0', 'Never'], ['7', 'Every week'], ['30', 'Every month']], String(every), (value) => app.project.setBackupEvery(value)),
+      ),
+    );
+  });
+  return box;
+}
+
 export function publishPanel(app) {
   const issues = checkSite(app.site, { sizes: app.project.sizes() });
   const ready = canPublish(issues);
@@ -217,6 +233,7 @@ export function publishPanel(app) {
     h('h3', {}, 'History and backup'),
     h('p', { class: 'help' }, app.project.persistent ? 'Your work saves automatically in this browser. A backup keeps it safe if the browser is cleared.' : 'This browser is not letting us save. Download a backup before you close this page.'),
     h('p', {}, button('See earlier versions and drafts', () => app.openHistory())),
+    backupSchedule(app),
     h(
       'div',
       { class: 'row' },

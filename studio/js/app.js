@@ -755,6 +755,8 @@ export function createApp({ root, env }) {
       const revisions = await Promise.resolve(project.github?.history(50)).catch(() => []) ?? [];
       const { zip, missing, drafts } = await project.backup(store.site, { revisions });
       app.download(`${slugify(store.site.meta.name, 'website')}-backup.zip`, zip, 'application/zip');
+      await project.markBackup();
+      await app.draw();
       app.toast(missing.length ? `${missing.length} file(s) could not be included.` : `Backup saved, with ${drafts} draft(s). Keep it somewhere safe.`, { tone: missing.length ? 'bad' : '' });
     },
     async restoreBackup() {
@@ -802,11 +804,18 @@ export function createApp({ root, env }) {
       if (saved) {
         await app.mount(saved, await project.history());
         await app.syncOnStart();
+        await app.remindBackup();
         return;
       }
       // A brand-new copy of the template still has its placeholder site.
       const real = published.site && published.site.meta.name !== 'My website' ? published.site : null;
       root.replaceChildren(welcomeScreen(app, { published: real }), toasts);
+    },
+    /** A gentle nudge when the backup the person asked to be reminded about is overdue. */
+    async remindBackup() {
+      const { last, every } = await project.backupSchedule();
+      if (!every || Date.now() - last < every * 86400000) return;
+      app.toast(last ? `It has been more than ${every} days since your last backup.` : 'You have not made a backup yet.', { action: 'Back up now', onAction: () => app.downloadBackup() });
     },
     async syncOnStart() {
       if (!project.github) return;

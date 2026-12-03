@@ -2439,5 +2439,14 @@
  "Where new subscribers go": "新しい購読者の送り先",
  "Your admin key. It is shown only once, so copy it somewhere safe now:": "あなたの管理キーです。表示されるのは一度だけなので、今すぐ安全な場所にコピーしてください:",
  "Your website’s address, like https://rosasbakery.com": "ウェブサイトのアドレス（例: https://rosasbakery.com）",
- "Your Worker is ready at:": "Worker の準備ができました:"
+ "Your Worker is ready at:": "Worker の準備ができました:",
+ "Back up now": "今すぐバックアップ",
+ "Every month": "毎月",
+ "Every week": "毎週",
+ "It has been more than {0} days since your last backup.": "最後のバックアップから{0}日以上たちました。",
+ "Last backup: {0}.": "最後のバックアップ：{0}。",
+ "Never": "しない",
+ "No backup made on this device yet.": "この端末ではまだバックアップを作成していません。",
+ "Remind me to back up": "バックアップを知らせる",
+ "You have not made a backup yet.": "まだバックアップを作成していません。"
 }

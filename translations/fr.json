@@ -2439,5 +2439,14 @@
  "Where new subscribers go": "Où vont les nouveaux abonnés",
  "Your admin key. It is shown only once, so copy it somewhere safe now:": "Votre clé d’administration. Elle n’est affichée qu’une fois, copiez-la maintenant dans un endroit sûr :",
  "Your website’s address, like https://rosasbakery.com": "L’adresse de votre site web, comme https://rosasbakery.com",
- "Your Worker is ready at:": "Votre Worker est prêt à l’adresse :"
+ "Your Worker is ready at:": "Votre Worker est prêt à l’adresse :",
+ "Back up now": "Sauvegarder maintenant",
+ "Every month": "Tous les mois",
+ "Every week": "Toutes les semaines",
+ "It has been more than {0} days since your last backup.": "Cela fait plus de {0} jours depuis votre dernière sauvegarde.",
+ "Last backup: {0}.": "Dernière sauvegarde : {0}.",
+ "Never": "Jamais",
+ "No backup made on this device yet.": "Aucune sauvegarde n’a encore été faite sur cet appareil.",
+ "Remind me to back up": "Me rappeler de sauvegarder",
+ "You have not made a backup yet.": "Vous n’avez pas encore fait de sauvegarde."
 }
