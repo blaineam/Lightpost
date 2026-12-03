@@ -57,6 +57,7 @@ export const GUIDES = [
   ['docs/16-glossary.md', 'help/glossary', 'help', 'The words Lightpost uses, in plain language.'],
   ['CHANGELOG.md', 'help/changelog', 'help', 'What changed, newest first.'],
   ['docs/DEVELOPING.md', 'develop/developing', 'develop', 'Run, test and change Lightpost itself.'],
+  ['docs/edge-api.md', 'develop/edge-api', 'develop', 'The edge Worker for forms, sign-ups, visit counts and a help desk: endpoints, JSON, keys and limits.'],
 ];
 
 const code = (value) => `\`${value === '' ? '""' : value}\``;
