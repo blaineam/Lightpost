@@ -376,6 +376,6 @@ test('the worker file is one module with no imports', async () => {
 });
 
 test('migrations are named, in order, one statement each', () => {
-  assert.deepEqual(MIGRATIONS.map((m) => m.name), ['0001_init']);
+  assert.deepEqual(MIGRATIONS.map((m) => m.name), ['0001_init', '0002_booking_events']);
   for (const migration of MIGRATIONS) for (const sql of migration.statements) assert.equal(sql.includes(';'), false);
 });

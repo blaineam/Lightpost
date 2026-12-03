@@ -68,8 +68,8 @@ test('deploy: a new account gets a database, migrations, a Worker with its setti
   assert.match(result.adminKey, /^lp_[A-Za-z0-9_-]{43}$/);
   assert.equal(result.updated, false);
   assert.equal(steps.length, 4);
-  assert.equal(state.queries.filter((q) => q.startsWith('CREATE TABLE ')).length, 1 + MIGRATIONS[0].statements.filter((s) => s.startsWith('CREATE TABLE')).length);
-  assert.deepEqual(state.applied, ['0001_init']);
+  assert.equal(state.queries.filter((q) => q.startsWith('CREATE TABLE ')).length, 1 + MIGRATIONS.flatMap((m) => m.statements).filter((s) => s.startsWith('CREATE TABLE')).length);
+  assert.deepEqual(state.applied, MIGRATIONS.map((m) => m.name));
 
   const { metadata, source } = await uploaded(state);
   assert.equal(source, 'export default {}');
@@ -108,7 +108,7 @@ test('deploy: choosing a workers.dev name when the account has none, and a custo
 
 test('deploy: an update keeps the key and the secrets, a database that exists is reused, migrations are not repeated', async () => {
   const { state, cloudflare } = fakeAccount({ workers: ['lightpost-edge'], database: { name: 'lightpost-edge-db', uuid: 'db1' } });
-  state.applied.push('0001_init');
+  state.applied.push(...MIGRATIONS.map((m) => m.name));
   const result = await deployEdge({ ...base, cloudflare });
   assert.equal(result.adminKey, null);
   assert.equal(result.updated, true);

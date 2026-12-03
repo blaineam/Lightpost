@@ -34,9 +34,10 @@ are milliseconds since 1970 (UTC). Days are UTC `YYYY-MM-DD`.
   `401 unauthorized`, `403 forbidden`, `404 not_found`, `413 too_large`, `429 rate_limited`
   (with `retry-after` seconds), `500 not_configured` or `500 server`.
 - **Limits.** Bodies: forms 20 000 characters, sign-up 2 000, visit 2 000, ticket 20 000, reply 10 000,
-  admin 20 000. Per visitor hash, per hour: 10 form posts, 5 sign-ups, 600 visit pings, 5 new tickets,
-  30 ticket replies, 120 ticket reads.
-- **Honeypot.** `POST /f`, `/n` and `/t` accept an extra `_hp` field. Put an input named `_hp` in the form,
+  admin 20 000, booking 4 000, RSVP 10 000, ticket order 2 000, gift 3 000. Per visitor hash, per hour:
+  10 form posts, 5 sign-ups, 600 visit pings, 5 new help-desk tickets, 30 help-desk replies, 120 reads
+  (including the availability, RSVP, ticket and registry pages), 5 bookings, 10 RSVPs, 5 ticket orders, 20 gift choices.
+- **Honeypot.** `POST /f`, `/n`, `/t`, `/b`, `/rsvp`, `/tix` and `/gift` accept an extra `_hp` field. Put an input named `_hp` in the form,
   hidden from people (not `display:none`-only; use off-screen positioning and `tabindex="-1"`,
   `autocomplete="off"`). If it has a value the Worker answers `200 { "ok": true }` and keeps nothing.
 - **Privacy.** Nothing is logged. No address or browser string is stored. A visitor is only
@@ -139,6 +140,68 @@ in `SITE_ORIGINS` or `ADMIN_ORIGINS`.
 | `GET /admin/tickets/<id>` | the ticket as above plus `messages: [{ from, body, at }]` |
 | `POST /admin/tickets/<id>/reply` | body `{ "message" }`, `201 { ok: true }`; also reopens |
 | `POST /admin/tickets/<id>/close`, `.../reopen` | `{ ok: true }` |
+
+## Booking, events, tickets and a gift registry
+
+Four kinds of thing can be counted by the Worker so that nobody books a full slot, takes the last ticket or
+reserves a gift twice. The owner describes each one in the editor, which **sends the setup** to the Worker
+(below); the website's section then shows what is left and takes the visitor's choice. Each is named by an `id`
+of 1 to 40 letters, digits, `-` or `_` (the editor uses the section's address name). The Worker handles **no
+payment**: a paid ticket only carries the owner's own payment link, and the owner marks it paid by hand.
+Every listing the visitor can read shows counts only, never other people's names or addresses.
+
+### Setup (admin): `POST /admin/cfg/<kind>/<id>`
+
+`kind` is `booking`, `rsvp`, `tickets` or `registry`. The body replaces the earlier setup; anything not
+listed is dropped and anything wrong is `400`. `GET /admin/cfg?kind=` lists them (`{ items: [{ kind, id, config, updated }] }`)
+and `DELETE /admin/cfg/<kind>/<id>` removes one (the answers stay).
+
+| Kind | Body |
+|---|---|
+| `booking` | `{ title, zone: "Europe/Paris", slot: 30, hours: { "1": [["09:00","12:00"],["13:00","17:00"]] }, closed: ["2026-12-25"], resources: ["Room A"], capacity: 1, lead: 2, ahead: 60 }`. `hours` is by weekday (0 Sunday to 6 Saturday, up to 3 ranges), `slot` minutes (5 to 480), `closed` days off, `resources` rooms or people (none for one calendar), `capacity` per slot per room, `lead` hours of notice, `ahead` days that can be booked. Times are the owner's wall clock in `zone` |
+| `rsvp` | `{ title, capacity: 0, maxGuests: 1, meals: ["Beef","Fish"], deadline: "2026-12-20" }`: `capacity` counts people attending (0 is no limit), `maxGuests` is the most people in one answer including the person answering (more than 1 allows plus-ones) |
+| `tickets` | `{ title, types: [{ key, name, price: "$20", free: false, limit: 100, perOrder: 10, payUrl: "https://…" }] }`: `limit` 0 is unlimited, `price` is words only, `payUrl` must be `https://` |
+| `registry` | `{ title, items: [{ key, name, url, price, wanted: 1 }] }` |
+
+### Appointments and rooms
+
+- `GET /b/<id>?from=YYYY-MM-DD&days=14` (1 to 31) → `{ title, slot, zone, resources, days: [{ day, slots: [{ time, left, rooms?: [{ name, left }] }] }] }`. Past slots, days off, slots inside the notice time and days beyond `ahead` are not listed.
+- `POST /b/<id>` with `{ day, time, resource?, name, email, phone?, note?, _hp? }` → `201 { ok, token, day, time, resource }`; `409 unavailable` when the slot is full, not offered, or the same address already holds it. One address may hold 5 upcoming bookings.
+- `POST /b/<id>/cancel` with `{ token }` → `200 { ok }`; the token is the booking's secret (stored as a hash).
+
+### RSVPs
+
+- `GET /rsvp/<id>` → the setup plus `{ attending, full }`.
+- `POST /rsvp/<id>` with `{ name, email, attending: "yes"|"no"|"maybe", meal?, party?: [{ name, meal? }], note?, _hp? }` → `201 { ok }`. `party` is the plus-ones; with the person answering they may not exceed `maxGuests`, and a meal must be one of `meals`. Answering again with the same address replaces the answer (nothing reveals who has answered). `409 full` when the people would pass `capacity`, `409 closed` after `deadline`.
+
+### Tickets
+
+- `GET /tix/<id>` → `{ title, types: [{ …setup, left }] }` (`left` is `null` when unlimited).
+- `POST /tix/<id>` with `{ type, quantity, name, email, _hp? }` → `201 { ok, token, code, status, payUrl }`. `code` is an 8 character check-in code; `status` is `confirmed` (free) or `unpaid` (then show `payUrl` to the visitor); `409 sold_out` once the type's `limit` would be passed.
+- `GET /tix/<id>/<token>` → `{ ticket, quantity, code, status, payUrl }` for the visitor's own ticket page.
+
+### Gift registry
+
+- `GET /gift/<id>` → `{ title, items: [{ key, name, url, price, wanted, reserved, purchased, left }] }`.
+- `POST /gift/<id>/item/<key>` with `{ kind: "reserved"|"purchased", quantity?, name, email, note?, _hp? }` → `201 { ok, token }`; `409 taken` when fewer than `quantity` are left.
+- `POST /gift/<id>/change` with `{ token, kind: "purchased"|"released" }` turns a reservation into a purchase or gives the gift back.
+
+### Admin lists, check-in and spreadsheets
+
+| Call | Answer |
+|---|---|
+| `GET /admin/bookings?id=&from=&limit=` | `{ items: [{ id, cfg, day, time, resource, name, email, phone, note, status, at }] }` from `from` on, soonest first |
+| `POST /admin/bookings/<n>/cancel` | `{ ok }` |
+| `GET /admin/rsvps?id=` | `{ items: [{ …, attending, guests, party: [{ name, meal }] }], attending }` by name |
+| `DELETE /admin/rsvps/<n>` | `{ ok }` |
+| `GET /admin/orders?id=` | `{ items: [{ id, cfg, type, quantity, name, email, code, status, checked_in, at }] }` |
+| `POST /admin/orders/<n>/paid`, `/unpaid`, `/cancel` | `{ ok }`; cancelling gives the tickets back |
+| `POST /admin/orders/<n>/checkin` | body `{ people? }` (default everyone) → `{ ok, checkedIn, quantity }`; `400` past the order or when cancelled |
+| `POST /admin/checkin` | body `{ code, id?, people? }`, the door: finds the order by its code → the same plus `{ name, type, status, already }` |
+| `GET /admin/claims?id=`, `DELETE /admin/claims/<n>` | who chose which gift (the owner only) |
+| `GET /admin/export/bookings`, `/rsvps`, `/orders`, `/registry` (`?id=`) | a CSV file each, with the same spreadsheet-safe text as the forms export |
+
+Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, …, at }`.
 
 ## Deploying and updating (the Helper)
 

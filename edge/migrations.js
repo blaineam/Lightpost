@@ -27,4 +27,20 @@ export const MIGRATIONS = [
       'CREATE INDEX messages_by_ticket ON messages (ticket, id)',
     ],
   },
+  {
+    name: '0002_booking_events',
+    statements: [
+      // What the owner set up (opening hours, ticket types, registry items), sent from the editor. kind is booking, rsvp, tickets or registry.
+      'CREATE TABLE cfg (kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (kind, id))',
+      'CREATE TABLE bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, cfg TEXT NOT NULL, day TEXT NOT NULL, time TEXT NOT NULL, resource TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, note TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, status TEXT NOT NULL, at INTEGER NOT NULL)',
+      'CREATE INDEX bookings_by_slot ON bookings (cfg, day, time)',
+      // One person books a slot once, whichever room they pick.
+      "CREATE UNIQUE INDEX bookings_one_each ON bookings (cfg, day, time, email) WHERE status = 'booked'",
+      'CREATE TABLE rsvps (id INTEGER PRIMARY KEY AUTOINCREMENT, cfg TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, attending TEXT NOT NULL, guests INTEGER NOT NULL, party TEXT NOT NULL, note TEXT NOT NULL, at INTEGER NOT NULL, updated INTEGER NOT NULL, UNIQUE (cfg, email))',
+      'CREATE TABLE orders (id INTEGER PRIMARY KEY AUTOINCREMENT, cfg TEXT NOT NULL, type TEXT NOT NULL, quantity INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, code TEXT NOT NULL UNIQUE, token_hash TEXT NOT NULL UNIQUE, status TEXT NOT NULL, checked_in INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)',
+      'CREATE INDEX orders_by_type ON orders (cfg, type)',
+      'CREATE TABLE claims (id INTEGER PRIMARY KEY AUTOINCREMENT, cfg TEXT NOT NULL, item TEXT NOT NULL, quantity INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, note TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)',
+      'CREATE INDEX claims_by_item ON claims (cfg, item)',
+    ],
+  },
 ];

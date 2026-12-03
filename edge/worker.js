@@ -21,9 +21,9 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** Requests allowed per visitor hash per hour, by what they do. */
-export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120 };
+export const LIMITS = { form: 10, newsletter: 5, visit: 600, ticket: 5, reply: 30, read: 120, book: 5, rsvp: 10, order: 5, gift: 20 };
 /** Largest request bodies, in characters. */
-export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000 };
+export const MAX = { form: 20_000, newsletter: 2_000, visit: 2_000, ticket: 20_000, reply: 10_000, admin: 20_000, book: 4_000, rsvp: 10_000, order: 2_000, gift: 3_000 };
 
 // Every statement the Worker runs, in one place (a fake database in the tests is keyed on these).
 export const SQL = {
@@ -415,6 +415,453 @@ const setStatus = (status) => async ({ env, now, params }) => {
   return [200, { ok: true }];
 };
 
+// ---- booking, events, tickets and a gift registry -------------------------------------
+//
+// The owner describes each one in the editor (opening hours, ticket types, registry items) and
+// sends it here (`POST /admin/cfg/<kind>/<id>`); the Worker is the only place that counts, so
+// nobody can book a full slot, take the last ticket or reserve a gift twice. Payment is never
+// handled: a paid ticket just carries the owner's own payment link.
+
+export const BOOK_SQL = {
+  CFG_SET: 'INSERT INTO cfg (kind, id, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT(kind, id) DO UPDATE SET data = excluded.data, updated = excluded.updated',
+  CFG_GET: 'SELECT data FROM cfg WHERE kind = ? AND id = ?',
+  CFG_LIST: "SELECT kind, id, data, updated FROM cfg WHERE (? = '' OR kind = ?) ORDER BY kind, id",
+  CFG_DELETE: 'DELETE FROM cfg WHERE kind = ? AND id = ?',
+  BOOKED: "SELECT day, time, resource, COUNT(*) AS n FROM bookings WHERE cfg = ? AND status = 'booked' AND day >= ? AND day <= ? GROUP BY day, time, resource",
+  BOOKING_ADD: "INSERT OR IGNORE INTO bookings (cfg, day, time, resource, name, email, phone, note, token_hash, status, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booked', ? WHERE (SELECT COUNT(*) FROM bookings WHERE cfg = ? AND day = ? AND time = ? AND resource = ? AND status = 'booked') < ? AND (SELECT COUNT(*) FROM bookings WHERE cfg = ? AND email = ? AND status = 'booked' AND day >= ?) < ?",
+  BOOKING_BY_TOKEN: 'SELECT id, day, time, resource, status FROM bookings WHERE cfg = ? AND token_hash = ?',
+  BOOKING_BY_ID: 'SELECT id, status FROM bookings WHERE id = ?',
+  BOOKING_STATUS: 'UPDATE bookings SET status = ? WHERE id = ?',
+  BOOKING_LIST: "SELECT id, cfg, day, time, resource, name, email, phone, note, status, at FROM bookings WHERE (? = '' OR cfg = ?) AND day >= ? ORDER BY day, time, id LIMIT ?",
+  RSVP_SET: "INSERT INTO rsvps (cfg, email, name, attending, guests, party, note, at, updated) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR ? = 0 OR (SELECT COALESCE(SUM(guests), 0) FROM rsvps WHERE cfg = ? AND attending = 'yes' AND email <> ?) + ? <= ? ON CONFLICT(cfg, email) DO UPDATE SET name = excluded.name, attending = excluded.attending, guests = excluded.guests, party = excluded.party, note = excluded.note, updated = excluded.updated",
+  RSVP_TOTAL: "SELECT COALESCE(SUM(guests), 0) AS n FROM rsvps WHERE cfg = ? AND attending = 'yes'",
+  RSVP_LIST: "SELECT id, cfg, email, name, attending, guests, party, note, at, updated FROM rsvps WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
+  RSVP_DELETE: 'DELETE FROM rsvps WHERE id = ?',
+  ORDER_ADD: "INSERT INTO orders (cfg, type, quantity, name, email, code, token_hash, status, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE cfg = ? AND type = ? AND status <> 'cancelled') + ? <= ?",
+  ORDER_SOLD: "SELECT type, SUM(quantity) AS n FROM orders WHERE cfg = ? AND status <> 'cancelled' GROUP BY type",
+  ORDER_BY_TOKEN: 'SELECT id, type, quantity, code, status FROM orders WHERE cfg = ? AND token_hash = ?',
+  ORDER_BY_ID: 'SELECT id, status, quantity FROM orders WHERE id = ?',
+  ORDER_BY_CODE: "SELECT id, cfg, type, quantity, name, email, code, status, checked_in FROM orders WHERE code = ? AND (? = '' OR cfg = ?)",
+  ORDER_STATUS: 'UPDATE orders SET status = ? WHERE id = ?',
+  ORDER_CHECKIN: 'UPDATE orders SET checked_in = ? WHERE id = ?',
+  ORDER_LIST: "SELECT id, cfg, type, quantity, name, email, code, status, checked_in, at FROM orders WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
+  CLAIM_ADD: 'INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(quantity), 0) FROM claims WHERE cfg = ? AND item = ?) + ? <= ?',
+  CLAIM_TOTALS: 'SELECT item, kind, SUM(quantity) AS n FROM claims WHERE cfg = ? GROUP BY item, kind',
+  CLAIM_BY_TOKEN: 'SELECT id, item, quantity, kind FROM claims WHERE cfg = ? AND token_hash = ?',
+  CLAIM_KIND: 'UPDATE claims SET kind = ? WHERE id = ?',
+  CLAIM_DELETE: 'DELETE FROM claims WHERE id = ?',
+  CLAIM_LIST: "SELECT id, cfg, item, quantity, kind, name, email, note, at FROM claims WHERE (? = '' OR cfg = ?) ORDER BY item, id LIMIT ?",
+};
+
+const KINDS = ['booking', 'rsvp', 'tickets', 'registry'];
+const KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
+const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const minutesOf = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+const realDay = (value) => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && dayOf(Date.parse(`${value}T00:00:00Z`)) === value;
+const plusDays = (day, n) => dayOf(Date.parse(`${day}T00:00:00Z`) + n * DAY);
+const weekdayOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+
+/** The day and minute it is by the wall clock in a place (an IANA name such as Europe/Paris). */
+export function wall(ms, zone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(ms).map((p) => [p.type, p.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+/** A whole number from min to max, or the fallback when missing, or a 400. */
+const whole = (value, min, max, fallback) => {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (!Number.isInteger(value) || value < min || value > max) fail(400, 'bad_request');
+  return value;
+};
+const items = (value, max) => {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > max) fail(400, 'bad_request');
+  return value;
+};
+const key = (value) => {
+  if (typeof value !== 'string' || !KEY.test(value)) fail(400, 'bad_request');
+  return value;
+};
+const unique = (list, name) => {
+  if (new Set(list.map((x) => x[name])).size !== list.length) fail(400, 'bad_request');
+  return list;
+};
+const link = (value) => {
+  const text = str(value, 500, { optional: true });
+  if (text && !isHttps(text)) fail(400, 'bad_request');
+  return text;
+};
+
+/** What each kind of setup may contain. Anything else is dropped, anything wrong is a 400. */
+const CONFIGS = {
+  booking(data) {
+    const zone = str(data.zone, 60);
+    try { wall(0, zone); } catch { fail(400, 'bad_request'); }
+    const hours = {};
+    for (const [weekday, ranges] of Object.entries(data.hours ?? {})) {
+      if (!/^[0-6]$/.test(weekday)) fail(400, 'bad_request');
+      hours[weekday] = items(ranges, 3).map((range) => {
+        const [from, to] = items(range, 2);
+        if (!CLOCK.test(from) || !CLOCK.test(to) || minutesOf(from) >= minutesOf(to)) fail(400, 'bad_request');
+        return [from, to];
+      });
+    }
+    const closed = items(data.closed, 200).map((day) => (realDay(day) ? day : fail(400, 'bad_request')));
+    const resources = items(data.resources, 20).map((name) => str(name, 60));
+    unique(resources.map((name) => ({ name })), 'name');
+    return {
+      title: str(data.title, 100, { optional: true }),
+      zone,
+      slot: whole(data.slot, 5, 480, 30),
+      hours,
+      closed,
+      resources,
+      capacity: whole(data.capacity, 1, 50, 1),
+      lead: whole(data.lead, 0, 720, 0),
+      ahead: whole(data.ahead, 1, 365, 60),
+    };
+  },
+  rsvp(data) {
+    const meals = items(data.meals, 12).map((name) => str(name, 60));
+    unique(meals.map((name) => ({ name })), 'name');
+    const deadline = str(data.deadline, 10, { optional: true });
+    if (deadline && !realDay(deadline)) fail(400, 'bad_request');
+    return { title: str(data.title, 100, { optional: true }), capacity: whole(data.capacity, 0, 100000, 0), maxGuests: whole(data.maxGuests, 1, 20, 1), meals, deadline };
+  },
+  tickets(data) {
+    const types = unique(items(data.types, 20).map((type) => ({
+      key: key(type.key),
+      name: str(type.name, 60),
+      price: str(type.price, 30, { optional: true }),
+      free: type.free === true,
+      limit: whole(type.limit, 0, 100000, 0),
+      perOrder: whole(type.perOrder, 1, 20, 10),
+      payUrl: link(type.payUrl),
+    })), 'key');
+    return { title: str(data.title, 100, { optional: true }), types };
+  },
+  registry(data) {
+    const gifts = unique(items(data.items, 200).map((gift) => ({
+      key: key(gift.key),
+      name: str(gift.name, 100),
+      url: link(gift.url),
+      price: str(gift.price, 30, { optional: true }),
+      wanted: whole(gift.wanted, 1, 1000, 1),
+    })), 'key');
+    return { title: str(data.title, 100, { optional: true }), items: gifts };
+  },
+};
+
+async function loadConfig(env, kind, id) {
+  const row = await one(env, BOOK_SQL.CFG_GET, kind, id);
+  return row ? JSON.parse(row.data) : fail(404, 'not_found');
+}
+
+/** A secret that opens one booking, order or gift, kept only as a hash. */
+async function secret() {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  return [token, await sha256(token)];
+}
+
+/** The stored form of a secret from a visitor, or a 404 when it cannot be one. */
+const hashed = (value) => (TOKEN.test(value) ? sha256(value) : fail(404, 'not_found'));
+const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const checkInCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join('');
+
+// -- appointments and rooms --
+
+/** The start times of one day's slots, from the opening hours. */
+function daySlots(config, day) {
+  if (config.closed.includes(day)) return [];
+  const times = [];
+  for (const [from, to] of config.hours[weekdayOf(day)] ?? []) {
+    for (let at = minutesOf(from); at + config.slot <= minutesOf(to); at += config.slot) times.push(clock(at));
+  }
+  return times;
+}
+
+/** Slots people can still book: not in the past (after the lead time) and not beyond how far ahead the owner allows. */
+function openFrom(config, now) {
+  const earliest = wall(now + config.lead * HOUR, config.zone);
+  const today = wall(now, config.zone).day;
+  return { earliest, last: plusDays(today, config.ahead), today };
+}
+
+const rooms = (config) => (config.resources.length ? config.resources : ['']);
+
+async function getBooking({ env, params, now, request, url }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'booking', params.id);
+  const { earliest, last, today } = openFrom(config, now);
+  const asked = url.searchParams.get('from');
+  const from = realDay(asked) && asked > today ? asked : today;
+  const span = Math.min(31, Math.max(1, Math.floor(Number(url.searchParams.get('days'))) || 14));
+  const to = [plusDays(from, span - 1), last].sort()[0];
+  const taken = new Map((await rows(env, BOOK_SQL.BOOKED, params.id, from, to)).map((r) => [`${r.day}|${r.time}|${r.resource}`, r.n]));
+  const days = [];
+  for (let day = from; day <= to; day = plusDays(day, 1)) {
+    const slots = daySlots(config, day)
+      .filter((time) => day > earliest.day || (day === earliest.day && minutesOf(time) >= earliest.minutes))
+      .map((time) => {
+        const open = rooms(config).map((name) => ({ name, left: config.capacity - (taken.get(`${day}|${time}|${name}`) ?? 0) }));
+        return { time, left: open.reduce((sum, r) => sum + r.left, 0), ...(config.resources.length && { rooms: open }) };
+      });
+    days.push({ day, slots });
+  }
+  return [200, { title: config.title, slot: config.slot, zone: config.zone, resources: config.resources, days }];
+}
+
+async function postBooking({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.book);
+  if (data._hp) return [200, { ok: true }];
+  const person = { name: str(data.name, 100), email: email(data.email), phone: str(data.phone, 40, { optional: true }), note: str(data.note, 1000, { optional: true }) };
+  const day = str(data.day, 10);
+  const time = str(data.time, 5);
+  const resource = str(data.resource, 60, { optional: true });
+  await limit(request, env, now, 'book');
+  const config = await loadConfig(env, 'booking', params.id);
+  const { earliest, last, today } = openFrom(config, now);
+  if (!realDay(day) || !rooms(config).includes(resource)) fail(400, 'bad_request');
+  const open = daySlots(config, day).includes(time) && day <= last && (day > earliest.day || (day === earliest.day && minutesOf(time) >= earliest.minutes));
+  if (!open) fail(409, 'unavailable');
+  const [token, hash] = await secret();
+  const { meta } = await run(env, BOOK_SQL.BOOKING_ADD, params.id, day, time, resource, person.name, person.email, person.phone, person.note, hash, now, params.id, day, time, resource, config.capacity, params.id, person.email, today, 5);
+  if (!meta.changes) fail(409, 'unavailable');
+  await later(ctx, notify(env, fetch, { type: 'booking', id: params.id, day, time, resource, ...person, at: now }));
+  return [201, { ok: true, token, day, time, resource }];
+}
+
+async function cancelBooking({ request, env, now, params }) {
+  const data = await readBody(request, MAX.reply);
+  await limit(request, env, now, 'read');
+  const booking = await one(env, BOOK_SQL.BOOKING_BY_TOKEN, params.id, await hashed(data.token));
+  if (booking?.status !== 'booked') fail(404, 'not_found');
+  await run(env, BOOK_SQL.BOOKING_STATUS, 'cancelled', booking.id);
+  return [200, { ok: true }];
+}
+
+// -- RSVPs --
+
+async function getRsvp({ env, params, now, request }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'rsvp', params.id);
+  const attending = (await one(env, BOOK_SQL.RSVP_TOTAL, params.id)).n;
+  return [200, { ...config, attending, full: config.capacity > 0 && attending >= config.capacity }];
+}
+
+async function postRsvp({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.rsvp);
+  if (data._hp) return [200, { ok: true }];
+  const attending = ['yes', 'no', 'maybe'].includes(data.attending) ? data.attending : fail(400, 'bad_request');
+  const people = items(data.party, 20).map((p) => ({ name: str(p?.name, 100), meal: str(p?.meal, 60, { optional: true }) }));
+  const mine = { name: str(data.name, 100), email: email(data.email), note: str(data.note, 1000, { optional: true }) };
+  await limit(request, env, now, 'rsvp');
+  const config = await loadConfig(env, 'rsvp', params.id);
+  if (config.deadline && dayOf(now) > config.deadline) fail(409, 'closed');
+  // The person answering is always first; each extra person is a plus-one, up to what the owner allows.
+  const party = attending === 'no' ? [] : [{ name: mine.name, meal: str(data.meal, 60, { optional: true }) }, ...people];
+  if (party.length > config.maxGuests || party.some((p) => p.meal && !config.meals.includes(p.meal))) fail(400, 'bad_request');
+  const guests = attending === 'yes' ? party.length : 0;
+  const { meta } = await run(env, BOOK_SQL.RSVP_SET, params.id, mine.email, mine.name, attending, guests, JSON.stringify(party), mine.note, now, now, config.capacity, guests, params.id, mine.email, guests, config.capacity);
+  if (!meta.changes) fail(409, 'full');
+  await later(ctx, notify(env, fetch, { type: 'rsvp', id: params.id, attending, guests, ...mine, party, at: now }));
+  return [201, { ok: true }];
+}
+
+// -- tickets --
+
+const soldOf = async (env, id) => new Map((await rows(env, BOOK_SQL.ORDER_SOLD, id)).map((r) => [r.type, r.n]));
+
+async function getTickets({ env, params, now, request }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'tickets', params.id);
+  const sold = await soldOf(env, params.id);
+  return [200, { title: config.title, types: config.types.map((t) => ({ ...t, left: t.limit ? Math.max(0, t.limit - (sold.get(t.key) ?? 0)) : null })) }];
+}
+
+async function postOrder({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.order);
+  if (data._hp) return [200, { ok: true }];
+  const order = { type: str(data.type, 40), quantity: whole(data.quantity, 1, 20, 1), name: str(data.name, 100), email: email(data.email) };
+  await limit(request, env, now, 'order');
+  const type = (await loadConfig(env, 'tickets', params.id)).types.find((t) => t.key === order.type) ?? fail(400, 'bad_request');
+  if (order.quantity > type.perOrder) fail(400, 'bad_request');
+  const [token, hash] = await secret();
+  const code = checkInCode();
+  const status = type.free ? 'confirmed' : 'unpaid';
+  const { meta } = await run(env, BOOK_SQL.ORDER_ADD, params.id, type.key, order.quantity, order.name, order.email, code, hash, status, now, type.limit, params.id, type.key, order.quantity, type.limit);
+  if (!meta.changes) fail(409, 'sold_out');
+  await later(ctx, notify(env, fetch, { type: 'order', id: params.id, ticket: type.name, ...order, status, at: now }));
+  return [201, { ok: true, token, code, status, payUrl: status === 'unpaid' ? type.payUrl : '' }];
+}
+
+async function getOrder({ env, params, now, request }) {
+  await limit(request, env, now, 'read');
+  const order = await one(env, BOOK_SQL.ORDER_BY_TOKEN, params.id, await hashed(params.token)) ?? fail(404, 'not_found');
+  const type = (await loadConfig(env, 'tickets', params.id)).types.find((t) => t.key === order.type);
+  return [200, { ticket: type?.name ?? order.type, quantity: order.quantity, code: order.code, status: order.status, payUrl: order.status === 'unpaid' ? type?.payUrl ?? '' : '' }];
+}
+
+// -- gift registry --
+
+async function giftTotals(env, id) {
+  const totals = new Map();
+  for (const row of await rows(env, BOOK_SQL.CLAIM_TOTALS, id)) totals.set(row.item, { ...totals.get(row.item), [row.kind]: row.n });
+  return totals;
+}
+
+async function getRegistry({ env, params, now, request }) {
+  await limit(request, env, now, 'read');
+  const config = await loadConfig(env, 'registry', params.id);
+  const totals = await giftTotals(env, params.id);
+  // Only counts are public, never who chose what: a gift can stay a surprise.
+  return [200, {
+    title: config.title,
+    items: config.items.map((gift) => {
+      const { reserved = 0, purchased = 0 } = totals.get(gift.key) ?? {};
+      return { ...gift, reserved, purchased, left: Math.max(0, gift.wanted - reserved - purchased) };
+    }),
+  }];
+}
+
+async function postClaim({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.gift);
+  if (data._hp) return [200, { ok: true }];
+  const claim = { kind: ['reserved', 'purchased'].includes(data.kind) ? data.kind : fail(400, 'bad_request'), quantity: whole(data.quantity, 1, 1000, 1), name: str(data.name, 100), email: email(data.email), note: str(data.note, 500, { optional: true }) };
+  await limit(request, env, now, 'gift');
+  const gift = (await loadConfig(env, 'registry', params.id)).items.find((g) => g.key === params.item) ?? fail(404, 'not_found');
+  const [token, hash] = await secret();
+  const { meta } = await run(env, BOOK_SQL.CLAIM_ADD, params.id, gift.key, claim.quantity, claim.kind, claim.name, claim.email, claim.note, hash, now, params.id, gift.key, claim.quantity, gift.wanted);
+  if (!meta.changes) fail(409, 'taken');
+  await later(ctx, notify(env, fetch, { type: 'gift', id: params.id, item: gift.name, ...claim, at: now }));
+  return [201, { ok: true, token }];
+}
+
+/** Guests change their mind with the secret from when they chose: reserved becomes purchased, or the gift is released. */
+async function changeClaim({ request, env, now, params }) {
+  const data = await readBody(request, MAX.reply);
+  await limit(request, env, now, 'gift');
+  const claim = await one(env, BOOK_SQL.CLAIM_BY_TOKEN, params.id, await hashed(data.token)) ?? fail(404, 'not_found');
+  if (data.kind === 'released') await run(env, BOOK_SQL.CLAIM_DELETE, claim.id);
+  else if (data.kind === 'purchased') await run(env, BOOK_SQL.CLAIM_KIND, 'purchased', claim.id);
+  else fail(400, 'bad_request');
+  return [200, { ok: true }];
+}
+
+// -- admin: setup, lists, check-in and spreadsheets --
+
+const kindOf = (value) => (KINDS.includes(value) ? value : fail(404, 'not_found'));
+
+async function adminSetConfig({ request, env, now, params }) {
+  const data = await readBody(request, MAX.admin);
+  await run(env, BOOK_SQL.CFG_SET, kindOf(params.kind), params.id, JSON.stringify(CONFIGS[params.kind](data)), now);
+  return [200, { ok: true }];
+}
+
+async function adminConfigs({ env, url }) {
+  const kind = url.searchParams.get('kind') ?? '';
+  return [200, { items: (await rows(env, BOOK_SQL.CFG_LIST, kind, kind)).map((c) => ({ kind: c.kind, id: c.id, config: JSON.parse(c.data), updated: c.updated })) }];
+}
+
+async function adminDeleteConfig({ env, params }) {
+  const { meta } = await run(env, BOOK_SQL.CFG_DELETE, kindOf(params.kind), params.id);
+  return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+}
+
+const forId = (url) => url.searchParams.get('id') ?? '';
+
+async function adminBookings({ env, url }) {
+  const id = forId(url);
+  const from = realDay(url.searchParams.get('from')) ? url.searchParams.get('from') : '0000-00-00';
+  return [200, { items: await rows(env, BOOK_SQL.BOOKING_LIST, id, id, from, count(url, 200)) }];
+}
+
+async function cancelAdminBooking({ env, params }) {
+  const booking = await one(env, BOOK_SQL.BOOKING_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
+  await run(env, BOOK_SQL.BOOKING_STATUS, 'cancelled', booking.id);
+  return [200, { ok: true }];
+}
+
+const parties = (list) => list.map((r) => ({ ...r, party: JSON.parse(r.party) }));
+
+async function adminRsvps({ env, url }) {
+  const id = forId(url);
+  const found = parties(await rows(env, BOOK_SQL.RSVP_LIST, id, id, count(url, 200)));
+  return [200, { items: found, attending: found.filter((r) => r.attending === 'yes').reduce((sum, r) => sum + r.guests, 0) }];
+}
+
+async function adminDeleteRsvp({ env, params }) {
+  const { meta } = await run(env, BOOK_SQL.RSVP_DELETE, Number(params.n));
+  return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+}
+
+async function adminOrders({ env, url }) {
+  const id = forId(url);
+  return [200, { items: await rows(env, BOOK_SQL.ORDER_LIST, id, id, count(url, 200)) }];
+}
+
+const orderStatus = (status) => async ({ env, params }) => {
+  const order = await one(env, BOOK_SQL.ORDER_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
+  await run(env, BOOK_SQL.ORDER_STATUS, status, order.id);
+  if (status === 'cancelled') await run(env, BOOK_SQL.ORDER_CHECKIN, 0, order.id);
+  return [200, { ok: true }];
+};
+
+/** Let some or all of an order's people in; a count past the order, or on a cancelled order, is refused. */
+async function checkIn(env, order, people) {
+  const total = Number.isInteger(people) ? people : order.quantity;
+  if (order.status === 'cancelled' || total < 0 || total > order.quantity) fail(400, 'bad_request');
+  await run(env, BOOK_SQL.ORDER_CHECKIN, total, order.id);
+  return [200, { ok: true, checkedIn: total, quantity: order.quantity }];
+}
+
+async function adminCheckIn({ request, env, params }) {
+  const data = await readBody(request, MAX.admin);
+  const order = await one(env, BOOK_SQL.ORDER_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
+  return checkIn(env, order, data.people);
+}
+
+/** At the door: a code typed or scanned finds the order, and a first call lets everyone in. */
+async function adminCheckInCode({ request, env }) {
+  const data = await readBody(request, MAX.admin);
+  const id = str(data.id, 40, { optional: true });
+  const order = await one(env, BOOK_SQL.ORDER_BY_CODE, str(data.code, 16).toUpperCase(), id, id) ?? fail(404, 'not_found');
+  const [status, body] = await checkIn(env, order, data.people);
+  return [status, { ...body, name: order.name, type: order.type, status: order.status, already: order.checked_in }];
+}
+
+async function adminClaims({ env, url }) {
+  const id = forId(url);
+  return [200, { items: await rows(env, BOOK_SQL.CLAIM_LIST, id, id, count(url, 200)) }];
+}
+
+async function adminDeleteClaim({ env, params }) {
+  const { meta } = await run(env, BOOK_SQL.CLAIM_DELETE, Number(params.n));
+  return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
+}
+
+const exportOf = (head, load, line) => async ({ env, url }) => {
+  const id = forId(url);
+  return [200, table(head, (await load(env, id)).map(line))];
+};
+
+const exportBookings = exportOf(['id', 'page', 'day', 'time', 'room', 'name', 'email', 'phone', 'note', 'status', 'booked'],
+  (env, id) => rows(env, BOOK_SQL.BOOKING_LIST, id, id, '0000-00-00', 10000),
+  (b) => [b.id, b.cfg, b.day, b.time, b.resource, b.name, b.email, b.phone, b.note, b.status, stamp(b.at)]);
+
+const exportRsvps = exportOf(['page', 'name', 'email', 'answer', 'guests', 'people and meals', 'note', 'answered'],
+  (env, id) => rows(env, BOOK_SQL.RSVP_LIST, id, id, 10000),
+  (r) => [r.cfg, r.name, r.email, r.attending, r.guests, JSON.parse(r.party).map((p) => (p.meal ? `${p.name} (${p.meal})` : p.name)).join('; '), r.note, stamp(r.updated)]);
+
+const exportOrders = exportOf(['page', 'code', 'name', 'email', 'ticket', 'people', 'status', 'checked in', 'ordered'],
+  (env, id) => rows(env, BOOK_SQL.ORDER_LIST, id, id, 10000),
+  (o) => [o.cfg, o.code, o.name, o.email, o.type, o.quantity, o.status, o.checked_in, stamp(o.at)]);
+
+const exportRegistry = exportOf(['page', 'gift', 'how many', 'status', 'name', 'email', 'note', 'chosen'],
+  (env, id) => rows(env, BOOK_SQL.CLAIM_LIST, id, id, 10000),
+  (c) => [c.cfg, c.item, c.quantity, c.kind, c.name, c.email, c.note, stamp(c.at)]);
+
 // ---- routing --------------------------------------------------------------------------
 
 const P = (pattern) => new RegExp(`^${pattern}$`);
@@ -439,6 +886,36 @@ const ROUTES = [
   { method: 'POST', path: P('/admin/tickets/(?<id>\\d{1,15})/reply'), admin: true, run: adminReply },
   { method: 'POST', path: P('/admin/tickets/(?<id>\\d{1,15})/close'), admin: true, run: setStatus('closed') },
   { method: 'POST', path: P('/admin/tickets/(?<id>\\d{1,15})/reopen'), admin: true, run: setStatus('open') },
+  { method: 'GET', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getBooking },
+  { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postBooking },
+  { method: 'POST', path: P('/b/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/cancel'), run: cancelBooking },
+  { method: 'GET', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRsvp },
+  { method: 'POST', path: P('/rsvp/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postRsvp },
+  { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getTickets },
+  { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postOrder },
+  { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[^/]+)'), run: getOrder },
+  { method: 'GET', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRegistry },
+  { method: 'POST', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/item/(?<item>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postClaim },
+  { method: 'POST', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/change'), run: changeClaim },
+  { method: 'GET', path: P('/admin/cfg'), admin: true, run: adminConfigs },
+  { method: 'POST', path: P('/admin/cfg/(?<kind>[a-z]{1,20})/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminSetConfig },
+  { method: 'DELETE', path: P('/admin/cfg/(?<kind>[a-z]{1,20})/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminDeleteConfig },
+  { method: 'GET', path: P('/admin/bookings'), admin: true, run: adminBookings },
+  { method: 'POST', path: P('/admin/bookings/(?<n>\\d{1,15})/cancel'), admin: true, run: cancelAdminBooking },
+  { method: 'GET', path: P('/admin/rsvps'), admin: true, run: adminRsvps },
+  { method: 'DELETE', path: P('/admin/rsvps/(?<n>\\d{1,15})'), admin: true, run: adminDeleteRsvp },
+  { method: 'GET', path: P('/admin/orders'), admin: true, run: adminOrders },
+  { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/paid'), admin: true, run: orderStatus('paid') },
+  { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/unpaid'), admin: true, run: orderStatus('unpaid') },
+  { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/cancel'), admin: true, run: orderStatus('cancelled') },
+  { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/checkin'), admin: true, run: adminCheckIn },
+  { method: 'POST', path: P('/admin/checkin'), admin: true, run: adminCheckInCode },
+  { method: 'GET', path: P('/admin/claims'), admin: true, run: adminClaims },
+  { method: 'DELETE', path: P('/admin/claims/(?<n>\\d{1,15})'), admin: true, run: adminDeleteClaim },
+  { method: 'GET', path: P('/admin/export/bookings'), admin: true, run: exportBookings },
+  { method: 'GET', path: P('/admin/export/rsvps'), admin: true, run: exportRsvps },
+  { method: 'GET', path: P('/admin/export/orders'), admin: true, run: exportOrders },
+  { method: 'GET', path: P('/admin/export/registry'), admin: true, run: exportRegistry },
 ];
 
 const isAdminPath = (path) => path === '/live' || path.startsWith('/admin/');
