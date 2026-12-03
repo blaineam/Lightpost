@@ -263,3 +263,27 @@ test('every section type prints without sideways overflow, floating pieces or te
   expect(faults).toEqual([]);
   expect(await page.locator('main .section').count()).toBeGreaterThan(20);
 });
+
+test('a table can be searched, keeps its total last, and pins its first column', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/state-table/');
+  const rows = page.locator('.data-table tbody tr');
+  await expect(page.locator('[data-filter]')).toBeVisible();
+  await page.getByLabel('Search this table').fill('plan 3');
+  const shown = rows.locator('visible=true');
+  await expect(shown.first().locator('th')).toHaveText('Plan 3');
+  expect(await shown.count()).toBeLessThan(11);
+  await page.getByLabel('Search this table').fill('nothing like this');
+  await expect(page.locator('.table-filter__none')).toBeVisible();
+  await page.getByLabel('Search this table').fill('');
+  await page.locator('.data-table').getByRole('button', { name: 'Seats' }).click();
+  await page.locator('.data-table').getByRole('button', { name: 'Seats' }).click();
+  await expect(rows.first().locator('th')).toHaveText('Plan 11');
+  await expect(page.locator('.data-table tfoot th')).toHaveText('Plan 12');
+  // Sideways scrolling leaves the first column where it was.
+  const first = page.locator('.data-table tbody tr').first().locator('th');
+  const before = (await first.boundingBox()).x;
+  await page.locator('.data-scroll').evaluate((el) => { el.scrollLeft = 300; });
+  expect(Math.abs((await first.boundingBox()).x - before)).toBeLessThan(2);
+  expect(await axe(page)).toEqual([]);
+});

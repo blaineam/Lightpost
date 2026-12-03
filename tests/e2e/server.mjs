@@ -132,7 +132,7 @@ for (const family of Object.keys(FAMILIES)) {
   site.banner = { text: 'A banner that should not print', href: '', };
   await make('tables', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections }] }));
   // A table visitors can search and sort (the page for the state audit).
-  const searchable = createSection('datatable', { heading: 'Plans', caption: 'Plans and prices', data: [wide, ...rows.slice(0, 12)].join('\n'), rowHeads: true, filterable: true, sortable: true });
+  const searchable = createSection('datatable', { heading: 'Plans', caption: 'Plans and prices', data: [wide, ...rows.slice(0, 12)].join('\n'), rowHeads: true, filterable: true, sortable: true, totals: true, pinFirst: true });
   await make('state-table', normalizeSite({ ...createStarter('blank', 'Searchable'), pages: [{ ...site.pages[0], sections: [searchable] }] }));
 }
 
