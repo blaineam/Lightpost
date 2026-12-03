@@ -588,6 +588,142 @@ export function initSite(window, enhanceScope = enhance) {
     hand.remove();
   });
 
+  // Forms, sign-ups and the help desk talk to the owner's own Lightpost server; a visit is counted without cookies.
+  const asked = (url, body) => window.fetch(url, { method: body ? 'POST' : 'GET', ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) })
+    .then(async (response) => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? 'server');
+      return data;
+    });
+  const fieldsOf = (form) => Object.fromEntries([...form.elements].filter((x) => x.name && x.type !== 'submit' && x.type !== 'checkbox' && x.name !== '_hp').map((x) => [x.name, x.value.trim()]));
+  const say2 = (form, text, bad) => {
+    const note = form.querySelector('.form__status');
+    if (note) {
+      note.textContent = text;
+      note.classList.toggle('is-bad', Boolean(bad));
+    }
+  };
+  const failed = () => say('Something went wrong. Please try again in a moment.');
+  const hp = (form) => (form.elements._hp ? form.elements._hp.value : '');
+
+  const thread = async (holder, base, token) => {
+    const box = holder.querySelector('[data-help-thread]');
+    const open = holder.querySelector('[data-help-open]');
+    box.replaceChildren();
+    try {
+      const ticket = await asked(`${base}/t/${token}`);
+      open.hidden = true;
+      box.hidden = false;
+      const add = (tag, text, className) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        if (className) el.className = className;
+        box.append(el);
+        return el;
+      };
+      add('h3', ticket.subject);
+      add('p', say('Keep this link. It is how you will see our answer:'), 'fineprint');
+      const link = add('input', '', 'help__link');
+      link.readOnly = true;
+      link.value = `${window.location.origin}${window.location.pathname}#ticket=${token}`;
+      link.addEventListener('focus', () => link.select());
+      const list = document.createElement('ul');
+      list.className = 'help__messages';
+      for (const m of ticket.messages) {
+        const item = document.createElement('li');
+        item.className = `help__message help__message--${m.from}`;
+        const who = document.createElement('strong');
+        who.textContent = m.from === 'owner' ? say('From us') : say('You');
+        const when = document.createElement('time');
+        when.textContent = new Date(m.at).toLocaleString(document.documentElement.lang || undefined);
+        const body = document.createElement('p');
+        body.textContent = m.body;
+        item.append(who, ' ', when, body);
+        list.append(item);
+      }
+      box.append(list);
+      if (ticket.status === 'closed') add('p', say('This request is closed. Send a reply to open it again.'), 'fineprint');
+      const form = document.createElement('form');
+      form.className = 'form';
+      const label = document.createElement('label');
+      label.textContent = say('Your reply');
+      const area = document.createElement('textarea');
+      area.rows = 4;
+      area.required = true;
+      area.id = `${holder.id || 'help'}-reply`;
+      label.htmlFor = area.id;
+      const send = document.createElement('button');
+      send.className = 'btn';
+      send.type = 'submit';
+      send.textContent = say('Send reply');
+      const status = document.createElement('p');
+      status.className = 'form__status';
+      status.setAttribute('role', 'status');
+      form.append(label, area, send, status);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        send.disabled = true;
+        status.textContent = say('Sending…');
+        try {
+          await asked(`${base}/t/${token}/reply`, { message: area.value.trim() });
+          await thread(holder, base, token);
+        } catch {
+          send.disabled = false;
+          status.textContent = failed();
+        }
+      });
+      box.append(form);
+    } catch {
+      box.hidden = false;
+      const note = document.createElement('p');
+      note.textContent = say('We could not find that request.');
+      box.append(note);
+    }
+  };
+
+  for (const holder of document.querySelectorAll('[data-edge-help]')) {
+    const token = /(?:^|[#&])ticket=([\w-]{20,64})/.exec(window.location.hash)?.[1];
+    if (token) thread(holder, holder.dataset.edgeHelp, token);
+  }
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest && event.target.closest('form[data-edge-form], form[data-edge-signup], form[data-help-open]');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type=submit]');
+    button.disabled = true;
+    say2(form, say('Sending…'));
+    try {
+      if (form.dataset.helpOpen !== undefined) {
+        const holder = form.closest('[data-edge-help]');
+        const made = await asked(`${holder.dataset.edgeHelp}/t`, { ...fieldsOf(form), _hp: hp(form) });
+        window.history.replaceState(null, '', `#ticket=${made.token}`);
+        await thread(holder, holder.dataset.edgeHelp, made.token);
+      } else if (form.dataset.edgeSignup) {
+        const { email = '', name = '' } = fieldsOf(form);
+        const agreed = form.querySelector('.consent span');
+        await asked(form.dataset.edgeSignup, { email, name, consent: form.elements.consent ? form.elements.consent.checked : false, consentText: agreed ? agreed.textContent : '', source: window.location.pathname, _hp: hp(form) });
+        form.reset();
+        say2(form, form.dataset.edgeSent);
+      } else {
+        await asked(form.dataset.edgeForm, { fields: fieldsOf(form), _hp: hp(form) });
+        form.reset();
+        say2(form, form.dataset.edgeSent);
+      }
+    } catch {
+      say2(form, failed(), true);
+    }
+    button.disabled = false;
+  });
+
+  // One small note per page view: the page and where the visitor came from, nothing else, unless they asked not to be counted.
+  const counter = document.querySelector('meta[name="lightpost-edge"]');
+  const nav = window.navigator;
+  if (counter && nav.doNotTrack !== '1' && !nav.globalPrivacyControl) {
+    const note = JSON.stringify({ path: window.location.pathname, referrer: document.referrer });
+    if (!(nav.sendBeacon && nav.sendBeacon(`${counter.content}/v`, note))) window.fetch(`${counter.content}/v`, { method: 'POST', body: note, keepalive: true }).catch(() => {});
+  }
+
   // Click-to-load players: no third party hears from a visitor until they ask.
   document.addEventListener('click', (event) => {
     const play = event.target.closest('.embed__play');

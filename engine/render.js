@@ -40,6 +40,8 @@ function helpers(site, page, ctx) {
   const t = siteText(site.meta.language);
   const frames = new Set();
   const formHosts = new Set();
+  // Where an edge form or help desk talks to, so the page may connect there.
+  const edge = { url: site.edge?.url ?? '', used: false };
   // Sections that decrypt a download; their pages get no third-party scripts.
   const locks = new Set();
 
@@ -142,7 +144,7 @@ function helpers(site, page, ctx) {
     return `<div class="${style}" data-embed="${esc(embed.src)}" data-title="${esc(title || t('{0} player', embed.provider))}">${poster ? image(poster, { cls: 'embed__poster', sizes: '(min-width: 900px) 880px, 100vw', alt: '' }) : ''}<a class="embed__play" href="${esc(embed.page)}" rel="noopener">${icon('play', 'embed__icon')}<span>${esc(title || label)}</span><small>${esc(label)}</small></a></div>`;
   };
 
-  return { site, page, ctx, design, palette, t, frames, formHosts, locks, href, anchorTag, counted, art, title, field, rich, image, mediaUrl, facade };
+  return { site, page, ctx, design, palette, t, frames, formHosts, edge, locks, href, anchorTag, counted, art, title, field, rich, image, mediaUrl, facade };
 }
 
 function buttonRow(h, base, buttons) {
@@ -514,14 +516,19 @@ const RENDER = {
     }
     const action = cleanUrl(s.formAction);
     let form = '';
-    if (s.layout !== 'buttons' && action.startsWith('https://')) {
+    if (s.layout !== 'buttons' && s.useEdge && (h.edge.url || h.ctx.editing)) {
+      h.edge.used = Boolean(h.edge.url);
+      const fieldId = (name) => `${s.id}-${name}`;
+      const notice = h.edge.url ? '' : '<p class="empty">Set up your Lightpost server in the Grow tab. Until then, visitors will not see this form.</p>';
+      form = h.edge.url || h.ctx.editing ? `<form class="form" data-edge-form="${esc(`${h.edge.url}/f/${edgeId(s.id)}`)}" data-edge-sent="${esc(h.t('Thank you. Your message was sent.'))}"><label for="${fieldId('name')}">${esc(h.t('Your name'))}</label><input id="${fieldId('name')}" name="Name" autocomplete="name" required><label for="${fieldId('email')}">${esc(h.t('Your email'))}</label><input id="${fieldId('email')}" name="Email" type="email" autocomplete="email" required><label for="${fieldId('message')}">${esc(h.t('Message'))}</label><textarea id="${fieldId('message')}" name="Message" rows="5" required></textarea><div class="hp" aria-hidden="true"><label for="${fieldId('company')}">${esc(h.t('Leave empty'))}</label><input id="${fieldId('company')}" name="_hp" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit">${esc(s.formButton || h.t('Send message'))}</button><p class="form__status" role="status" aria-live="polite"></p>${notice}</form>` : '';
+    } else if (s.layout !== 'buttons' && action.startsWith('https://')) {
       h.formHosts.add(new URL(action).origin);
       const fieldId = (name) => `${s.id}-${name}`;
       form = `<form class="form" action="${esc(action)}" method="post"><label for="${fieldId('name')}">${esc(h.t('Your name'))}</label><input id="${fieldId('name')}" name="name" autocomplete="name" required><label for="${fieldId('email')}">${esc(h.t('Your email'))}</label><input id="${fieldId('email')}" name="email" type="email" autocomplete="email" required><label for="${fieldId('message')}">${esc(h.t('Message'))}</label><textarea id="${fieldId('message')}" name="message" rows="5" required></textarea><div class="hp" aria-hidden="true"><label for="${fieldId('company')}">${esc(h.t('Leave empty'))}</label><input id="${fieldId('company')}" name="_gotcha" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit">${esc(s.formButton || h.t('Send message'))}</button></form>`;
     }
     // No form service: let the visitor's own email app write the message.
     const address = email.startsWith('mailto:') ? email.slice(7).split('?')[0] : '';
-    if (!form && s.mailForm && s.layout !== 'buttons' && address) {
+    if (!form && !(s.useEdge && h.edge.url) && s.mailForm && s.layout !== 'buttons' && address) {
       const fieldId = (name) => `${s.id}-${name}`;
       form = `<form class="form" action="mailto:${esc(address)}" method="get" enctype="text/plain" data-mailto="${esc(address)}"><input type="hidden" name="subject" value="${esc(h.t('Message from your website'))}"><label for="${fieldId('name')}">${esc(h.t('Your name'))}</label><input id="${fieldId('name')}" name="name" autocomplete="name" required><label for="${fieldId('email')}">${esc(h.t('Your email'))}</label><input id="${fieldId('email')}" name="email" type="email" autocomplete="email" required><label for="${fieldId('message')}">${esc(h.t('Message'))}</label><textarea id="${fieldId('message')}" name="body" rows="5" required></textarea><button class="btn" type="submit">${esc(s.formButton || h.t('Send message'))}</button><p class="form__note">${esc(h.t('This opens your email app, ready to send.'))}</p></form>`;
       h.formHosts.add('mailto:');
@@ -731,20 +738,36 @@ const RENDER = {
   signup(h, s) {
     const benefits = s.benefits.split('\n').map((b) => b.trim()).filter(Boolean);
     const action = cleanUrl(s.formAction);
-    const live = action.startsWith('https://');
-    if (live) h.formHosts.add(new URL(action).origin);
+    const edgeLive = Boolean(s.useEdge && h.edge.url);
+    const live = edgeLive || action.startsWith('https://');
+    if (edgeLive) h.edge.used = true;
+    else if (live) h.formHosts.add(new URL(action).origin);
     const safeName = (value, fallback) => (/^[\w[\]-]{1,64}$/.test(value) ? value : fallback);
     const id = (name) => `${s.id}-${name}`;
     let form = '';
     if (live || h.ctx.editing) {
-      const name = s.askName ? `<label for="${id('name')}">${esc(h.t('First name'))}</label><input id="${id('name')}" name="${esc(safeName(s.nameField, 'first_name'))}" autocomplete="given-name">` : '';
-      const consent = s.consent ? `<label class="consent"><input type="checkbox" name="consent" value="yes" required><span>${esc(s.consent)}</span></label>` : '';
-      const notice = live ? '' : '<p class="empty">Paste your mailing service’s form address in the panel. Until then, visitors will not see this form.</p>';
-      form = `<form class="form signup__form" action="${esc(live ? action : '')}" method="post" data-utm>${name}<label for="${id('email')}">${esc(h.t('Email address'))}</label><input id="${id('email')}" name="${esc(safeName(s.emailField, 'email'))}" type="email" autocomplete="email" required>${consent}<div class="hp" aria-hidden="true"><label for="${id('company')}">${esc(h.t('Leave empty'))}</label><input id="${id('company')}" name="_gotcha" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit"${h.counted(s.buttonLabel || 'Sign up')}>${esc(s.buttonLabel || h.t('Sign me up'))}</button>${h.field('p', 'fineprint', `${s.id}.fineprint`, s.fineprint, 'Reassurance (optional)')}${notice}</form>`;
+      const name = s.askName ? `<label for="${id('name')}">${esc(h.t('First name'))}</label><input id="${id('name')}" name="${esc(edgeLive ? 'name' : safeName(s.nameField, 'first_name'))}" autocomplete="given-name">` : '';
+      // The edge keeps what the visitor agreed to, so it always asks.
+      const sentence = s.consent || (edgeLive ? h.t('Yes, email me news. I can unsubscribe at any time.') : '');
+      const consent = sentence ? `<label class="consent"><input type="checkbox" name="consent" value="yes" required><span>${esc(sentence)}</span></label>` : '';
+      const notice = live ? '' : s.useEdge ? '<p class="empty">Set up your Lightpost server in the Grow tab. Until then, visitors will not see this form.</p>' : '<p class="empty">Paste your mailing service’s form address in the panel. Until then, visitors will not see this form.</p>';
+      const wires = edgeLive ? ` data-edge-signup="${esc(`${h.edge.url}/n`)}" data-edge-sent="${esc(h.t('Thank you. You are on the list.'))}"` : ` action="${esc(live ? action : '')}" method="post" data-utm`;
+      form = `<form class="form signup__form"${wires}>${name}<label for="${id('email')}">${esc(h.t('Email address'))}</label><input id="${id('email')}" name="${esc(edgeLive ? 'email' : safeName(s.emailField, 'email'))}" type="email" autocomplete="email" required>${consent}<div class="hp" aria-hidden="true"><label for="${id('company')}">${esc(h.t('Leave empty'))}</label><input id="${id('company')}" name="${edgeLive ? '_hp' : '_gotcha'}" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit"${h.counted(s.buttonLabel || 'Sign up')}>${esc(s.buttonLabel || h.t('Sign me up'))}</button>${edgeLive ? '<p class="form__status" role="status" aria-live="polite"></p>' : ''}${h.field('p', 'fineprint', `${s.id}.fineprint`, s.fineprint, 'Reassurance (optional)')}${notice}</form>`;
     }
     const picture = h.image(s.image, { cls: 'signup__img', sizes: '(min-width: 860px) 40vw, 100vw' });
     const list = benefits.length ? `<ul class="ticks">${benefits.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : '';
     return { cls: 'signup', html: `<div class="wrap"><div class="signup__panel" data-reveal><div class="signup__copy">${picture}${h.field('p', 'eyebrow', `${s.id}.eyebrow`, s.eyebrow, 'Small line (optional)')}${h.title('h2', 'section__title', `${s.id}.heading`, s.heading, 'Heading')}${h.field('p', 'section__intro', `${s.id}.text`, s.text, 'Why sign up?')}${list}</div>${form}</div></div>` };
+  },
+
+  helpdesk(h, s) {
+    const id = (name) => `${s.id}-${name}`;
+    let body;
+    if (h.edge.url) {
+      h.edge.used = true;
+      body = `<div data-edge-help="${esc(h.edge.url)}" data-edge-sent="${esc(h.t('Thank you. Your message was sent.'))}"><form class="form" data-help-open><label for="${id('name')}">${esc(h.t('Your name'))}</label><input id="${id('name')}" name="name" autocomplete="name" required><label for="${id('email')}">${esc(h.t('Your email'))}</label><input id="${id('email')}" name="email" type="email" autocomplete="email" required><label for="${id('subject')}">${esc(h.t('Subject'))}</label><input id="${id('subject')}" name="subject" required><label for="${id('message')}">${esc(h.t('Message'))}</label><textarea id="${id('message')}" name="message" rows="5" required></textarea><div class="hp" aria-hidden="true"><label for="${id('company')}">${esc(h.t('Leave empty'))}</label><input id="${id('company')}" name="_hp" tabindex="-1" autocomplete="off"></div><button class="btn" type="submit">${esc(s.buttonLabel || h.t('Send request'))}</button><p class="form__status" role="status" aria-live="polite"></p></form><div class="help__thread" data-help-thread hidden></div></div>`;
+    } else if (h.ctx.editing) body = '<p class="empty">Set up your Lightpost server in the Grow tab. Until then, visitors will not see this section.</p>';
+    else return { cls: 'helpdesk', html: '' };
+    return { cls: 'helpdesk', html: `<div class="wrap wrap--narrow">${sectionHead(h, s)}${body}</div>` };
   },
 
   countdown(h, s) {
@@ -1098,10 +1121,13 @@ function structuredData(site, page, ctx, description, socialUrl, product, post) 
   return data.filter(Boolean).map((d) => `<script type="application/ld+json">${safeJson(d)}</script>`).join('');
 }
 
-export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [], search = false } = {}) {
+/** The edge accepts form names of letters, digits, - and _. */
+const edgeId = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 40) || 'form';
+
+export function contentSecurityPolicy({ frames = [], forms = [], analytics = null, unlocks = false, opened = false, domains = [], search = false, edge = '' } = {}) {
   const own = domains.map((d) => `https://${d}`);
   // Search reads one small file from the site itself.
-  const connect = [(unlocks || search) && "'self'", analytics?.connect, ...own].filter(Boolean).join(' ');
+  const connect = [(unlocks || search) && "'self'", analytics?.connect, edge, ...own].filter(Boolean).join(' ');
   const extra = (...values) => values.flat().filter(Boolean).map((v) => ` ${v}`).join('');
   return [
     "default-src 'none'",
@@ -1129,6 +1155,10 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   // An unlock link carries a secret in the address, so no other company's script
   // may run on a page that can receive one.
   const stats = ctx.editing || ctx.inlineCss || h.locks.size ? null : analyticsTag(site.analytics);
+  // The owner's own server: forms and the help desk talk to it, and it may count visits (never on private pages).
+  const live = !ctx.editing && !ctx.inlineCss && h.edge.url;
+  const counting = Boolean(live && site.edge.count && !page.protected && !h.locks.size);
+  const edgeConnect = live && (h.edge.used || counting) ? h.edge.url : '';
   const social = shared || (site.media[site.meta.socialImage] ? site.meta.socialImage : page.sections.find((s) => s.type === 'hero' && site.media[s.image])?.image);
   const socialUrl = social && ctx.siteUrl ? new URL(site.media[social].files.at(-1).path, ctx.siteUrl).href : '';
   const canonical = ctx.siteUrl ? ctx.siteUrl + (ctx.langPrefix ?? '') + (path ?? (page.slug ? `${page.slug}/` : '')) : '';
@@ -1140,12 +1170,13 @@ function shell(h, { title, description, main, robots, social: shared = '', path,
   // The editor's preview carries its styles inline and must never run scripts.
   const csp = ctx.editing || ctx.inlineCss
     ? "script-src 'none'"
-    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, search: Boolean(site.header.search && ctx.searchHref), opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
+    : contentSecurityPolicy({ frames: [...h.frames], forms: [...h.formHosts], analytics: stats, unlocks: h.locks.size > 0, search: Boolean(site.header.search && ctx.searchHref), edge: edgeConnect, opened: Boolean(page.protected), domains: ownCode ? customDomains(site.custom.domains) : [] });
   const head = [
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${esc(csp)}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="referrer" content="strict-origin-when-cross-origin">',
+    counting && `<meta name="lightpost-edge" content="${esc(h.edge.url)}">`,
     `<title>${esc(title)}</title>`,
     description && `<meta name="description" content="${esc(description)}">`,
     (robots || page.unlisted || page.protected || !site.publish.searchEngines) && '<meta name="robots" content="noindex">',

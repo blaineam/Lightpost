@@ -41,6 +41,7 @@ export const CLIENT_TEXT = [
   'Worth a look',
   'Fix this first',
   'Setting up…',
+  'Reading…', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
   'Your Worker is ready at:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
@@ -137,6 +138,8 @@ ${app ? `<button id="pick" type="button" class="quiet">${words('Choose a folder�
 <p class="soft">${words('This needs a token with a few more permissions. {0}, then paste it here.', link(links.cloudflareEdge ?? links.cloudflare, 'Make a Cloudflare token for this'))}</p>
 <label for="edgeCf">${words('Cloudflare token for this step')}</label><input id="edgeCf" type="password" autocomplete="off">
 ${field('edgeSites', 'Your website’s address, like https://rosasbakery.com', OFF)}
+${field('edgeAdmin', 'Also let the editor on this address read the inbox (optional)', OFF)}
+${field('edgeKeep', 'Delete form messages and closed help requests after this many days (empty keeps them)', OFF)}
 ${field('edgeHook', 'Also send form messages to this web address (optional)', OFF)}
 <label for="edgeMail">${words('Where new subscribers go')}</label>
 <select id="edgeMail"><option value="">${words('Only keep them here')}</option>${Object.entries(PROVIDER_NAMES).map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>
@@ -145,6 +148,13 @@ ${field('edgeTarget', 'The list, form or group id; for Webhook and Shoutfetti, t
 <label class="choice"><input id="edgeRotate" type="checkbox"> ${words('Make a new admin key (the old one stops working)')}</label>
 <button id="edgeGo" type="button">${words('Set up forms and sign-ups')}</button>
 <div id="edgeLog" role="status" aria-live="polite"></div>
+<h2>${words('Read your forms, sign-ups and help requests')}</h2>
+${field('inboxUrl', 'Your Lightpost server address', OFF)}
+<label for="inboxKey">${words('Your admin key')}</label><input id="inboxKey" type="password" autocomplete="off">
+<button id="inboxForms" type="button">${words('Show form messages')}</button>
+<button id="inboxSubs" type="button">${words('Show sign-ups')}</button>
+<button id="inboxTickets" type="button">${words('Show help requests')}</button>
+<div id="inboxOut" role="status" aria-live="polite"></div>
 </main>
 ${app ? '<script src="app.js"></script>\n<script>' : `<script nonce="${nonce}">`}
 const $ = (id) => document.getElementById(id);
@@ -296,7 +306,7 @@ $('edgeGo').addEventListener('click', async () => {
   const provider = $('edgeMail').value;
   try {
     const response = await post('/api/edge/deploy', {
-      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
+      cloudflareToken: value('edgeCf'), siteOrigins: value('edgeSites'), adminOrigins: value('edgeAdmin'), retentionDays: value('edgeKeep'), webhookUrl: value('edgeHook'), rotateKey: $('edgeRotate').checked,
       newsletter: provider ? { provider, target: value('edgeTarget'), key: value('edgeKey') } : null,
     });
     const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
@@ -317,6 +327,52 @@ $('edgeGo').addEventListener('click', async () => {
     }
   } catch { edgeLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
 });
+const inboxOut = $('inboxOut');
+const say = (tag, text, cls) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; inboxOut.append(el); return el; };
+const ask = async (action, extra = {}) => {
+  const data = await (await post('/api/edge/inbox', { edgeUrl: value('inboxUrl'), adminKey: value('inboxKey'), action, ...extra })).json();
+  if (data.error) throw new Error(data.error);
+  return data;
+};
+const fail = (error) => say('p', error.message, 'bad');
+const showCsv = async (action) => {
+  inboxOut.replaceChildren(); say('p', tr('Reading…'));
+  try {
+    const { csv } = await ask(action);
+    inboxOut.replaceChildren();
+    const box = document.createElement('textarea'); box.readOnly = true; box.rows = 10; box.value = csv; inboxOut.append(box);
+    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = tr('Copy');
+    copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(csv); copy.textContent = tr('Copied'); } catch { box.select(); } });
+    inboxOut.append(copy);
+  } catch (error) { inboxOut.replaceChildren(); fail(error); }
+};
+const showTicket = async (id) => {
+  inboxOut.replaceChildren();
+  try {
+    const ticket = await ask('ticket', { id });
+    say('h3', ticket.subject);
+    for (const m of ticket.messages) say('p', (m.from === 'owner' ? tr('From us') : tr('You')) + ' · ' + new Date(m.at).toLocaleString() + ': ' + m.body);
+    const reply = document.createElement('textarea'); reply.rows = 4; inboxOut.append(reply);
+    const act = (label, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', async () => { try { await run(); } catch (error) { fail(error); } }); inboxOut.append(b); };
+    act(tr('Send reply'), async () => { if (reply.value.trim()) { await ask('reply', { id, message: reply.value.trim() }); await showTicket(id); } });
+    act(ticket.status === 'closed' ? tr('Reopen request') : tr('Close request'), async () => { await ask(ticket.status === 'closed' ? 'reopen' : 'close', { id }); await showTickets(); });
+  } catch (error) { fail(error); }
+};
+const showTickets = async () => {
+  inboxOut.replaceChildren(); say('p', tr('Reading…'));
+  try {
+    const { items } = await ask('tickets');
+    inboxOut.replaceChildren();
+    if (!items.length) say('p', tr('Nothing yet.'));
+    for (const t of items) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = (t.awaitingReply ? '● ' : '') + t.subject + ' (' + t.email + ')';
+      b.addEventListener('click', () => showTicket(t.id)); inboxOut.append(b);
+    }
+  } catch (error) { inboxOut.replaceChildren(); fail(error); }
+};
+$('inboxForms').addEventListener('click', () => showCsv('forms'));
+$('inboxSubs').addEventListener('click', () => showCsv('subscribers'));
+$('inboxTickets').addEventListener('click', showTickets);
 refresh();
 </script></body></html>
 `;

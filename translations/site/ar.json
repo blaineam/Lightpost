@@ -150,5 +150,19 @@
  "By {0}": "بقلم {0}",
  "Older post": "مقال أقدم",
  "Newer post": "مقال أحدث",
- "Table": "جدول"
+ "Table": "جدول",
+ "Thank you. Your message was sent.": "شكرًا لك. تم إرسال رسالتك.",
+ "Thank you. You are on the list.": "شكرًا لك. أنت الآن في القائمة.",
+ "Something went wrong. Please try again in a moment.": "حدث خطأ ما. يرجى المحاولة مرة أخرى بعد قليل.",
+ "Sending…": "جارٍ الإرسال…",
+ "Yes, email me news. I can unsubscribe at any time.": "نعم، أرسلوا لي الأخبار. يمكنني إلغاء الاشتراك في أي وقت.",
+ "Subject": "الموضوع",
+ "Send request": "إرسال الطلب",
+ "Keep this link. It is how you will see our answer:": "احتفظ بهذا الرابط. هو الطريقة التي سترى بها ردنا:",
+ "From us": "منّا",
+ "You": "أنت",
+ "Your reply": "ردّك",
+ "Send reply": "إرسال الرد",
+ "We could not find that request.": "لم نتمكن من العثور على هذا الطلب.",
+ "This request is closed. Send a reply to open it again.": "هذا الطلب مغلق. أرسل ردًا لإعادة فتحه."
 }

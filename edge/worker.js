@@ -12,7 +12,8 @@
 // Bindings: DB (D1), ADMIN_KEY_HASH (sha-256 hex of the admin key), SALT (secret),
 // SITE_ORIGINS (comma separated, the websites allowed to call), ADMIN_ORIGINS (more places
 // the editor runs, optional), WEBHOOK_URL (optional), NEWSLETTER_PROVIDER / NEWSLETTER_TARGET
-// / NEWSLETTER_KEY (optional).
+// / NEWSLETTER_KEY (optional), RETENTION_DAYS (optional: forms and closed help requests older
+// than this many days are deleted once a day; sign-ups are never deleted this way).
 
 export const VERSION = 1;
 
@@ -33,6 +34,9 @@ export const SQL = {
   FORM_ADD: 'INSERT INTO forms (form_id, fields, at, forwarded) VALUES (?, ?, ?, 0)',
   FORM_FORWARDED: 'UPDATE forms SET forwarded = 1 WHERE id = ?',
   FORM_LIST: "SELECT id, form_id, fields, at, forwarded FROM forms WHERE (? = '' OR form_id = ?) ORDER BY id DESC LIMIT ?",
+  FORM_EXPIRE: 'DELETE FROM forms WHERE at < ?',
+  MESSAGES_EXPIRE: "DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)",
+  TICKETS_EXPIRE: "DELETE FROM tickets WHERE status = 'closed' AND updated < ?",
   FORM_DELETE: 'DELETE FROM forms WHERE id = ?',
   SUB_ADD: "INSERT OR IGNORE INTO subscribers (email, name, consent, consent_at, source, status) VALUES (?, ?, ?, ?, ?, 'pending')",
   SUB_GET: 'SELECT status FROM subscribers WHERE email = ?',
@@ -964,4 +968,19 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
   }
 }
 
-export default { fetch: (request, env, ctx) => handle(request, env, ctx) };
+/** The daily tidy-up: only when the owner chose how long to keep things. */
+export async function cleanup(env, now = Date.now()) {
+  const days = Number(env.RETENTION_DAYS);
+  if (!env.DB || !Number.isFinite(days) || days < 1) return false;
+  const cutoff = now - days * DAY;
+  await run(env, SQL.FORM_EXPIRE, cutoff);
+  // A ticket's messages go first, so none are left without their request.
+  await run(env, SQL.MESSAGES_EXPIRE, cutoff);
+  await run(env, SQL.TICKETS_EXPIRE, cutoff);
+  return true;
+}
+
+export default {
+  fetch: (request, env, ctx) => handle(request, env, ctx),
+  scheduled: (event, env, ctx) => ctx.waitUntil(cleanup(env)),
+};

@@ -329,6 +329,7 @@ Grow a mailing list or give away a free download.
 - `emailField`: text. Email field name.
 - `askName`: true or false. Also ask for a first name.
 - `nameField`: text. Name field name.
+- `useEdge`: true or false. Collect sign-ups on my own Lightpost server.
 - `buttonLabel`: text. Button text.
 - `consent`: text (may have new lines). Permission sentence people must tick.
 - `fineprint`: text. Reassurance under the button.
@@ -545,7 +546,16 @@ How to reach you, opening hours and a form.
 - `mapPosition`: text. Map position (optional).
 - `mailForm`: true or false. Add a form that opens the visitor’s email app.
 - `formAction`: link. Form service address (optional).
+- `useEdge`: true or false. Receive messages on my own Lightpost server.
 - `formButton`: text. Send button text.
+
+### `helpdesk`: Help desk
+
+Visitors open a request and come back to see your reply. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `buttonLabel`: text. Button text.
 
 ### `cta`: Call to action
 

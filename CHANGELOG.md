@@ -15,6 +15,17 @@
 - The Helper has a new section that creates the database, uploads the Worker, sets its secrets and
   returns its address and a one-time admin key. The Cloudflare token button for it asks for the extra
   Workers and D1 permissions; the domain button is unchanged.
+- **Site sections that use it:** Contact and Email sign-up can send to your own server (sign-ups keep
+  the agreement sentence and time), a new **Help desk** section lets visitors open a request and return
+  with a private link to read replies, and an optional cookie-free visit count (off for Do Not Track,
+  never on private pages). Set the address once in **Grow**; the check-up warns when it is missing.
+- **Your inbox and visitors** in the editor's Grow tab: live visitors, 30-day counts, top pages and
+  sources, help requests you can answer, form messages and sign-ups, with spreadsheet downloads.
+- The Helper can also read your server: show form messages and sign-ups (to copy into a spreadsheet),
+  and read, answer, close and reopen help requests. It can let the editor at another address (for
+  example one running on your own computer) read the inbox.
+- Optional tidy-up: the Helper can set how many days form messages and closed help requests are kept;
+  older ones are deleted once a day. Sign-ups and open requests are never deleted this way.
 - Forms and subscribers can be downloaded as spreadsheets (CSV); a visitor's text that would run as a
   formula is made plain.
 - The contract is in `docs/edge-api.md` for the site sections and the dashboard that use it.

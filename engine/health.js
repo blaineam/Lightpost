@@ -141,7 +141,9 @@ export function checkSite(site, { sizes = new Map() } = {}) {
         if (problem === 'big') add('warning', `${label}: the table is too big. Only the first ${MAX_ROWS} rows and ${MAX_COLUMNS} columns are shown.`, where);
         if (problem === 'ragged') add('warning', `${label}: some rows have a different number of cells from the first row. Check the separators.`, where);
       }
-      if (section.type === 'signup' && !section.formAction) add('warning', `${label}: add your mailing service’s form address, or visitors will not see the form.`, where);
+      if (section.useEdge && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this form.`, where);
+      if (section.type === 'helpdesk' && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this section.`, where);
+      if (section.type === 'signup' && !section.formAction && !section.useEdge) add('warning', `${label}: add your mailing service’s form address, or visitors will not see the form.`, where);
       if (section.type === 'contact' && section.formAction && !cleanUrl(section.formAction).startsWith('https://')) add('error', `${label}: the form service address must start with https://`, where);
     }
   }

@@ -7,7 +7,7 @@ import { createTranslator, matchLanguage } from '../engine/i18n.js';
 import { checkDomain, detectProvider } from '../studio/js/domain.js';
 import { createGitHub, parseRepo } from '../studio/js/github.js';
 import { createCloudflare } from './cloudflare.mjs';
-import { deployEdge } from './helper-edge.mjs';
+import { deployEdge, readInbox } from './helper-edge.mjs';
 import { problemsIn, publishFolder, readFolder } from './helper-folder.mjs';
 import { searchDomains, setUp } from './helper-setup.mjs';
 import { HELPER_LOCALES } from './locales-helper.mjs';
@@ -71,11 +71,15 @@ export function createRoutes({ fetch, files, preview, edgeSource, wait, tries, d
       cloudflare: createCloudflare({ token: String(body.cloudflareToken ?? ''), fetch }),
       source: await edgeSource(),
       siteOrigins: body.siteOrigins,
+      adminOrigins: body.adminOrigins,
       webhookUrl: body.webhookUrl,
+      retentionDays: body.retentionDays,
       newsletter: body.newsletter,
       rotateKey: body.rotateKey === true,
       report: (report) => send({ report: say(report) }),
     })),
+
+    edgeInbox: (body) => answer(body, () => readInbox({ fetch, edgeUrl: body.edgeUrl, key: body.adminKey, action: body.action, id: body.id, message: body.message })),
 
     folderBuild: (body) => answer(body, async (say) => {
       const folder = await readFolder(body.folder, files);
@@ -101,6 +105,7 @@ export const ROUTE_NAMES = {
   '/api/search': 'search',
   '/api/setup': 'setup',
   '/api/edge/deploy': 'edgeDeploy',
+  '/api/edge/inbox': 'edgeInbox',
   '/api/folder/build': 'folderBuild',
   '/api/folder/publish': 'folderPublish',
 };

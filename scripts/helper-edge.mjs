@@ -65,12 +65,15 @@ export function cleanNewsletter(input) {
  */
 export async function deployEdge({
   cloudflare, source, siteOrigins, adminOrigins = [], webhookUrl = '', newsletter = null,
-  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, report = () => {}, bytes = random,
+  name = 'lightpost-edge', domain = '', accountId = '', rotateKey = false, retentionDays = '', report = () => {}, bytes = random,
 }) {
   const sites = origins(siteOrigins);
   if (!sites.length) throw new EdgeError('Type the address of your website, like https://rosasbakery.com.', 'origin');
   const admins = origins(adminOrigins);
   if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) throw new EdgeError('The Worker name can only use small letters, numbers and dashes.', 'name');
+  const keepText = String(retentionDays ?? '').trim();
+  const keep = keepText === '' ? 0 : Number(keepText);
+  if (keepText !== '' && !(Number.isInteger(keep) && keep >= 1 && keep <= 3650)) throw new EdgeError('Type a number of days between 1 and 3650, or leave it empty to keep everything.', 'retention');
   const hook = String(webhookUrl ?? '').trim();
   if (hook && !isHttps(hook)) throw new EdgeError('The webhook address must start with https://.', 'webhook');
   const mail = cleanNewsletter(newsletter);
@@ -108,10 +111,14 @@ export async function deployEdge({
       text('SITE_ORIGINS', sites.join(',')),
       ...(admins.length ? [text('ADMIN_ORIGINS', admins.join(','))] : []),
       ...(hook ? [text('WEBHOOK_URL', hook)] : []),
+      ...(keep ? [text('RETENTION_DAYS', String(keep))] : []),
       ...(mail ? [text('NEWSLETTER_PROVIDER', mail.provider), text('NEWSLETTER_TARGET', mail.target), secret('NEWSLETTER_KEY', mail.key)] : []),
       ...(fresh ? [secret('ADMIN_KEY_HASH', await sha256(adminKey)), secret('SALT', base64url(bytes(32)))] : []),
     ];
     await cloudflare.uploadWorker(account, name, { source, bindings, keepBindings: fresh ? [] : ['secret_text'] });
+
+    // The daily tidy-up runs only when the owner chose how long to keep things.
+    await cloudflare.setSchedule(account, name, keep ? ['17 3 * * *'] : []);
 
     report('Giving it a web address…');
     let url;
@@ -128,4 +135,44 @@ export async function deployEdge({
     if (error.code === 'permission') throw new EdgeError('The token cannot manage Workers and databases. Make a new one with the button in this section and paste it again.', 'permission');
     throw error;
   }
+}
+
+const ACTIONS = {
+  forms: ['GET', () => '/admin/export/forms'],
+  subscribers: ['GET', () => '/admin/export/subscribers'],
+  tickets: ['GET', () => '/admin/tickets?status=all&limit=50'],
+  ticket: ['GET', (id) => `/admin/tickets/${id}`],
+  reply: ['POST', (id) => `/admin/tickets/${id}/reply`],
+  close: ['POST', (id) => `/admin/tickets/${id}/close`],
+  reopen: ['POST', (id) => `/admin/tickets/${id}/reopen`],
+};
+
+/**
+ * Reads the owner's own server with their admin key, for the Helper's downloads and help requests.
+ * Answers `{ csv }` for the two spreadsheets and the server's own JSON for everything else.
+ */
+export async function readInbox({ fetch, edgeUrl, key, action, id = '', message = '' }) {
+  let origin = '';
+  try {
+    const url = new URL(String(edgeUrl ?? '').trim());
+    origin = url.protocol === 'https:' && !url.username ? url.origin : '';
+  } catch { /* handled below */ }
+  if (!origin) throw new EdgeError('Type the address of your Lightpost server, like https://lightpost-edge.you.workers.dev.', 'origin');
+  if (!String(key ?? '').trim()) throw new EdgeError('Type your admin key.', 'key');
+  const [method, path] = ACTIONS[action] ?? [];
+  const needsId = ['ticket', 'reply', 'close', 'reopen'].includes(action);
+  if (!path || (needsId && !/^\d{1,15}$/.test(String(id)))) throw new EdgeError('That request could not be found.', 'request');
+  let response;
+  try {
+    response = await fetch(`${origin}${path(id)}`, {
+      method,
+      headers: { authorization: `Bearer ${String(key).trim()}`, ...(action === 'reply' && { 'content-type': 'application/json' }) },
+      ...(action === 'reply' && { body: JSON.stringify({ message: String(message) }) }),
+    });
+  } catch {
+    throw new EdgeError('Your server did not answer. Check the address.', 'unreachable');
+  }
+  if (response.status === 401) throw new EdgeError('That admin key is not right.', 'key');
+  if (!response.ok) throw new EdgeError('Your server did not answer. Check the address.', 'unreachable');
+  return action === 'forms' || action === 'subscribers' ? { csv: await response.text() } : response.json();
 }

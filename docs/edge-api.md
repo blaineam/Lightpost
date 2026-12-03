@@ -21,6 +21,7 @@ are milliseconds since 1970 (UTC). Days are UTC `YYYY-MM-DD`.
 | `ADMIN_KEY_HASH` | secret | SHA-256 (hex) of the admin key; the key itself is shown once and never stored |
 | `SALT` | secret | random salt for visitor hashes |
 | `WEBHOOK_URL` | text, optional | `https://` address told about new form posts and tickets |
+| `RETENTION_DAYS` | text, optional | form messages and *closed* help requests (with their messages) older than this many days are deleted once a day (cron `17 3 * * *`, set by the Helper). Sign-ups and open requests are never deleted this way. Unset keeps everything |
 | `NEWSLETTER_PROVIDER`, `NEWSLETTER_TARGET`, `NEWSLETTER_KEY` | text, text, secret | where sign-ups go on to (below) |
 
 ## Rules for every request
@@ -213,6 +214,10 @@ upload the Worker with its settings and secrets in one request, and enable `<nam
 `adminKey` is shown once; only its hash is kept. Running it again updates the Worker and keeps the key
 (`adminKey` is `null`) unless `rotateKey` is set. Settings the owner changes in the Helper (origins,
 webhook, newsletter) are re-sent every time.
+
+The Helper's second section reads the server with the admin key (`readInbox`): the two CSV exports,
+and the ticket list, thread, reply, close and reopen calls above, from the Helper's own window (which
+may reach `*.workers.dev` for this). The deploy form's optional "editor address" becomes `ADMIN_ORIGINS`.
 
 ## Changing the database
 

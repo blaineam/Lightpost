@@ -333,6 +333,8 @@ export function normalizeSite(input) {
       // Only the characters these services use, so nothing else can reach the page.
       code: /^[A-Za-z0-9-]{1,64}$/.test(str(obj(s.analytics).code).trim()) ? s.analytics.code.trim() : '',
     },
+    // The owner's own edge Worker (forms, sign-ups, visit counts, help desk): only a secure origin is kept.
+    edge: { url: edgeOrigin(obj(s.edge).url), count: obj(s.edge).count === true },
     footer: {
       text: str(footer.text),
       showCredit: footer.showCredit === true,
@@ -442,4 +444,14 @@ export function postPages(site, { today = new Date().toISOString().slice(0, 10),
   }
   const dated = out.filter((p) => p.day).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
   return [...dated, ...out.filter((p) => !p.day)];
+}
+
+/** The origin of an edge Worker address (https only), or ''. */
+export function edgeOrigin(value) {
+  try {
+    const url = new URL(String(value ?? '').trim());
+    return url.protocol === 'https:' && !url.username ? url.origin : '';
+  } catch {
+    return '';
+  }
 }

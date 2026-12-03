@@ -23,6 +23,9 @@ export function fakeD1() {
     [SQL.FORM_ADD]: ([form_id, fields, at]) => { t.forms.push({ id: t.forms.length + 1, form_id, fields, at, forwarded: 0 }); return done({ changes: 1, last_row_id: t.forms.length }); },
     [SQL.FORM_FORWARDED]: ([id]) => { t.forms.find((f) => f.id === id).forwarded = 1; return done({ changes: 1 }); },
     [SQL.FORM_LIST]: ([, form, n]) => ({ results: t.forms.filter((f) => !form || f.form_id === form).sort((a, b) => b.id - a.id).slice(0, n) }),
+    [SQL.FORM_EXPIRE]: ([cutoff]) => removeWhere(t.forms, (f) => f.at < cutoff),
+    [SQL.MESSAGES_EXPIRE]: ([cutoff]) => removeWhere(t.messages, (m) => t.tickets.some((x) => x.id === m.ticket && x.status === 'closed' && x.updated < cutoff)),
+    [SQL.TICKETS_EXPIRE]: ([cutoff]) => removeWhere(t.tickets, (x) => x.status === 'closed' && x.updated < cutoff),
     [SQL.FORM_DELETE]: ([id]) => removeWhere(t.forms, (f) => f.id === id),
     [SQL.SUB_ADD]: ([email, name, consent, consent_at, source]) => {
       if (t.subs.has(email)) return done();

@@ -154,6 +154,11 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
       return call('PUT', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`, form);
     },
 
+    /** When the Worker runs by itself (cron patterns); an empty list stops it. */
+    async setSchedule(accountId, name, crons) {
+      await call('PUT', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/schedules`, crons.map((cron) => ({ cron })));
+    },
+
     /** The account's workers.dev name, or null before one is chosen. */
     async workersSubdomain(accountId) {
       try {

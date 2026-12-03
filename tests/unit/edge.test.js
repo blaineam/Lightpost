@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import worker, { LIMITS, MAX, PROVIDERS, handle, sha256 } from '../../edge/worker.js';
+import worker, { LIMITS, MAX, PROVIDERS, cleanup, handle, sha256 } from '../../edge/worker.js';
 import { fakeD1, sqliteD1 } from '../edge-fakes.js';
 
 const SITE = 'https://rosa.example';
@@ -335,6 +335,39 @@ for (const [label, makeDb] of databases) {
     const make = () => call('POST', '/t', { body: { email: 'a@b.co', subject: 'S', message: 'M' } });
     for (let i = 0; i < LIMITS.ticket; i++) assert.equal((await make()).status, 201);
     assert.equal((await make()).status, 429);
+  });
+
+  test(`${label}: the daily tidy-up deletes only old forms and old closed requests, and only when asked`, async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const time = { now: NOW - 100 * day };
+    const first = await setup({ RETENTION_DAYS: '30' }, { time });
+    const { call } = first;
+    await call('POST', '/f/contact', { body: { fields: { Message: 'old' } } });
+    const make = async (subject) => (await (await call('POST', '/t', { body: { email: 'a@b.co', subject, message: 'M' } })).json()).token;
+    await make('old closed');
+    await make('old open');
+    await admin({ call }, 'POST', '/admin/tickets/1/close');
+    await call('POST', '/n', { body: { email: 'old@example.com', consent: true, consentText: 'x' } });
+    time.now = NOW - 10 * day;
+    await call('POST', '/f/contact', { body: { fields: { Message: 'recent' } } });
+    await make('recent closed');
+    await admin({ call }, 'POST', '/admin/tickets/3/close');
+
+    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: '' }, NOW), false);
+    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: '0' }, NOW), false);
+    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: 'x' }, NOW), false);
+    assert.equal(await cleanup({ RETENTION_DAYS: '30' }, NOW), false);
+    assert.equal((await (await admin({ call }, 'GET', '/admin/forms')).json()).items.length, 2);
+
+    const waiting = [];
+    await worker.scheduled({}, first.env, { waitUntil: (p) => waiting.push(p) });
+    await Promise.all(waiting);
+    assert.equal(await cleanup(first.env, NOW), true);
+    assert.deepEqual((await (await admin({ call }, 'GET', '/admin/forms')).json()).items.map((f) => f.fields.Message), ['recent']);
+    const tickets = (await (await admin({ call }, 'GET', '/admin/tickets?status=all')).json()).items;
+    assert.deepEqual(tickets.map((t) => t.subject).sort(), ['old open', 'recent closed']);
+    assert.equal((await admin({ call }, 'GET', '/admin/tickets/1')).status, 404);
+    assert.equal((await (await admin({ call }, 'GET', '/admin/subscribers')).json()).items.length, 1, 'sign-ups are never deleted this way');
   });
 
   test(`${label}: only the owner's key opens the admin endpoints`, async () => {

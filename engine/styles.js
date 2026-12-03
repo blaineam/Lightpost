@@ -796,6 +796,15 @@ a.card__row:hover .card__title{text-decoration:underline}
 @media (min-width:900px){.signup__panel{grid-template-columns:1.1fr .9fr}.signup__panel>:only-child{grid-column:1/-1}}
 .signup__copy .section__intro{margin-left:0}
 .signup__img{border-radius:var(--radius);margin-bottom:1.5rem;max-height:18rem;width:100%;object-fit:cover}
+.form__status{margin:.75rem 0 0;min-height:1.5em}
+.form__status.is-bad{color:var(--danger,#b3261e)}
+.help__thread{display:grid;gap:1rem}
+.help__link{width:100%;font:inherit}
+.help__messages{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+.help__message{padding:.75rem 1rem;border:1px solid var(--line);border-radius:var(--radius)}
+.help__message--owner{background:var(--surface)}
+.help__message time{opacity:.7;font-size:.85em}
+.help__message p{margin:.25rem 0 0;white-space:pre-wrap}
 .signup__form .btn{width:100%;align-self:stretch}
 .signup__form .fineprint{margin:.75rem 0 0}
 .consent{display:flex;gap:.7rem;align-items:flex-start;font-weight:400!important}

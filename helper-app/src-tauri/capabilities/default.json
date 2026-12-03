@@ -20,7 +20,8 @@
       "allow": [
         { "url": "https://api.cloudflare.com/*" },
         { "url": "https://api.github.com/*" },
-        { "url": "https://cloudflare-dns.com/*" }
+        { "url": "https://cloudflare-dns.com/*" },
+        { "url": "https://*.workers.dev/*" }
       ]
     }
   ]

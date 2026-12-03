@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
-import { EdgeError, NEWSLETTER_PROVIDERS, cleanNewsletter, cleanOrigin, deployEdge } from '../../scripts/helper-edge.mjs';
+import { EdgeError, NEWSLETTER_PROVIDERS, cleanNewsletter, cleanOrigin, deployEdge, readInbox } from '../../scripts/helper-edge.mjs';
 import { createRoutes } from '../../scripts/helper-routes.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
 import { MIGRATIONS } from '../../edge/migrations.js';
@@ -14,12 +14,13 @@ const counter = () => { let n = 0; return (size) => new Uint8Array(size).fill(++
 
 /** A fake Cloudflare account: remembers the database, its rows and the uploaded Worker. */
 function fakeAccount({ workers = [], subdomain = 'rosa', zones = {}, database = null, fail = null } = {}) {
-  const state = { calls: [], queries: [], upload: null, applied: [], database, workers: [...workers], subdomain, domains: [], enabled: [] };
+  const state = { calls: [], queries: [], upload: null, applied: [], database, workers: [...workers], subdomain, domains: [], enabled: [], schedules: [] };
   const fetch = async (url, init = {}) => {
     const path = url.replace(BASE, '');
     const method = init.method ?? 'GET';
     state.calls.push(`${method} ${path}`);
     if (fail) return json({ success: false, errors: [{ message: 'nope' }] }, fail);
+    if (path.endsWith('/schedules')) { state.schedules.push(JSON.parse(init.body)); return json({ success: true, result: {} }); }
     if (path === '/accounts') return json({ success: true, result: [{ id: 'acc' }] });
     if (path.startsWith('/zones?name=')) { const z = zones[decodeURIComponent(path.split('=')[1])]; return json({ success: true, result: z ? [z] : [] }); }
     if (path.startsWith('/accounts/acc/d1/database?name=')) return json({ success: true, result: state.database ? [state.database] : [{ name: 'other', uuid: 'x' }] });
@@ -87,6 +88,8 @@ test('deploy: a new account gets a database, migrations, a Worker with its setti
   assert.equal(JSON.stringify(metadata).includes(result.adminKey), false);
   assert.equal(named.SALT.type, 'secret_text');
   assert.deepEqual(state.enabled, ['/accounts/acc/workers/scripts/lightpost-edge/subdomain']);
+  assert.deepEqual(state.schedules, [[]], 'nothing runs by itself unless a retention time was chosen');
+  assert.equal(named.RETENTION_DAYS, undefined);
 });
 
 test('deploy: choosing a workers.dev name when the account has none, and a custom address on the owner’s domain', async () => {
@@ -131,6 +134,10 @@ test('deploy: checks everything before touching Cloudflare, in plain words', asy
   await bad({ siteOrigins: 'http://rosasbakery.com' }, 'origin');
   await bad({ adminOrigins: ['nope'] }, 'origin');
   await bad({ name: 'Bad Name' }, 'name');
+  await bad({ retentionDays: '0' }, 'retention');
+  await bad({ retentionDays: '1.5' }, 'retention');
+  await bad({ retentionDays: '4000' }, 'retention');
+  await bad({ retentionDays: 'soon' }, 'retention');
   await bad({ webhookUrl: 'http://x.example' }, 'webhook');
   await bad({ webhookUrl: 'nonsense' }, 'webhook');
   await bad({ domain: '!!' }, 'domain');
@@ -199,6 +206,71 @@ test('the Helper page has the edge section, with its words, its route and the ex
   assert.match(html, /\/api\/edge\/deploy/);
   assert.match(html, /<option value="shoutfetti">Shoutfetti<\/option>/);
   assert.match(html, /Your admin key\. It is shown only once/);
+  assert.match(html, /\/api\/edge\/inbox/);
+  assert.match(html, /id="inboxTickets"/);
+  assert.match(html, /id="edgeAdmin"/);
   assert.match(helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'https://plain' } }), /href="https:\/\/plain"/);
 });
 
+
+const edge = 'https://lightpost-edge.rosa.workers.dev';
+const server = (log = []) => async (url, init) => {
+  log.push({ url, method: init.method, auth: init.headers.authorization, body: init.body });
+  if (init.headers.authorization !== 'Bearer lp_ok') return new Response('{}', { status: 401 });
+  if (url.includes('/export/')) return new Response('a,b\r\n', { status: 200, headers: { 'content-type': 'text/csv' } });
+  if (url.includes('/boom')) return new Response('{}', { status: 500 });
+  return json({ ok: true, url });
+};
+
+test('reading the inbox from the Helper: spreadsheets as text, tickets as the server’s own answer', async () => {
+  const log = [];
+  const call = (options) => readInbox({ fetch: server(log), edgeUrl: ` ${edge}/ignored `, key: ' lp_ok ', ...options });
+  assert.deepEqual(await call({ action: 'forms' }), { csv: 'a,b\r\n' });
+  assert.deepEqual(await call({ action: 'subscribers' }), { csv: 'a,b\r\n' });
+  assert.equal((await call({ action: 'tickets' })).url, `${edge}/admin/tickets?status=all&limit=50`);
+  assert.equal((await call({ action: 'ticket', id: 7 })).url, `${edge}/admin/tickets/7`);
+  await call({ action: 'reply', id: '7', message: 'Hi' });
+  await call({ action: 'close', id: '7' });
+  await call({ action: 'reopen', id: '7' });
+  assert.deepEqual(log.map((c) => [c.method, c.url.replace(edge, '')]), [
+    ['GET', '/admin/export/forms'], ['GET', '/admin/export/subscribers'], ['GET', '/admin/tickets?status=all&limit=50'], ['GET', '/admin/tickets/7'],
+    ['POST', '/admin/tickets/7/reply'], ['POST', '/admin/tickets/7/close'], ['POST', '/admin/tickets/7/reopen'],
+  ]);
+  assert.equal(log[0].auth, 'Bearer lp_ok');
+  assert.equal(log[4].body, JSON.stringify({ message: 'Hi' }));
+});
+
+test('reading the inbox: every mistake is said in plain words', async () => {
+  const bad = (options, code) => assert.rejects(readInbox({ fetch: server(), edgeUrl: edge, key: 'lp_ok', action: 'forms', ...options }), (e) => e.code === code);
+  await bad({ edgeUrl: 'http://x.example' }, 'origin');
+  await bad({ edgeUrl: 'nonsense' }, 'origin');
+  await bad({ edgeUrl: 'https://me:pw@x.example' }, 'origin');
+  await bad({ key: ' ' }, 'key');
+  await bad({ key: 'lp_wrong' }, 'key');
+  await bad({ action: 'nothing' }, 'request');
+  await bad({ action: 'ticket', id: 'x/../y' }, 'request');
+  await bad({ action: 'ticket', id: '' }, 'request');
+  await assert.rejects(readInbox({ fetch: async () => { throw new Error('offline'); }, edgeUrl: edge, key: 'k', action: 'forms' }), { code: 'unreachable' });
+  await assert.rejects(readInbox({ fetch: async () => new Response('{}', { status: 500 }), edgeUrl: edge, key: 'k', action: 'forms' }), { code: 'unreachable' });
+});
+
+test('route: the inbox answers in the person’s language, and the deploy passes the editor’s address on', async () => {
+  const routes = createRoutes({ fetch: server(), files: nodeFiles, edgeSource: async () => 'x' });
+  assert.deepEqual(await routes.edgeInbox({ edgeUrl: edge, adminKey: 'lp_ok', action: 'forms', lang: 'de' }), { csv: 'a,b\r\n' });
+  assert.equal((await routes.edgeInbox({ edgeUrl: edge, adminKey: 'lp_bad', action: 'forms', lang: 'de' })).error, 'Dieser Admin-Schlüssel stimmt nicht.');
+  const account = fakeAccount();
+  const deployer = createRoutes({ fetch: account.fetch, files: nodeFiles, edgeSource: async () => 'x' });
+  await deployer.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://rosasbakery.com', adminOrigins: 'http://localhost:4000' }, () => {});
+  assert.equal((await uploaded(account.state)).metadata.bindings.find((b) => b.name === 'ADMIN_ORIGINS').text, 'http://localhost:4000');
+});
+
+test('deploy: a retention time sets the setting and a daily schedule', async () => {
+  const { state, cloudflare } = fakeAccount();
+  await deployEdge({ ...base, cloudflare, retentionDays: ' 90 ' });
+  assert.deepEqual(state.schedules, [[{ cron: '17 3 * * *' }]]);
+  assert.equal((await uploaded(state)).metadata.bindings.find((b) => b.name === 'RETENTION_DAYS').text, '90');
+  const routes = createRoutes({ fetch: fakeAccount().fetch, files: nodeFiles, edgeSource: async () => 'x' });
+  const sent = [];
+  await routes.edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://a.example', retentionDays: '0' }, (m) => sent.push(m));
+  assert.match(sent.at(-1).error, /1 und 3650|1 and 3650/);
+});

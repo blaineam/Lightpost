@@ -22,6 +22,23 @@ The page allows posting only to that address, and only that one.
 
 > **Note:** a form service receives what visitors type. Say so in your privacy note.
 
+## Your own Lightpost server: forms, sign-ups, visit counts and a help desk
+
+A static site cannot receive anything. The Lightpost Helper can put one small program in **your own Cloudflare account** that does: see the Helper's section **Forms, sign-ups, visitor counts and a help desk**. It gives you an address like `https://lightpost-edge.you.workers.dev` and an admin key (shown once; keep it safe). Nobody else sees what visitors send.
+
+Then, in **Grow → Forms, sign-ups and visit counts on your own server**, paste the address. After that:
+
+- **Contact:** turn on **Receive messages on my own Lightpost server**. The page shows the form; the message is kept in your account. (The email-app form is used only until the server is set up.)
+- **Email sign-up:** turn on **Collect sign-ups on my own Lightpost server**. The form always asks for permission and the server keeps the exact sentence the person agreed to, with the time. Sign-ups can be passed on to Mailchimp, Buttondown, Kit, MailerLite, a webhook or Shoutfetti (chosen in the Helper), so you do not need a service address.
+- **Help desk:** add a **Help desk** section. A visitor opens a request and gets a private link (it is also saved in the page address, `#ticket=…`); with it they come back to read your reply and write again. Replies from you are sent with the admin key (see the edge API page).
+- **Visit counts:** turn on **Count visits on my own server**. Each page view sends the page and where the visitor came from, without cookies, without any address or browser detail, and not at all for people who send "Do Not Track" or Global Privacy Control. Private (password) pages are never counted. Mention it in your privacy note.
+
+The page allows talking to that one address only. If the server is not set up, visitors see none of these forms and the check-up tells you.
+
+**Reading it all:** in **Grow → Your inbox and visitors**, type the admin key and press **Show my inbox**. You see who is on the site now, today and the last 30 days, the top pages and where people came from, help requests (answer, close or reopen them), form messages and sign-ups (delete one, or download a spreadsheet). The key stays in this browser only if you tick **Remember the key on this computer**. For this to work from the editor, the editor's own address must be one of the addresses the Helper allowed when it set up the server.
+
+> **Note:** all of this needs JavaScript on the visitor's side.
+
 ## Layouts
 
 **Words beside the form**, **Centred**, and **Big buttons, no form** (tappable email, phone and directions, good for a one-page site or a link page).

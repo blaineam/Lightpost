@@ -150,5 +150,19 @@
  "By {0}": "מאת {0}",
  "Older post": "פוסט ישן יותר",
  "Newer post": "פוסט חדש יותר",
- "Table": "טבלה"
+ "Table": "טבלה",
+ "Thank you. Your message was sent.": "תודה. ההודעה שלך נשלחה.",
+ "Thank you. You are on the list.": "תודה. הצטרפת לרשימה.",
+ "Something went wrong. Please try again in a moment.": "משהו השתבש. נסו שוב בעוד רגע.",
+ "Sending…": "שולח…",
+ "Yes, email me news. I can unsubscribe at any time.": "כן, שלחו לי חדשות. אפשר לבטל את המנוי בכל עת.",
+ "Subject": "נושא",
+ "Send request": "שליחת הבקשה",
+ "Keep this link. It is how you will see our answer:": "שמרו את הקישור הזה. כך תראו את התשובה שלנו:",
+ "From us": "מאיתנו",
+ "You": "אתם",
+ "Your reply": "התשובה שלכם",
+ "Send reply": "שליחת תשובה",
+ "We could not find that request.": "לא מצאנו את הבקשה הזו.",
+ "This request is closed. Send a reply to open it again.": "הבקשה הזו סגורה. שלחו תשובה כדי לפתוח אותה שוב."
 }

@@ -303,6 +303,7 @@ export const SECTIONS = {
       text('emailField', 'Email field name', { placeholder: 'email', help: 'Your service’s guide says what it is. Mailchimp uses EMAIL.' }),
       toggle('askName', 'Also ask for a first name', false),
       text('nameField', 'Name field name', { placeholder: 'first_name' }),
+      toggle('useEdge', 'Collect sign-ups on my own Lightpost server', false, { help: 'Set up in the Grow tab under “Forms, sign-ups and visit counts”. Then you do not need a mailing service address above; sign-ups are kept in your own Cloudflare account and can be passed on to your mailing service.' }),
       text('buttonLabel', 'Button text', { placeholder: 'Sign me up' }),
       area('consent', 'Permission sentence people must tick', { placeholder: 'Yes, email me news. I can unsubscribe at any time.' }),
       text('fineprint', 'Reassurance under the button', { placeholder: 'No spam. Unsubscribe any time.' }),
@@ -475,9 +476,18 @@ export const SECTIONS = {
       text('mapPosition', 'Map position (optional)', { placeholder: '51.5007, -0.1246', help: 'Shows a map on the page. Right-click your place in any map and copy the two numbers.' }),
       toggle('mailForm', 'Add a form that opens the visitor’s email app'),
       link('formAction', 'Form service address (optional)', { help: 'Static sites cannot receive form messages on their own. See the guide “Contact forms”.' }),
+      toggle('useEdge', 'Receive messages on my own Lightpost server', false, { help: 'Set up in the Grow tab under “Forms, sign-ups and visit counts”. Messages are kept in your own Cloudflare account.' }),
       text('formButton', 'Send button text', { placeholder: 'Send message' }),
     ],
     sample: { heading: 'Get in touch', text: 'We would love to hear from you.', mailForm: true },
+  },
+  helpdesk: {
+    label: 'Help desk', icon: 'email', description: 'Visitors open a request and come back to see your reply. Needs your own Lightpost server (Grow tab).',
+    fields: [
+      heading, intro,
+      text('buttonLabel', 'Button text', { placeholder: 'Send request' }),
+    ],
+    sample: { heading: 'How can we *help?*', text: 'Tell us what you need. We will answer here, and you can come back any time with your private link.' },
   },
   cta: {
     label: 'Call to action', icon: 'gift', description: 'A bold nudge to do one thing.',
