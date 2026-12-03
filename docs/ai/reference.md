@@ -400,6 +400,7 @@ Rows and columns of words or numbers. Paste straight from a spreadsheet.
 - `header`: true or false. First row is the header.
 - `rowHeads`: true or false. First column names each row.
 - `striped`: true or false. Shade every other row.
+- `filterable`: true or false. Let visitors search the table.
 - `sortable`: true or false. Let visitors sort by a column.
 - `align`: text. Column alignment (optional).
 - `phone`: one of `scroll` `stack`. On a phone.

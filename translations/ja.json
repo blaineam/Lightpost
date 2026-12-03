@@ -3113,5 +3113,10 @@
  "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "このリンクをフィードリーダーにコピーしてください。あなただけのもので、新しく作ると古いものは使えなくなります。",
  "Make my private feed link": "専用フィードのリンクを作る",
  "Stop my private feed": "専用フィードを停止する",
- "Your private feed is switched off.": "専用フィードをオフにしました。"
+ "Your private feed is switched off.": "専用フィードをオフにしました。",
+ "Let visitors search the table": "訪問者が表を検索できるようにする",
+ "Adds a box that hides the rows that do not match.": "一致しない行を隠す入力欄を追加します。",
+ "Search this table": "この表を検索",
+ "No rows match.": "一致する行はありません。",
+ "{n} rows shown": "{n} 行を表示中"
 }

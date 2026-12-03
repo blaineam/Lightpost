@@ -195,6 +195,8 @@
   It is found by the site search, can be translated, and the check-up flags an empty or ragged table.
 - **Import a CSV file** and **Export table (CSV)** buttons in the editor, so a table can round-trip
   through any spreadsheet app.
+- **Searchable tables:** switch on "Let visitors search the table" and a search box hides the
+  rows that do not match, with a "No rows match" note and a spoken count. Printing is unaffected.
 - **Sortable columns:** switch on "Let visitors sort by a column" and the column names become
   buttons that sort ascending, descending and back to your order. Numbers sort as numbers, and
   screen readers are told the sort order.

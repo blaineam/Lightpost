@@ -342,5 +342,8 @@
  "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "העתיקו את הקישור הזה לקורא הפידים שלכם. הוא רק שלכם: יצירת קישור חדש מבטלת את הישן.",
  "Make my private feed link": "יצירת קישור לפיד הפרטי שלי",
  "Stop my private feed": "עצירת הפיד הפרטי שלי",
- "Your private feed is switched off.": "הפיד הפרטי שלך כובה."
+ "Your private feed is switched off.": "הפיד הפרטי שלך כובה.",
+ "Search this table": "חיפוש בטבלה הזו",
+ "No rows match.": "אין שורות תואמות.",
+ "{n} rows shown": "{n} שורות מוצגות"
 }

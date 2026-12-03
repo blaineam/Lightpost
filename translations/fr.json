@@ -3113,5 +3113,10 @@
  "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "Copiez ce lien dans votre lecteur de flux. Il est à vous seul : en créer un nouveau annule l’ancien.",
  "Make my private feed link": "Créer mon lien de flux privé",
  "Stop my private feed": "Arrêter mon flux privé",
- "Your private feed is switched off.": "Votre flux privé est désactivé."
+ "Your private feed is switched off.": "Votre flux privé est désactivé.",
+ "Let visitors search the table": "Laisser les visiteurs chercher dans le tableau",
+ "Adds a box that hides the rows that do not match.": "Ajoute un champ qui masque les lignes sans correspondance.",
+ "Search this table": "Rechercher dans ce tableau",
+ "No rows match.": "Aucune ligne ne correspond.",
+ "{n} rows shown": "{n} lignes affichées"
 }

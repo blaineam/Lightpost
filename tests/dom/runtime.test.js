@@ -82,6 +82,28 @@ test('a sortable table sorts by a column, both ways, and back to the written ord
   assert.equal(order(), 'Pear,apple,Fig,Plum', 'the third tap restores the written order');
 });
 
+test('a searchable table hides rows that do not match, and says so', () => {
+  const page = '<div data-filter hidden><input type="search"><p class="table-filter__none" hidden>none</p><p data-count="{n} shown"></p></div><div><table><tbody><tr><td>Red apple</td></tr><tr><td>Green pear</td></tr></tbody></table></div>';
+  const { document } = setup({ page });
+  const input = document.querySelector('input');
+  const rows = [...document.querySelectorAll('tr')];
+  assert.equal(document.querySelector('[data-filter]').hidden, false);
+  const type = (v) => { input.value = v; input.dispatchEvent(new document.defaultView.Event('input', { bubbles: true })); };
+  type('GREEN pe');
+  assert.deepEqual(rows.map((r) => r.hidden), [true, false]);
+  assert.equal(document.querySelector('[data-count]').textContent, '1 shown');
+  type('zzz');
+  assert.equal(document.querySelector('.table-filter__none').hidden, false);
+  type('');
+  assert.deepEqual(rows.map((r) => r.hidden), [false, false]);
+  assert.equal(document.querySelector('[data-count]').textContent, '');
+});
+
+test('a table filter with no table beside it is left alone', () => {
+  const { document } = setup({ page: '<div data-filter hidden><input></div>' });
+  assert.equal(document.querySelector('[data-filter]').hidden, true);
+});
+
 test('a table without a sort switch is left alone', () => {
   const { document } = setup({ page: '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>' });
   assert.equal(document.querySelector('button'), null);

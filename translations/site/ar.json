@@ -342,5 +342,8 @@
  "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "انسخ هذا الرابط إلى قارئ الخلاصات. إنه لك وحدك: إنشاء رابط جديد يوقف القديم.",
  "Make my private feed link": "أنشئ رابط خلاصتي الخاصة",
  "Stop my private feed": "أوقف خلاصتي الخاصة",
- "Your private feed is switched off.": "تم إيقاف خلاصتك الخاصة."
+ "Your private feed is switched off.": "تم إيقاف خلاصتك الخاصة.",
+ "Search this table": "البحث في هذا الجدول",
+ "No rows match.": "لا توجد صفوف مطابقة.",
+ "{n} rows shown": "{n} صفوف معروضة"
 }

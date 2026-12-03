@@ -666,7 +666,10 @@ const RENDER = {
     const table = width
       ? `<div class="table-scroll data-scroll" tabindex="0" role="region" aria-label="${esc(plainText(label))}"><table class="data-table${s.sortable && head ? ' is-sortable' : ''}${s.striped ? ' is-striped' : ''}${s.phone === 'stack' ? ' is-stacked' : ''}"${s.sortable && head ? ' data-sort' : ''}>${caption}${thead}<tbody>${tbody}</tbody></table></div>`
       : '';
-    return { cls: 'datatable', html: `<div class="wrap">${sectionHead(h, s)}${table}${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
+    const finder = width && s.filterable && body.length > 1
+      ? `<div class="table-filter" data-filter hidden><label>${esc(h.t('Search this table'))}<input type="search" autocomplete="off"></label><p class="table-filter__none" hidden>${esc(h.t('No rows match.'))}</p><p class="sr-only" role="status" data-count="${esc(h.t('{n} rows shown'))}"></p></div>`
+      : '';
+    return { cls: 'datatable', html: `<div class="wrap">${sectionHead(h, s)}${finder}${table}${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
   },
 
   ...eventSections({ sectionHead }),

@@ -106,3 +106,10 @@ test('a sortable table says so, and only when it has a header row', () => {
   assert.ok(!doc(site([table({ data: 'a,b\n1,2', sortable: true, header: false })])).querySelector('[data-sort]'));
   assert.ok(!doc(site([table({ data: 'a,b\n1,2', sortable: false })])).querySelector('[data-sort]'));
 });
+
+test('a searchable table carries a hidden search box, translated', () => {
+  const page = doc(site([table({ data: 'a,b\n1,2\n3,4', filterable: true })]));
+  assert.ok(page.querySelector('[data-filter][hidden] input[type=search]'));
+  assert.ok(!doc(site([table({ data: 'a,b\n1,2', filterable: true })])).querySelector('[data-filter]'), 'one row needs no search');
+  assert.ok(!doc(site([table({ data: 'a,b\n1,2\n3,4', filterable: false })])).querySelector('[data-filter]'));
+});

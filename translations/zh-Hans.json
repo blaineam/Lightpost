@@ -3113,5 +3113,10 @@
  "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "请将此链接复制到你的订阅阅读器。它只属于你：生成新链接会使旧链接失效。",
  "Make my private feed link": "生成我的私人订阅链接",
  "Stop my private feed": "停用我的私人订阅源",
- "Your private feed is switched off.": "你的私人订阅源已关闭。"
+ "Your private feed is switched off.": "你的私人订阅源已关闭。",
+ "Let visitors search the table": "允许访客搜索表格",
+ "Adds a box that hides the rows that do not match.": "添加一个输入框，隐藏不匹配的行。",
+ "Search this table": "搜索此表格",
+ "No rows match.": "没有匹配的行。",
+ "{n} rows shown": "显示 {n} 行"
 }

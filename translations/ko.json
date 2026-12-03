@@ -3113,5 +3113,10 @@
  "Copy this link into your feed reader. It is yours alone: making a new one stops the old one.": "이 링크를 피드 리더에 복사하세요. 본인만의 링크이며, 새로 만들면 이전 링크는 작동하지 않습니다.",
  "Make my private feed link": "내 전용 피드 링크 만들기",
  "Stop my private feed": "내 전용 피드 중지",
- "Your private feed is switched off.": "전용 피드를 껐습니다."
+ "Your private feed is switched off.": "전용 피드를 껐습니다.",
+ "Let visitors search the table": "방문자가 표를 검색하게 하기",
+ "Adds a box that hides the rows that do not match.": "일치하지 않는 행을 숨기는 입력란을 추가합니다.",
+ "Search this table": "이 표 검색",
+ "No rows match.": "일치하는 행이 없습니다.",
+ "{n} rows shown": "{n}개 행 표시 중"
 }

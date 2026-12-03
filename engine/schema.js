@@ -381,6 +381,7 @@ export const SECTIONS = {
       toggle('header', 'First row is the header', true),
       toggle('rowHeads', 'First column names each row', false),
       toggle('striped', 'Shade every other row', false),
+      toggle('filterable', 'Let visitors search the table', false, { help: 'Adds a box that hides the rows that do not match.' }),
       toggle('sortable', 'Let visitors sort by a column', false, { help: 'The column names become buttons. Needs a header row.' }),
       text('align', 'Column alignment (optional)', { placeholder: 'left | right | center', help: 'One word per column, separated by |. Columns of numbers line up on the right by themselves.' }),
       select('phone', 'On a phone', [['scroll', 'Scroll sideways'], ['stack', 'Stack each row']]),

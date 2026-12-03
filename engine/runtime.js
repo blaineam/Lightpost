@@ -294,6 +294,27 @@ export function enhance(window, scope) {
     pick(0);
   }
 
+  // Tables whose owner lets visitors search: typing hides the rows without the words.
+  for (const box of all('[data-filter]')) {
+    const table = box.nextElementSibling?.querySelector('tbody');
+    if (!table) continue;
+    const input = box.querySelector('input');
+    const none = box.querySelector('.table-filter__none');
+    const status = box.querySelector('[data-count]');
+    input.addEventListener('input', () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const row of table.rows) {
+        const text = row.textContent.toLowerCase();
+        row.hidden = !words.every((word) => text.includes(word));
+        if (!row.hidden) shown += 1;
+      }
+      none.hidden = shown > 0;
+      status.textContent = words.length ? status.dataset.count.replace('{n}', shown) : '';
+    });
+    box.hidden = false;
+  }
+
   // Tables whose owner lets visitors sort: each column name becomes a button
   // that cycles ascending, descending, and back to the written order.
   for (const table of all('table[data-sort]')) {

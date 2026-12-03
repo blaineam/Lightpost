@@ -506,6 +506,11 @@ a.card__row:hover .card__title{text-decoration:underline}
 .data-table th[aria-sort=ascending] .sort::after{content:"\\25B2";font-size:.7em}
 .data-table th[aria-sort=descending] .sort::after{content:"\\25BC";font-size:.7em}
 .data-table th[aria-sort=none] .sort::after{content:"\\21C5";font-size:.8em;opacity:.55}
+.table-filter{max-width:22rem;margin:0 auto 1rem}
+.table-filter label{display:grid;gap:.3rem;font-weight:600;font-size:.92em}
+.table-filter input{font:inherit;padding:.6rem .8rem;border:1px solid var(--control);border-radius:var(--radius-btn);background:var(--bg);color:var(--text)}
+.table-filter__none{color:var(--muted);margin:.6rem 0 0}
+.data-table tr[hidden]{display:none}
 .data-scroll{max-width:100%}
 .data-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:600px){
@@ -1006,6 +1011,7 @@ tfoot{display:table-footer-group}
 th,td{border-bottom:.5pt solid #8a8a8a!important}
 thead th{border-bottom:1.25pt solid #111!important;font-weight:700}
 .data-table .sort::after{content:none!important}
+.table-filter{display:none!important}
 .data-table.is-striped tbody tr:nth-child(even){background:#f0f0f0!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .data-table.is-stacked,.data-table.is-stacked tbody{display:table!important}
 .data-table.is-stacked tbody{display:table-row-group!important}
