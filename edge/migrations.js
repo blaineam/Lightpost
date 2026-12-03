@@ -83,7 +83,7 @@ export const MIGRATIONS = [
   },
   {
     // Subscriber publications: a private feed per member (kept only as a hash) and the details a feed needs about a locked post.
-    name: '0021_member_feed',
+    name: '0022_member_feed',
     statements: [
       "ALTER TABLE members ADD COLUMN feed_hash TEXT NOT NULL DEFAULT ''",
       'CREATE INDEX members_by_feed ON members (feed_hash)',

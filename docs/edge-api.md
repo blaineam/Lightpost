@@ -242,7 +242,7 @@ Notices to `WEBHOOK_URL`: `{ type: "booking" | "rsvp" | "order" | "gift", id, â€
 ## Members and customer accounts
 
 Visitors sign up to the owner's site, sign in without a password (or with one), open locked content and see
-their orders and subscriptions. Migrations `0020_members` and `0021_member_feed`. Settings (all optional):
+their orders and subscriptions. Migrations `0020_members` and `0022_member_feed`. Settings (all optional):
 
 | Binding | Kind | Meaning |
 |---|---|---|

@@ -14,7 +14,7 @@
   The server enforces it and tells a visitor who is too early when it opens.
 - **A private feed for each subscriber** (RSS with the full text of the posts they may read), made from the account page behind a
   secret address that is stored only as a hash, replaceable and stoppable.
-- Edge: migration `0021_member_feed`, `POST/DELETE /m/feed`, `GET /m/feed/<secret>`, locked content of kind `post`, rules with
+- Edge: migration `0022_member_feed`, `POST/DELETE /m/feed`, `GET /m/feed/<secret>`, locked content of kind `post`, rules with
   `from` and `drip`. Documented in the edge API page and the members guide; translated into all nine languages.
 
 ## Members areas and customer accounts
