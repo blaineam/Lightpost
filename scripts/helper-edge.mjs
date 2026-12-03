@@ -279,13 +279,21 @@ const TXT = async (fetch, name) => {
 
 /**
  * Are the public records that keep member mail out of spam in place? SPF and DMARC for the sending
- * domain, and DKIM where the service's record name is known (Resend). Answers null when DNS cannot be asked.
+ * domain, and DKIM where the service's record names are the same for everyone (Resend, Brevo). Answers null when DNS cannot be asked.
  */
+/** The DKIM record names a mail service uses for every account. Postmark gives each account its own, so it is not here. */
+const DKIM_SELECTORS = { resend: ['resend'], brevo: ['brevo1', 'brevo2'] };
+
 export async function mailDns({ fetch, domain, provider = '' }) {
   try {
     const spf = (await TXT(fetch, domain)).filter((t) => /^v=spf1\b/i.test(t)).length;
     const dmarc = (await TXT(fetch, `_dmarc.${domain}`)).some((t) => /^v=DMARC1\b/i.test(t));
-    const dkim = provider === 'resend' ? ((await TXT(fetch, `resend._domainkey.${domain}`)).some((t) => /\bp=/.test(t)) ? 'ok' : 'missing') : 'unknown';
+    const selectors = DKIM_SELECTORS[provider];
+    let dkim = 'unknown';
+    if (selectors) {
+      const found = await Promise.all(selectors.map(async (name) => (await TXT(fetch, `${name}._domainkey.${domain}`)).some((t) => /\bp=/.test(t))));
+      dkim = found.every(Boolean) ? 'ok' : 'missing';
+    }
     return { domain, spf: spf === 1 ? 'ok' : spf ? 'many' : 'missing', dmarc: dmarc ? 'ok' : 'missing', dkim };
   } catch {
     return null;

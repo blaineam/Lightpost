@@ -1,5 +1,12 @@
 # Changes
 
+## Check my server: signing records for Brevo, and what to do next
+
+- **Check my server** now checks the DKIM signing records for **Brevo** too (`brevo1` and `brevo2`, both must be there), as well as Resend.
+  Postmark gives every account its own record name, so the Helper says it cannot check that one and tells you where to confirm it.
+  When a record is missing it now walks you through adding it: open the mail service, go to its domains page, copy each record into your
+  domain's DNS, and press the button again. Documented and translated into all nine languages.
+
 ## A thank-you list for the gift registry
 
 - **Download thank-you list** and **Print the thank-you list** under the registry: one line for each guest with every gift they chose, how

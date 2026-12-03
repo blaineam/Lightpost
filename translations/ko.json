@@ -3464,5 +3464,7 @@
  "The file is complete and safe to restore.": "파일이 온전하며 안전하게 복원할 수 있습니다.",
  "This backup": "이 백업",
  "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "이 백업에는 사진 파일 {0}개가 없습니다. 복원하면 빈 곳이 생깁니다.",
- "This file has no list of contents, so it may be an older kind of backup.": "이 파일에는 내용 목록이 없어서 오래된 형식의 백업일 수 있습니다."
+ "This file has no list of contents, so it may be an older kind of backup.": "이 파일에는 내용 목록이 없어서 오래된 형식의 백업일 수 있습니다.",
+ "To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.": "추가하려면 {0}을(를) 열고 도메인 페이지로 이동해, {1}에 대해 표시되는 레코드를 각각 도메인의 DNS 설정에 복사하세요. 그런 다음 ‘내 서버 확인’을 다시 누르세요.",
+ "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0}은(는) 계정마다 서명 레코드가 달라서 도우미가 확인할 수 없습니다. {0}을(를) 열고 도메인 페이지로 이동해 {1}이(가) 확인됨으로 표시되는지 보세요."
 }

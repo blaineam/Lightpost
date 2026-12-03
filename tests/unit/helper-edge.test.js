@@ -559,6 +559,10 @@ test('mail records: SPF, DMARC and (for Resend) DKIM are looked up, and trouble 
   assert.deepEqual(await mailDns({ fetch: dnsFor(good), domain: 'rosas.com', provider: 'resend' }), { domain: 'rosas.com', spf: 'ok', dmarc: 'ok', dkim: 'ok' });
   assert.deepEqual(await mailDns({ fetch: dnsFor(good), domain: 'rosas.com', provider: 'postmark' }), { domain: 'rosas.com', spf: 'ok', dmarc: 'ok', dkim: 'unknown' });
   assert.deepEqual(await mailDns({ fetch: dnsFor({ 'a.com': ['"v=spf1 a"', '"v=spf1 mx"', '"google-site-verification=x"'] }), domain: 'a.com', provider: 'resend' }), { domain: 'a.com', spf: 'many', dmarc: 'missing', dkim: 'missing' });
+  // Brevo signs with two records, and both must be there.
+  const brevo = { 'brevo1._domainkey.rosas.com': ['"p=AAA"'], 'brevo2._domainkey.rosas.com': ['"p=BBB"'] };
+  assert.equal((await mailDns({ fetch: dnsFor(brevo), domain: 'rosas.com', provider: 'brevo' })).dkim, 'ok');
+  assert.equal((await mailDns({ fetch: dnsFor({ 'brevo1._domainkey.rosas.com': brevo['brevo1._domainkey.rosas.com'] }), domain: 'rosas.com', provider: 'brevo' })).dkim, 'missing');
   assert.deepEqual(await mailDns({ fetch: dnsFor({}), domain: 'b.com' }), { domain: 'b.com', spf: 'missing', dmarc: 'missing', dkim: 'unknown' });
   assert.equal(await mailDns({ fetch: dnsFor({}, { fail: true }), domain: 'c.com' }), null);
   assert.equal(await mailDns({ fetch: dnsFor(500), domain: 'c.com' }), null);

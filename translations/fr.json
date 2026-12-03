@@ -3464,5 +3464,7 @@
  "The file is complete and safe to restore.": "Le fichier est complet et peut être restauré sans risque.",
  "This backup": "Cette sauvegarde",
  "This backup is missing {0} picture file(s). Restoring it would leave gaps.": "Il manque {0} fichier(s) image dans cette sauvegarde. La restaurer laisserait des trous.",
- "This file has no list of contents, so it may be an older kind of backup.": "Ce fichier n’a pas de liste de contenu, il s’agit peut-être d’une ancienne sorte de sauvegarde."
+ "This file has no list of contents, so it may be an older kind of backup.": "Ce fichier n’a pas de liste de contenu, il s’agit peut-être d’une ancienne sorte de sauvegarde.",
+ "To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.": "Pour l’ajouter : ouvrez {0}, allez à sa page des domaines et copiez chaque enregistrement qu’il indique pour {1} dans les réglages DNS de votre domaine. Puis appuyez de nouveau sur « Vérifier mon serveur ».",
+ "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} donne à chaque compte son propre enregistrement de signature, l’Assistant ne peut donc pas le vérifier. Ouvrez {0}, allez à sa page des domaines et vérifiez que {1} est indiqué comme vérifié."
 }
