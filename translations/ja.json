@@ -3469,5 +3469,16 @@
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} はアカウントごとに別の署名レコードを使うため、ヘルパーでは確認できません。{0} を開いてドメインのページに進み、{1} が「確認済み」になっているかをご確認ください。",
  "What changed": "変更点",
  "Keep the first column in view when scrolling sideways": "横にスクロールしても最初の列を表示したままにする",
- "Helps on phones when the table is wider than the screen.": "表が画面より広いスマートフォンで役立ちます。"
+ "Helps on phones when the table is wider than the screen.": "表が画面より広いスマートフォンで役立ちます。",
+ "Find or erase one person": "特定の人を探す・消去する",
+ "Show what is held about them": "その人について保存している内容を表示",
+ "Erase them": "その人を消去",
+ "Nothing is held under that address.": "このアドレスで保存されているものはありません。",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "その人について保存している内容：フォームのメッセージ {0} 件、登録 {1} 件、ヘルプのリクエスト {2} 件、予約 {3} 件、招待への返信 {4} 件、注文 {5} 件、ギフトの予約 {6} 件、会員アカウント {7} 件。",
+ "This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.": "{0} について保存されているすべてを完全に消去します。元に戻せません。登録の転送先のサービスやバックアップには及びません。",
+ "Erase for good": "完全に消去する",
+ "Erased: {0} items.": "消去しました：{0} 件。",
+ "Their member account was kept. Tick the box to remove it too.": "会員アカウントは残しています。あわせて削除するにはチェックを入れてください。",
+ "Type their email address.": "その人のメールアドレスを入力してください。",
+ "A subscription still bills this member, so nothing was erased. End it first.": "この会員にはまだ定期購入の請求が続いているため、何も消去していません。先に定期購入を終了してください。"
 }

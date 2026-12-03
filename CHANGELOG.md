@@ -6,6 +6,13 @@
   in, and when Microsoft still refuses it says so in plain words (usually an expired or mis-copied client secret) and that nothing was
   submitted. The release itself and every build were never affected. Documented in `docs/DEVELOPING.md`.
 
+## The Helper can find and erase one person
+
+- In the Helper, **Find or erase one person**: type an email address to see what your server holds under it (form messages, sign-ups,
+  help requests, bookings, replies, orders, gift claims, member accounts), or erase it all. Erasing asks once more first, and the member
+  account is removed only if you tick its box. If a subscription still bills them, nothing is erased and you are told why.
+  Translated into all eight languages; the address is sent in the request body, never in a web address.
+
 ## The weekly check-up finds dead links to other websites
 
 - The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone

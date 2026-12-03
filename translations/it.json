@@ -3469,5 +3469,16 @@
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} dà a ogni account un proprio record di firma, quindi l’Assistente non può controllarlo. Apri {0}, vai alla sua pagina dei domini e verifica che {1} risulti verificato.",
  "What changed": "Cosa è cambiato",
  "Keep the first column in view when scrolling sideways": "Mantieni visibile la prima colonna scorrendo di lato",
- "Helps on phones when the table is wider than the screen.": "Utile sul telefono quando la tabella è più larga dello schermo."
+ "Helps on phones when the table is wider than the screen.": "Utile sul telefono quando la tabella è più larga dello schermo.",
+ "Find or erase one person": "Trova o cancella una persona",
+ "Show what is held about them": "Mostra cosa è conservato su di lei",
+ "Erase them": "Cancellala",
+ "Nothing is held under that address.": "Non è conservato nulla con questo indirizzo.",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "Conservato su di lei: {0} messaggi di modulo, {1} iscrizioni, {2} richieste di aiuto, {3} prenotazioni, {4} risposte a inviti, {5} ordini, {6} prenotazioni regalo, {7} account socio.",
+ "This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.": "Questo cancella per sempre tutto ciò che è conservato su {0}. Non si può annullare. Non raggiunge i servizi a cui è stata inoltrata un’iscrizione né i backup.",
+ "Erase for good": "Cancella per sempre",
+ "Erased: {0} items.": "Cancellati: {0} elementi.",
+ "Their member account was kept. Tick the box to remove it too.": "Il suo account socio è stato mantenuto. Spunta la casella per rimuoverlo.",
+ "Type their email address.": "Scrivi il suo indirizzo e-mail.",
+ "A subscription still bills this member, so nothing was erased. End it first.": "Un abbonamento viene ancora addebitato a questo socio, quindi non è stato cancellato nulla. Terminalo prima."
 }

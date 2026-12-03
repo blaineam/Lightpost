@@ -3469,5 +3469,16 @@
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} dá a cada conta o seu próprio registro de assinatura, então o Assistente não consegue verificá-lo. Abra {0}, vá à página de domínios e confirme que {1} aparece como verificado.",
  "What changed": "O que mudou",
  "Keep the first column in view when scrolling sideways": "Manter a primeira coluna visível ao rolar para o lado",
- "Helps on phones when the table is wider than the screen.": "Ajuda no celular quando a tabela é mais larga que a tela."
+ "Helps on phones when the table is wider than the screen.": "Ajuda no celular quando a tabela é mais larga que a tela.",
+ "Find or erase one person": "Encontrar ou apagar uma pessoa",
+ "Show what is held about them": "Mostrar o que está guardado sobre ela",
+ "Erase them": "Apagar a pessoa",
+ "Nothing is held under that address.": "Nada está guardado com esse endereço.",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "Guardado sobre ela: {0} mensagens de formulário, {1} inscrições, {2} pedidos de ajuda, {3} reservas, {4} respostas a convites, {5} pedidos, {6} reservas de presentes, {7} contas de membro.",
+ "This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.": "Isso apaga para sempre tudo o que está guardado sobre {0}. Não dá para desfazer. Não alcança os serviços para onde uma inscrição foi enviada nem os backups.",
+ "Erase for good": "Apagar para sempre",
+ "Erased: {0} items.": "Apagados: {0} itens.",
+ "Their member account was kept. Tick the box to remove it too.": "A conta de membro dela foi mantida. Marque a caixa para removê-la também.",
+ "Type their email address.": "Digite o e-mail da pessoa.",
+ "A subscription still bills this member, so nothing was erased. End it first.": "Uma assinatura ainda é cobrada deste membro, então nada foi apagado. Encerre-a primeiro."
 }

@@ -3469,5 +3469,16 @@
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} da a cada cuenta su propio registro de firma, así que el Asistente no puede comprobarlo. Abre {0}, ve a su página de dominios y asegúrate de que {1} aparece como verificado.",
  "What changed": "Qué ha cambiado",
  "Keep the first column in view when scrolling sideways": "Mantener visible la primera columna al desplazar de lado",
- "Helps on phones when the table is wider than the screen.": "Ayuda en el móvil cuando la tabla es más ancha que la pantalla."
+ "Helps on phones when the table is wider than the screen.": "Ayuda en el móvil cuando la tabla es más ancha que la pantalla.",
+ "Find or erase one person": "Buscar o borrar a una persona",
+ "Show what is held about them": "Mostrar lo que se guarda sobre ella",
+ "Erase them": "Borrarla",
+ "Nothing is held under that address.": "No se guarda nada con esa dirección.",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "Guardado sobre ella: {0} mensajes de formulario, {1} suscripciones, {2} solicitudes de ayuda, {3} reservas, {4} respuestas a invitaciones, {5} pedidos, {6} reservas de regalos, {7} cuentas de socio.",
+ "This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.": "Esto borra para siempre todo lo que se guarda sobre {0}. No se puede deshacer. No llega a los servicios a los que se envió una suscripción ni a las copias de seguridad.",
+ "Erase for good": "Borrar para siempre",
+ "Erased: {0} items.": "Borrados: {0} elementos.",
+ "Their member account was kept. Tick the box to remove it too.": "Su cuenta de socio se conservó. Marca la casilla para quitarla también.",
+ "Type their email address.": "Escribe su dirección de correo.",
+ "A subscription still bills this member, so nothing was erased. End it first.": "Una suscripción sigue cobrando a este socio, así que no se borró nada. Termínala primero."
 }

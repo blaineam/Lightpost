@@ -319,32 +319,38 @@ const ACTIONS = {
   close: ['POST', (id) => `/admin/tickets/${id}/close`],
   reopen: ['POST', (id) => `/admin/tickets/${id}/reopen`],
   testMail: ['POST', () => '/admin/members/test-mail'],
+  personExport: ['POST', () => '/admin/person/export'],
+  personErase: ['POST', () => '/admin/person/erase'],
 };
 
 /**
  * Reads the owner's own server with their admin key, for the Helper's downloads and help requests.
  * Answers `{ csv }` for the two spreadsheets and the server's own JSON for everything else.
  */
-export async function readInbox({ fetch, edgeUrl, key, action, id = '', message = '', to = '' }) {
+export async function readInbox({ fetch, edgeUrl, key, action, id = '', message = '', to = '', email = '', members = false }) {
   const origin = edgeOriginOf(edgeUrl);
   if (!origin) throw new EdgeError('Type the address of your Lightpost server, like https://lightpost-edge.you.workers.dev.', 'origin');
   if (!String(key ?? '').trim()) throw new EdgeError('Type your admin key.', 'key');
   const [method, path] = ACTIONS[action] ?? [];
   if (action === 'testMail' && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(to).trim())) throw new EdgeError('Type your own email address, to send the test to.', 'request');
+  const person = action === 'personExport' || action === 'personErase';
+  if (person && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(email).trim())) throw new EdgeError('Type their email address.', 'request');
   const needsId = ['ticket', 'reply', 'close', 'reopen'].includes(action);
   if (!path || (needsId && !/^\d{1,15}$/.test(String(id)))) throw new EdgeError('That request could not be found.', 'request');
   let response;
   try {
     response = await fetch(`${origin}${path(id)}`, {
       method,
-      headers: { authorization: `Bearer ${String(key).trim()}`, ...(['reply', 'testMail'].includes(action) && { 'content-type': 'application/json' }) },
+      headers: { authorization: `Bearer ${String(key).trim()}`, ...((person || ['reply', 'testMail'].includes(action)) && { 'content-type': 'application/json' }) },
       ...(action === 'reply' && { body: JSON.stringify({ message: String(message) }) }),
       ...(action === 'testMail' && { body: JSON.stringify({ to: String(to).trim() }) }),
+      ...(person && { body: JSON.stringify({ email: String(email).trim(), ...(action === 'personErase' && { members: members === true }) }) }),
     });
   } catch {
     throw new EdgeError('Your server did not answer. Check the address.', 'unreachable');
   }
   if (response.status === 401) throw new EdgeError('That admin key is not right.', 'key');
+  if (response.status === 409 && action === 'personErase') throw new EdgeError('A subscription still bills this member, so nothing was erased. End it first.', 'subscription');
   if (!response.ok) throw new EdgeError('Your server did not answer. Check the address.', 'unreachable');
   return action === 'forms' || action === 'subscribers' ? { csv: await response.text() } : response.json();
 }

@@ -3469,5 +3469,16 @@
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} 为每个账户提供各自的签名记录，所以助手无法检查。请打开 {0}，进入域名页面，确认 {1} 显示为已验证。",
  "What changed": "更新内容",
  "Keep the first column in view when scrolling sideways": "横向滚动时保持第一列可见",
- "Helps on phones when the table is wider than the screen.": "当表格比屏幕宽时，在手机上很有用。"
+ "Helps on phones when the table is wider than the screen.": "当表格比屏幕宽时，在手机上很有用。",
+ "Find or erase one person": "查找或清除某个人",
+ "Show what is held about them": "显示已保存的关于他们的内容",
+ "Erase them": "清除他们",
+ "Nothing is held under that address.": "此地址下没有保存任何内容。",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "已保存的关于他们的内容：表单留言 {0} 条、订阅 {1} 个、求助请求 {2} 个、预订 {3} 个、邀请回复 {4} 个、订单 {5} 个、礼物预订 {6} 个、会员账户 {7} 个。",
+ "This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.": "这将永久清除所有关于 {0} 的内容，且无法撤销。已转交给其他服务的订阅信息以及备份不在其内。",
+ "Erase for good": "永久清除",
+ "Erased: {0} items.": "已清除：{0} 项。",
+ "Their member account was kept. Tick the box to remove it too.": "他们的会员账户已保留。勾选复选框可一并移除。",
+ "Type their email address.": "请输入他们的电子邮箱地址。",
+ "A subscription still bills this member, so nothing was erased. End it first.": "这位会员仍有订阅在扣费，所以没有清除任何内容。请先终止订阅。"
 }

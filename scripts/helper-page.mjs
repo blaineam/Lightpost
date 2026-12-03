@@ -42,6 +42,9 @@ export const CLIENT_TEXT = [
   'Fix this first',
   'Setting up…', 'Nothing has been changed yet. This is what an update will do:', 'Kept: {0}', 'Changed: {0}', 'Added: {0}', 'Cleared: {0}', 'A new admin key will replace the old one. The old one stops working.', 'Go ahead and update',
   'Reading…', 'Your server did not answer. Check the address.', 'Your server answers (version {0}).', 'Type your admin key too, to check the rest.', 'The admin key works.', 'The database is ready.', 'The database is not ready. Run the setup again.', 'The database is missing updates: {0}. Run the setup again.', 'Websites allowed to use it: {0}', 'Sign-ups are passed on to {0}.', 'Sign-ups are only kept on your server.', 'Form messages are also sent to your webhook.', 'Form messages and closed help requests are deleted after {0} days.', 'Nothing is deleted automatically.', 'Send myself a test member email', 'Your own email address, for a test member email', 'Member emails are not set up yet, so nothing was sent.', 'A test email was sent. Look in your inbox, and your spam folder.', 'Your mail service did not accept the test email. Check its key and the “from” address.', 'To add it, make a TXT record named {0} with this value: {1}', 'To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.', '{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.', 'SPF for {0} is in place.', '{0} has more than one SPF record. Keep only one, or mail may be rejected.', '{0} has no SPF record. Your mail service shows the one to add.', 'DMARC for {0} is in place.', '{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.', 'The signing record (DKIM) for {0} is in place.', 'The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.', 'Members get their sign-in emails through {0}.', 'Member emails are not set up. You only need this if you have a members area.', 'Paid memberships are connected to {0}.', 'No payment service is connected. You only need this for paid memberships.', 'Copy', 'Copied', 'Nothing yet.', 'You', 'From us', 'Close request', 'Reopen request', 'Send reply',
+  'Nothing is held under that address.', 'Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.',
+  'This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.', 'Erase for good', 'Erased: {0} items.', 'Their member account was kept. Tick the box to remove it too.',
+  'Type their email address.', 'A subscription still bills this member, so nothing was erased. End it first.',
   'Your Worker is ready at:', 'The editor reads your inbox at this address:',
   'Your admin key. It is shown only once, so copy it somewhere safe now:',
   'Updated. Your admin key is unchanged.',
@@ -173,6 +176,12 @@ ${field('inboxUrl', 'Your Lightpost server address', OFF)}
 ${field('mailTo', 'Your own email address, for a test member email', OFF)}
 <button id="inboxMail" type="button">${words('Send myself a test member email')}</button>
 <div id="inboxOut" role="status" aria-live="polite"></div>
+<h2>${words('Find or erase one person')}</h2>
+${field('personEmail', 'Their email address', OFF)}
+<label><input id="personMembers" type="checkbox"> ${words('Also remove their member account')}</label>
+<button id="personFind" type="button">${words('Show what is held about them')}</button>
+<button id="personErase" type="button">${words('Erase them')}</button>
+<div id="personOut" role="status" aria-live="polite"></div>
 </main>
 ${app ? '<script src="app.js"></script>\n<script>' : `<script nonce="${nonce}">`}
 const $ = (id) => document.getElementById(id);
@@ -440,6 +449,39 @@ $('inboxMail').addEventListener('click', async () => {
     else if (found.sent) say('p', tr('A test email was sent. Look in your inbox, and your spam folder.'), 'good');
     else say('p', tr('Your mail service did not accept the test email. Check its key and the “from” address.'), 'bad');
   } catch (error) { inboxOut.replaceChildren(); fail(error); }
+});
+const personOut = $('personOut');
+const personSay = (tag, text, cls) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; personOut.append(el); return el; };
+const personAsk = (action, extra = {}) => ask(action, { email: value('personEmail'), ...extra });
+const total = (list) => Object.values(list).reduce((sum, n) => sum + (Number(n) || 0), 0);
+$('personFind').addEventListener('click', async () => {
+  personOut.replaceChildren(); personSay('p', tr('Reading…'));
+  try {
+    const found = await personAsk('personExport');
+    const n = (key) => (Array.isArray(found[key]) ? found[key].length : 0);
+    personOut.replaceChildren();
+    const counts = ['forms', 'subscribers', 'tickets', 'bookings', 'rsvps', 'orders', 'claims', 'members'].map(n);
+    if (!counts.some(Boolean)) { personSay('p', tr('Nothing is held under that address.'), 'good'); return; }
+    personSay('p', tr('Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.', ...counts));
+    const box = document.createElement('textarea'); box.readOnly = true; box.rows = 10; box.value = JSON.stringify(found, null, 2); personOut.append(box);
+  } catch (error) { personOut.replaceChildren(); personSay('p', error.message, 'bad'); }
+});
+$('personErase').addEventListener('click', async () => {
+  personOut.replaceChildren();
+  try {
+    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value('personEmail'))) throw new Error(tr('Type their email address.'));
+    personSay('p', tr('This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.', value('personEmail')), 'bad');
+    const go = personSay('button', tr('Erase for good')); go.type = 'button';
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      try {
+        const done = await personAsk('personErase', { members: $('personMembers').checked });
+        personOut.replaceChildren();
+        personSay('p', tr('Erased: {0} items.', total(done.deleted ?? {})), 'good');
+        if (done.membersKept) personSay('p', tr('Their member account was kept. Tick the box to remove it too.'));
+      } catch (error) { personOut.replaceChildren(); personSay('p', error.message, 'bad'); }
+    });
+  } catch (error) { personSay('p', error.message, 'bad'); }
 });
 $('inboxForms').addEventListener('click', () => showCsv('forms'));
 $('inboxSubs').addEventListener('click', () => showCsv('subscribers'));

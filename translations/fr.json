@@ -3469,5 +3469,16 @@
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} donne à chaque compte son propre enregistrement de signature, l’Assistant ne peut donc pas le vérifier. Ouvrez {0}, allez à sa page des domaines et vérifiez que {1} est indiqué comme vérifié.",
  "What changed": "Ce qui a changé",
  "Keep the first column in view when scrolling sideways": "Garder la première colonne visible en faisant défiler sur le côté",
- "Helps on phones when the table is wider than the screen.": "Utile sur mobile quand le tableau est plus large que l’écran."
+ "Helps on phones when the table is wider than the screen.": "Utile sur mobile quand le tableau est plus large que l’écran.",
+ "Find or erase one person": "Trouver ou effacer une personne",
+ "Show what is held about them": "Afficher ce qui est conservé sur elle",
+ "Erase them": "L’effacer",
+ "Nothing is held under that address.": "Rien n’est conservé sous cette adresse.",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "Conservé sur elle : {0} messages de formulaire, {1} inscriptions, {2} demandes d’aide, {3} réservations, {4} réponses à des invitations, {5} commandes, {6} réservations de cadeaux, {7} comptes membre.",
+ "This erases everything held about {0} for good. It cannot be undone. It does not reach services a sign-up was passed on to, nor backups.": "Cela efface définitivement tout ce qui est conservé sur {0}. C’est irréversible. Cela n’atteint ni les services auxquels une inscription a été transmise, ni les sauvegardes.",
+ "Erase for good": "Effacer définitivement",
+ "Erased: {0} items.": "Effacés : {0} éléments.",
+ "Their member account was kept. Tick the box to remove it too.": "Son compte membre a été conservé. Cochez la case pour le supprimer aussi.",
+ "Type their email address.": "Saisissez son adresse e-mail.",
+ "A subscription still bills this member, so nothing was erased. End it first.": "Un abonnement est encore facturé à ce membre, donc rien n’a été effacé. Mettez-y fin d’abord."
 }

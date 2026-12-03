@@ -220,6 +220,9 @@ test('the Helper page has the edge section, with its words, its route and the ex
   assert.match(html, /needsConfirm/);
   assert.match(html, /Go ahead and update/);
   assert.match(html, /id="inboxTest"/);
+  assert.match(html, /id="personFind"/);
+  assert.match(html, /id="personErase"/);
+  assert.match(html, /id="personMembers"/);
   assert.match(html, /\/api\/edge\/test/);
   assert.match(helperPage({ secret: 'S', nonce: 'N', links: { template: 'x', github: 'y', cloudflare: 'https://plain' } }), /href="https:\/\/plain"/);
 });
@@ -261,6 +264,28 @@ test('a test member email goes only to the address the owner typed, and only whe
     await assert.rejects(() => call({ to }), (error) => error.code === 'request', String(to));
   }
   assert.equal(log.length, 1, 'nothing was sent for a bad address');
+});
+
+test('one person can be found and erased from the Helper: the address goes in the body, only a real address is sent', async () => {
+  const log = [];
+  const call = (options) => readInbox({ fetch: server(log), edgeUrl: edge, key: 'lp_ok', ...options });
+  await call({ action: 'personExport', email: ' rosa@example.test ' });
+  await call({ action: 'personErase', email: 'rosa@example.test' });
+  await call({ action: 'personErase', email: 'rosa@example.test', members: true });
+  await call({ action: 'personErase', email: 'rosa@example.test', members: 'yes' });
+  assert.deepEqual(log.map((c) => [c.method, c.url, c.body]), [
+    ['POST', `${edge}/admin/person/export`, JSON.stringify({ email: 'rosa@example.test' })],
+    ['POST', `${edge}/admin/person/erase`, JSON.stringify({ email: 'rosa@example.test', members: false })],
+    ['POST', `${edge}/admin/person/erase`, JSON.stringify({ email: 'rosa@example.test', members: true })],
+    ['POST', `${edge}/admin/person/erase`, JSON.stringify({ email: 'rosa@example.test', members: false })],
+  ]);
+  for (const email of ['', 'rosa', 'a@b', 'a b@c.d', 'a@b.c, d@e.f', undefined]) {
+    await assert.rejects(() => call({ action: 'personErase', email }), (error) => error.code === 'request', String(email));
+  }
+  assert.equal(log.length, 4, 'nothing was sent for a bad address');
+  const billing = async (url, init) => (init.headers.authorization === 'Bearer lp_ok' ? new Response('{"error":"subscription_active"}', { status: 409 }) : new Response('{}', { status: 401 }));
+  await assert.rejects(readInbox({ fetch: billing, edgeUrl: edge, key: 'lp_ok', action: 'personErase', email: 'rosa@example.test', members: true }), (error) => error.code === 'subscription' && /still bills/.test(error.message));
+  await assert.rejects(readInbox({ fetch: billing, edgeUrl: edge, key: 'lp_ok', action: 'personExport', email: 'rosa@example.test' }), (error) => error.code === 'unreachable');
 });
 
 test('reading the inbox: every mistake is said in plain words', async () => {
