@@ -1889,6 +1889,10 @@ test('backups show when the last one was made and can remind you', async () => {
   await t.tab('publish');
   await until(() => /No backup made on this device yet/.test(t.$('.help[role="status"]')?.textContent ?? ''), 'none yet');
   await until(() => t.$('select option[value="30"]'), 'schedule');
+  const every = t.$('select option[value="30"]').parentNode;
+  every.value = '30';
+  every.dispatchEvent(new every.ownerDocument.defaultView.Event('change'));
+  await until(async () => (await t.app.project.backupSchedule()).every === 30, 'reminder saved');
   await t.app.project.setBackupEvery(7);
   await t.app.remindBackup();
   assert.match(t.toasts(), /not made a backup yet/);
