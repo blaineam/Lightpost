@@ -846,6 +846,9 @@ a.card__row:hover .card__title{text-decoration:underline}
    Giving it no width of its own and the full width as its minimum keeps it inside its box. */
 .book select,.tix select,.rsvp select,.wait select,.gift select,.book input,.tix input,.rsvp input:not([type=radio]),.wait input,.gift input,.book textarea,.rsvp textarea{width:0;min-width:100%}
 .book,.tix,.rsvp,.gift,.wait,.book__form,.wait form{min-width:0;max-width:100%}
+/* Some engines count the long text inside a menu as part of the page's width, even when the menu itself is the right size.
+   These sections hold their contents: anything past the edge is cut, not scrolled to. The side room keeps focus rings whole. */
+.book,.tix,.rsvp,.wait,.gifts{overflow-x:clip;padding-inline:6px;margin-inline:-6px}
 .book .actions .btn,.tix .actions .btn,.wait .btn{margin:0;box-sizing:border-box;max-width:100%}
 .rsvp__answer legend{font-weight:600;margin-bottom:.5rem}
 .tix__code{font-size:1.6rem;font-weight:700;letter-spacing:.12em}
