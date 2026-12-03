@@ -1,5 +1,11 @@
 # Changes
 
+## The Store step says why it could not sign in
+
+- The Helper release's Microsoft Store step now strips stray spaces and line breaks from the four Partner Center secrets before signing
+  in, and when Microsoft still refuses it says so in plain words (usually an expired or mis-copied client secret) and that nothing was
+  submitted. The release itself and every build were never affected. Documented in `docs/DEVELOPING.md`.
+
 ## The weekly check-up finds dead links to other websites
 
 - The check-up now follows up to 60 links from your pages to other websites and lists the ones the other website says are gone

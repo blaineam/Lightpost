@@ -294,7 +294,12 @@ jobs:
         env:
           MODE: ${{ vars.STORE_SUBMIT }}
         run: |
-          msstore reconfigure --tenantId "$STORE_TENANT_ID" --sellerId "$STORE_SELLER_ID" --clientId "$STORE_CLIENT_ID" --clientSecret "$STORE_CLIENT_SECRET"
+          # A secret pasted with a stray space or line break fails to sign in, so strip those first.
+          clean() { printf '%s' "$1" | tr -d '[:space:]'; }
+          if ! msstore reconfigure --tenantId "$(clean "$STORE_TENANT_ID")" --sellerId "$(clean "$STORE_SELLER_ID")" --clientId "$(clean "$STORE_CLIENT_ID")" --clientSecret "$(clean "$STORE_CLIENT_SECRET")"; then
+            echo "::error::Microsoft refused the Partner Center sign-in (nothing was submitted). Usually STORE_CLIENT_SECRET has expired or was copied wrong: make a new secret in Partner Center, Account settings, User management, your Microsoft Entra app, and save it as the STORE_CLIENT_SECRET secret. Also check that the tenant, seller and client IDs are the ones shown next to that app. See docs/DEVELOPING.md."
+            exit 1
+          fi
           flag=""
           [ "$MODE" = "commit" ] && flag="--commit"
           node helper-msix/store/ms-submit.mjs msix/*.msix $flag
