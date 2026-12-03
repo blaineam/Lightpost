@@ -77,6 +77,7 @@ test('deploy: a new account gets a database, migrations, a Worker with its setti
   const { metadata, source } = await uploaded(state);
   assert.equal(source, 'export default {}');
   assert.equal(metadata.main_module, 'worker.js');
+  assert.deepEqual(metadata.observability, { enabled: false }, 'Cloudflare is told not to keep request logs');
   assert.equal(metadata.keep_bindings, undefined);
   const named = Object.fromEntries(metadata.bindings.map((b) => [b.name, b]));
   assert.deepEqual(named.DB, { type: 'd1', name: 'DB', id: 'db1' });

@@ -12,7 +12,7 @@ export function edgeClient({ fetch, base, key }) {
       headers: { authorization: `Bearer ${key}`, ...(body && { 'content-type': 'application/json' }) },
       ...(body && { body: JSON.stringify(body) }),
     });
-    if (!response.ok) throw new Error(response.status === 401 ? 'key' : 'server');
+    if (!response.ok) throw new Error(response.status === 401 ? 'key' : response.status === 409 ? 'conflict' : 'server');
     return response.headers.get('content-type')?.startsWith('text/csv') ? response.text() : response.json();
   };
   return { get: (path) => call('GET', path), post: (path, body = {}) => call('POST', path, body), put: (path, body = {}) => call('PUT', path, body), remove: (path) => call('DELETE', path) };
@@ -106,28 +106,29 @@ export function inboxPanel(app) {
         );
       }
 
-      const lookup = { email: '' };
+      const lookup = { email: '', members: false };
       const result = h('p', { class: 'help', role: 'status' }, raw(personNote));
       personNote = '';
       const KINDS = [['forms', 'Messages from forms'], ['subscribers', 'Email sign-ups'], ['tickets', 'Help requests'], ['bookings', 'Bookings'], ['rsvps', 'Replies to invitations'], ['orders', 'Orders'], ['claims', 'Gift claims'], ['members', 'Members']];
       const summary = (counts) => KINDS.filter(([key]) => counts[key]).map(([key, label]) => `${tr(label)}: ${counts[key]}`).join(' · ');
-      const person = async (method) => {
+      const person = async (erase) => {
         if (!lookup.email) return;
         result.textContent = '';
         try {
-          const path = `/admin/person?email=${encodeURIComponent(lookup.email)}`;
-          if (method === 'GET') {
-            const found = await api.get(path);
+          // The address goes in the request's body, never in a web address, where it could be logged or remembered.
+          if (!erase) {
+            const found = await api.post('/admin/person/export', { email: lookup.email });
             const counts = Object.fromEntries(KINDS.map(([key]) => [key, found[key].length]));
             result.textContent = summary(counts) || tr('Nothing found.');
           } else {
             if (!window.confirm(tr('Erase everything you hold about {0}? This cannot be undone.', lookup.email))) return;
-            const done = await api.remove(path);
-            personNote = `${summary(done.deleted) ? tr('Erased: {0}.', summary(done.deleted)) : tr('Nothing found.')}${done.membersKept ? ` ${tr('A member account is kept. Remove it in the members area.')}` : ''}`;
+            const done = await api.post('/admin/person/erase', { email: lookup.email, members: lookup.members });
+            personNote = `${summary(done.deleted) ? tr('Erased: {0}.', summary(done.deleted)) : tr('Nothing found.')}${done.membersKept ? ` ${tr('A member account is kept. Tick “Also remove their member account” to remove it too.')}` : ''}`;
             again();
           }
         } catch (error) {
-          fail(error.message === 'key' ? error : new Error(error.message === 'bad_request' ? 'server' : error.message));
+          if (error.message === 'conflict') problem.textContent = tr('A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.');
+          else fail(error.message === 'key' ? error : new Error('server'));
         }
       };
       body.replaceChildren(
@@ -155,11 +156,12 @@ export function inboxPanel(app) {
         ),
         section(
           'Everything about one person',
-          h('p', { class: 'help' }, 'See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts.'),
+          h('p', { class: 'help' }, 'See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.'),
           field('Their email address', input('', (v) => { lookup.email = v.trim(); }, { type: 'email', autocomplete: 'off' })),
-          button('Show what you hold', () => person('GET')),
+          check('Also remove their member account', false, (on) => { lookup.members = on; }),
+          button('Show what you hold', () => person(false)),
           ' ',
-          button('Erase it', () => person('DELETE')),
+          button('Erase it', () => person(true)),
           result,
         ),
       );

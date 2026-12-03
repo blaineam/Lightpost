@@ -3353,5 +3353,9 @@
  "Send a test email to": "テストメールの送信先",
  "Send a test email": "テストメールを送る",
  "Test email sent. Check your inbox.": "テストメールを送信しました。受信トレイを確認してください。",
- "Your mail service did not accept it. Check its key and sender address in the Helper.": "メールサービスが受け付けませんでした。Helper でキーと送信元アドレスを確認してください。"
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "メールサービスが受け付けませんでした。Helper でキーと送信元アドレスを確認してください。",
+ "A member account is kept. Tick “Also remove their member account” to remove it too.": "メンバーのアカウントは残してあります。削除するには「メンバーのアカウントも削除する」にチェックを入れてください。",
+ "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "購読がまだ続いているため、何も削除されませんでした。先に購読を解約してから、もう一度削除してください。",
+ "Also remove their member account": "メンバーのアカウントも削除する",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "1 つのメールアドレスでこのサーバーが保存している内容（フォーム、登録、リクエスト、予約、返信、注文、ギフト）を表示または削除します。メンバーのアカウントは、チェックを入れた場合だけ削除されます。"
 }

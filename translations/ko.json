@@ -3353,5 +3353,9 @@
  "Send a test email to": "테스트 이메일 받을 주소",
  "Send a test email": "테스트 이메일 보내기",
  "Test email sent. Check your inbox.": "테스트 이메일을 보냈습니다. 받은편지함을 확인하세요.",
- "Your mail service did not accept it. Check its key and sender address in the Helper.": "메일 서비스가 받아들이지 않았습니다. Helper에서 키와 보내는 주소를 확인하세요."
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "메일 서비스가 받아들이지 않았습니다. Helper에서 키와 보내는 주소를 확인하세요.",
+ "A member account is kept. Tick “Also remove their member account” to remove it too.": "회원 계정은 남아 있습니다. 함께 삭제하려면 ‘회원 계정도 삭제’를 선택하세요.",
+ "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "진행 중인 구독이 있어 아무것도 삭제되지 않았습니다. 먼저 구독을 해지한 뒤 다시 삭제하세요.",
+ "Also remove their member account": "회원 계정도 삭제",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "이메일 주소 하나로 이 서버가 보관 중인 내용(양식, 가입, 요청, 예약, 답장, 주문, 선물)을 보거나 삭제합니다. 회원 계정은 체크한 경우에만 삭제됩니다."
 }

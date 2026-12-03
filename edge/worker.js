@@ -505,12 +505,12 @@ async function adminDeleteForm({ env, params }) {
 /**
  * Everything the server holds about one email address, or its removal: for a person who asks what you
  * know about them or asks you to forget them. Messages typed into a form are found by their text.
- * A member's account and what they bought stay (take those out in the Members panel), and are only reported.
+ * A member's account goes only when asked for (`members: true`); otherwise it is reported and stays.
  */
 const personPattern = (address) => `%${address.replace(/[\\%_]/g, '\\$&')}%`;
 
-async function person({ env, url }) {
-  const address = email(url.searchParams.get('email'));
+async function person({ env, request }) {
+  const address = email((await readBody(request, MAX.admin)).email);
   const find = (sql, ...args) => rows(env, sql, ...args);
   const [forms, subscribers, tickets, messages, bookings, rsvps, orders, claims, members] = await Promise.all([
     find(SQL.PERSON_FORMS, personPattern(address)), find(SQL.PERSON_SUBS, address), find(SQL.PERSON_TICKETS, address), find(SQL.PERSON_MESSAGES, address),
@@ -526,10 +526,15 @@ async function person({ env, url }) {
   }];
 }
 
-async function erasePerson({ env, url }) {
-  const address = email(url.searchParams.get('email'));
+async function erasePerson({ env, request, fetch }) {
+  const data = await readBody(request, MAX.admin);
+  const address = email(data.email);
   const count = async (sql, ...args) => (await run(env, sql, ...args)).meta.changes;
+  // The account goes first: if a subscription still bills, nothing at all is erased (409) and the owner sorts that out.
+  const accounts = await rows(env, SQL.PERSON_MEMBERS, address);
+  if (data.members === true) for (const member of accounts) await removeMember(env, fetch, member);
   const deleted = {
+    members: data.members === true ? accounts.length : 0,
     forms: await count(SQL.PERSON_FORMS_DELETE, personPattern(address)),
     subscribers: await count(SQL.SUB_DELETE, address),
     // A request's messages go first, so none are left without their request.
@@ -540,8 +545,7 @@ async function erasePerson({ env, url }) {
     orders: await count(SQL.PERSON_ORDERS_DELETE, address),
     claims: await count(SQL.PERSON_CLAIMS_DELETE, address),
   };
-  const kept = (await rows(env, SQL.PERSON_MEMBERS, address)).length;
-  return [200, { ok: true, deleted, membersKept: kept }];
+  return [200, { ok: true, deleted, membersKept: data.members === true ? 0 : accounts.length }];
 }
 
 async function adminSubscribers({ env, url }) {
@@ -1802,11 +1806,11 @@ const memberEmail = signedIn(async ({ request, env, ctx, member, now, fetch }) =
   return [202, { ok: true }];
 });
 
-const memberErase = signedIn(async ({ env, member, request, now, fetch }) => {
-  const data = await readBody(request, MAX.member);
-  if (data.confirm !== true) fail(400, 'bad_request');
-  await limit(request, env, now, 'mwrite');
-  // Deleting the account must not leave a card being charged: stop what this Worker can stop, and refuse if anything else still bills.
+/**
+ * Takes a member's account and everything attached to it out. A card must not keep being charged:
+ * what this Worker can stop it stops, and it refuses (409) if anything else still bills.
+ */
+async function removeMember(env, fetch, member) {
   let billing = 0;
   for (const sub of await rows(env, SQL.SUBS_BILLING, member.id)) {
     if (sub.provider === 'stripe' && env.STRIPE_KEY && await stripe(env, fetch, `subscriptions/${encodeURIComponent(sub.ext)}`, { cancel_at_period_end: 'true' })) await run(env, SQL.SUB_FLAG, 1, sub.id);
@@ -1814,6 +1818,13 @@ const memberErase = signedIn(async ({ env, member, request, now, fetch }) => {
   }
   if (billing) fail(409, 'subscription_active');
   await batch(env, [...SQL.MEMBER_ERASE.map((sql) => [sql, member.id]), [SQL.MEMBER_DELETE, member.id]]);
+}
+
+const memberErase = signedIn(async ({ env, member, request, now, fetch }) => {
+  const data = await readBody(request, MAX.member);
+  if (data.confirm !== true) fail(400, 'bad_request');
+  await limit(request, env, now, 'mwrite');
+  await removeMember(env, fetch, member);
   return [200, { ok: true }, { 'set-cookie': cookie('', 0) }];
 });
 
@@ -2488,8 +2499,9 @@ export const ROUTES = [
   { method: 'GET', path: P('/admin/forms'), admin: true, run: adminForms },
   { method: 'GET', path: P('/admin/export/forms'), admin: true, run: exportForms },
   { method: 'GET', path: P('/admin/export/subscribers'), admin: true, run: exportSubscribers },
-  { method: 'GET', path: P('/admin/person'), admin: true, run: person },
-  { method: 'DELETE', path: P('/admin/person'), admin: true, run: erasePerson },
+  // The address is in the body, never in the web address, where logs, history and caches would keep it.
+  { method: 'POST', path: P('/admin/person/export'), admin: true, run: person },
+  { method: 'POST', path: P('/admin/person/erase'), admin: true, run: erasePerson },
   { method: 'GET', path: P('/admin/export/play'), admin: true, run: exportPlay },
   { method: 'GET', path: P('/admin/play'), admin: true, run: adminPlays },
   { method: 'GET', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminPlay },

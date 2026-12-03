@@ -30,10 +30,11 @@ function setup({ url = EDGE, adminUrl = '', answers = {}, stored, noStorage = fa
     if (path.startsWith('/admin/stats')) return reply({ days: [{ day: 'a', views: 4, visitors: 2 }, { day: 'b', views: 6, visitors: 3 }] });
     if (path.startsWith('/admin/forms')) return reply({ items: state.forms });
     if (path === '/admin/subscribers') return reply({ items: state.subscribers });
-    if (path.startsWith('/admin/person')) {
-      if (init.method === 'DELETE') return reply({ ok: true, deleted: state.person.deleted, membersKept: state.person.members }, { status: 200 });
-      return reply({ email: 'a@b.co', forms: state.person.forms, subscribers: state.person.subscribers, tickets: [], bookings: [], rsvps: [], orders: [], claims: [], members: new Array(state.person.members).fill({}) });
+    if (path === '/admin/person/erase') {
+      if (state.person.conflict) return reply({ error: 'subscription_active' }, { status: 409 });
+      return reply({ ok: true, deleted: state.person.deleted, membersKept: JSON.parse(init.body).members ? 0 : state.person.members }, { status: 200 });
     }
+    if (path === '/admin/person/export') return reply({ email: 'a@b.co', forms: state.person.forms, subscribers: state.person.subscribers, tickets: [], bookings: [], rsvps: [], orders: [], claims: [], members: new Array(state.person.members).fill({}) });
     if (path.startsWith('/admin/export/')) return reply('a,b\r\n', { type: 'text/csv; charset=utf-8' });
     if (path.startsWith('/admin/tickets?')) return reply({ items: state.tickets });
     if (path === '/admin/tickets/7') return reply({ ...state.tickets[0], messages: [{ from: 'visitor', body: 'Where?', at: 1 }, { from: 'owner', body: 'Soon', at: 2 }] });
@@ -189,15 +190,26 @@ test('the owner can see what is held under one address and erase it, after confi
   email.dispatchEvent(new t.window.Event('input'));
   t.press('Show what you hold');
   await until(() => /Messages from forms: 2 · Email sign-ups: 1 · Members: 1/.test(t.text()), 'summary');
-  assert.equal(t.seen.at(-1).path, '/admin/person?email=a%40b.co');
+  assert.deepEqual([t.seen.at(-1).method, t.seen.at(-1).path, t.seen.at(-1).body], ['POST', '/admin/person/export', { email: 'a@b.co' }]);
+  assert.equal(t.seen.some((c) => c.path.includes('a%40b.co') || c.path.includes('a@b.co')), false, 'the address is never in a web address');
 
   t.state.confirm = false;
   t.press('Erase it');
-  assert.equal(t.seen.some((c) => c.method === 'DELETE' && c.path.startsWith('/admin/person')), false, 'declining erases nothing');
+  assert.equal(t.seen.some((c) => c.path === '/admin/person/erase'), false, 'declining erases nothing');
   t.state.confirm = true;
   t.press('Erase it');
-  await until(() => /Erased: Messages from forms: 2 · Email sign-ups: 1\. A member account is kept/.test(t.text()), 'erased');
-  assert.ok(t.seen.some((c) => c.method === 'DELETE' && c.path === '/admin/person?email=a%40b.co'));
+  await until(() => /Erased: Messages from forms: 2 · Email sign-ups: 1\. A member account is kept\. Tick/.test(t.text()), 'erased');
+  assert.deepEqual(t.seen.find((c) => c.path === '/admin/person/erase').body, { email: 'a@b.co', members: false });
+  // With the box ticked, the account goes too.
+  const again = [...t.panel.querySelectorAll('input[type=email]')].at(-1);
+  assert.equal(again.value, '', 'the form starts empty after an erase');
+  again.value = 'a@b.co';
+  again.dispatchEvent(new t.window.Event('input'));
+  [...t.panel.querySelectorAll('input[type=checkbox]')].at(-1).click();
+  t.press('Erase it');
+  await until(() => t.seen.filter((c) => c.path === '/admin/person/erase').length === 2, 'second erase');
+  assert.deepEqual(t.seen.filter((c) => c.path === '/admin/person/erase').at(-1).body, { email: 'a@b.co', members: true });
+  await until(() => !/A member account is kept/.test(t.text()), 'no account kept');
 
   const none = setup({ answers: { person: { forms: [], subscribers: [], members: 0, deleted: {} } } });
   none.key('lp_good');
@@ -209,7 +221,7 @@ test('the owner can see what is held under one address and erase it, after confi
   none.press('Show what you hold');
   await until(() => /Nothing found\./.test(none.text()), 'nothing');
   none.press('Erase it');
-  await until(() => /Nothing found\./.test(none.text()) && none.seen.some((c) => c.method === 'DELETE'), 'nothing erased');
+  await until(() => /Nothing found\./.test(none.text()) && none.seen.some((c) => c.path === '/admin/person/erase'), 'nothing erased');
 
   const down = setup();
   down.key('lp_good');
@@ -221,4 +233,17 @@ test('the owner can see what is held under one address and erase it, after confi
   down.state.down = true;
   down.press('Show what you hold');
   await until(() => /Could not reach your server/.test(down.text()), 'failure');
+});
+
+test('a running subscription stops the erase and the owner is told what to do', async () => {
+  const t = setup({ answers: { person: { forms: [], subscribers: [], members: 1, deleted: {}, conflict: true } } });
+  t.key('lp_good');
+  t.press('Show my inbox');
+  await until(() => /Everything about one person/.test(t.text()), 'inbox');
+  const box = [...t.panel.querySelectorAll('input[type=email]')].at(-1);
+  box.value = 'sub@example.com';
+  box.dispatchEvent(new t.window.Event('input'));
+  [...t.panel.querySelectorAll('input[type=checkbox]')].at(-1).click();
+  t.press('Erase it');
+  await until(() => /still running, so nothing was erased/.test(t.text()), 'conflict told');
 });

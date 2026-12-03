@@ -3353,5 +3353,9 @@
  "Send a test email to": "Enviar um e-mail de teste para",
  "Send a test email": "Enviar um e-mail de teste",
  "Test email sent. Check your inbox.": "E-mail de teste enviado. Confira sua caixa de entrada.",
- "Your mail service did not accept it. Check its key and sender address in the Helper.": "Seu serviço de e-mail não aceitou. Verifique a chave e o endereço do remetente no Helper."
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "Seu serviço de e-mail não aceitou. Verifique a chave e o endereço do remetente no Helper.",
+ "A member account is kept. Tick “Also remove their member account” to remove it too.": "Uma conta de membro foi mantida. Marque “Remover também a conta de membro” para removê-la.",
+ "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "Ainda há uma assinatura em andamento, então nada foi apagado. Cancele-a primeiro e apague de novo.",
+ "Also remove their member account": "Remover também a conta de membro",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "Mostra ou apaga o que este servidor guarda sobre um e-mail: formulários, inscrições, pedidos de ajuda, reservas, respostas, pedidos e presentes. Uma conta de membro só é removida se você marcar a caixa."
 }

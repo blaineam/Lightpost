@@ -149,7 +149,7 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
     /** Upload a Worker (a module and its bindings) as one multipart request. */
     uploadWorker(accountId, name, { source, bindings, keepBindings = [] }) {
       const form = new FormData();
-      form.append('metadata', new Blob([JSON.stringify({ main_module: 'worker.js', compatibility_date: '2025-01-01', bindings, ...(keepBindings.length && { keep_bindings: keepBindings }) })], { type: 'application/json' }));
+      form.append('metadata', new Blob([JSON.stringify({ main_module: 'worker.js', compatibility_date: '2025-01-01', bindings, observability: { enabled: false }, ...(keepBindings.length && { keep_bindings: keepBindings }) })], { type: 'application/json' }));
       form.append('worker.js', new Blob([source], { type: 'application/javascript+module' }), 'worker.js');
       return call('PUT', `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`, form);
     },

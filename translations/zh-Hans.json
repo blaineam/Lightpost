@@ -3353,5 +3353,9 @@
  "Send a test email to": "把测试邮件发到",
  "Send a test email": "发送测试邮件",
  "Test email sent. Check your inbox.": "测试邮件已发送。请查看收件箱。",
- "Your mail service did not accept it. Check its key and sender address in the Helper.": "你的邮件服务没有接收。请在 Helper 中检查密钥和发件地址。"
+ "Your mail service did not accept it. Check its key and sender address in the Helper.": "你的邮件服务没有接收。请在 Helper 中检查密钥和发件地址。",
+ "A member account is kept. Tick “Also remove their member account” to remove it too.": "会员账户已保留。勾选“同时删除其会员账户”即可一并删除。",
+ "A subscription of theirs is still running, so nothing was erased. Cancel it first, then erase again.": "对方仍有进行中的订阅，因此没有删除任何内容。请先取消订阅，然后再次删除。",
+ "Also remove their member account": "同时删除其会员账户",
+ "See, or erase, what this server holds under one email address, in forms, sign-ups, requests, bookings, replies, orders and gifts. A member account is removed only if you tick the box.": "查看或删除此服务器按一个邮箱地址保存的内容：表单、订阅、求助请求、预约、回复、订单和礼物。只有勾选后才会删除会员账户。"
 }

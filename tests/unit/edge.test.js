@@ -505,10 +505,14 @@ test('what the server holds about one address can be read and erased, across eve
   await put("INSERT INTO members (email, name, status, joined) VALUES (?, 'Rosa', 'active', 1)", who);
   await put("INSERT INTO bookings (cfg, day, time, resource, name, email, phone, note, token_hash, status, at) VALUES ('b1', '2027-01-04', '11:00', '', 'Other', 'other@example.com', '', '', 'h9', 'booked', 1)");
 
-  assert.equal((await call('GET', `/admin/person?email=${who}`, { origin: null })).status, 401);
-  assert.equal((await admin({ call }, 'GET', '/admin/person')).status, 400);
-  assert.equal((await admin({ call }, 'GET', '/admin/person?email=nonsense')).status, 400);
-  const found = await (await admin({ call }, 'GET', `/admin/person?email=${encodeURIComponent(who.toUpperCase())}`)).json();
+  const ask = (action, body) => admin({ call }, 'POST', `/admin/person/${action}`, body);
+  assert.equal((await call('POST', '/admin/person/export', { origin: null, body: { email: who } })).status, 401);
+  // The address travels in the body: the old ways with it in the web address no longer exist.
+  assert.equal((await admin({ call }, 'GET', `/admin/person?email=${who}`)).status, 404);
+  assert.equal((await admin({ call }, 'DELETE', `/admin/person?email=${who}`)).status, 404);
+  assert.equal((await ask('export', {})).status, 400);
+  assert.equal((await ask('export', { email: 'nonsense' })).status, 400);
+  const found = await (await ask('export', { email: who.toUpperCase() })).json();
   assert.equal(found.email, who);
   assert.deepEqual(found.forms.map((f) => f.fields.Name), ['Rosa'], 'the text of a message is searched, and an underscore is not a wildcard');
   assert.equal(found.subscribers[0].consent, 'News');
@@ -518,15 +522,41 @@ test('what the server holds about one address can be read and erased, across eve
   assert.equal(JSON.stringify(found).includes('h1'), false, 'no secrets in what is shown');
   assert.equal(found.members[0].pw_hash, undefined);
 
-  assert.equal((await call('DELETE', `/admin/person?email=${who}`, { origin: null })).status, 401);
-  assert.equal((await admin({ call }, 'DELETE', '/admin/person?email=nonsense')).status, 400);
-  const erased = await (await admin({ call }, 'DELETE', `/admin/person?email=${who}`)).json();
-  assert.deepEqual(erased, { ok: true, deleted: { forms: 1, subscribers: 1, messages: 2, tickets: 1, bookings: 1, rsvps: 1, orders: 1, claims: 1 }, membersKept: 1 });
-  const after = await (await admin({ call }, 'GET', `/admin/person?email=${who}`)).json();
+  assert.equal((await call('POST', '/admin/person/erase', { origin: null, body: { email: who } })).status, 401);
+  assert.equal((await ask('erase', { email: 'nonsense' })).status, 400);
+  const erased = await (await ask('erase', { email: who })).json();
+  assert.deepEqual(erased, { ok: true, deleted: { members: 0, forms: 1, subscribers: 1, messages: 2, tickets: 1, bookings: 1, rsvps: 1, orders: 1, claims: 1 }, membersKept: 1 });
+  const after = await (await ask('export', { email: who })).json();
   assert.deepEqual([after.forms, after.subscribers, after.tickets, after.bookings, after.rsvps, after.orders, after.claims].map((x) => x.length), [0, 0, 0, 0, 0, 0, 0]);
-  assert.equal(after.members.length, 1, 'a member account is taken out in the Members panel');
+  assert.equal(after.members.length, 1, 'a member account stays unless it is asked for');
   // Everyone else is untouched.
-  const other = await (await admin({ call }, 'GET', '/admin/person?email=other@example.com')).json();
+  const other = await (await ask('export', { email: 'other@example.com' })).json();
   assert.deepEqual([other.subscribers.length, other.tickets.length, other.bookings.length], [1, 1, 1]);
   assert.equal((await (await admin({ call }, 'GET', '/admin/forms')).json()).items.length, 1);
+
+  // Asked for, the member account goes too, with its access and purchases.
+  await put("INSERT INTO member_access (member_id, kind, name, until, source, ref) VALUES (1, 'tier', 'gold', 0, 'manual', '')");
+  const withMember = await (await ask('erase', { email: who, members: true })).json();
+  assert.equal(withMember.deleted.members, 1);
+  assert.equal(withMember.membersKept, 0);
+  assert.equal((await (await ask('export', { email: who })).json()).members.length, 0);
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM member_access').bind().first()).n, 0);
 });
+
+test('erasing a member refuses, and erases nothing, while a subscription still bills', { skip: !DatabaseSync }, async () => {
+  const env = await makeEnv(sqliteD1(DatabaseSync, MIGRATIONS));
+  const { call } = client(env);
+  const put = (sql, ...args) => env.DB.prepare(sql).bind(...args).run();
+  await put("INSERT INTO members (email, name, status, joined) VALUES ('sub@example.com', 'Sue', 'active', 1)");
+  await call('POST', '/n', { body: { email: 'sub@example.com', consent: true, consentText: 'News' } });
+  await put("INSERT INTO member_subs (member_id, provider, ext, status, cancel_at_end, at) VALUES (1, 'paypal', 'I-1', 'active', 0, 1)");
+  const refused = await admin({ call }, 'POST', '/admin/person/erase', { email: 'sub@example.com', members: true });
+  assert.equal(refused.status, 409);
+  assert.deepEqual(await refused.json(), { error: 'subscription_active' });
+  const still = await (await admin({ call }, 'POST', '/admin/person/export', { email: 'sub@example.com' })).json();
+  assert.equal(still.subscribers.length, 1, 'nothing else was erased');
+  assert.equal(still.members.length, 1);
+  // Without asking for the account, the rest can still go.
+  assert.equal((await admin({ call }, 'POST', '/admin/person/erase', { email: 'sub@example.com' })).status, 200);
+});
+
