@@ -6,6 +6,7 @@ import { checkoutInfo } from './commerce.js';
 import { parseAudio, parseVideo } from './embeds.js';
 import { MEDIA_PATH, postDay, usedMediaIds } from './model.js';
 import { cleanUrl } from './safe.js';
+import { isDay, knownZone, parseDays, parseHours } from './events.js';
 import { MAX_COLUMNS, MAX_ROWS, tableProblem } from './table.js';
 import { SECTIONS } from './schema.js';
 import { languageName } from './languages.js';
@@ -143,6 +144,19 @@ export function checkSite(site, { sizes = new Map() } = {}) {
       }
       if (section.useEdge && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this form.`, where);
       if (section.type === 'helpdesk' && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this section.`, where);
+      if (['booking', 'rsvp', 'eventtickets', 'registry'].includes(section.type) && !site.edge.url) add('warning', `${label}: set up your Lightpost server in the Grow tab, or visitors will not see this section.`, where);
+      if (section.type === 'events') {
+        for (const item of section.items.filter((e) => e.title || e.date)) {
+          if (!isDay(item.date)) add('warning', `${label}: “${item.title || 'an event'}” needs a date like 2027-06-14, or it is left out.`, where);
+        }
+      }
+      if (section.type === 'booking') {
+        if (parseHours(section.hours).problems.length || !section.hours.trim()) add('warning', `${label}: check the opening hours. Type each line like Mon-Fri 9:00-17:00.`, where);
+        if (parseDays(section.closed).problems.length) add('warning', `${label}: a day off is not a date like 2027-12-25.`, where);
+        if (!knownZone(section.zone)) add('warning', `${label}: type your time zone as a place name, such as Europe/Paris.`, where);
+      }
+      if (section.type === 'rsvp' && section.deadline && !isDay(section.deadline.trim())) add('warning', `${label}: the answer-by date should look like 2027-05-01.`, where);
+      if (section.type === 'eventtickets' && section.types.some((t) => t.payUrl && !cleanUrl(t.payUrl).startsWith('https://'))) add('error', `${label}: a payment link must start with https://`, where);
       if (section.type === 'signup' && !section.formAction && !section.useEdge) add('warning', `${label}: add your mailing service’s form address, or visitors will not see the form.`, where);
       if (section.type === 'contact' && section.formAction && !cleanUrl(section.formAction).startsWith('https://')) add('error', `${label}: the form service address must start with https://`, where);
     }

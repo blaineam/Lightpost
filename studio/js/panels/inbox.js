@@ -18,14 +18,14 @@ export function edgeClient({ fetch, base, key }) {
   return { get: (path) => call('GET', path), post: (path, body = {}) => call('POST', path, body), remove: (path) => call('DELETE', path) };
 }
 
-const remembered = (window) => {
+export const remembered = (window) => {
   try {
     return window.localStorage.getItem('lightpost-edge-key') ?? '';
   } catch {
     return '';
   }
 };
-const remember = (window, key) => {
+export const remember = (window, key) => {
   try {
     if (key) window.localStorage.setItem('lightpost-edge-key', key);
     else window.localStorage.removeItem('lightpost-edge-key');
@@ -37,7 +37,7 @@ const list = (items, empty, row) => (items.length ? h('ul', { class: 'inbox__lis
 const counts = (row) => raw(`${row.views} · ${row.visitors}`);
 
 /** Saves a download the browser way. */
-function save(app, name, text) {
+export function save(app, name, text) {
   const { window } = app.env;
   const link = h('a', { href: window.URL.createObjectURL(new window.Blob([text], { type: 'text/csv' })), download: name });
   window.document.body.append(link);

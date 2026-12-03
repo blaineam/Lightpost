@@ -1,0 +1,45 @@
+# Bookings, events, RSVPs, tickets and a gift list
+
+Five sections for sites that take bookings, hold events or plan a wedding. The **Events** section needs nothing but the site itself. The other four count things (what is free, what is left, who answered), which a static website cannot do alone, so they use your own **Lightpost server** (the edge: see [Forms, sign-ups and a help desk](17-contact-forms-maps-social.md)). It runs in your own Cloudflare account. Nobody else sees your guests, and Lightpost never takes a payment.
+
+Before the four live sections show to visitors you need to:
+
+1. Set up your server in the Lightpost Helper and paste its address in **Grow**, under "Forms, sign-ups and visit counts on your own server".
+2. Add the section, fill it in, and open **Grow**, **Bookings, RSVPs, tickets and gift lists**. Type your admin key and press **Send my setup to my server**. Do this again after you change opening hours, ticket limits or gifts.
+
+## Events
+
+Add **Events** and list each event: name, date (year-month-day, like `2027-06-14`), start and end time, place, address and a few words. Events are shown soonest first and ones that are over are dropped when you next publish (tick **Keep events that are over** to keep them). Each event has an **Add to calendar** button that downloads a calendar file (`.ics`) that Apple Calendar, Google Calendar and Outlook open. The time is the time on the clock where the event is. An event with no time is a whole-day event. For an event page of its own, put the section on a page by itself.
+
+## Booking (appointments and rooms)
+
+Add **Booking**. Choose your time zone (a place name such as `Europe/Paris`), how long each time is, and type your opening hours, one line for each group of days:
+
+```
+Mon-Fri 9:00-12:00, 13:00-17:00
+Sat 10:00-14:00
+```
+
+Add **days off** as dates, and, for rooms or people, one per line under **Rooms or people**. Each can be booked separately. **Notice needed** hides times that are too soon, and **How far ahead** limits the calendar. Visitors pick a day, a time and (for rooms) a room, then give their name and email. A time that is taken disappears for everyone else, even when two people press the button together, and one email address can hold five upcoming bookings. Visitors get a private link to cancel their booking. You can cancel one in the editor too.
+
+## RSVP
+
+Add **RSVP** for a wedding or any invitation. Guests answer yes, no or maybe. Choose **Most people in one answer** (more than one lets a guest add the names of the people coming with them), an optional overall limit, an **answer by** date, and **meal choices**, one per line, which each person picks from. Answering again with the same email replaces the earlier answer, and nothing on the page shows who has already answered.
+
+## Event tickets
+
+Add **Event tickets**. List each ticket type with its price in words, whether it is free, how many there are in all, and the most in one order. When a type sells out it is greyed and cannot be ordered, even by two people at once. Lightpost does **not** process payment. Paste your own Stripe, PayPal or similar link as the **Payment link**; the buyer is sent there after ordering, and you mark the order paid yourself in the editor. Every order gets an 8 letter code that the buyer sees and can show at the door.
+
+At the event open the panel, pick the section, type or scan the **Code at the door** and press **Check in**. It says who it is and how many have come in. Part of an order can be let in too, and a cancelled order never can.
+
+## Gift registry
+
+Add **Gift registry** and list the gifts: name, a link to where to buy it, a price in words and how many you would like. Guests press **Reserve this gift** or **I bought this gift** and give their name and email. Nobody can take more than are left, so a gift is not bought twice. The page shows only what is left, never who chose it, so a gift can stay a surprise. Their browser remembers the choice so they can mark a reserved gift as bought or give it back. You see every choice, with names, in the editor. A gift is kept by its name: renaming one counts as a new gift.
+
+## Lists for you, and print-outs
+
+In **Grow**, **Bookings, RSVPs, tickets and gift lists**, pick a section and press **Show guests and orders**. You can cancel bookings, delete answers, mark tickets paid, check people in and remove gift choices. **Download spreadsheet** saves a CSV file and **Print the list** opens a page made for the printer. The ticket list has a tick box beside each line, ready for the door.
+
+## Spam and limits
+
+Each section has a hidden trap field for robots, limits how many answers one visitor can send in an hour, and caps the size of what is sent. See the [edge API](edge-api.md) for the exact numbers and for every call.

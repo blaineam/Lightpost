@@ -398,7 +398,7 @@ export const SECTIONS = {
       heading, intro,
       text('zone', 'Your time zone', { placeholder: 'America/New_York', help: 'The place name from the list of time zones, such as Europe/Paris or Asia/Tokyo. Times are shown as they are on your clock.' }),
       select('slot', 'Length of each time', [['15', '15 minutes'], ['20', '20 minutes'], ['30', '30 minutes'], ['45', '45 minutes'], ['60', '1 hour'], ['90', '90 minutes'], ['120', '2 hours'], ['240', '4 hours']], { default: '30' }),
-      area('hours', 'Opening hours', { rows: 5, placeholder: 'Mon-Fri 9:00-12:00, 13:00-17:00\nSat 10:00-14:00', help: 'One line for each group of days.' }),
+      area('hours', 'Opening hours', { rows: 5, placeholder: 'Mon-Fri 9:00-12:00, 13:00-17:00\nSat 10:00-14:00', help: 'One line for each group of days, with the days written in English: Mon, Tue, Wed, Thu, Fri, Sat, Sun.' }),
       area('closed', 'Days off (optional)', { rows: 2, placeholder: '2027-12-25', help: 'Dates as year-month-day, one per line.' }),
       area('rooms', 'Rooms or people (optional)', { rows: 3, placeholder: 'Room A\nRoom B', help: 'Leave empty for a single calendar. Each line can be booked on its own.' }),
       select('capacity', 'Bookings at the same time', [['1', 'One'], ['2', 'Two'], ['3', 'Three'], ['5', 'Five'], ['10', 'Ten']]),

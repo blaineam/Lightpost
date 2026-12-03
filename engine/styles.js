@@ -810,6 +810,29 @@ a.card__row:hover .card__title{text-decoration:underline}
 .help__message--owner{background:var(--surface)}
 .help__message time{opacity:.7;font-size:.85em}
 .help__message p{margin:.25rem 0 0;white-space:pre-wrap}
+.events{list-style:none;padding:0;margin:0;display:grid;gap:1rem}
+.event{display:grid;grid-template-columns:4.5rem 1fr;gap:1rem;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.event__date{display:grid;align-content:center;justify-items:center;border-radius:var(--radius);background:var(--accent);color:var(--btn-text,#fff);padding:.4rem;line-height:1.1}
+.event__date b{font-size:1.6rem}
+.event__date span{text-transform:uppercase;font-size:.8rem;letter-spacing:.06em}
+.event__title{margin:0 0 .25rem}
+.event__when,.event__place,.event__text{margin:.15rem 0}
+.event__place{color:var(--muted)}
+.event .actions{margin-top:.75rem}
+.book__days,.book__times{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}
+.book__days [aria-pressed=true],.book__times [aria-pressed=true]{background:var(--accent);color:var(--btn-text,#fff)}
+.book__chosen{font-weight:600}
+.rsvp fieldset,.rsvp__answer{border:0;padding:0;margin:1rem 0}
+.rsvp__answer legend{font-weight:600;margin-bottom:.5rem}
+.tix__code{font-size:1.6rem;font-weight:700;letter-spacing:.12em}
+.gifts{list-style:none;padding:0;margin:0;display:grid;gap:1rem}
+.gift{display:grid;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+@media (min-width:700px){.gift{grid-template-columns:1fr 1fr;align-items:start}}
+.gift__name{margin:0 0 .25rem}
+.gift__price{margin:0;color:var(--muted)}
+.gift__status{font-weight:600;margin:0 0 .5rem}
+.gift__state .btn{margin:0 .5rem .5rem 0}
+@media print{.book,.tix,.gift__state .btn{display:none}}
 .signup__form .btn{width:100%;align-self:stretch}
 .signup__form .fineprint{margin:.75rem 0 0}
 .consent{display:flex;gap:.7rem;align-items:flex-start;font-weight:400!important}

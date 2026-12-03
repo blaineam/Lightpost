@@ -438,3 +438,6 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .inbox__list p{margin:.25rem 0;white-space:pre-wrap}
 .inbox__section{margin-top:1rem}
 .inbox__thread{margin-top:.75rem}
+.inbox__table{width:100%;border-collapse:collapse;margin:.5rem 0;font-size:.9em}
+.inbox__table th,.inbox__table td{border-bottom:1px solid var(--line,#ccc);padding:.35rem .5rem;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.inbox__table td button{margin:0 .25rem .25rem 0}

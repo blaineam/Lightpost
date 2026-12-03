@@ -12,6 +12,7 @@ import { blankPageMenu, customDomains, hasPageMenu, pageView, postPages, postTag
 import { pageDescription, pageTitle, plainMarkdown, trimTo } from './seo.js';
 import { inline, markdown } from './markdown.js';
 import { alignments, parseTable } from './table.js';
+import { eventSections } from './render-events.js';
 import { cleanUrl, esc, isExternal, plainText, safeJson } from './safe.js';
 import { isRtl } from './languages.js';
 import { rtlCss } from './rtl.js';
@@ -657,6 +658,8 @@ const RENDER = {
       : '';
     return { cls: 'datatable', html: `<div class="wrap">${sectionHead(h, s)}${table}${h.field('p', 'smallprint', `${s.id}.note`, s.note, 'Small print (optional)')}</div>` };
   },
+
+  ...eventSections({ sectionHead }),
 
   slideshow(h, s) {
     const slides = s.items.filter((x) => h.ctx.editing || x.image || x.title || x.text);

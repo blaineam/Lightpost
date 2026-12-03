@@ -204,3 +204,6 @@ export function edgeSetup({ kind, section: s }) {
 /** What the page's script needs to name a ticket type or gift, matching the setup above. */
 export const typeKeys = (s) => keysFor(named(s.types).map((t) => t.name), 'ticket');
 export const giftKeys = (s) => keysFor(named(s.items).map((i) => i.name), 'gift');
+
+/** Whether any page has a section that needs the event script on the page. */
+export const usesEvents = (site) => site.pages.some((p) => p.sections.some((s) => !s.hidden && ['booking', 'rsvp', 'eventtickets', 'registry'].includes(s.type)));

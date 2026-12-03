@@ -1,5 +1,22 @@
 # Changes
 
+## Bookings, events, RSVPs, tickets and a gift registry
+
+- Five new sections. **Events** lists dates, times and places, each with an Add to calendar (`.ics`) file.
+  **Booking** shows free appointment times or rooms from your opening hours, days off, notice and how far
+  ahead people may book. **RSVP** takes yes, no or maybe with the number coming, plus-ones and meal choices.
+  **Event tickets** has ticket types with limits, a code for each order, an optional link to your own payment
+  page (Lightpost takes no payment) and a check-in list. **Gift registry** lets guests reserve or mark a gift
+  as bought so nothing is bought twice, without showing who chose what.
+- The edge Worker counts them, so a full slot, the last ticket or a reserved gift cannot be taken twice,
+  even by two visitors at once. New migration `0002_booking_events`, new endpoints (`/b`, `/rsvp`, `/tix`,
+  `/gift`, `POST /admin/cfg/<kind>/<id>` and admin lists, check-in and CSV downloads), honeypots, size limits
+  and per-visitor rate limits as for the forms. Documented in the edge API page.
+- A new editor panel in the Grow tab sends each section's setup to your server and lists bookings, answers,
+  orders and gift choices with spreadsheet downloads and print-friendly guest and check-in lists.
+- The check-up flags unreadable hours, days off, time zones, dates and payment links. Translated into all
+  nine languages.
+
 ## Buttons for updates and check-ups
 
 - Settings now has **Open the update page** and **Open the check-up page**, which open your own website's workflow pages on GitHub so you can press Run workflow without hunting for them. They appear when the editor is connected to GitHub.

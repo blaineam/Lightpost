@@ -25,6 +25,10 @@ export const SITE_STRINGS = [
   'Show earlier', 'Show all photographs', 'Copy', 'Copied',
   'Thank you. Your message was sent.', 'Thank you. You are on the list.', 'Something went wrong. Please try again in a moment.', 'Sending…', 'Yes, email me news. I can unsubscribe at any time.',
   'Subject', 'Send request', 'Keep this link. It is how you will see our answer:', 'From us', 'You', 'Your reply', 'Send reply', 'We could not find that request.', 'This request is closed. Send a reply to open it again.',
+  'Add to calendar', 'More information', 'Loading…', 'Choose a day', 'Choose a time', 'Room', 'Your phone (optional)', 'Anything we should know?', 'Book this time', 'Thank you. Your booking is confirmed.', 'To cancel, open this link:', 'Cancel this booking', 'Your booking was cancelled.', 'We could not find that booking.', 'There are no free times in the coming weeks.', 'Sorry, that time was just taken. Please pick another.',
+  'Will you come?', 'Yes, I will be there', 'No, I cannot come', 'Maybe', 'How many people are coming, including you?', 'Name of guest {0}', 'Meal for guest {0}', 'Your meal', 'Choose a meal', 'Send my answer', 'Thank you. We have your answer.', 'Sorry, there is no more room.', 'Sorry, the answers are closed.',
+  'Tickets', 'Get tickets', 'How many?', 'Free', 'Sold out', '{0} left', 'Your ticket code is {0}. Show it at the door.', 'Pay now', 'Keep this link to see your ticket again:', 'We could not find that ticket.', 'Sorry, there are not enough tickets left.',
+  'Available', 'Reserved', 'Bought', '{0} of {1} chosen', 'Reserve this gift', 'I bought this gift', 'Confirm', 'Mark as bought', 'Give it back', 'Where to buy', 'Thank you. We have noted it.', 'Sorry, someone just chose that gift.',
   'All posts', 'Posts', 'By {0}', 'Older post', 'Newer post',
   'Summary', 'Experience', 'Projects', 'Education', 'Skills', 'Certificates and awards', 'Save as PDF',
 ];

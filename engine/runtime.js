@@ -5,6 +5,7 @@
 
 import { cheerMatches, initCheer } from './cheer.js';
 import { createUnlocker } from './lock.js';
+import { initEvents } from './runtime-events.js';
 
 /** Reveal-on-scroll, parallax, word bands, sliders, comparisons, countdowns and
  *  catalog filters for everything inside `scope`. Safe to call again for
@@ -1055,13 +1056,17 @@ export function initLanguage(window) {
   document.body.append(bar);
 }
 
-export function runtimeScript({ locks = false, strings = null, cheer = null, languages = false } = {}) {
+export function runtimeScript({ locks = false, strings = null, cheer = null, languages = false, events = false } = {}) {
   const words = strings ? `window.lightpostText = ${JSON.stringify(strings).replace(/</g, '\\u003c')};` : '';
   const parts = [words, enhance.toString(), initSite.toString()].filter(Boolean);
   let run = 'initSite(window, enhance);';
   if (locks) {
     parts.push(createUnlocker.toString(), initLocks.toString());
     run += '\ninitLocks(window, createUnlocker(window.crypto), enhance);';
+  }
+  if (events) {
+    parts.push(initEvents.toString());
+    run += '\ninitEvents(window);';
   }
   if (languages) {
     parts.push(initLanguage.toString());

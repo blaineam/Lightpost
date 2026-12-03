@@ -398,6 +398,79 @@ Rows and columns of words or numbers. Paste straight from a spreadsheet.
 - `phone`: one of `scroll` `stack`. On a phone.
 - `note`: text. Small print.
 
+### `events`: Events
+
+Dates, times and places, each with an Add to calendar file.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `items`: list of. Events. At most 60.
+  - `title`: text. Name.
+  - `date`: text. Date.
+  - `time`: text. Starts at (optional).
+  - `endTime`: text. Ends at (optional).
+  - `place`: text. Place.
+  - `address`: text. Address (optional).
+  - `text`: text (may have new lines). About it.
+  - `href`: link. More information (optional).
+- `calendar`: true or false. Offer an Add to calendar file.
+- `showPast`: true or false. Keep events that are over.
+
+### `booking`: Booking
+
+Visitors pick a free time for an appointment or a room. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `zone`: text. Your time zone.
+- `slot`: one of `15` `20` `30` `45` `60` `90` `120` `240`. Length of each time.
+- `hours`: text (may have new lines). Opening hours.
+- `closed`: text (may have new lines). Days off (optional).
+- `rooms`: text (may have new lines). Rooms or people (optional).
+- `capacity`: one of `1` `2` `3` `5` `10`. Bookings at the same time.
+- `lead`: one of `2` `0` `1` `4` `12` `24` `48`. Notice needed.
+- `ahead`: one of `60` `14` `30` `90` `180` `365`. How far ahead people can book.
+- `buttonLabel`: text. Button text.
+
+### `rsvp`: RSVP
+
+Guests say yes, no or maybe, with the number coming and their meals. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `maxGuests`: one of `1` `2` `3` `4` `6` `10`. Most people in one answer.
+- `capacity`: text. Most people in all (optional).
+- `deadline`: text. Answer by (optional).
+- `meals`: text (may have new lines). Meal choices (optional).
+- `buttonLabel`: text. Button text.
+
+### `eventtickets`: Event tickets
+
+Ticket types with limits, a code for each order and a check-in list. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `types`: list of. Ticket types. At most 20.
+  - `name`: text. Name.
+  - `price`: text. Price in words.
+  - `free`: true or false. This ticket is free.
+  - `limit`: text. How many in all (optional).
+  - `perOrder`: text. Most in one order.
+  - `payUrl`: link. Payment link (optional).
+- `buttonLabel`: text. Button text.
+
+### `registry`: Gift registry
+
+A wish list where guests mark a gift as reserved or bought, so nobody buys it twice. Needs your own Lightpost server (Grow tab).
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
+- `items`: list of. Gifts. At most 200.
+  - `name`: text. Name.
+  - `url`: link. Where to buy it (optional).
+  - `price`: text. Price in words (optional).
+  - `wanted`: text. How many you would like.
+
 ### `resume`: Résumé
 
 An online CV that also saves as a clean PDF, with a built-in coach.

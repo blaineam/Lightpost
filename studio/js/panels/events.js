@@ -1,0 +1,164 @@
+// Bookings, RSVPs, tickets and the gift registry, managed from the owner's own Lightpost server
+// (edge/worker.js). The sections' setup is sent from here, and each list can be downloaded as a
+// spreadsheet or printed for the door.
+
+import { edgeSections, edgeSetup } from '../../../engine/events.js';
+import { esc, plainText } from '../../../engine/safe.js';
+import { button, check, field, h, input, select } from '../dom.js';
+import { raw, tr } from '../i18n.js';
+import { edgeClient, remember, remembered, save } from './inbox.js';
+
+const STATUS = {
+  booked: 'Booked', cancelled: 'Cancelled', confirmed: 'Confirmed', unpaid: 'Unpaid', paid: 'Paid', yes: 'Yes', no: 'No', maybe: 'Maybe', reserved: 'Reserved', purchased: 'Bought',
+};
+const word = (status) => (STATUS[status] ? tr(STATUS[status]) : status);
+
+/** What each kind of section lists: where to read it, its columns, and what the owner can do with a row. */
+const KINDS = {
+  booking: {
+    path: (id, today) => `/admin/bookings?id=${id}&from=${today}&limit=200`,
+    head: ['Day', 'Time', 'Room', 'Name', 'Email', 'Phone', 'Note', 'Status'],
+    row: (b) => [b.day, b.time, b.resource, b.name, b.email, b.phone, b.note, word(b.status)],
+    actions: (b, api) => (b.status === 'booked' ? [['Cancel', () => api.post(`/admin/bookings/${b.id}/cancel`)]] : []),
+    sheet: 'bookings',
+  },
+  rsvp: {
+    path: (id) => `/admin/rsvps?id=${id}&limit=200`,
+    head: ['Name', 'Email', 'Answer', 'People', 'Meals', 'Note'],
+    row: (r) => [r.name, r.email, word(r.attending), r.guests, r.party.map((p) => (p.meal ? `${p.name} (${p.meal})` : p.name)).join('; '), r.note],
+    actions: (r, api) => [['Delete', () => api.remove(`/admin/rsvps/${r.id}`)]],
+    summary: (data) => `${tr('People coming')}: ${data.attending}`,
+    sheet: 'rsvps',
+  },
+  tickets: {
+    path: (id) => `/admin/orders?id=${id}&limit=200`,
+    head: ['Code', 'Name', 'Email', 'Ticket', 'People', 'Status', 'Checked in'],
+    row: (o) => [o.code, o.name, o.email, o.type, o.quantity, word(o.status), `${o.checked_in} / ${o.quantity}`],
+    actions: (o, api) => (o.status === 'cancelled' ? [] : [
+      o.status === 'paid' ? ['Mark unpaid', () => api.post(`/admin/orders/${o.id}/unpaid`)] : ['Mark paid', () => api.post(`/admin/orders/${o.id}/paid`)],
+      ['Check in all', () => api.post(`/admin/orders/${o.id}/checkin`, {})],
+      ['Cancel', () => api.post(`/admin/orders/${o.id}/cancel`)],
+    ]),
+    sheet: 'orders',
+    door: true,
+  },
+  registry: {
+    path: (id) => `/admin/claims?id=${id}&limit=200`,
+    head: ['Gift', 'How many', 'Status', 'Name', 'Email', 'Note'],
+    row: (c) => [c.item, c.quantity, word(c.kind), c.name, c.email, c.note],
+    actions: (c, api) => [['Remove', () => api.remove(`/admin/claims/${c.id}`)]],
+    sheet: 'registry',
+  },
+};
+
+/** A page of its own, ready for the printer: big text, a box to tick, no screen styling. */
+export function printHtml(title, head, rows, { boxes = false } = {}) {
+  const cell = (tag, value) => `<${tag}>${esc(String(value ?? ''))}</${tag}>`;
+  const lines = rows.map((r) => `<tr>${boxes ? '<td class="box">☐</td>' : ''}${r.map((v) => cell('td', v)).join('')}</tr>`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:14px/1.4 system-ui,sans-serif;margin:1.5cm;color:#000}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top}th{border-bottom:2px solid #000}.box{font-size:18px;width:1.5em}tr{break-inside:avoid}</style></head><body><h1>${esc(title)}</h1><table><thead><tr>${boxes ? '<th></th>' : ''}${head.map((v) => cell('th', v)).join('')}</tr></thead><tbody>${lines}</tbody></table></body></html>`;
+}
+
+export function eventsPanel(app) {
+  const { window } = app.env;
+  let key = remembered(window);
+  let keep = Boolean(key);
+  let chosen = '';
+  // What the door check-in last said, kept when the list is refreshed beneath it.
+  let doorNote = '';
+  const status = h('p', { class: 'help', role: 'status' });
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const body = h('div', {});
+  const picker = h('div', {});
+  const sections = () => edgeSections(app.site);
+  const fail = (error) => {
+    problem.textContent = tr(error.message === 'key' ? 'That key is not right.' : error.message === 'address' ? 'Add your server address above first.' : 'Could not reach your server. Check the address and the key.');
+  };
+  const client = () => {
+    if (!app.site.edge.url) throw new Error('address');
+    return edgeClient({ fetch: app.env.fetch, base: app.site.edge.url, key });
+  };
+  const attempt = async (work) => {
+    problem.textContent = '';
+    try {
+      await work(client());
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const send = () => attempt(async (api) => {
+    status.textContent = '';
+    const found = sections();
+    for (const item of found) await api.post(`/admin/cfg/${item.kind}/${item.id}`, edgeSetup(item));
+    remember(window, keep ? key : '');
+    status.textContent = found.length ? tr('Sent. Your server now knows {0} sections.', found.length) : tr('Add a Booking, RSVP, Event tickets or Gift registry section first.');
+  });
+
+  const show = () => attempt(async (api) => {
+    const item = sections().find((x) => `${x.kind}/${x.id}` === chosen) ?? sections()[0];
+    if (!item) {
+      body.replaceChildren(h('p', { class: 'help' }, 'Add a Booking, RSVP, Event tickets or Gift registry section first.'));
+      return;
+    }
+    const kind = KINDS[item.kind];
+    const data = await api.get(kind.path(item.id, new Date().toISOString().slice(0, 10)));
+    remember(window, keep ? key : '');
+    const rows = data.items;
+    const title = `${item.page}: ${plainText(item.section.heading) || tr(item.section.type)}`;
+    const again = () => show();
+    const act = (label, work) => button(label, async () => { await attempt(work); again(); });
+    const table = rows.length
+      ? h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, kind.head.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, rows.map((r) => h('tr', {}, kind.row(r).map((c) => h('td', {}, raw(c))), h('td', {}, kind.actions(r, api).map(([label, work]) => act(label, work)))))))
+      : h('p', { class: 'help' }, 'Nothing yet.');
+    const code = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
+    const door = h('p', { role: 'status' }, raw(doorNote));
+    body.replaceChildren(
+      h('h4', {}, raw(title)),
+      kind.summary ? h('p', {}, raw(kind.summary(data))) : null,
+      table,
+      rows.length ? h('p', {}, button('Download spreadsheet', () => attempt(async (c) => save(app, `${kind.sheet}.csv`, await c.get(`/admin/export/${kind.sheet}?id=${item.id}`)))), ' ', button('Print the list', () => {
+        const page = window.open('', '_blank');
+        if (!page) {
+          problem.textContent = tr('Allow pop-ups to print.');
+          return;
+        }
+        page.document.write(printHtml(title, kind.head.map((c) => tr(c)), rows.map(kind.row), { boxes: Boolean(kind.door) }));
+        page.document.close();
+        page.print();
+      })) : null,
+      kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', () => attempt(async (c) => {
+        try {
+          const done = await c.post('/admin/checkin', { code: code.value.trim(), id: item.id });
+          doorNote = `${done.name}: ${done.checkedIn} / ${done.quantity}${done.already ? ` (${tr('already checked in')}: ${done.already})` : ''}`;
+          again();
+        } catch (error) {
+          if (error.message === 'key') throw error;
+          doorNote = tr('That code is not on the list.');
+          door.textContent = doorNote;
+        }
+      })), door) : null,
+    );
+  });
+
+  const chooser = () => {
+    const found = sections();
+    chosen = found.some((x) => `${x.kind}/${x.id}` === chosen) ? chosen : found[0] ? `${found[0].kind}/${found[0].id}` : '';
+    picker.replaceChildren(found.length ? field('Which section?', select(found.map((x) => [`${x.kind}/${x.id}`, `${x.page}: ${plainText(x.section.heading) || tr(x.section.type)}`]), chosen, (v) => { chosen = v; }), 'Every Booking, RSVP, Event tickets and Gift registry section on your site.') : h('p', { class: 'help' }, 'Add a Booking, RSVP, Event tickets or Gift registry section first.'));
+  };
+  chooser();
+
+  return h(
+    'div',
+    { class: 'inbox' },
+    h('p', { class: 'help' }, 'After you change a section, send your setup so your own server knows the opening hours, limits and gifts. Guests see only counts; their names stay with you.'),
+    field('Admin key', input(key, (v) => { key = v.trim(); }, { type: 'password', autocomplete: 'off', placeholder: 'lp_…' }), 'The key the Helper showed you when it set up your server.'),
+    check('Remember the key on this computer', keep, (on) => { keep = on; }),
+    button('Send my setup to my server', send),
+    status,
+    problem,
+    button('Refresh the list of sections', chooser),
+    picker,
+    button('Show guests and orders', show),
+    body,
+  );
+}
