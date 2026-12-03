@@ -496,7 +496,7 @@ a.card__row:hover .card__title{text-decoration:underline}
 /* ---------- data table ---------- */
 .data-table{width:100%;border-collapse:collapse;font-size:.95em}
 .data-table caption{caption-side:top;text-align:start;font-family:var(--font-heading);font-size:1.15em;font-weight:700;padding:0 .25rem .75rem}
-.data-table th,.data-table td{padding:.75rem 1rem;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.data-table th,.data-table td{padding:.75rem 1rem;border-bottom:1px solid var(--line);vertical-align:top;min-width:6.5rem;overflow-wrap:break-word}
 .data-table thead th{font-weight:700;border-bottom:2px solid var(--line);background:var(--surface)}
 .data-table tbody th{font-weight:600}
 .data-table .t-start{text-align:start}.data-table .t-end{text-align:end;font-variant-numeric:tabular-nums}.data-table .t-center{text-align:center}
@@ -507,7 +507,7 @@ a.card__row:hover .card__title{text-decoration:underline}
 .data-table.is-stacked,.data-table.is-stacked tbody,.data-table.is-stacked tr,.data-table.is-stacked th,.data-table.is-stacked td{display:block}
 .data-table.is-stacked thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .data-table.is-stacked tr{border-bottom:2px solid var(--line);padding:.5rem 0}
-.data-table.is-stacked th,.data-table.is-stacked td{border:0;padding:.3rem .25rem;text-align:start}
+.data-table.is-stacked th,.data-table.is-stacked td{border:0;padding:.3rem .25rem;text-align:start;min-width:0}
 .data-table.is-stacked td[data-label]::before{content:attr(data-label) ": ";font-weight:700}
 }
 
