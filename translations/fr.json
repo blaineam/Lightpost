@@ -3383,5 +3383,6 @@
  "Keep this link to see or change your answer:": "Gardez ce lien pour consulter ou modifier votre réponse :",
  "{0} chipping in": "{0} participent",
  "I will chip in": "Je participe",
- "What you will give (optional)": "Ce que vous donnerez (facultatif)"
+ "What you will give (optional)": "Ce que vous donnerez (facultatif)",
+ "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "Ce navigateur ne peut pas lire les codes QR avec la caméra. Saisissez ou collez plutôt le code court imprimé sous le code QR du billet."
 }

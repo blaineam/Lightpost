@@ -121,9 +121,10 @@ export function eventsPanel(app) {
     const feedBox = feed ? h('input', { type: 'text', readonly: '', value: feed, class: 'help__link' }) : null;
     if (feedBox) feedBox.addEventListener('focus', () => feedBox.select());
     const code = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
+    code.addEventListener('keydown', (event) => { if (event.key === 'Enter') checkIn(); });
     const checkIn = () => attempt(async (c) => {
       try {
-        const done = await c.post('/admin/checkin', { code: code.value.trim(), id: item.id });
+        const done = await c.post('/admin/checkin', { code: code.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(), id: item.id });
         doorNote = `${done.name}: ${done.checkedIn} / ${done.quantity}${done.already ? ` (${tr('already checked in')}: ${done.already})` : ''}`;
         again();
       } catch (error) {
@@ -185,7 +186,7 @@ export function eventsPanel(app) {
       waiting.length ? h('p', {}, button('Download waiting list', () => attempt(async (c) => save(app, 'waitlist.csv', await c.get(`/admin/export/waitlist?id=${item.id}`))))) : null,
       feed ? field('Calendar address', feedBox, 'Add this address to Apple Calendar, Google Calendar or Outlook to see your bookings there. Anyone who has the address can read the bookings, so keep it private.') : null,
       rotate ? h('p', { class: 'help' }, rotate, ' ', tr('The old address stops working at once. Do this if it was shared by mistake.')) : null,
-      kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', checkIn), scanner ? button('Scan with the camera', scan) : null, camera, door) : null,
+      kind.door ? h('div', { class: 'inbox__section' }, field('Code at the door', code, 'Type or scan the code on the ticket.'), button('Check in', checkIn), scanner ? button('Scan with the camera', scan) : h('p', { class: 'help' }, 'This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.'), camera, door) : null,
     );
   });
 

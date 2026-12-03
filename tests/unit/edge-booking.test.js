@@ -248,7 +248,8 @@ test('tickets: limits, free and paid, check-in, spreadsheets', async () => {
   assert.equal((await admin('POST', `/admin/orders/${id}/paid`)).ok, true);
   const door = await admin('POST', '/admin/checkin', { code: first.code.toLowerCase(), id: 'gala', people: 1 });
   assert.deepEqual([door.checkedIn, door.quantity, door.name, door.already], [1, 2, 'Ann Lee', 0]);
-  assert.equal((await admin('POST', '/admin/checkin', { code: first.code })).checkedIn, 2);
+  // A code typed with a space or a dash still finds the order.
+  assert.equal((await admin('POST', '/admin/checkin', { code: `${first.code.slice(0, 4)}-${first.code.slice(4)}` })).checkedIn, 2);
   assert.equal((await admin('POST', '/admin/checkin', { code: first.code })).already, 2);
   assert.equal((await admin('POST', '/admin/checkin', { code: first.code, people: 9 })).status, 400);
   assert.equal((await admin('POST', '/admin/checkin', { code: first.code, id: 'other' })).status, 404);

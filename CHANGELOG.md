@@ -1,5 +1,12 @@
 # Changes
 
+## Door check-in without a camera, and a phone check of the new sections
+
+- **Check-in works on any phone.** Browsers that cannot read QR codes (Safari on iPhone) are told so in the check-in box and typing or pasting
+  the short code under the QR code is the way; spaces, dashes and small letters are fine, and Enter checks in.
+- A browser test at 375 px, in Chromium and WebKit, covers booking, the RSVP link, the ticket with its QR code, the registry with group gifts
+  and the editor lists. It found and fixed a meal choice that widened the RSVP form and an 8 px overflow on gift buttons.
+
 ## Booking and events: personal RSVP links, repeating events, group gifts, QR tickets
 
 - **RSVP guests get a personal link** with their first answer: it opens the form with their answer filled in, to change it.

@@ -1263,7 +1263,7 @@ async function adminCheckIn({ request, env, params }) {
 async function adminCheckInCode({ request, env }) {
   const data = await readBody(request, MAX.admin);
   const id = str(data.id, 40, { optional: true });
-  const order = await one(env, BOOK_SQL.ORDER_BY_CODE, str(data.code, 16).toUpperCase(), id, id) ?? fail(404, 'not_found');
+  const order = await one(env, BOOK_SQL.ORDER_BY_CODE, str(data.code, 24).replace(/[^A-Za-z0-9]/g, '').toUpperCase(), id, id) ?? fail(404, 'not_found');
   const [status, body] = await checkIn(env, order, data.people);
   return [status, { ...body, name: order.name, type: order.type, status: order.status, already: order.checked_in }];
 }

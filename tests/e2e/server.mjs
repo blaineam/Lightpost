@@ -58,6 +58,20 @@ function stressed(id, theme, mode) {
   return site;
 }
 
+{
+  // Booking, RSVP, tickets and a gift list on a phone, with long words that could push the page sideways. The edge Worker is
+  // played by the browser test (https://edge.example).
+  const site = createStarter('blank', 'Events');
+  site.edge = { url: 'https://edge.example' };
+  const sections = [
+    createSection('booking', { heading: 'Book an *appointment with our very long named consultants*', hours: 'Mon-Fri 9:00-17:00', zone: 'UTC', rooms: 'The Extraordinarily Long Room Name\nRoom B' }),
+    createSection('rsvp', { heading: 'Will you *come to the wedding celebrations?*', maxGuests: '3', meals: 'Chicken with a very long description of sauce\nFish\nVegetarian' }),
+    createSection('eventtickets', { heading: 'Get your *tickets*', types: [{ name: 'General admission with a long name', price: '$20', limit: '100', perOrder: '6' }] }),
+    createSection('registry', { heading: 'Our *gift list*', items: [{ name: 'A very long named casserole dish set for the kitchen', price: '$60', wanted: '1', url: 'https://shop.example/pan' }, { name: 'Group gift: a honeymoon trip to somewhere far away', price: '$2000', wanted: '1', group: true }] }),
+  ];
+  await make('events', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections }] }));
+}
+
 await make('sink', kitchenSink());
 for (const [i, theme] of Object.keys(THEMES).entries()) {
   for (const mode of ['light', 'dark']) {

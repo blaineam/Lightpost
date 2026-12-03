@@ -122,10 +122,10 @@ test('RSVPs show who is coming with their meals; tickets can be paid, checked in
 
   await tick(40);
   const code = t.panel.querySelector('.inbox__section input');
-  code.value = ' abcd2345 ';
+  code.value = ' abcd-2345 ';
   t.press('Check in');
   await until(() => /Ann: 1 \/ 2 \(already checked in: 1\)/.test(t.text()), 'door');
-  assert.deepEqual(t.seen.find((s) => s.path === '/admin/checkin').body, { code: 'abcd2345', id: 's_tix' });
+  assert.deepEqual(t.seen.find((s) => s.path === '/admin/checkin').body, { code: 'ABCD2345', id: 's_tix' });
   t.panel.querySelector('.inbox__section input').value = 'NOPE';
   t.press('Check in');
   await until(() => /That code is not on the list/.test(t.text()), 'unknown');
@@ -289,4 +289,12 @@ test('without a camera API there is no scan button', async () => {
   t.press('Show guests and orders');
   await until(() => /Code at the door/.test(t.text()), 'door');
   assert.doesNotMatch(t.text(), /Scan with the camera/);
+  assert.match(t.text(), /cannot read QR codes with the camera\. Type or paste the short code/);
+  // The typed code works with the Enter key, with spaces and in lower case.
+  const box = t.panel.querySelector('.inbox__section input');
+  box.value = 'abcd 2345';
+  box.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'a' }));
+  box.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter' }));
+  await until(() => t.seen.some((s) => s.path === '/admin/checkin'), 'checked in');
+  assert.equal(t.seen.find((s) => s.path === '/admin/checkin').body.code, 'ABCD2345');
 });

@@ -3383,5 +3383,6 @@
  "Keep this link to see or change your answer:": "请保存此链接，以便查看或更改你的回复：",
  "{0} chipping in": "{0} 人参与出资",
  "I will chip in": "我也出一份",
- "What you will give (optional)": "你打算出多少（可选）"
+ "What you will give (optional)": "你打算出多少（可选）",
+ "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "此浏览器无法用摄像头读取二维码。请改为输入或粘贴票上二维码下方的短代码。"
 }

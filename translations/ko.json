@@ -3383,5 +3383,6 @@
  "Keep this link to see or change your answer:": "답변을 확인하거나 변경하려면 이 링크를 보관하세요:",
  "{0} chipping in": "{0}명이 함께 냄",
  "I will chip in": "저도 함께 낼게요",
- "What you will give (optional)": "낼 금액이나 선물 (선택)"
+ "What you will give (optional)": "낼 금액이나 선물 (선택)",
+ "This browser cannot read QR codes with the camera. Type or paste the short code printed under the QR code on the ticket instead.": "이 브라우저는 카메라로 QR 코드를 읽을 수 없습니다. 대신 티켓의 QR 코드 아래에 인쇄된 짧은 코드를 입력하거나 붙여넣으세요."
 }
