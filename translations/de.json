@@ -3425,5 +3425,6 @@
  "Cloudflare is asking for a short break. Wait a minute and try again.": "Cloudflare bittet um eine kurze Pause. Warte eine Minute und versuche es erneut.",
  "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare hat gerade Probleme. Versuche es in ein paar Minuten erneut.",
  "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare hat zu lange für die Antwort gebraucht. Versuche es gleich noch einmal.",
- "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Dein Cloudflare-Konto hat eine Grenze erreicht. Entferne dort etwas, das du nicht mehr brauchst, oder bitte Cloudflare um mehr Platz, und versuche es erneut."
+ "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Dein Cloudflare-Konto hat eine Grenze erreicht. Entferne dort etwas, das du nicht mehr brauchst, oder bitte Cloudflare um mehr Platz, und versuche es erneut.",
+ "Before you go live": "Bevor du online gehst"
 }

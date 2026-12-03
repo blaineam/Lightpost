@@ -2036,3 +2036,31 @@ test('restoring a page fetches its pictures from the old version, and says when 
   server.failures.set('GET /git/commits', { status: 500, message: 'down' });
   assert.deepEqual(await t.app.project.bringPictures(['media/other.webp'], 'nope'), ['media/other.webp']);
 });
+
+test('the publish review lists things worth fixing before going live, and Show me goes to them', async () => {
+  const server = fakeGitHub({ site: plain('Old') });
+  const t = await boot({ server });
+  await create(t);
+  await connectInEditor(t);
+  t.app.update((d) => {
+    d.pages.push({ ...structuredClone(d.pages[0]), id: 'p_blank', title: 'Blank', slug: 'blank', sections: [] });
+  });
+  await t.click('Publish my website');
+  await until(() => t.dialog()?.querySelector('.changes'), 'changes');
+  const golive = t.dialog().querySelector('.golive');
+  assert.ok(golive);
+  assert.match(golive.textContent, /Before you go live[\s\S]*The page “Blank” is empty/);
+  const item = [...golive.querySelectorAll('li')].find((li) => /“Blank” is empty/.test(li.textContent));
+  await t.click(t.findButton('Show me', item));
+  assert.ok(!t.dialog());
+  assert.equal(t.app.pageId, 'p_blank');
+
+  // Once it is fixed it is no longer listed.
+  t.app.update((d) => {
+    d.pages.pop();
+  });
+  await t.tab('publish');
+  await t.click('Publish my website');
+  await until(() => t.dialog()?.querySelector('.changes'), 'changes again');
+  assert.ok(!/“Blank” is empty/.test(t.dialog().textContent));
+});

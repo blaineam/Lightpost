@@ -6,6 +6,8 @@ import { describe, diffSites, outline, summarize } from '../../../engine/diff.js
 import { normalizeSite } from '../../../engine/model.js';
 import { button, h } from '../dom.js';
 import { raw, tr } from '../i18n.js';
+import { checkup } from './publish.js';
+import { checkSite } from '../../../engine/health.js';
 
 const say = (text) => raw(text);
 const when = (date) => new Date(date).toLocaleString();
@@ -58,7 +60,12 @@ export function reviewPublish(app) {
       try {
         const online = await app.project.peek();
         const result = diffSites(online, await app.project.seal(app.site));
-        body.replaceChildren(h('p', {}, h('strong', {}, raw(summarize(result, tr)))), changeList(app, result, close));
+        const worth = checkSite(app.site, { sizes: app.project.sizes() }).filter((issue) => issue.level !== 'tip');
+        body.replaceChildren(
+          h('p', {}, h('strong', {}, raw(summarize(result, tr)))),
+          changeList(app, result, close),
+          worth.length ? h('div', { class: 'golive' }, h('h3', {}, 'Before you go live'), checkup(app, worth, close)) : null,
+        );
       } catch (error) {
         body.replaceChildren(h('p', { class: 'help' }, 'We could not compare with the online version, so we cannot list what will change.'), h('p', { class: 'problem' }, raw(tr(error.message))));
       }

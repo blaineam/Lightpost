@@ -14,7 +14,7 @@ export const GUIDES = 'https://github.com/blaineam/lightpost/blob/main/docs';
 export const external = (href, text, attrs = {}) => h('a', { href, target: '_blank', rel: 'noopener', ...attrs }, text);
 const guide = (file, text) => external(`${GUIDES}/${file}`, text);
 
-function checkup(app, issues) {
+export function checkup(app, issues, close = null) {
   if (!issues.length) return h('p', { class: 'badge good' }, '✓ Everything looks ready');
   const order = { error: 0, warning: 1, tip: 2 };
   const words = { error: 'Must fix', warning: 'Worth fixing', tip: 'Tip' };
@@ -27,7 +27,10 @@ function checkup(app, issues) {
         { class: issue.level },
         h('strong', {}, `${words[issue.level]}: `),
         issue.message,
-        issue.pageId ? button('Show me', () => app.goTo(issue), { class: 'quiet' }) : null,
+        issue.pageId ? button('Show me', () => {
+          close?.();
+          app.goTo(issue);
+        }, { class: 'quiet' }) : null,
       )),
   );
 }

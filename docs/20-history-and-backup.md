@@ -11,6 +11,8 @@ Press **Publish my website**. Before anything is sent, a window called **What wi
 - pictures and files added, removed or changed
 - the menu, header, footer, design and site settings
 
+Under **Before you go live**, the same checks as the Publish tab list anything worth fixing (an empty page, leftover starter text, a missing description), each with its own **Show me**. They never stop you from publishing; only problems that must be fixed do.
+
 Press **Show me** beside a change to close the window and open that section in the editor. Press **Publish now** to go ahead, or **Not yet** to keep editing. If Lightpost cannot reach the online copy, it says so and you can still publish.
 
 ## Earlier versions and drafts

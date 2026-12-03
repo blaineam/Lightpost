@@ -3425,5 +3425,6 @@
  "Cloudflare is asking for a short break. Wait a minute and try again.": "Cloudflare가 잠시 쉬어 달라고 합니다. 1분 기다린 뒤 다시 시도하세요.",
  "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare에 지금 문제가 있습니다. 몇 분 뒤에 다시 시도하세요.",
  "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare의 응답이 너무 오래 걸렸습니다. 잠시 후 다시 시도하세요.",
- "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Cloudflare 계정이 한도에 도달했습니다. 더 이상 쓰지 않는 것을 삭제하거나 Cloudflare에 한도 상향을 요청한 뒤 다시 시도하세요."
+ "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Cloudflare 계정이 한도에 도달했습니다. 더 이상 쓰지 않는 것을 삭제하거나 Cloudflare에 한도 상향을 요청한 뒤 다시 시도하세요.",
+ "Before you go live": "공개하기 전에"
 }

@@ -336,6 +336,8 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
   site. A deleted page is added again; Undo undoes it.
 - **Pictures come back with a restored page.** Pictures only found in the earlier published version are
   fetched for you; any that cannot be found are listed so you can add them again.
+- **Before you go live.** The publish review also lists what is worth fixing (empty pages, starter text,
+  a missing description), with **Show me** buttons, so you see it at the moment you publish.
 - **Layout.** The review and History dialogs now have their own styles: change cards with a colour edge,
   tidy version rows, and buttons that fill the width on a phone.
 - **Compare any two.** Tick two versions or drafts in History and see what changed between them.
