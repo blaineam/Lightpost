@@ -3419,5 +3419,11 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Cloudflare could not do that.": "Cloudflare はそれを実行できませんでした。",
+ "Cloudflare could not find what the Helper asked for. Check the name and try again.": "ヘルパーが求めたものが Cloudflare で見つかりませんでした。名前を確認して、もう一度お試しください。",
+ "Cloudflare is asking for a short break. Wait a minute and try again.": "Cloudflare から少し待つよう求められています。1 分ほど待ってからもう一度お試しください。",
+ "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare で今、問題が起きています。数分してからもう一度お試しください。",
+ "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare の応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。",
+ "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Cloudflare のアカウントが上限に達しました。使わないものを削除するか、Cloudflare に上限の引き上げを依頼してから、もう一度お試しください。"
 }

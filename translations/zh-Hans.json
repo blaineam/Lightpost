@@ -3419,5 +3419,11 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Cloudflare could not do that.": "Cloudflare 无法完成这个操作。",
+ "Cloudflare could not find what the Helper asked for. Check the name and try again.": "Cloudflare 找不到助手请求的内容。请检查名称后再试。",
+ "Cloudflare is asking for a short break. Wait a minute and try again.": "Cloudflare 请求稍作等待。请等一分钟后再试。",
+ "Cloudflare is having trouble right now. Try again in a few minutes.": "Cloudflare 目前出现问题。请几分钟后再试。",
+ "Cloudflare took too long to answer. Try again in a moment.": "Cloudflare 响应时间过长。请稍后再试。",
+ "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "你的 Cloudflare 账户已达到上限。请删除你在那里不再使用的内容，或向 Cloudflare 申请更多额度，然后再试。"
 }

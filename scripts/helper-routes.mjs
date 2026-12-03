@@ -14,6 +14,9 @@ import { searchDomains, setUp } from './helper-setup.mjs';
 import { HELPER_LOCALES } from './locales-helper.mjs';
 
 /** The words in a language the Helper speaks, falling back to English. */
+/** The message in the person's language, then what Cloudflare itself said (in its own words) when there is something. */
+export const describe = (error, say) => `${say(error.message)}${error.detail && error.detail !== error.message ? ` (${error.detail})` : ''}`;
+
 export const speak = (lang) => createTranslator(HELPER_LOCALES[matchLanguage(lang)] ?? {});
 
 /**
@@ -34,7 +37,7 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
     try {
       return await work(speak(body.lang));
     } catch (error) {
-      return { error: speak(body.lang)(error.message) };
+      return { error: describe(error, speak(body.lang)) };
     }
   };
 
@@ -44,7 +47,7 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
     try {
       send({ result: await work(say) });
     } catch (error) {
-      send({ error: say(error.message) });
+      send({ error: describe(error, say) });
     }
   };
 

@@ -3419,5 +3419,11 @@
  "YouTube or Vimeo link": "Link do YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou um clipe curto seu.",
  "Zine": "Zine",
- "Zoom in": "Ampliar"
+ "Zoom in": "Ampliar",
+ "Cloudflare could not do that.": "A Cloudflare não conseguiu fazer isso.",
+ "Cloudflare could not find what the Helper asked for. Check the name and try again.": "A Cloudflare não encontrou o que o Helper pediu. Confira o nome e tente de novo.",
+ "Cloudflare is asking for a short break. Wait a minute and try again.": "A Cloudflare pede uma pausa curta. Espere um minuto e tente de novo.",
+ "Cloudflare is having trouble right now. Try again in a few minutes.": "A Cloudflare está com problemas agora. Tente de novo em alguns minutos.",
+ "Cloudflare took too long to answer. Try again in a moment.": "A Cloudflare demorou demais para responder. Tente de novo em instantes.",
+ "Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.": "Sua conta da Cloudflare atingiu um limite. Remova lá algo que você não usa mais, ou peça mais espaço à Cloudflare, e tente de novo."
 }

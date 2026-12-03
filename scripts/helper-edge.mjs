@@ -167,7 +167,7 @@ export async function deployEdge({
         try {
           await cloudflare.query(account, databaseId, sql);
         } catch (error) {
-          if (!/already exists|duplicate column name/i.test(String(error.message))) throw error;
+          if (!/already exists|duplicate column name/i.test(`${error.detail ?? ''} ${error.message}`)) throw error;
         }
       }
       await cloudflare.query(account, databaseId, MIGRATION_DONE, [migration.name]);

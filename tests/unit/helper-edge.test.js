@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createCloudflare, tokenUrl } from '../../scripts/cloudflare.mjs';
 import { EdgeError, MAIL_PROVIDERS, NEWSLETTER_PROVIDERS, cleanMembers, cleanNewsletter, cleanOrigin, deployEdge, mailDns, readInbox, selfTest } from '../../scripts/helper-edge.mjs';
-import { createRoutes } from '../../scripts/helper-routes.mjs';
+import { createRoutes, describe } from '../../scripts/helper-routes.mjs';
 import { helperPage } from '../../scripts/helper-page.mjs';
 import { MIGRATIONS } from '../../edge/migrations.js';
 import { nodeFiles } from '../helpers.js';
@@ -577,4 +577,41 @@ test('self-test: with a sending domain it also reports the mail records, and wit
   assert.deepEqual(found.mailDns, { domain: 'rosas.com', spf: 'ok', dmarc: 'missing', dkim: 'missing' });
   assert.equal('mailDns' in await selfTest({ fetch: withDomain, edgeUrl: edge, key: 'lp_ok' }), false);
   assert.equal('mailDns' in await selfTest({ fetch: test_server(), edgeUrl: edge, key: 'lp_ok', dns }), false);
+});
+
+test('Cloudflare’s answers are put in plain words, with what Cloudflare said kept as detail', async () => {
+  const failing = (status, message) => createCloudflare({ token: 'T', fetch: async () => json({ success: false, errors: [{ message }] }, status) });
+  const cases = [
+    [429, 'rate limited', 'busy', 'Cloudflare is asking for a short break. Wait a minute and try again.'],
+    [503, 'unavailable', 'down', 'Cloudflare is having trouble right now. Try again in a few minutes.'],
+    [400, 'You have reached the maximum number of databases', 'limit', 'Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.'],
+    [403, 'Account limit exceeded', 'permission', 'The token is not allowed to do that. It needs “Zone: Edit”, “DNS: Edit” and “Registrar Domains: Edit”.'],
+    [404, 'not found', 'missing', 'Cloudflare could not find what the Helper asked for. Check the name and try again.'],
+    [400, 'something odd', '', 'Cloudflare could not do that.'],
+  ];
+  for (const [status, said, code, message] of cases) await assert.rejects(failing(status, said).accounts(), { code, message, detail: said, status });
+  // A call that takes too long, or cannot be made, says so plainly.
+  const slow = (name) => createCloudflare({ token: 'T', fetch: async () => { throw Object.assign(new Error('x'), { name }); } });
+  await assert.rejects(slow('TimeoutError').accounts(), { code: 'timeout', message: 'Cloudflare took too long to answer. Try again in a moment.' });
+  await assert.rejects(slow('AbortError').accounts(), { code: 'timeout' });
+  await assert.rejects(slow('TypeError').accounts(), { code: 'offline' });
+  let signal;
+  await createCloudflare({ token: 'T', fetch: async (url, init) => { signal = init.signal; return json({ success: true, result: [] }); } }).accounts();
+  assert.ok(signal instanceof AbortSignal, 'every call has a time limit');
+  // Still understood where the code looks for a missing workers.dev name.
+  assert.equal(await createCloudflare({ token: 'T', fetch: async () => json({ success: false, errors: [{ message: 'none' }] }, 404) }).workersSubdomain('acc'), null);
+});
+
+test('what the person reads: the plain message in their language, then Cloudflare’s own words in brackets', async () => {
+  const say = (text) => ({ 'Cloudflare is asking for a short break. Wait a minute and try again.': 'Cloudflare bittet um eine kurze Pause. Warte eine Minute und versuche es erneut.' }[text] ?? text);
+  const error = Object.assign(new Error('Cloudflare is asking for a short break. Wait a minute and try again.'), { detail: 'rate limited' });
+  assert.equal(describe(error, say), 'Cloudflare bittet um eine kurze Pause. Warte eine Minute und versuche es erneut. (rate limited)');
+  assert.equal(describe(new Error('Type your admin key.'), say), 'Type your admin key.');
+  const same = Object.assign(new Error('boom'), { detail: 'boom' });
+  assert.equal(describe(same, say), 'boom', 'no repeat');
+  // Through a route: the error the person sees.
+  const account = fakeAccount({ fail: 429 });
+  const sent = [];
+  await createRoutes({ fetch: account.fetch, files: nodeFiles, edgeSource: async () => 'x' }).edgeDeploy({ cloudflareToken: 'T', siteOrigins: 'https://a.example', lang: 'de' }, (m) => sent.push(m));
+  assert.match(sent.at(-1).error, /^Cloudflare bittet um eine kurze Pause\. .* \(nope\)$/);
 });

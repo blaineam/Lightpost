@@ -412,6 +412,10 @@ A test walks the whole route table (`ROUTES`, exported from `edge/worker.js`) an
 - Every body a visitor can send has a size limit (`MAX`). The body is read as it arrives and cut off with `413` as soon as it is too long, so a long or endless upload is never held in memory. Calls that need a signed-in member answer `401` first.
 - Visitors are rate limited per hash and per hour (`LIMITS`), after the body has been checked: a request that is plainly wrong costs no database work.
 
+## When Cloudflare says no
+
+The Helper puts Cloudflare's answers in plain words, in the owner's language: the token was not accepted or lacks a permission, Cloudflare asks for a short break (429), Cloudflare is having trouble (5xx), the account has reached a limit (plan limits on Workers or databases), the thing was not found (404), a call took longer than 60 seconds, or there is no connection. After the plain sentence the Helper adds what Cloudflare itself said, in its own words, in brackets, so a person (or someone helping them) can search for it. The client's errors carry `code` (`auth`, `permission`, `busy`, `down`, `limit`, `missing`, `timeout`, `offline`), `status` and `detail`.
+
 ## The daily round
 
 The Helper always sets a daily schedule (cron `17 3 * * *`); the Worker does only what is set up: tidying by `RETENTION_DAYS`, booking reminders, and removing expired member sign-ins and links (always, whatever `RETENTION_DAYS` says). Before this, the schedule existed only when a retention time was chosen, so booking reminders never ran for anyone who had not.

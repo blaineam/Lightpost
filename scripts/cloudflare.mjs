@@ -2,13 +2,17 @@
 // owner's own computer. Nothing is sent anywhere but api.cloudflare.com.
 
 const BASE = 'https://api.cloudflare.com/client/v4';
+/** How long one call may take. Uploading a Worker is the biggest, and fits easily. */
+const TIMEOUT = 60_000;
 
 export class CloudflareError extends Error {
-  constructor(message, { status = 0, code = '' } = {}) {
+  constructor(message, { status = 0, code = '', detail = '' } = {}) {
     super(message);
     this.name = 'CloudflareError';
     this.status = status;
     this.code = code;
+    // What Cloudflare itself said, in its own words, to be shown after the plain message.
+    this.detail = detail;
   }
 }
 
@@ -37,23 +41,39 @@ export function createCloudflare({ token, fetch = globalThis.fetch.bind(globalTh
         method,
         headers: { authorization: `Bearer ${token}`, ...(body && !upload && { 'content-type': 'application/json' }) },
         ...(body && { body: upload ? body : JSON.stringify(body) }),
+        // A call that never answers must not leave the Helper waiting for ever.
+        signal: AbortSignal.timeout(TIMEOUT),
       });
-    } catch {
+    } catch (error) {
+      if (error?.name === 'TimeoutError' || error?.name === 'AbortError') throw new CloudflareError('Cloudflare took too long to answer. Try again in a moment.', { code: 'timeout' });
       throw new CloudflareError('Could not reach Cloudflare. Check your internet connection and try again.', { code: 'offline' });
     }
     const data = await response.json().catch(() => ({}));
     if (response.ok && data.success !== false) return data.result;
     const first = data.errors?.[0];
-    let message = `Cloudflare said: ${first?.message ?? response.status}`;
+    const said = String(first?.message ?? response.status);
+    let message = 'Cloudflare could not do that.';
     let code = '';
-    if (response.status === 401 || response.status === 400 && /token/i.test(first?.message ?? '')) {
+    if (response.status === 401 || response.status === 400 && /token/i.test(said)) {
       message = 'Cloudflare did not accept the token. Make a new one with the button and paste it again.';
       code = 'auth';
     } else if (response.status === 403) {
       message = 'The token is not allowed to do that. It needs “Zone: Edit”, “DNS: Edit” and “Registrar Domains: Edit”.';
       code = 'permission';
+    } else if (response.status === 429) {
+      message = 'Cloudflare is asking for a short break. Wait a minute and try again.';
+      code = 'busy';
+    } else if (response.status >= 500) {
+      message = 'Cloudflare is having trouble right now. Try again in a few minutes.';
+      code = 'down';
+    } else if (/limit|quota|maximum|too many|exceed/i.test(said)) {
+      message = 'Your Cloudflare account has reached a limit. Remove something you no longer use there, or ask Cloudflare for more room, and try again.';
+      code = 'limit';
+    } else if (response.status === 404) {
+      message = 'Cloudflare could not find what the Helper asked for. Check the name and try again.';
+      code = 'missing';
     }
-    throw new CloudflareError(message, { status: response.status, code });
+    throw new CloudflareError(message, { status: response.status, code, detail: said });
   }
 
   return {

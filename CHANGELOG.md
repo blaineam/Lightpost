@@ -279,6 +279,10 @@ Also: the browser tests now pick their port from the checkout's folder (4200 to 
   name. The Helper asks you in a window of the system's own before it sends your admin key to a
   server, and only to that one; the Helper's window itself still may only reach Cloudflare, GitHub
   and public DNS (the broad `workers.dev` allowance is gone again).
+- **Cloudflare's errors in plain words.** Where the Helper used to show "Cloudflare said: …", it now says
+  what is wrong in the owner's language (a short break is asked for, Cloudflare is having trouble, the
+  account has reached a limit, nothing was found, it took too long) and keeps Cloudflare's own words in
+  brackets after it. Every call to Cloudflare now has a one-minute time limit.
 - **An update asks first and refuses to guess.** Before changing anything it shows what it will keep,
   change, add and clear, and waits for you to go ahead. If it cannot read the server's current settings
   exactly as expected, it stops with a clear message before touching anything, never deploying with

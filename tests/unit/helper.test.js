@@ -38,9 +38,9 @@ test('Cloudflare client: every call, and plain-words errors', async () => {
   await assert.rejects(failing(401, { errors: [{ message: 'x' }] }).accounts(), { code: 'auth' });
   await assert.rejects(failing(400, { errors: [{ message: 'Invalid API Token' }] }).accounts(), { code: 'auth' });
   await assert.rejects(failing(403, { errors: [] }).accounts(), { code: 'permission' });
-  await assert.rejects(failing(500, { errors: [{ message: 'boom' }] }).accounts(), /Cloudflare said: boom/);
-  await assert.rejects(failing(502).accounts(), /Cloudflare said: 502/);
-  await assert.rejects(failing(200, { success: false, errors: [{ message: 'nope' }] }).accounts(), /nope/);
+  await assert.rejects(failing(500, { errors: [{ message: 'boom' }] }).accounts(), { code: 'down', detail: 'boom', message: 'Cloudflare is having trouble right now. Try again in a few minutes.' });
+  await assert.rejects(failing(502).accounts(), { code: 'down', detail: '502' });
+  await assert.rejects(failing(200, { success: false, errors: [{ message: 'nope' }] }).accounts(), { detail: 'nope', message: 'Cloudflare could not do that.' });
   await assert.rejects(createCloudflare({ token: 'T', fetch: async () => {
     throw new TypeError('down');
   } }).accounts(), (error) => error instanceof CloudflareError && error.code === 'offline');
