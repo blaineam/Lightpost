@@ -48,6 +48,7 @@
   and files containing secret keys; nothing is replaced until it passes.
 - **Compare before restoring.** Every version and draft in History has **Compare with my site**, which
   lists what restoring it would change, so you know before you load it.
+- **Compare any two.** Tick two versions or drafts in History and see what changed between them.
 - **Backup reminders.** The Publish tab shows when you last backed up and can remind you weekly or monthly,
   with a **Back up now** button in the reminder.
 - The comparison lives in `engine/diff.js` and the backup format in `engine/backup.js`, both pure, so the

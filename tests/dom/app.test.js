@@ -1777,6 +1777,22 @@ test('history lists published versions and drafts, previews them and restores wi
   await t.click(t.findButton(/^Compare Idea/, t.dialog()));
   await until(() => t.dialog().querySelector('.compare:not([hidden])'), 'draft comparison');
 
+  // Any two entries can be compared with each other.
+  const both = t.findButton('Compare the two I picked', t.dialog());
+  assert.ok(both.disabled);
+  const boxes = t.$$('.history input[type="checkbox"]', t.dialog());
+  boxes[0].click();
+  boxes[1].click();
+  assert.ok(!both.disabled);
+  assert.ok(boxes.slice(2).every((box) => box.disabled), 'only two can be picked');
+  await t.click(both);
+  await until(() => /From .+ to /.test(t.$('.compare-two', t.dialog()).textContent), 'two compared');
+  boxes[1].click();
+  assert.ok(both.disabled && t.$('.compare-two[hidden]', t.dialog()));
+  boxes[1].click();
+  boxes[0].click();
+  boxes[1].click();
+
   // Restore asks first; declining changes nothing.
   await t.click(t.findButton(/^Restore \d/, first));
   await t.answer('no');
@@ -1803,6 +1819,11 @@ test('history lists published versions and drafts, previews them and restores wi
   await until(() => /Could not read this version/.test(t.dialog().textContent), 'unreadable');
   await t.click(t.findButton(/^Preview \d/, t.dialog()));
   assert.match(t.dialog().textContent, /GitHub said: broken/);
+  const unreadable = t.$$('.history .pick input', t.dialog());
+  unreadable[0].click();
+  unreadable[1].click();
+  await t.click(t.findButton('Compare the two I picked', t.dialog()));
+  await until(() => t.$('.compare-two .problem', t.dialog()), 'two unreadable');
   await t.click(t.findButton(/^Compare \d/, t.dialog()));
   await until(() => t.dialog().querySelector('.compare .problem'), 'comparison problem');
   await t.click('Close', t.dialog());

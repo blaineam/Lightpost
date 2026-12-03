@@ -2519,5 +2519,9 @@
  "Open the update page": "更新ページを開く",
  "Open the check-up page": "チェックアップのページを開く",
  "Updates and check-ups": "更新とチェックアップ",
- "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHubにあるあなたのサイトのページが開きます。そこでRun workflowを押すと開始されます。更新をマージするまで何も変わりません。"
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHubにあるあなたのサイトのページが開きます。そこでRun workflowを押すと開始されます。更新をマージするまで何も変わりません。",
+ "Compare the two I picked": "選んだ2つを比較",
+ "From {0} to {1}": "{0}から{1}へ",
+ "Pick {0} to compare": "{0}を比較対象に選ぶ",
+ "These two are the same.": "この2つは同じです。"
 }

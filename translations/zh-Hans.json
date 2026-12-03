@@ -2519,5 +2519,9 @@
  "Open the update page": "打开更新页面",
  "Open the check-up page": "打开检查页面",
  "Updates and check-ups": "更新与检查",
- "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "这会打开你的网站在 GitHub 上的页面。在那里点击 Run workflow 即可开始。在你合并更新之前不会有任何变化。"
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "这会打开你的网站在 GitHub 上的页面。在那里点击 Run workflow 即可开始。在你合并更新之前不会有任何变化。",
+ "Compare the two I picked": "比较我选的两项",
+ "From {0} to {1}": "从 {0} 到 {1}",
+ "Pick {0} to compare": "选择 {0} 进行比较",
+ "These two are the same.": "这两项相同。"
 }

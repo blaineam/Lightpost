@@ -2519,5 +2519,9 @@
  "Open the update page": "업데이트 페이지 열기",
  "Open the check-up page": "점검 페이지 열기",
  "Updates and check-ups": "업데이트와 점검",
- "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHub에 있는 웹사이트 페이지가 열립니다. 거기서 Run workflow를 누르면 시작됩니다. 업데이트를 병합하기 전에는 아무것도 바뀌지 않습니다."
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "GitHub에 있는 웹사이트 페이지가 열립니다. 거기서 Run workflow를 누르면 시작됩니다. 업데이트를 병합하기 전에는 아무것도 바뀌지 않습니다.",
+ "Compare the two I picked": "고른 두 개 비교",
+ "From {0} to {1}": "{0}에서 {1}(으)로",
+ "Pick {0} to compare": "{0}을(를) 비교 대상으로 선택",
+ "These two are the same.": "이 둘은 같습니다."
 }

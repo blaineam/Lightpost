@@ -69,7 +69,7 @@ export function reviewPublish(app) {
 }
 
 /** One line in the timeline. */
-function revision(app, close, { title, detail, summary, load, restore, label }) {
+function revision(app, close, { title, detail, summary, load, restore, label, onPick }) {
   const preview = h('div', { class: 'preview', hidden: true });
   const compare = h('div', { class: 'compare', hidden: true });
   const line = h('small', {}, summary ?? '');
@@ -79,7 +79,13 @@ function revision(app, close, { title, detail, summary, load, restore, label }) 
     h(
       'div',
       { class: 'revision' },
-      h('span', {}, raw(title), detail ? h('small', {}, raw(detail)) : null, line),
+      h(
+        'span',
+        {},
+        h('label', { class: 'pick' }, h('input', { type: 'checkbox', 'aria-label': `Pick ${label} to compare`, onchange: (e) => onPick(e.target.checked, e.target) }), raw(title)),
+        detail ? h('small', {}, raw(detail)) : null,
+        line,
+      ),
       h(
         'span',
         { class: 'row' },
@@ -132,10 +138,36 @@ export function openHistory(app) {
     const drafts = h('ul', { class: 'versions' });
     const backed = h('ul', { class: 'versions' });
     const message = h('p', { class: 'help', role: 'status' });
+    // Any two versions or drafts can be compared with each other.
+    const picks = [];
+    const result = h('div', { class: 'compare-two', hidden: true });
+    const both = button('Compare the two I picked', async () => {
+      const [from, to] = picks;
+      try {
+        const change = diffSites(await from.load(), await to.load());
+        result.replaceChildren(
+          h('p', {}, h('strong', {}, raw(tr('From {0} to {1}', from.label, to.label)))),
+          change.empty ? h('p', { class: 'help' }, 'These two are the same.') : changeList(app, change, close),
+        );
+      } catch (error) {
+        result.replaceChildren(h('p', { class: 'problem' }, raw(tr(error.message))));
+      }
+      result.hidden = false;
+    }, { disabled: true });
+    const pick = (item) => (checked) => {
+      if (checked) picks.push(item);
+      else picks.splice(picks.indexOf(item), 1);
+      both.disabled = picks.length !== 2;
+      for (const other of root.querySelectorAll('.pick input')) other.disabled = picks.length >= 2 && !other.checked;
+      result.hidden = true;
+    };
+
     const root = h(
       'div',
       { class: 'history' },
       h('p', { class: 'help' }, 'Restoring loads a version here so you can look it over. It never changes what is online, and Undo brings back what you had.'),
+      h('p', { class: 'row' }, both),
+      result,
       h('h3', {}, 'Published versions'),
       message,
       published,
@@ -160,6 +192,7 @@ export function openHistory(app) {
           title: d.name, detail: when(d.updated), label: d.name,
           load: () => project.openDraft(d.id),
           restore: () => app.openDraft(d.id),
+          onPick: pick({ label: d.name, load: () => project.openDraft(d.id) }),
         });
         line.textContent = tr('If opened: {0}', summarize(diffSites(current, normalizeSite(d.site)), tr));
         return entry;
@@ -187,6 +220,7 @@ export function openHistory(app) {
           title: when(v.date), detail: v.message, label: when(v.date),
           load: () => siteAt(v.sha),
           restore: () => app.restoreVersion(v.sha),
+          onPick: pick({ label: when(v.date), load: () => siteAt(v.sha) }),
         });
         published.append(entry);
         return [line, i];

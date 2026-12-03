@@ -2519,5 +2519,9 @@
  "Open the update page": "Update-Seite öffnen",
  "Open the check-up page": "Check-up-Seite öffnen",
  "Updates and check-ups": "Updates und Check-ups",
- "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "Das öffnet die Seite Ihrer Website auf GitHub. Ein Klick auf Run workflow dort startet es. Nichts ändert sich, bevor Sie ein Update zusammenführen."
+ "These open your website’s page on GitHub. Pressing Run workflow there starts it. Nothing is changed until you merge an update.": "Das öffnet die Seite Ihrer Website auf GitHub. Ein Klick auf Run workflow dort startet es. Nichts ändert sich, bevor Sie ein Update zusammenführen.",
+ "Compare the two I picked": "Die beiden gewählten vergleichen",
+ "From {0} to {1}": "Von {0} zu {1}",
+ "Pick {0} to compare": "{0} zum Vergleichen wählen",
+ "These two are the same.": "Diese beiden sind gleich."
 }
