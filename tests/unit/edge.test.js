@@ -613,7 +613,7 @@ test('the daily round: every job runs on its own, and how each went is noted wit
   assert.deepEqual(check.cron, round);
   assert.equal(JSON.stringify(check).includes('rosa@'), false);
   // The real jobs are the ones the schedule runs, and a database that cannot keep the note still lets the round finish.
-  assert.deepEqual(Object.keys(DAILY), ['cleanup', 'remind']);
+  assert.deepEqual(Object.keys(DAILY), ['cleanup', 'remind', 'expiring']);
   const broke = { ...env, DB: { ...env.DB, prepare: (sql) => { if (sql === SQL.MSET_PUT) throw new Error('read only'); return env.DB.prepare(sql); } } };
   assert.equal((await daily(broke, NOW, undefined, { one: async () => 1 })).jobs.one.count, 1);
   const waits = [];
