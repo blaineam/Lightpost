@@ -855,6 +855,10 @@ test('a survey keeps answers on the device while they are typed, restores them, 
   assert.deepEqual(again.calls[0].body.answers, { q1: 'Ted', q2: 'Bad', q3: ['A', 'C'] });
   await until(() => again.window.localStorage.getItem(key) === '');
 
+  again.window.localStorage.setItem(key, '{"x":"y"}');
+  again.$('[data-play]').dispatchEvent(new again.window.Event('lightpost-reset'));
+  assert.equal(again.window.localStorage.getItem(key), '');
+
   const broken = mount([['survey', { id: 'sv1', questions: q }]], { seed: { [key]: '{not json' } });
   assert.equal(broken.$('.play__input').value, '');
   const none = mount([['survey', { id: 'sv1', questions: q }]], { storage: false });
