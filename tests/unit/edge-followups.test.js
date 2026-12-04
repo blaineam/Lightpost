@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import worker, { MAILERS, handle, remind, sha256 } from '../../edge/worker.js';
+import worker, { MAILERS, daily, handle, remind, sha256 } from '../../edge/worker.js';
 import { sqliteD1 } from '../edge-fakes.js';
 
 const { DatabaseSync } = await import('node:sqlite');
@@ -608,4 +608,34 @@ test('a guest can hand their ticket to someone else: new holder, new code and li
   assert.deepEqual([used.status, used.error], [409, 'used']);
   await admin('POST', `/admin/orders/${id}/cancel`);
   assert.equal((await pub('POST', '/tix/gala/transfer', { token, ...ann })).status, 404);
+});
+
+test('a reminder held back by one round goes out the next, and one broken set-up never stops the rest', async () => {
+  const { admin, pub, mails, env, fetch } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', page: 'https://rosa.example/party/', date: '2026-12-07', capacity: 0, maxGuests: 1, meals: [] });
+  // Sets-up that cannot be read, or whose time zone does not exist, sit in the list ahead of the good one.
+  await env.DB.prepare('INSERT INTO cfg (kind, id, data, updated) VALUES (?, ?, ?, ?)').bind('booking', 'a-broken', '{not json', 0).run();
+  await env.DB.prepare('INSERT INTO cfg (kind, id, data, updated) VALUES (?, ?, ?, ?)').bind('booking', 'b-zone', JSON.stringify({ ...BOOKING, zone: 'Mars/Base' }), 0).run();
+  for (const [name, email] of [['Ann', 'ann@example.com'], ['Bo', 'bo@example.com'], ['Cy', 'cy@example.com']]) await pub('POST', '/rsvp/party', { name, email, attending: 'yes' });
+  const base = mails().length;
+  // The first round has room for two emails; the third guest is held and counted.
+  const first = await daily({ ...env, DAILY_MAIL_MAX: '2' }, EVE, fetch, { remind });
+  assert.deepEqual([first.jobs.remind.count, first.held], [2, 1]);
+  // On the day itself the same job finishes the list, and nobody is written to twice.
+  const second = await daily(env, EVE + 24 * 60 * 60 * 1000, fetch, { remind });
+  assert.deepEqual([second.jobs.remind.count, second.held], [1, undefined]);
+  assert.deepEqual(mails().slice(base).map((m) => m.to).sort(), ['ann@example.com', 'bo@example.com', 'cy@example.com']);
+  // After the day, nothing is sent.
+  assert.equal(await remind(env, EVE + 48 * 60 * 60 * 1000, fetch), 0);
+});
+
+test('a booking made for the same day is reminded that morning, but not once its time has passed', async () => {
+  const { admin, pub, mails, env, fetch } = await setup();
+  await admin('POST', '/admin/cfg/booking/clinic', { ...BOOKING, lead: 0 });
+  await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });
+  await pub('POST', '/b/clinic', { ...bo, day: '2026-12-07', time: '11:00' });
+  const base = mails().length;
+  // 10:00 in Los Angeles on the 7th: the 11:00 booking is still ahead, the 09:00 one is not.
+  assert.equal(await remind(env, Date.UTC(2026, 11, 7, 18, 0, 0), fetch), 1);
+  assert.deepEqual(mails().slice(base).map((m) => m.to), ['bo@example.com']);
 });

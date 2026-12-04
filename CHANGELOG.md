@@ -22,6 +22,14 @@
   until I approve them**. Blocked members stop being heard. Comments are in a member's data download and go with their account.
   Migration `0029_member_comments`. Translated into all nine languages, with edge, page and panel tests.
 
+## Reminders no longer get lost when many go out at once
+
+- A server may only make so many outside calls in one run, and each email is one. A daily round now sends at most 40 emails (more with
+  `DAILY_MAIL_MAX`), counts the rest as held, and sends them the next day: guests of an event on the day itself, bookings that morning.
+  Nobody is written to twice.
+- One broken booking or event set-up no longer stops everyone else's reminders.
+- A member's list of orders is now limited like the other member calls, and a test makes sure none is left out.
+
 ## Seats and tables for RSVPs
 
 - Each guest in the RSVP list has a **Seat or table** box with **Save seat**. It prints, is in the spreadsheet, and the guest sees it

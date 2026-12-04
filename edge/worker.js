@@ -682,7 +682,7 @@ export const BOOK_SQL = {
   BOOKING_LANG: 'UPDATE bookings SET lang = ? WHERE token_hash = ?',
   BOOKING_MOVE: "UPDATE OR IGNORE bookings SET day = ?, time = ?, resource = ?, reminded = 0 WHERE id = ? AND status = 'booked' AND (SELECT COUNT(*) FROM bookings WHERE cfg = ? AND day = ? AND time = ? AND resource = ? AND status = 'booked' AND id <> ?) < ?",
   BOOKED_AT: "SELECT COUNT(*) AS n FROM bookings WHERE cfg = ? AND day = ? AND time = ? AND status = 'booked'",
-  BOOKING_DUE: "SELECT id, day, time, name, email, lang, token_hash FROM bookings WHERE cfg = ? AND status = 'booked' AND reminded = 0 AND day = ? LIMIT 500",
+  BOOKING_DUE: "SELECT id, day, time, name, email, lang, token_hash FROM bookings WHERE cfg = ? AND status = 'booked' AND reminded = 0 AND day >= ? AND day <= ? AND (day > ? OR time > ?) ORDER BY day, time LIMIT 500",
   BOOKING_REMINDED: 'UPDATE bookings SET reminded = 1 WHERE id = ?',
   BOOKING_BY_ID: 'SELECT id, cfg, day, time, status FROM bookings WHERE id = ?',
   BOOKING_STATUS: 'UPDATE bookings SET status = ? WHERE id = ?',
@@ -2163,7 +2163,8 @@ const memberProgressSet = signedIn(async ({ request, env, member, now }) => {
   return [200, { ok: true }];
 });
 
-const memberOrders = signedIn(async ({ env, member, now }) => {
+const memberOrders = signedIn(async ({ request, env, member, now }) => {
+  await limit(request, env, now, 'mread');
   const found = await rows(env, SQL.ORDERS_OF, member.id);
   const files = (await rows(env, SQL.CONTENT_LIST)).filter((c) => c.kind === 'file').map((c) => ({ id: c.id, title: c.title, rule: json(c.rule, {}) }));
   const held = unexpired(await rows(env, SQL.ACCESS_OF, member.id), now);
@@ -3060,18 +3061,27 @@ export async function remind(env, now = Date.now(), fetch = globalThis.fetch) {
     }
   };
   for (const row of await rows(env, BOOK_SQL.CFG_LIST, '', '')) {
-    const config = JSON.parse(row.data);
-    if (!config.page) continue;
-    const tomorrow = plusDays(wall(now, config.zone ?? 'UTC').day, 1);
-    if (row.kind === 'booking') {
-      for (const b of await rows(env, BOOK_SQL.BOOKING_DUE, row.id, tomorrow)) await deliver(config, b, 'remind', `${b.day} ${b.time}`, '', BOOK_SQL.BOOKING_REMINDED);
-    } else if (config.date === tomorrow) {
-      const [due, mark] = row.kind === 'rsvp' ? [BOOK_SQL.RSVP_DUE, BOOK_SQL.RSVP_REMINDED] : [BOOK_SQL.ORDER_DUE, BOOK_SQL.ORDER_REMINDED];
-      for (const guest of await rows(env, due, row.id)) await deliver(config, guest, 'remind', config.date, '', mark);
-    }
+    // One set-up that cannot be read (or has a time zone that does not exist) must not stop everyone else's reminders.
+    try {
+      const config = JSON.parse(row.data);
+      if (!config.page) continue;
+      const { day: today, minutes } = wall(now, config.zone ?? 'UTC');
+      const tomorrow = plusDays(today, 1);
+      // A reminder that the mail cap held back yesterday goes out today, while the day is still ahead.
+      if (row.kind === 'booking') {
+        const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+        for (const b of await rows(env, BOOK_SQL.BOOKING_DUE, row.id, today, tomorrow, today, time)) await deliver(config, b, 'remind', `${b.day} ${b.time}`, '', BOOK_SQL.BOOKING_REMINDED);
+      } else if (config.date === tomorrow || config.date === today) {
+        const [due, mark] = row.kind === 'rsvp' ? [BOOK_SQL.RSVP_DUE, BOOK_SQL.RSVP_REMINDED] : [BOOK_SQL.ORDER_DUE, BOOK_SQL.ORDER_REMINDED];
+        for (const guest of await rows(env, due, row.id)) await deliver(config, guest, 'remind', config.date, '', mark);
+      }
+    } catch { /* the next set-up is still read */ }
   }
   return sent;
 }
+
+/** Emails one round may send: under the 50 outside calls a free Worker gets, with room for the rest of the round. */
+const MAIL_PER_ROUND = 40;
 
 /** The jobs the daily schedule runs. Each stands alone: one that fails never stops the others. */
 export const DAILY = {
@@ -3085,16 +3095,27 @@ export const DAILY = {
  * A failure is noted by its kind only (never its text, which could hold an address), and the note is never allowed to fail the round.
  */
 export async function daily(env, now = Date.now(), fetch = globalThis.fetch, jobs = DAILY) {
+  // A Worker may make only so many outside calls in one run (50 on the free plan), and every email is one. Past the cap a call is refused
+  // at once, so the message counts as not sent and is tried again by the next round, instead of failing half way.
+  const cap = Number(env.DAILY_MAIL_MAX);
+  const max = Number.isInteger(cap) && cap >= 1 ? cap : MAIL_PER_ROUND;
+  let used = 0;
+  let held = 0;
+  const limited = (...args) => {
+    if (used >= max) { held += 1; return Promise.reject(new Error('cap')); }
+    used += 1;
+    return fetch(...args);
+  };
   const jobsDone = {};
   await Promise.all(Object.entries(jobs).map(async ([name, job]) => {
     try {
-      const done = await job(env, now, fetch);
+      const done = await job(env, now, limited);
       jobsDone[name] = typeof done === 'number' ? { ok: true, count: done } : { ok: true };
     } catch (error) {
       jobsDone[name] = { ok: false, error: String(error?.name ?? 'Error').replace(/[^A-Za-z0-9]/g, '').slice(0, 40) || 'Error' };
     }
   }));
-  const round = { at: now, jobs: jobsDone };
+  const round = { at: now, jobs: jobsDone, ...(held && { held }) };
   try { await run(env, SQL.MSET_PUT, 'cron:last', JSON.stringify(round)); } catch { /* the note is a courtesy: the jobs have already run */ }
   return round;
 }

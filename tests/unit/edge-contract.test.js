@@ -80,3 +80,17 @@ test('a flood of lookups from one address is stopped on every public route that 
   assert.ok(stopped.length >= 14, `only ${stopped.length} routes were stopped`);
   assert.ok(stopped.some((r) => r.includes('/b/')) && stopped.some((r) => r.includes('/rsvp/')) && stopped.some((r) => r.includes('/tix/')) && stopped.some((r) => r.includes('/gift/')));
 });
+
+// A signed-in member's calls cost the server too: each one counts against a limit, except signing out (which only ever frees something).
+test('every signed-in member call is counted against a limit', async () => {
+  const source = await readFile(new URL('../../edge/worker.js', import.meta.url), 'utf8');
+  const bare = [];
+  let seen = 0;
+  for (const match of source.matchAll(/^const (\w+) = signedIn\(/gm)) {
+    seen += 1;
+    const body = source.slice(match.index, source.indexOf('\n});\n', match.index));
+    if (!/\blimit(?:By)?\(/.test(body)) bare.push(match[1]);
+  }
+  assert.ok(seen >= 10);
+  assert.deepEqual(bare.sort(), ['memberLogout', 'memberLogoutAll']);
+});

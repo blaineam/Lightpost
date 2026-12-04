@@ -1203,3 +1203,10 @@ test('members-only comments: signed-in members read and write, the owner moderat
   await bo.me('DELETE', '/m/me', { confirm: true });
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM member_comments WHERE body LIKE 'n%' OR body = 'later'").first()).n, 0);
 });
+
+test('a signed-in member cannot read their orders without end', real, async () => {
+  const { signIn } = await setup();
+  const ann = await signIn('ann@example.com');
+  for (let i = 0; i < LIMITS.mread; i++) assert.equal((await ann.me('GET', '/m/orders')).status, 200);
+  assert.equal((await ann.me('GET', '/m/orders')).status, 429);
+});
