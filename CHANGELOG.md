@@ -1,5 +1,12 @@
 # Changes
 
+## The Helper shows how the build is going, and the first questions offer RSVP
+
+- After **Publish this folder** the Helper follows GitHub's build and says "still building", "Your website is live." or that the build failed, with a link
+  to it. New route `/api/folder/status` (the commit must be hex). Tested against a faked GitHub, not a real account.
+- The first-run "anything more than read?" question now offers **Say yes to an invitation (an RSVP)**, with a note that seats and tables come later.
+  Member comments are not in the starter yet, because they are not in the product yet. Translated into all nine languages.
+
 ## Give a ticket to someone else
 
 - A guest can hand their ticket on from their own ticket page: they type the new person's name and email, and the ticket gets a new

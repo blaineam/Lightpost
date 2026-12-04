@@ -10,7 +10,7 @@ import { createCloudflare } from './cloudflare.mjs';
 import { deployEdge, readInbox, selfTest } from './helper-edge.mjs';
 import { reachEdge } from './helper-edge-net.mjs';
 import { problemsIn, publishFolder, readFolder } from './helper-folder.mjs';
-import { searchDomains, setUp } from './helper-setup.mjs';
+import { SetupError, searchDomains, setUp } from './helper-setup.mjs';
 import { HELPER_LOCALES } from './locales-helper.mjs';
 
 /** The words in a language the Helper speaks, falling back to English. */
@@ -101,6 +101,15 @@ export function createRoutes({ fetch, files, preview, edgeSource, edgeNet = null
       return { url, issues: problemsIn(folder.site).map((x) => ({ ...x, message: say(x.message) })) };
     }),
 
+    /** How the build GitHub runs after a publish is going: building, live or failed. */
+    folderStatus: (body) => answer(body, async () => {
+      const commit = String(body.commit ?? '');
+      if (!/^[0-9a-f]{7,40}$/i.test(commit)) throw new SetupError('That is not a commit the Helper can look up.', 'commit');
+      const repo = parseRepo(body.repo);
+      const { state, url } = await createGitHub({ token: String(body.githubToken ?? ''), repo: repo || 'x/x', fetch }).deployment(commit);
+      return { state, url };
+    }),
+
     folderPublish: (body, send) => stream(body, send, async (say) => {
       const repo = parseRepo(body.repo);
       return publishFolder({
@@ -123,4 +132,5 @@ export const ROUTE_NAMES = {
   '/api/edge/test': 'edgeTest',
   '/api/folder/build': 'folderBuild',
   '/api/folder/publish': 'folderPublish',
+  '/api/folder/status': 'folderStatus',
 };

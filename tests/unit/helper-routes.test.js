@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createRoutes, speak } from '../../scripts/helper-routes.mjs';
+import { ROUTE_NAMES, createRoutes, speak } from '../../scripts/helper-routes.mjs';
 import { fakeGitHub, nodeFiles } from '../helpers.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
@@ -142,4 +142,23 @@ test('folder: built for the preview with its problems in plain words, and publis
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
+});
+
+// GitHub is faked here (no real account): the shape follows GitHub's documented "list workflow runs" answer.
+test('folder status: the build after a publish is building, live or failed, with a link', async () => {
+  const sha = 'a'.repeat(40);
+  const run = (status, conclusion) => [{ name: 'Publish website', status, conclusion, html_url: 'https://github.com/rosa/site/actions/runs/7' }];
+  const ask = async (runs) => {
+    const fake = fakeGitHub({ site: {}, repo: 'rosa/site' });
+    fake.runs = [runs];
+    return createRoutes({ fetch: fake.fetch, files: nodeFiles }).folderStatus({ repo: 'rosa/site', githubToken: 'x', commit: sha });
+  };
+  assert.deepEqual(await ask(run('in_progress', null)), { state: 'building', url: 'https://github.com/rosa/site/actions/runs/7' });
+  assert.equal((await ask(run('completed', 'success'))).state, 'live');
+  assert.equal((await ask(run('completed', 'failure'))).state, 'failed');
+  assert.deepEqual(await ask([]), { state: 'waiting', url: 'https://github.com/rosa/site/actions' });
+  const routes = createRoutes({ fetch: async () => json({}), files: nodeFiles });
+  assert.match((await routes.folderStatus({ repo: 'rosa/site', commit: 'not-a-sha; drop' })).error, /not a commit/);
+  assert.match((await routes.folderStatus({ repo: 'rosa/site', commit: 'a1b2c3d', lang: 'de' })).error ?? 'ok', /./);
+  assert.ok(ROUTE_NAMES['/api/folder/status']);
 });

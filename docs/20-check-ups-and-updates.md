@@ -24,7 +24,7 @@ The weekly check-up cannot see inside your server, because that needs your admin
 
 ## A few questions to start
 
-The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Tick any of booking a time, answering a poll or signing in to a members area (or none). Each one you tick adds one real section to your home page. They need your own small server, and the last screen before building lists what each one you ticked needs (the server, and a mail service for members). The editor's check-up and the checklist say so until you set it up.
+The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Tick any of booking a time, saying yes to an invitation (an RSVP, which can later give each guest a seat and a table), answering a poll or signing in to a members area (or none). Each one you tick adds one real section to your home page. They need your own small server, and the last screen before building lists what each one you ticked needs (the server, and a mail service for members). The editor's check-up and the checklist say so until you set it up.
 
 ## Updating Lightpost
 
@@ -51,3 +51,10 @@ The workflow files in `.github/workflows` are not changed by an update (GitHub d
 Your `content/site.json` records which format it is in (`version`). When Lightpost's format changes, the editor and the builder upgrade an older file in memory the next time they open it, and your file on disk only changes when you save. A file saved by a newer Lightpost than yours is refused with a clear message instead of being guessed at; update Lightpost, then open it again.
 
 For developers: see "Changing the site format" in [DEVELOPING.md](DEVELOPING.md).
+
+## Watching the build after "Publish this folder"
+
+After the Helper publishes a folder it keeps asking GitHub how the build is going (about every six seconds, for six minutes at most) and says
+so on the page: still building, **Your website is live.**, or that GitHub could not finish with a link to the build to see why. It only reads the
+build's state from your own repository with the token you typed, and sends nothing else anywhere. The Helper's own tests use a faked GitHub that follows GitHub's documented
+"list workflow runs" answer; it has not been run against a real account.

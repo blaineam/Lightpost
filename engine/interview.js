@@ -25,7 +25,7 @@ export const QUESTIONS = [
   { id: 'offer', kind: 'area', label: 'What do you offer?', help: 'Type one thing on each line, such as “Wedding cakes”. Up to six.' },
   { id: 'reach', kind: 'choice', label: 'How should people reach you?', help: 'You can add more ways later.', options: [['email', 'By email'], ['phone', 'By phone'], ['later', 'I will add this later']] },
   { id: 'contact', kind: 'text', label: 'What is your email address?', when: (a) => a.reach === 'email' || a.reach === 'phone', labelFor: (a) => (a.reach === 'phone' ? 'What is your phone number?' : 'What is your email address?'), inputmode: (a) => (a.reach === 'phone' ? 'tel' : 'email'), autocomplete: (a) => (a.reach === 'phone' ? 'tel' : 'email') },
-  { id: 'extra', kind: 'multi', label: 'Should visitors be able to do anything more than read?', help: 'These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.', options: [['booking', 'Book a time with me'], ['poll', 'Answer a question (a poll)'], ['members', 'Sign in to a members area']] },
+  { id: 'extra', kind: 'multi', label: 'Should visitors be able to do anything more than read?', help: 'These need your own small server, which the checklist helps you set up later. Tick any you like, or skip this.', options: [['booking', 'Book a time with me'], ['rsvp', 'Say yes to an invitation (an RSVP)'], ['poll', 'Answer a question (a poll)'], ['members', 'Sign in to a members area']] },
   { id: 'vibe', kind: 'choice', label: 'What feel do you like?', help: 'This only picks where to start. Every colour and font can change.', options: [['calm', 'Calm and light'], ['bold', 'Bold and bright'], ['dark', 'Dark and dramatic'], ['any', 'Surprise me']] },
   { id: 'colour', kind: 'choice', label: 'Do you have a favourite colour?', help: 'It becomes your main colour.', options: COLOURS.map(([hex, name]) => [hex || 'none', name]) },
 ];
@@ -85,7 +85,7 @@ export function buildFromInterview(answers) {
     }
     section[answers.reach] = contact;
   }
-  const wanted = { booking: 'booking', poll: 'poll', members: 'account' };
+  const wanted = { booking: 'booking', rsvp: 'rsvp', poll: 'poll', members: 'account' };
   for (const key of String(answers.extra ?? '').split(',')) {
     const type = Object.hasOwn(wanted, key) ? wanted[key] : '';
     if (type && !home.sections.some((s) => s.type === type)) home.sections.push(createSection(type));
@@ -108,6 +108,7 @@ export function reviewLines(answers) {
 
 const EXTRA_NOTES = {
   booking: 'Booking: people pick a time on your page. It needs your own small server, which the Helper sets up for you.',
+  rsvp: 'RSVP: guests say yes or no, with how many are coming and their meals. Later you can give each guest a seat and a table. It needs your own small server, which the Helper sets up for you.',
   poll: 'Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.',
   members: 'Members area: visitors sign in to see private pages. It needs your own small server and a mail service for the sign-in emails.',
 };

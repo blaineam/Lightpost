@@ -37,6 +37,10 @@ export const CLIENT_TEXT = [
   'Open the preview',
   'Publishing…',
   'Published. GitHub is building your website now; it is live in a minute or two.',
+  'GitHub is still building your website…',
+  'GitHub could not finish building your website. Open the build to see why:',
+  'It is taking longer than usual. You can follow the build here:',
+  'Open the build',
   'Nothing changed: what is online already matches this folder.',
   'Worth a look',
   'Fix this first',
@@ -308,6 +312,20 @@ $('folderBuild').addEventListener('click', async () => {
     for (const issue of data.issues) folderLine((issue.level === 'error' ? tr('Fix this first') : tr('Worth a look')) + ': ' + issue.message, issue.level === 'error' ? 'bad' : '');
   } catch { folderLog.replaceChildren(); folderLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
 });
+const watchBuild = async (commit) => {
+  const link = (p, text, url) => { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text; p.append(' ', a); };
+  const waiting = folderLine(tr('GitHub is still building your website…'));
+  for (let round = 0; round < 60; round += 1) {
+    await new Promise((resolve) => setTimeout(resolve, round === 0 ? 4000 : 6000));
+    let data;
+    try { data = await (await post('/api/folder/status', { repo: value('repo'), githubToken: value('gh'), commit })).json(); } catch { return waiting.remove(); }
+    if (data.error) return waiting.remove();
+    if (data.state === 'live') { waiting.className = 'good'; waiting.textContent = tr('Your website is live.'); return; }
+    if (data.state === 'failed') { waiting.className = 'bad'; waiting.textContent = tr('GitHub could not finish building your website. Open the build to see why:'); return link(waiting, tr('Open the build'), data.url); }
+  }
+  waiting.textContent = tr('It is taking longer than usual. You can follow the build here:');
+  link(waiting, tr('Open the build'), 'https://github.com/' + value('repo').replace(/^.*github\\.com\\//, '') + '/actions');
+};
 $('folderPublish').addEventListener('click', async () => {
   folderLog.replaceChildren(); folderLine(tr('Publishing…'));
   try {
@@ -323,6 +341,7 @@ $('folderPublish').addEventListener('click', async () => {
         if (message.report) folderLine(message.report);
         if (message.error) folderLine(message.error, 'bad');
         if (message.result) folderLine(message.result.unchanged ? tr('Nothing changed: what is online already matches this folder.') : tr('Published. GitHub is building your website now; it is live in a minute or two.'), 'good');
+        if (message.result && message.result.commit && !message.result.unchanged) watchBuild(message.result.commit);
       }
     }
   } catch { folderLine(tr('The Helper stopped. Close this window and open the Helper again.'), 'bad'); }
