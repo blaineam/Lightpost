@@ -132,4 +132,9 @@ export const MIGRATIONS = [
     name: '0027_member_access_reminded',
     statements: ["ALTER TABLE member_access ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0"],
   },
+  {
+    // A seat or table the owner gives each RSVP, shown to the guest on their personal link.
+    name: '0028_rsvp_seats',
+    statements: ["ALTER TABLE rsvps ADD COLUMN seat TEXT NOT NULL DEFAULT ''"],
+  },
 ];

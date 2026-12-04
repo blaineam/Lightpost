@@ -3509,5 +3509,8 @@
  "Zoom in": "Ampliar",
  "The daily round has not run yet. It runs once a day.": "A rotina diária ainda não rodou. Ela roda uma vez por dia.",
  "The daily round last ran on {0}.": "A rotina diária rodou pela última vez em {0}.",
- "Part of the daily round did not finish on its last run: {0}.": "Uma parte da rotina diária não terminou na última vez: {0}."
+ "Part of the daily round did not finish on its last run: {0}.": "Uma parte da rotina diária não terminou na última vez: {0}.",
+ "Save seat": "Salvar lugar",
+ "Seat or table": "Lugar ou mesa",
+ "Your seat or table: {0}": "Seu lugar ou mesa: {0}"
 }

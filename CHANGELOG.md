@@ -1,5 +1,11 @@
 # Changes
 
+## Seats and tables for RSVPs
+
+- Each guest in the RSVP list has a **Seat or table** box with **Save seat**. It prints, is in the spreadsheet, and the guest sees it
+  on their personal link ("Your seat or table: Table 4"). Edge: migration `0028_rsvp_seats`, `POST /admin/rsvps/<n>/seat`.
+  Documented and translated into all nine languages.
+
 ## Reminder before access ends
 
 - Your server's daily job now emails people whose fixed-term access (given by you until a date, a gift code or an import) ends within

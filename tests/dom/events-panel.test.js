@@ -29,7 +29,7 @@ function setup({ url = EDGE, sections = SECTIONS, down = false, popups = true, s
   const printed = [];
   const data = {
     booking: { items: [{ id: 1, day: '2026-12-07', time: '09:00', resource: '', name: 'Ann', email: 'a@b.co', phone: '', note: '', status: 'booked' }, { id: 2, day: '2026-12-07', time: '10:00', resource: '', name: 'Bo', email: 'b@b.co', phone: '', note: '', status: 'cancelled' }] },
-    rsvp: { attending: 3, items: [{ id: 4, name: 'Ann', email: 'a@b.co', attending: 'yes', guests: 2, party: [{ name: 'Ann', meal: 'Fish' }, { name: 'Bo', meal: '' }], note: '' }] },
+    rsvp: { attending: 3, items: [{ id: 4, name: 'Ann', email: 'a@b.co', attending: 'yes', guests: 2, party: [{ name: 'Ann', meal: 'Fish' }, { name: 'Bo', meal: '' }], note: '', seat: 'Table 2' }] },
     tickets: { items: [{ id: 5, name: 'Ann', email: 'a@b.co', type: 'general', quantity: 2, code: 'ABCD2345', status: 'unpaid', checked_in: 0 }, { id: 6, name: 'Bo', email: 'b@b.co', type: 'general', quantity: 1, code: 'ZZZZ2222', status: 'paid', checked_in: 1 }, { id: 7, name: 'Cy', email: 'c@b.co', type: 'general', quantity: 1, code: 'CCCC3333', status: 'cancelled', checked_in: 0 }] },
     registry: { items: [{ id: 8, item: 'pan', quantity: 1, kind: 'reserved', name: 'Ann', email: 'a@b.co', note: 'Surprise' }] },
   };
@@ -390,4 +390,21 @@ test('a blocked pop-up is told when printing the thank-you list', async () => {
   await until(() => /Surprise/.test(t.text()), 'claims');
   t.press('Print the thank-you list');
   assert.match(t.text(), /Allow pop-ups to print/);
+});
+
+test('each RSVP can be given a seat or table, which prints too', async () => {
+  const t = setup();
+  t.key('lp_good');
+  t.choose('rsvp/s_rsvp');
+  t.press('Show guests and orders');
+  await until(() => /People coming: 3/.test(t.text()), 'rsvps');
+  const box = t.panel.querySelector('tbody input[aria-label="Seat or table"]');
+  assert.equal(box.value, 'Table 2');
+  box.value = ' Table 7 ';
+  t.press('Save seat');
+  await until(() => t.seen.some((s) => s.path === '/admin/rsvps/4/seat'), 'saved');
+  assert.deepEqual(t.seen.find((s) => s.path === '/admin/rsvps/4/seat').body, { seat: 'Table 7' });
+  t.press('Print the list');
+  assert.match(t.printed[0], /<th>Seat or table<\/th>/);
+  assert.match(t.printed[0], /Table 2/);
 });

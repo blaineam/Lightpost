@@ -242,6 +242,8 @@ export function initEvents(window, qr = () => '') {
         was.party.slice(1).forEach((p, i) => { fill(`guest${i}`, p.name); fill(`meal${i}`, p.meal); });
         fill('note', was.note);
         refresh();
+        // Where the owner has put them, if they have.
+        if (was.seat) form.before(el('p', { class: 'book__chosen', role: 'status' }, say('Your seat or table: {0}', was.seat)));
       }, () => show(status, say('We could not find that answer.'), true));
     }
     submitting(form, async () => {

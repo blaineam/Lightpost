@@ -556,3 +556,24 @@ test('a guest can give a free or unpaid ticket back from their own link, and a p
   const refused = await pub('POST', '/tix/gala/cancel', { token: next.token });
   assert.deepEqual([refused.status, refused.error], [409, 'paid']);
 });
+
+test('the owner can give each guest a seat or table, which shows in the list, the spreadsheet and the guest\'s own link', async () => {
+  const { admin, pub, call } = await setup();
+  await admin('POST', '/admin/cfg/rsvp/party', { title: 'Party', capacity: 0, maxGuests: 1, meals: [] });
+  const mine = await pub('POST', '/rsvp/party', { ...ann, attending: 'yes' });
+  assert.equal((await pub('GET', `/rsvp/party/${mine.token}`)).seat, '');
+  const id = (await admin('GET', '/admin/rsvps')).items[0].id;
+  assert.equal((await admin('POST', `/admin/rsvps/${id}/seat`, { seat: ' Table 4 ' })).seat, 'Table 4');
+  assert.equal((await admin('GET', '/admin/rsvps')).items[0].seat, 'Table 4');
+  assert.equal((await pub('GET', `/rsvp/party/${mine.token}`)).seat, 'Table 4');
+  const csv = await (await call('GET', '/admin/export/rsvps?id=party', { key: KEY, origin: null })).text();
+  assert.match(csv.split('\r\n')[0], /seat or table/);
+  assert.match(csv, /Table 4/);
+  // A seat survives the guest changing their answer, can be cleared, and only an owner can set it.
+  await pub('POST', '/rsvp/party/change', { token: mine.token, attending: 'yes', note: 'hi' });
+  assert.equal((await admin('GET', '/admin/rsvps')).items[0].seat, 'Table 4');
+  assert.equal((await admin('POST', `/admin/rsvps/${id}/seat`, { seat: '' })).seat, '');
+  assert.equal((await admin('POST', '/admin/rsvps/999/seat', { seat: 'x' })).status, 404);
+  assert.equal((await admin('POST', `/admin/rsvps/${id}/seat`, { seat: 'x'.repeat(61) })).status, 400);
+  assert.equal((await call('POST', `/admin/rsvps/${id}/seat`, { body: { seat: 'x' } })).status, 401);
+});

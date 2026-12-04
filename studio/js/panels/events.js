@@ -33,8 +33,9 @@ const KINDS = {
   },
   rsvp: {
     path: (id) => `/admin/rsvps?id=${id}&limit=200`,
-    head: ['Name', 'Email', 'Answer', 'People', 'Meals', 'Note'],
-    row: (r) => [r.name, r.email, word(r.attending), r.guests, r.party.map((p) => (p.meal ? `${p.name} (${p.meal})` : p.name)).join('; '), r.note],
+    head: ['Name', 'Email', 'Answer', 'People', 'Meals', 'Seat or table', 'Note'],
+    row: (r) => [r.name, r.email, word(r.attending), r.guests, r.party.map((p) => (p.meal ? `${p.name} (${p.meal})` : p.name)).join('; '), r.seat, r.note],
+    seats: true,
     actions: (r, api) => [['Delete', () => api.remove(`/admin/rsvps/${r.id}`)]],
     summary: (data) => `${tr('People coming')}: ${data.attending}`,
     sheet: 'rsvps',
@@ -131,9 +132,14 @@ export function eventsPanel(app) {
     const rows = data.items;
     const title = `${item.page}: ${plainText(item.section.heading) || tr(item.section.type)}`;
     const again = () => show();
+    // A seat or table for each guest, kept as soon as it is saved.
+    const seatBox = (r, api) => {
+      const box = h('input', { type: 'text', value: r.seat, maxlength: '60', 'aria-label': tr('Seat or table') });
+      return h('span', {}, box, ' ', act('Save seat', () => api.post(`/admin/rsvps/${r.id}/seat`, { seat: box.value.trim() })));
+    };
     const act = (label, work) => button(label, async () => { await attempt(work); again(); });
     const table = rows.length
-      ? h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, kind.head.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, rows.map((r) => h('tr', {}, kind.row(r).map((c) => h('td', {}, raw(c))), h('td', {}, kind.actions(r, api).map(([label, work]) => act(label, work)))))))
+      ? h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, kind.head.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, rows.map((r) => h('tr', {}, kind.row(r).map((c) => h('td', {}, raw(c))), h('td', {}, kind.seats ? seatBox(r, api) : null, kind.actions(r, api).map(([label, work]) => act(label, work)))))))
       : h('p', { class: 'help' }, 'Nothing yet.');
     const waiting = item.kind === 'registry' ? [] : (await api.get(`/admin/waitlist?id=${item.id}&limit=200`)).items.filter((w) => w.kind === item.kind);
     const line = h('table', { class: 'inbox__table' }, h('thead', {}, h('tr', {}, WAIT_HEAD.map((c) => h('th', {}, c)), h('th', {}))), h('tbody', {}, waiting.map((w) => h('tr', {}, [w.name, w.email, w.item, w.quantity, w.notified ? tr('Told') : ''].map((c) => h('td', {}, raw(c))), h('td', {}, act('Remove', () => api.remove(`/admin/waitlist/${w.id}`)))))));

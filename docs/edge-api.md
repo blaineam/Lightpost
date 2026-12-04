@@ -251,6 +251,7 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 | `POST /admin/bookings/<n>/cancel` | `{ ok }` |
 | `GET /admin/rsvps?id=` | `{ items: [{ …, attending, guests, party: [{ name, meal }] }], attending }` by name |
 | `DELETE /admin/rsvps/<n>` | `{ ok }` |
+| `POST /admin/rsvps/<n>/seat` | body `{ seat }` (up to 60 characters; empty clears it) → `{ ok, seat }`. A seat or table in the owner's words; it shows in the list and the spreadsheet (`seat or table`) and on the guest's personal link (`seat` in `GET /rsvp/<id>/<token>`), and survives the guest changing their answer |
 | `GET /admin/orders?id=` | `{ items: [{ id, cfg, type, quantity, name, email, code, status, checked_in, at }] }` |
 | `POST /admin/orders/<n>/paid`, `/unpaid`, `/cancel` | `{ ok }`; cancelling gives the tickets back |
 | `POST /admin/orders/<n>/checkin` | body `{ people? }` (default everyone) → `{ ok, checkedIn, quantity }`; `400` past the order or when cancelled |

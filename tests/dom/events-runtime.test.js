@@ -467,10 +467,11 @@ test('RSVP: the first answer brings a personal link, and the link opens the answ
   await until(() => t.calls.length === 2);
   assert.equal(t.document.querySelectorAll('.help__link').length, 1, 'one link, not two');
 
-  const was = { name: 'Ann', email: 'ann@example.com', attending: 'yes', party: [{ name: 'Ann', meal: 'Fish' }, { name: 'Bo', meal: 'Beef' }], note: 'nuts' };
+  const was = { name: 'Ann', email: 'ann@example.com', attending: 'yes', party: [{ name: 'Ann', meal: 'Fish' }, { name: 'Bo', meal: 'Beef' }], note: 'nuts', seat: 'Table 4' };
   const back = setup(RSVP, (url, method) => (method === 'GET' ? [200, was] : [201, { ok: true }]), { hash: `#rsvp=${T}` });
   await until(() => back.q('input[name=name]').value === 'Ann', 'filled in');
   assert.equal(back.calls[0].url, `/rsvp/s_rsvp/${T}`);
+  assert.match(back.text(), /Your seat or table: Table 4/);
   assert.equal(back.q('input[name=email]').readOnly, true);
   assert.deepEqual(['guests', 'meal', 'guest0', 'meal0', 'note'].map((n) => back.q(`[name=${n}]`).value), ['2', 'Fish', 'Bo', 'Beef', 'nuts']);
   assert.equal(back.q('[data-person]').hidden, false);
@@ -481,8 +482,9 @@ test('RSVP: the first answer brings a personal link, and the link opens the answ
   assert.equal(back.calls[1].body.token, T);
   assert.equal(back.q('.help__link'), null, 'a changed answer needs no new link');
   // An answer that answered "no" has nobody with it, and an unknown link says so.
-  const no = setup(RSVP, () => [200, { ...was, attending: 'no', party: [] }], { hash: `#rsvp=${T}` });
+  const no = setup(RSVP, () => [200, { ...was, attending: 'no', party: [], seat: '' }], { hash: `#rsvp=${T}` });
   await until(() => no.q('input[value=no]').checked, 'no');
+  assert.doesNotMatch(no.text(), /Your seat or table/);
   const lost = setup(RSVP, () => [404, { error: 'not_found' }], { hash: `#rsvp=${T}` });
   await until(() => /could not find that answer/.test(lost.text()), 'lost');
 });

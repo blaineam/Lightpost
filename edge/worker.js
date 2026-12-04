@@ -691,11 +691,12 @@ export const BOOK_SQL = {
   RSVP_LANG: 'UPDATE rsvps SET lang = ? WHERE cfg = ? AND email = ?',
   RSVP_ONE: 'SELECT attending, guests, token_hash FROM rsvps WHERE cfg = ? AND email = ?',
   RSVP_TOKEN: 'UPDATE rsvps SET token_hash = ? WHERE cfg = ? AND email = ?',
-  RSVP_MINE: 'SELECT name, email, attending, party, note FROM rsvps WHERE cfg = ? AND token_hash = ?',
+  RSVP_MINE: 'SELECT name, email, attending, party, note, seat FROM rsvps WHERE cfg = ? AND token_hash = ?',
   RSVP_DUE: "SELECT id, name, email, lang FROM rsvps WHERE cfg = ? AND attending = 'yes' AND reminded = 0 LIMIT 500",
   RSVP_REMINDED: 'UPDATE rsvps SET reminded = 1 WHERE id = ?',
   RSVP_TOTAL: "SELECT COALESCE(SUM(guests), 0) AS n FROM rsvps WHERE cfg = ? AND attending = 'yes'",
-  RSVP_LIST: "SELECT id, cfg, email, name, attending, guests, party, note, at, updated FROM rsvps WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
+  RSVP_SEAT: 'UPDATE rsvps SET seat = ? WHERE id = ?',
+  RSVP_LIST: "SELECT id, cfg, email, name, attending, guests, party, note, seat, at, updated FROM rsvps WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
   RSVP_BY_ID: 'SELECT cfg, attending FROM rsvps WHERE id = ?',
   RSVP_DELETE: 'DELETE FROM rsvps WHERE id = ?',
   ORDER_ADD: "INSERT INTO orders (cfg, type, quantity, name, email, code, token_hash, status, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE cfg = ? AND type = ? AND status <> 'cancelled') + ? <= ?",
@@ -1361,6 +1362,15 @@ async function adminRsvps({ env, url }) {
   return [200, { items: found, attending: found.filter((r) => r.attending === 'yes').reduce((sum, r) => sum + r.guests, 0) }];
 }
 
+/** Where a guest sits: a seat or a table, in the owner's words. It shows on the guest's personal link. */
+async function adminSeat({ request, env, params }) {
+  const data = await readBody(request, MAX.admin);
+  const seat = str(data.seat, 60, { optional: true });
+  const found = await one(env, BOOK_SQL.RSVP_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
+  await run(env, BOOK_SQL.RSVP_SEAT, seat, Number(params.n));
+  return [200, { ok: true, cfg: found.cfg, seat }];
+}
+
 async function adminDeleteRsvp({ env, ctx, now, fetch, params }) {
   const found = await one(env, BOOK_SQL.RSVP_BY_ID, Number(params.n)) ?? fail(404, 'not_found');
   await run(env, BOOK_SQL.RSVP_DELETE, Number(params.n));
@@ -1435,9 +1445,9 @@ const exportBookings = exportOf(['id', 'page', 'day', 'time', 'room', 'name', 'e
   (env, id) => rows(env, BOOK_SQL.BOOKING_LIST, id, id, '0000-00-00', 10000),
   (b) => [b.id, b.cfg, b.day, b.time, b.resource, b.name, b.email, b.phone, b.note, b.status, stamp(b.at)]);
 
-const exportRsvps = exportOf(['page', 'name', 'email', 'answer', 'guests', 'people and meals', 'note', 'answered'],
+const exportRsvps = exportOf(['page', 'name', 'email', 'answer', 'guests', 'people and meals', 'seat or table', 'note', 'answered'],
   (env, id) => rows(env, BOOK_SQL.RSVP_LIST, id, id, 10000),
-  (r) => [r.cfg, r.name, r.email, r.attending, r.guests, JSON.parse(r.party).map((p) => (p.meal ? `${p.name} (${p.meal})` : p.name)).join('; '), r.note, stamp(r.updated)]);
+  (r) => [r.cfg, r.name, r.email, r.attending, r.guests, JSON.parse(r.party).map((p) => (p.meal ? `${p.name} (${p.meal})` : p.name)).join('; '), r.seat, r.note, stamp(r.updated)]);
 
 const exportOrders = exportOf(['page', 'code', 'name', 'email', 'ticket', 'people', 'status', 'checked in', 'ordered'],
   (env, id) => rows(env, BOOK_SQL.ORDER_LIST, id, id, 10000),
@@ -2854,6 +2864,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/admin/bookings/(?<n>\\d{1,15})/cancel'), admin: true, run: cancelAdminBooking },
   { method: 'GET', path: P('/admin/rsvps'), admin: true, run: adminRsvps },
   { method: 'DELETE', path: P('/admin/rsvps/(?<n>\\d{1,15})'), admin: true, run: adminDeleteRsvp },
+  { method: 'POST', path: P('/admin/rsvps/(?<n>\\d{1,15})/seat'), admin: true, run: adminSeat },
   { method: 'GET', path: P('/admin/orders'), admin: true, run: adminOrders },
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/paid'), admin: true, run: orderStatus('paid') },
   { method: 'POST', path: P('/admin/orders/(?<n>\\d{1,15})/unpaid'), admin: true, run: orderStatus('unpaid') },

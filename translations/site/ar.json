@@ -448,5 +448,6 @@
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
  "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
- "Your ticket was cancelled.": "تم إلغاء تذكرتك."
+ "Your ticket was cancelled.": "تم إلغاء تذكرتك.",
+ "Your seat or table: {0}": "مقعدك أو طاولتك: {0}"
 }

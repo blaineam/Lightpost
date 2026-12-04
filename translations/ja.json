@@ -3509,5 +3509,8 @@
  "Zoom in": "拡大",
  "The daily round has not run yet. It runs once a day.": "毎日の定期処理はまだ実行されていません。1日に1回実行されます。",
  "The daily round last ran on {0}.": "毎日の定期処理は {0} に最後に実行されました。",
- "Part of the daily round did not finish on its last run: {0}.": "毎日の定期処理の一部が前回完了しませんでした：{0}。"
+ "Part of the daily round did not finish on its last run: {0}.": "毎日の定期処理の一部が前回完了しませんでした：{0}。",
+ "Save seat": "席を保存",
+ "Seat or table": "席またはテーブル",
+ "Your seat or table: {0}": "お席またはテーブル: {0}"
 }
