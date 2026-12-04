@@ -661,6 +661,7 @@ test('handing a ticket on is limited per ticket and per address, so it is no way
   for (let i = 0; i < 4; i += 1) { tickets.push((await two.pub('POST', '/tix/gala', { type: 'f', quantity: 1, ...ann, email: `a${i}@example.com` })).token); await clear(); }
   for (const [i, t] of tickets.slice(0, 3).entries()) { assert.equal((await two.pub('POST', '/tix/gala/transfer', { token: t, name: 'Ed', email: ['ed@example.com', 'ED@example.com', 'Ed@Example.com'][i] })).ok, true); await clear(); }
   assert.equal((await two.pub('POST', '/tix/gala/transfer', { token: tickets[3], name: 'Ed', email: 'ed@example.com' })).status, 429);
+});
 
 test('the owner can mark a reserved gift as bought, but not a group-gift chip-in', async () => {
   const { admin, pub } = await setup();
