@@ -13,6 +13,7 @@
 - The "anything more than read?" question now also offers **Comment, once signed in (member comments)**. It adds a Member comments section and, because
   comments are for signed-in members, the sign-in section too (once, even if members is ticked as well). The last screen says what it needs.
   Translated into all nine languages.
+
 ## A fuller account page, and honest limits on data download and deletion
 
 - The account page lists **Your comments** (when the site has comments), with a way to delete each and a note for those the owner is still
