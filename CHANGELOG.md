@@ -1,5 +1,13 @@
 # Changes
 
+## Mark a gift as bought, and a keyboard check of the ticket page
+
+- In the gift list, a reserved gift has **Mark as bought**, so the owner can tell guests it is taken for good (a chip-in on a group
+  gift stays a pledge). Edge: `POST /admin/claims/<n>/bought`. Documented and translated into all nine languages.
+- A new browser test drives a guest's ticket page and the give-it-to-someone-else form by keyboard alone (Tab to the button, Enter,
+  type, Enter, answer takes focus) and audits both with axe in light and dark; it found nothing to fix.
+- Checked and left as is: waitlist promotion with its email, the spreadsheet and print list, and door check-in already exist.
+
 ## Member comments in the first-run questions
 
 - The "anything more than read?" question now also offers **Comment, once signed in (member comments)**. It adds a Member comments section and, because

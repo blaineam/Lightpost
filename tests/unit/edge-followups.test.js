@@ -661,4 +661,15 @@ test('handing a ticket on is limited per ticket and per address, so it is no way
   for (let i = 0; i < 4; i += 1) { tickets.push((await two.pub('POST', '/tix/gala', { type: 'f', quantity: 1, ...ann, email: `a${i}@example.com` })).token); await clear(); }
   for (const [i, t] of tickets.slice(0, 3).entries()) { assert.equal((await two.pub('POST', '/tix/gala/transfer', { token: t, name: 'Ed', email: ['ed@example.com', 'ED@example.com', 'Ed@Example.com'][i] })).ok, true); await clear(); }
   assert.equal((await two.pub('POST', '/tix/gala/transfer', { token: tickets[3], name: 'Ed', email: 'ed@example.com' })).status, 429);
+
+test('the owner can mark a reserved gift as bought, but not a group-gift chip-in', async () => {
+  const { admin, pub } = await setup();
+  await admin('POST', '/admin/cfg/registry/gifts', { items: [{ key: 'pan', name: 'Pan', wanted: 1 }, { key: 'bike', name: 'Bike', wanted: 1, group: true }] });
+  await pub('POST', '/gift/gifts/item/pan', { kind: 'reserved', ...ann });
+  await pub('POST', '/gift/gifts/item/bike', { kind: 'pledged', ...bo });
+  const [pan, bike] = (await admin('GET', '/admin/claims?id=gifts')).items.sort((a, b) => a.item.localeCompare(b.item)).reverse();
+  assert.equal((await admin('POST', `/admin/claims/${pan.id}/bought`)).ok, true);
+  assert.equal((await admin('GET', '/admin/claims?id=gifts')).items.find((c) => c.id === pan.id).kind, 'purchased');
+  assert.equal((await pub('GET', '/gift/gifts')).items.find((g) => g.key === 'pan').purchased, 1);
+  assert.deepEqual([(await admin('POST', `/admin/claims/${bike.id}/bought`)).error, (await admin('POST', '/admin/claims/99999/bought')).status], ['pledged', 404]);
 });

@@ -54,7 +54,7 @@ If your server can send email (the same service as for members: set it up in the
 
 ## Lists for you, and print-outs
 
-In **Grow**, **Bookings, RSVPs, tickets and gift lists**, pick a section and press **Show guests and orders**. You can cancel bookings, delete answers, mark tickets paid, check people in and remove gift choices. Under each list the **Waiting list** shows who is waiting, who has been told, and lets you take someone off or download it. **Download spreadsheet** saves a CSV file and **Print the list** opens a page made for the printer. The ticket list has a tick box beside each line, ready for the door.
+In **Grow**, **Bookings, RSVPs, tickets and gift lists**, pick a section and press **Show guests and orders**. You can cancel bookings, delete answers, mark tickets paid, check people in, mark a reserved gift as bought (**Mark as bought**) and remove gift choices. Under each list the **Waiting list** shows who is waiting, who has been told, and lets you take someone off or download it. **Download spreadsheet** saves a CSV file and **Print the list** opens a page made for the printer. The ticket list has a tick box beside each line, ready for the door.
 
 ## Spam and limits
 

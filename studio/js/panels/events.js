@@ -56,7 +56,7 @@ const KINDS = {
     path: (id) => `/admin/claims?id=${id}&limit=200`,
     head: ['Gift', 'How many', 'Status', 'Name', 'Email', 'Note'],
     row: (c) => [c.item, c.quantity, word(c.kind), c.name, c.email, c.note],
-    actions: (c, api) => [['Remove', () => api.remove(`/admin/claims/${c.id}`)]],
+    actions: (c, api) => [...(c.kind === 'reserved' ? [['Mark as bought', () => api.post(`/admin/claims/${c.id}/bought`)]] : []), ['Remove', () => api.remove(`/admin/claims/${c.id}`)]],
     sheet: 'registry',
     thanks: true,
   },

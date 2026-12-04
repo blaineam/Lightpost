@@ -264,7 +264,7 @@ Needs the same email service as members (`MAIL_PROVIDER` and its settings) and a
 | `GET /admin/export/thanks?id=` | a CSV for writing thank-you notes: `name, email, gifts`, one line for each guest with every gift they chose (with how many; a reservation or a chipped-in amount is marked). Gift names come from the setup |
 | `GET /admin/waitlist?id=` | `{ items: [{ id, cfg, kind, item, quantity, name, email, at, notified }] }`; `notified` is when the person was told, or 0 |
 | `DELETE /admin/waitlist/<n>` | `{ ok }` |
-| `GET /admin/claims?id=`, `DELETE /admin/claims/<n>` | who chose which gift (the owner only) |
+| `GET /admin/claims?id=`, `POST /admin/claims/<n>/bought`, `DELETE /admin/claims/<n>` | who chose which gift (the owner only); `bought` marks a reserved gift as bought (`409 pledged` for a group-gift chip-in) |
 | `GET /admin/export/bookings`, `/rsvps`, `/orders`, `/waitlist`, `/registry` (`?id=`) | a CSV file each, with the same spreadsheet-safe text as the forms export |
 
 Notices to `WEBHOOK_URL`: `{ type: "booking" | "booking-moved" | "rsvp" | "order" | "waitlist" | "waitlist-open" | "gift", id, …, at }`.

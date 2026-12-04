@@ -730,6 +730,7 @@ export const BOOK_SQL = {
   CLAIM_ADD: 'INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COALESCE(SUM(quantity), 0) FROM claims WHERE cfg = ? AND item = ?) + ? <= ?',
   CLAIM_TOTALS: 'SELECT item, kind, SUM(quantity) AS n FROM claims WHERE cfg = ? GROUP BY item, kind',
   CLAIM_BY_TOKEN: 'SELECT id, item, quantity, kind FROM claims WHERE cfg = ? AND token_hash = ?',
+  CLAIM_OWNER: 'SELECT id, kind FROM claims WHERE id = ?',
   CLAIM_KIND: 'UPDATE claims SET kind = ? WHERE id = ?',
   CLAIM_DELETE: 'DELETE FROM claims WHERE id = ?',
   CLAIM_LIST: "SELECT id, cfg, item, quantity, kind, name, email, note, at FROM claims WHERE (? = '' OR cfg = ?) ORDER BY item, id LIMIT ?",
@@ -1453,6 +1454,13 @@ async function adminClaims({ env, url }) {
   return [200, { items: await rows(env, BOOK_SQL.CLAIM_LIST, id, id, count(url, 200)) }];
 }
 
+/** The owner marks a reserved gift as bought (it arrived, or they saw it was bought); a chip-in for a group gift stays a pledge. */
+async function adminClaimBought({ env, params }) {
+  const claim = await one(env, BOOK_SQL.CLAIM_OWNER, Number(params.n)) ?? fail(404, 'not_found');
+  if (claim.kind === 'pledged') fail(409, 'pledged');
+  await run(env, BOOK_SQL.CLAIM_KIND, 'purchased', claim.id);
+  return [200, { ok: true }];
+}
 async function adminDeleteClaim({ env, params }) {
   const { meta } = await run(env, BOOK_SQL.CLAIM_DELETE, Number(params.n));
   return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
@@ -2987,6 +2995,7 @@ export const ROUTES = [
   { method: 'GET', path: P('/admin/waitlist'), admin: true, run: adminWaitlist },
   { method: 'DELETE', path: P('/admin/waitlist/(?<n>\\d{1,15})'), admin: true, run: adminDeleteWait },
   { method: 'GET', path: P('/admin/claims'), admin: true, run: adminClaims },
+  { method: 'POST', path: P('/admin/claims/(?<n>\\d{1,15})/bought'), admin: true, run: adminClaimBought },
   { method: 'DELETE', path: P('/admin/claims/(?<n>\\d{1,15})'), admin: true, run: adminDeleteClaim },
   { method: 'GET', path: P('/admin/export/bookings'), admin: true, run: exportBookings },
   { method: 'GET', path: P('/admin/export/rsvps'), admin: true, run: exportRsvps },

@@ -145,6 +145,8 @@ test('registry choices are listed for the owner, who can remove one', async () =
   t.press('Show guests and orders');
   await until(() => /Surprise/.test(t.text()), 'claims');
   assert.match(t.text(), /Reserved/);
+  t.press('Mark as bought');
+  await until(() => t.seen.some((s) => s.method === 'POST' && s.path === '/admin/claims/8/bought'), 'bought');
   t.press('Remove');
   await until(() => t.seen.some((s) => s.path === '/admin/claims/8'), 'remove');
   t.setEmpty(true);
