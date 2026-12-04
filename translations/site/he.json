@@ -98,6 +98,7 @@
  "Done. Mark as not done": "הושלם. סימון כלא הושלם",
  "Download {0}": "הורדת {0}",
  "Download my data": "הורדת הנתונים שלי",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "ההורדה או המחיקה חלות על מה ששרת האתר עצמו שומר עליך. הן לא מגיעות לספק התשלומים, לשירות האימייל או לגיבויים, ולכל אחד מהם יש רשומות משלו.",
  "Education": "השכלה",
  "Eid Mubarak!": "עיד מובארכּ!",
  "Email address": "כתובת אימייל",
@@ -208,6 +209,7 @@
  "Not a match.": "אין התאמה.",
  "Not in the word": "לא במילה",
  "Not quite.": "לא בדיוק.",
+ "Not showing": "לא מוצג",
  "Not stated": "לא צוין",
  "Not yet": "עוד לא",
  "Notes and tips": "הערות וטיפים",
@@ -443,6 +445,7 @@
  "Your browser cannot keep the screen on, so it may dim.": "הדפדפן שלכם לא יכול להשאיר את המסך דלוק, ולכן הוא עלול לעמעם.",
  "Your code": "הקוד שלכם",
  "Your comment": "התגובה שלכם",
+ "Your comments": "התגובות שלך",
  "Your data was downloaded.": "הנתונים שלך הורדו.",
  "Your details": "הפרטים שלך",
  "Your earlier answers were restored.": "התשובות הקודמות שלך שוחזרו.",
@@ -466,26 +469,5 @@
  "Your subscriptions": "המנויים שלך",
  "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
  "Your ticket was cancelled.": "הכרטיס שלכם בוטל.",
-<<<<<<< HEAD
- "Give this ticket to someone else": "למסור את הכרטיס למישהו אחר",
- "Their name": "שמו",
- "Their email": "האימייל שלו",
- "Send the ticket": "שליחת הכרטיס",
- "Your ticket was given to {0}. This link no longer works.": "הכרטיס שלך נמסר ל-{0}. הקישור הזה כבר לא פעיל.",
- "This ticket was already used at the door.": "הכרטיס הזה כבר נוצל בכניסה.",
- "Comments": "תגובות",
- "Sign in to read and write comments.": "התחברו כדי לקרוא ולכתוב תגובות.",
- "Write a comment": "כתיבת תגובה",
- "Post comment": "פרסום התגובה",
- "A member": "חבר",
- "Delete": "מחיקה",
- "Delete my comment": "מחיקת התגובה שלי",
- "No comments yet.": "אין תגובות עדיין.",
- "Thank you. Your comment will show once it has been approved.": "תודה. התגובה שלך תופיע לאחר שתאושר.",
- "Your comments": "התגובות שלך",
- "Not showing": "לא מוצג",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "ההורדה או המחיקה חלות על מה ששרת האתר עצמו שומר עליך. הן לא מגיעות לספק התשלומים, לשירות האימייל או לגיבויים, ולכל אחד מהם יש רשומות משלו."
-=======
  "Your ticket was given to {0}. This link no longer works.": "הכרטיס שלך נמסר ל-{0}. הקישור הזה כבר לא פעיל."
->>>>>>> 9346c91 (Surveys remember typed answers on the device until they are sent)
 }
