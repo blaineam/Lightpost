@@ -70,6 +70,7 @@ export function playSections({ text, area, toggle, select, list, image, heading,
         text('buttonLabel', 'Send button text', { placeholder: 'Send my answers' }),
         thanks,
         text('emailTo', 'Email address (used when there is no Lightpost server)', { help: 'Without your own server, the answers open in the visitor’s email app, ready to send to you.' }),
+        text('closes', 'Last day to answer (optional)', { placeholder: '2031-01-31', help: 'Year-month-day. After it, the survey shows "This survey is closed." instead of its questions.' }),
       ],
       sample: {
         heading: 'Tell us what you *think*',

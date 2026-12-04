@@ -434,6 +434,12 @@ export function initPlay(window) {
   // ---- a survey ----------------------------------------------------------------------------
   const survey = (app, cfg) => {
     const questions = [...app.querySelectorAll('.play__q')];
+    if (cfg.closes && new Date().toISOString().slice(0, 10) > cfg.closes) {
+      const form = app.querySelector('form');
+      form.hidden = true;
+      form.before(make('p', 'play__closed', fmt(cfg, 'This survey is closed.')));
+      return;
+    }
     const valueAt = (i) => {
       const raw = valueOf(questions[i]);
       const type = cfg.questions[i].type;

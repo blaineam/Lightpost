@@ -754,6 +754,7 @@ Questions of many kinds, required answers, jumps to other questions and a thank-
 - `buttonLabel`: text. Send button text.
 - `thanks`: text (may have new lines). Thank-you message.
 - `emailTo`: text. Email address (used when there is no Lightpost server).
+- `closes`: text. Last day to answer (optional).
 - `shared`: text. Same name on several pages (optional).
 
 ### `picker`: Which one are you?

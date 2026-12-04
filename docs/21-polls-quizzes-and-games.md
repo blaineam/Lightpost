@@ -48,6 +48,8 @@ Questions can be a line of text, a longer text, one choice, a list, any number o
 
 Without your own server, give an **email address**: the visitor's email app opens with their answers, ready to send.
 
+A survey, like a poll, can have a **last day** (year-month-day). After it the page shows "This survey is closed." instead of the questions. The day is checked in the visitor's browser, so it is a courtesy and not a lock: to stop answers for certain, remove the section.
+
 ## Which one are you?
 
 Each answer line ends in `->` and the number of the result it points to (`1`, or `1,3` for two). The result with the most points wins; a tie goes to the first. Results have a title, words and an optional picture.

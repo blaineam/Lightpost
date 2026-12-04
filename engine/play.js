@@ -19,7 +19,7 @@ export const PLAY_STRINGS = {
   common: ['This needs JavaScript to run. You can still read everything on this page.', 'Share', 'Copied to your clipboard.', 'Saved to your downloads.', 'Sending…', 'Something went wrong. Please try again in a moment.', 'Please answer this question.', 'Start again'],
   poll: ['Vote', 'Thank you. Your vote is in.', 'You have already voted. Here are the results.', 'Results', '1 vote', '{0} votes', 'This poll is closed.', 'Choose at least one answer.', 'Set up your Lightpost server in the Grow tab. Until then, visitors will not see this poll.'],
   quiz: ['Check my answers', 'Next question', 'See my score', 'Previous question', 'Correct!', 'Not quite.', 'The right answer: {0}', 'You scored {0} of {1}', 'Your answers', 'I scored {0} of {1} on “{2}”.', 'Try again', 'Question {0} of {1}', 'Type your answer', 'Save a picture of my result', 'Time left: {0}', 'The clock starts when you answer the first question.', 'Time is up.', 'I need more time (turn the clock off)', 'Clock off.', 'Your name for the top scores (optional)', 'Top scores', '{0}: {1} of {2}'],
-  survey: ['Send my answers', 'Next', 'Back', 'Question {0} of {1}', 'Yes', 'No', 'Choose…', 'Thank you. Your answers are in.', 'Your email app will open with your answers, ready to send.', 'Answers to “{0}”', 'Low', 'High', 'Set up your Lightpost server in the Grow tab, or add an email address. Until then, visitors will not see this survey.'],
+  survey: ['This survey is closed.', 'Send my answers', 'Next', 'Back', 'Question {0} of {1}', 'Yes', 'No', 'Choose…', 'Thank you. Your answers are in.', 'Your email app will open with your answers, ready to send.', 'Answers to “{0}”', 'Low', 'High', 'Set up your Lightpost server in the Grow tab, or add an email address. Until then, visitors will not see this survey.'],
   picker: ['Show me', 'You are: {0}', 'I got “{0}” on “{1}”.', 'Save a picture of my result'],
   checklist: ['{0} of {1} done', 'Clear all ticks', 'Print this list'],
   flashcards: ['Show the answer', 'Show the question', 'Previous card', 'Next card', 'I knew it', 'Not yet', 'Card {0} of {1}', 'You knew {0} of {1}.', 'Practise the ones I missed', 'Shuffle', 'Question', 'Answer'],
@@ -247,7 +247,7 @@ const RENDER = {
       return `<li class="play__q" data-q="${i}"><fieldset><legend>${esc(text(q.label))}${star}</legend>${field}</fieldset><p class="play__problem" role="alert" hidden>${esc(h.t('Please answer this question.'))}</p></li>`;
     }).join('');
     const body = `<form class="play__form" novalidate><ol class="play__list">${list}</ol>${stepBar(h, s.buttonLabel || h.t('Send my answers'))}</form><div class="play__result" hidden tabindex="-1"><p>${esc(s.thanks || h.t('Thank you. Your answers are in.'))}</p></div>`;
-    const cfg = { title: plainText(s.heading), email, questions: questions.map(({ label, type, options, required, branch }) => ({ label: plainText(label), type, options: options.map(plainText), required, branch })) };
+    const cfg = { title: plainText(s.heading), email, closes: /^\d{4}-\d{2}-\d{2}$/.test(s.closes) ? s.closes : '', questions: questions.map(({ label, type, options, required, branch }) => ({ label: plainText(label), type, options: options.map(plainText), required, branch })) };
     return frame(h, s, head, 'survey', cfg, notice + body, { edge: true });
   },
 

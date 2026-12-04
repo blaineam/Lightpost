@@ -378,6 +378,7 @@
  "This poll is closed.": "هذا الاستطلاع مغلق.",
  "This recipe needs JavaScript for the servings box, cook mode and shopping list. You can still read all of it.": "تحتاج هذه الوصفة إلى JavaScript لمربع الحصص ووضع الطهي وقائمة التسوق. لا يزال بإمكانك قراءتها كاملة.",
  "This request is closed. Send a reply to open it again.": "هذا الطلب مغلق. أرسل ردًا لإعادة فتحه.",
+ "This survey is closed.": "هذا الاستبيان مغلق.",
  "This ticket is already paid for. Please ask the organiser to cancel it.": "هذه التذكرة مدفوعة بالفعل. يُرجى طلب الإلغاء من المنظّم.",
  "Tickets": "التذاكر",
  "Time is up.": "انتهى الوقت.",
@@ -444,10 +445,10 @@
  "Your private feed is switched off.": "تم إيقاف خلاصتك الخاصة.",
  "Your progress": "تقدمك",
  "Your reply": "ردّك",
+ "Your seat or table: {0}": "مقعدك أو طاولتك: {0}",
  "Your shopping list is kept on this device only.": "تُحفظ قائمة التسوق على هذا الجهاز فقط.",
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
  "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
- "Your ticket was cancelled.": "تم إلغاء تذكرتك.",
- "Your seat or table: {0}": "مقعدك أو طاولتك: {0}"
+ "Your ticket was cancelled.": "تم إلغاء تذكرتك."
 }

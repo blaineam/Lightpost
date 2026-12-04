@@ -1,5 +1,9 @@
 # Changes
 
+## A last day for a survey
+
+- A survey can have a **Last day to answer** (year-month-day), as a poll already could. After it the page says "This survey is closed." instead of showing the questions. As for polls, the day is checked in the visitor's browser, so it is a courtesy, not a lock. Wording in all nine languages.
+
 ## Seats and tables for RSVPs
 
 - Each guest in the RSVP list has a **Seat or table** box with **Save seat**. It prints, is in the spreadsheet, and the guest sees it

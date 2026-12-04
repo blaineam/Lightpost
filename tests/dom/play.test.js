@@ -815,3 +815,17 @@ test('a quiz reward is shown only to people who reach the pass mark', () => {
   const none = run({ reward: '', pass: '0' }, { text: 'x', single: 0 });
   assert.equal(none.$('[data-reward]'), null);
 });
+
+test('a survey after its last day shows that it is closed instead of its questions', () => {
+  const q = [{ label: 'Name', type: 'text', options: '', required: false, low: '', high: '', branch: '' }];
+  const closed = mount([['survey', { questions: q, closes: '2020-01-01' }]]);
+  assert.equal(closed.$('form').hidden, true);
+  assert.equal(closed.$('.play__closed').textContent, 'This survey is closed.');
+  const open = mount([['survey', { questions: q, closes: '2999-12-31' }]]);
+  assert.equal(open.$('form').hidden, false);
+  assert.equal(open.$('.play__closed'), null);
+  const bad = mount([['survey', { questions: q, closes: 'soon' }]]);
+  assert.equal(bad.$('form').hidden, false);
+  const none = mount([['survey', { questions: q }]]);
+  assert.equal(none.$('form').hidden, false);
+});
