@@ -3506,5 +3506,8 @@
  "YouTube or Vimeo link": "Enlace de YouTube o Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo o un clip corto tuyo.",
  "Zine": "Fanzine",
- "Zoom in": "Acercar"
+ "Zoom in": "Acercar",
+ "The daily round has not run yet. It runs once a day.": "La ronda diaria aún no se ha ejecutado. Se ejecuta una vez al día.",
+ "The daily round last ran on {0}.": "La ronda diaria se ejecutó por última vez el {0}.",
+ "Part of the daily round did not finish on its last run: {0}.": "Una parte de la ronda diaria no terminó en su última ejecución: {0}."
 }

@@ -299,7 +299,8 @@ test('the scheduled run tidies up and sends reminders', async () => {
   const { env } = await setup({ RETENTION_DAYS: '30' });
   const work = [];
   worker.scheduled({}, env, { waitUntil: (p) => work.push(p) });
-  assert.deepEqual(await work[0], [true, 0]);
+  const round = await work[0];
+  assert.deepEqual(round.jobs, { cleanup: { ok: true }, remind: { ok: true, count: 0 } });
 });
 
 test('the owner can subscribe a calendar app to the bookings, by a secret address', async () => {

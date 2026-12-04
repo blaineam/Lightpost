@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import worker, { LIMITS, ROUTES, SQL, MAX, PROVIDERS, cleanup, handle, sha256 } from '../../edge/worker.js';
+import worker, { LIMITS, ROUTES, SQL, MAX, PROVIDERS, DAILY, cleanup, daily, handle, sha256 } from '../../edge/worker.js';
 import { fakeD1, sqliteD1 } from '../edge-fakes.js';
 
 const SITE = 'https://rosa.example';
@@ -374,10 +374,10 @@ for (const [label, makeDb] of databases) {
     const { call, env } = await setup({ WEBHOOK_URL: 'https://hooks.example/in', NEWSLETTER_PROVIDER: 'kit', NEWSLETTER_KEY: 'secret-key', RETENTION_DAYS: '45' });
     assert.equal((await call('GET', '/admin/check', { origin: null })).status, 401);
     const found = await (await admin({ call }, 'GET', '/admin/check')).json();
-    assert.deepEqual(found, { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45, mail: '', mailDomain: '', stripe: false, gumroad: false });
+    assert.deepEqual(found, { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 1, webhook: true, newsletter: 'kit', keepDays: 45, mail: '', mailDomain: '', stripe: false, gumroad: false, cron: null });
     assert.equal(JSON.stringify(found).includes('secret-key'), false);
     const bare = await setup({ ADMIN_ORIGINS: '' });
-    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0, mail: '', mailDomain: '', stripe: false, gumroad: false });
+    assert.deepEqual(await (await admin(bare, 'GET', '/admin/check')).json(), { ok: true, version: 1, database: true, migrations: MIGRATIONS.map((m) => m.name), sites: 2, editors: 0, webhook: false, newsletter: '', keepDays: 0, mail: '', mailDomain: '', stripe: false, gumroad: false, cron: null });
     // A database that never recorded its updates (no table for them) still answers, with none listed.
     const old = { ...env, DB: { ...env.DB, prepare: (sql) => { if (sql === SQL.CHECK_MIGRATIONS) throw new Error('no such table: _migrations'); return env.DB.prepare(sql); } } };
     const answer = await (await handle(new Request('https://edge.example/admin/check', { headers: { authorization: `Bearer ${KEY}` } }), old, {})).json();
@@ -595,4 +595,28 @@ test('the daily round also tidies the members’ activity and quiz and survey an
   assert.equal(await cleanup(plain, NOW), false);
   assert.equal((await plain.DB.prepare('SELECT COUNT(*) AS n FROM member_log').bind().first()).n, 1);
   assert.equal((await plain.DB.prepare('SELECT COUNT(*) AS n FROM member_sessions').bind().first()).n, 0);
+});
+
+// The daily schedule runs several jobs. One that fails must not stop the others, and the note about it must never carry an address.
+test('the daily round: every job runs on its own, and how each went is noted without any text from an error', { skip: !DatabaseSync }, async () => {
+  const env = await makeEnv(sqliteD1(DatabaseSync, MIGRATIONS));
+  const ran = [];
+  const jobs = {
+    first: async () => { ran.push('first'); return 3; },
+    broken: async () => { throw Object.assign(new Error('could not reach rosa@example.test'), { name: 'Network Error!' }); },
+    last: async () => { ran.push('last'); return true; },
+  };
+  const round = await daily(env, NOW, undefined, jobs);
+  assert.deepEqual(ran, ['first', 'last']);
+  assert.deepEqual(round, { at: NOW, jobs: { first: { ok: true, count: 3 }, broken: { ok: false, error: 'NetworkError' }, last: { ok: true } } });
+  const check = await (await admin(client(env), 'GET', '/admin/check')).json();
+  assert.deepEqual(check.cron, round);
+  assert.equal(JSON.stringify(check).includes('rosa@'), false);
+  // The real jobs are the ones the schedule runs, and a database that cannot keep the note still lets the round finish.
+  assert.deepEqual(Object.keys(DAILY), ['cleanup', 'remind']);
+  const broke = { ...env, DB: { ...env.DB, prepare: (sql) => { if (sql === SQL.MSET_PUT) throw new Error('read only'); return env.DB.prepare(sql); } } };
+  assert.equal((await daily(broke, NOW, undefined, { one: async () => 1 })).jobs.one.count, 1);
+  const waits = [];
+  await worker.scheduled({}, env, { waitUntil: (p) => waits.push(p) });
+  assert.equal((await waits[0]).jobs.cleanup.ok, true);
 });

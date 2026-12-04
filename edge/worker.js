@@ -499,6 +499,8 @@ async function adminCheck({ env }) {
     mailDomain: /@([a-z0-9.-]+\.[a-z]{2,})>?\s*$/i.exec(String(env.MAIL_FROM ?? ''))?.[1]?.toLowerCase() ?? '',
     stripe: Boolean(env.STRIPE_WEBHOOK_SECRET),
     gumroad: Boolean(env.GUMROAD_SECRET),
+    // How the daily round went the last time it ran (`null` before the first run), so a job that keeps failing shows up.
+    cron: await lastRound(env),
   }];
 }
 
@@ -1541,6 +1543,7 @@ export const MEMBER_SQL = {
   SESSION_PRUNE: 'DELETE FROM member_sessions WHERE expires < ?',
   MSET_ALL: 'SELECT key, value FROM member_settings',
   MSET_PUT: 'INSERT OR REPLACE INTO member_settings (key, value) VALUES (?, ?)',
+  MSET_ONE: 'SELECT value FROM member_settings WHERE key = ?',
   CONTENT_GET: 'SELECT id, kind, title, rule, type, html, chunks, size FROM member_content WHERE id = ?',
   CONTENT_SET: 'INSERT OR REPLACE INTO member_content (id, kind, title, rule, type, html, source, chunks, size, updated, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   CONTENT_POSTS: "SELECT id, title, rule, html, meta FROM member_content WHERE kind = 'post' ORDER BY updated DESC LIMIT 200",
@@ -2953,7 +2956,41 @@ export async function remind(env, now = Date.now(), fetch = globalThis.fetch) {
   return sent;
 }
 
+/** The jobs the daily schedule runs. Each stands alone: one that fails never stops the others. */
+export const DAILY = {
+  cleanup: (env, now) => cleanup(env, now),
+  remind: (env, now, fetch) => remind(env, now, fetch),
+};
+
+/**
+ * Run every daily job, each on its own, and note how each went: whether it finished, and how many it did when it counts.
+ * A failure is noted by its kind only (never its text, which could hold an address), and the note is never allowed to fail the round.
+ */
+export async function daily(env, now = Date.now(), fetch = globalThis.fetch, jobs = DAILY) {
+  const jobsDone = {};
+  await Promise.all(Object.entries(jobs).map(async ([name, job]) => {
+    try {
+      const done = await job(env, now, fetch);
+      jobsDone[name] = typeof done === 'number' ? { ok: true, count: done } : { ok: true };
+    } catch (error) {
+      jobsDone[name] = { ok: false, error: String(error?.name ?? 'Error').replace(/[^A-Za-z0-9]/g, '').slice(0, 40) || 'Error' };
+    }
+  }));
+  const round = { at: now, jobs: jobsDone };
+  try { await run(env, SQL.MSET_PUT, 'cron:last', JSON.stringify(round)); } catch { /* the note is a courtesy: the jobs have already run */ }
+  return round;
+}
+
+async function lastRound(env) {
+  try {
+    const found = await one(env, SQL.MSET_ONE, 'cron:last');
+    return found ? json(found.value, null) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default {
   fetch: (request, env, ctx) => handle(request, env, ctx),
-  scheduled: (event, env, ctx) => ctx.waitUntil(Promise.all([cleanup(env), remind(env)])),
+  scheduled: (event, env, ctx) => ctx.waitUntil(daily(env)),
 };

@@ -3506,5 +3506,8 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "The daily round has not run yet. It runs once a day.": "毎日の定期処理はまだ実行されていません。1日に1回実行されます。",
+ "The daily round last ran on {0}.": "毎日の定期処理は {0} に最後に実行されました。",
+ "Part of the daily round did not finish on its last run: {0}.": "毎日の定期処理の一部が前回完了しませんでした：{0}。"
 }

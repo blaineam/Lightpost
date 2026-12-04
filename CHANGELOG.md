@@ -4,6 +4,12 @@
 
 - In Results and answers, a response that gave a name has **Remove name from the board**: the name goes, the answer and score stay. Edge: `DELETE /admin/play/<id>/<entry>/name`. Wording in all nine languages.
 
+## You can see that the daily round ran
+
+- The server's daily jobs (tidying up, booking reminders, and any a feature adds) now each run on their own, so one that fails never stops
+  the others. After each round the server notes when it ran and which jobs finished, never any text from an error. **Check my server**
+  in the Helper says when it last ran and which part did not finish. Translated into all eight languages.
+
 ## New Store screenshots of the Helper
 
 - The Microsoft Store pictures of the Helper are retaken from the new app's own page, in all nine languages, now five per language: finding
