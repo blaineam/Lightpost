@@ -63,6 +63,12 @@ Add a **Member comments** section to any page, or switch on **Let signed-in memb
 
 Comments need an account page on the same site, so people have somewhere to sign in. Anyone signed in can read the comments on a page, even one whose words are locked to a level, so keep comments off posts where that matters.
 
+## What a member sees on their account page
+
+Their details, what they can open and when each membership ends, their orders and downloads, their subscriptions (with cancel, resume and update details), their gift-code box, **Your progress** in a course, **Your comments** (with a way to delete each), a private feed link, and security: change password or email, **Sign out everywhere**, **Download my data** and **Delete my account**.
+
+**Downloading and deleting reach only what your own server holds.** The download is a file with their account, access, orders, subscriptions, lessons done, comments and activity; deleting removes all of that from your server (a gift code they used stays used, with no name). Neither one can reach your payment provider's records, your email service, or backups, which keep their own records on their own schedule, and the account page and the downloaded file both say so. If someone asks you to erase those too, that is done in those services. A deletion is refused while a subscription is still billing, so nobody is charged after they leave.
+
 ## Course progress
 
 In a course or publication, each locked post (lesson) a member opens ends with a **Mark as done** button, which they can undo. Their account page lists what they have done under **Your progress**. Only lessons they can open can be marked, and the list goes with their account if they delete it.

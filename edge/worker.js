@@ -1612,6 +1612,7 @@ export const MEMBER_SQL = {
   COMMENT_ADD: 'INSERT INTO member_comments (thread, member_id, body, at, status) VALUES (?, ?, ?, ?, ?)',
   COMMENT_RECENT: 'SELECT COUNT(*) AS n FROM member_comments WHERE member_id = ? AND at > ?',
   COMMENT_OWN_DELETE: 'DELETE FROM member_comments WHERE id = ? AND member_id = ?',
+  COMMENTS_LIST_MINE: 'SELECT id, thread, body, at, status FROM member_comments WHERE member_id = ? ORDER BY id DESC LIMIT 100',
   COMMENTS_MINE: 'SELECT thread, body, at, status FROM member_comments WHERE member_id = ? ORDER BY id DESC LIMIT 500',
   COMMENTS_ADMIN: 'SELECT c.id, c.thread, c.body, c.at, c.status, m.email FROM member_comments c LEFT JOIN members m ON m.id = c.member_id WHERE (? = \'\' OR c.status = ?) ORDER BY c.id DESC LIMIT ?',
   COMMENT_STATUS: 'UPDATE member_comments SET status = ? WHERE id = ?',
@@ -2126,6 +2127,7 @@ const memberExport = signedIn(async ({ request, env, member, now }) => {
   const day = (at) => (at ? new Date(at).toISOString() : '');
   return [200, {
     exported: day(now),
+    about: 'This is what this site\'s own server holds about you. It does not include records kept by the site owner\'s payment provider or email service, or backups, which those services and the owner clear on their own schedule.',
     account: { email: member.email, name: member.name, joined: day(member.joined), lastSeen: day(member.seen), profile: json(member.profile, {}), hasPassword: Boolean(member.pw_hash) },
     access: (await rows(env, SQL.ACCESS_OF, member.id)).map((a) => ({ kind: a.kind, name: a.name, until: day(a.until), from: a.source })),
     orders: (await rows(env, SQL.ORDERS_OF, member.id)).map((o) => ({ title: o.title, amount: o.amount, currency: o.currency, status: o.status, at: day(o.at) })),
@@ -2481,6 +2483,12 @@ const memberCommentAdd = signedIn(async ({ request, env, member, now }) => {
   return [201, { ok: true, pending: waiting }];
 });
 
+/** The caller's own comments, with whether each shows, so they can see and take down what they said. */
+const memberCommentsMine = signedIn(async ({ request, env, member, now }) => {
+  await limit(request, env, now, 'mread');
+  return [200, { items: (await rows(env, SQL.COMMENTS_LIST_MINE, member.id)).map((c) => ({ id: c.id, thread: c.thread, text: c.body, at: c.at, status: c.status })) }];
+});
+
 const memberCommentDelete = signedIn(async ({ request, env, member, params, now }) => {
   await limit(request, env, now, 'mwrite');
   await run(env, SQL.COMMENT_OWN_DELETE, Number(params.id), member.id);
@@ -2811,6 +2819,7 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/m/redeem'), run: memberRedeem },
   { method: 'GET', path: P('/m/export'), run: memberExport },
   { method: 'GET', path: P('/m/comments'), run: memberComments },
+  { method: 'GET', path: P('/m/comments/mine'), run: memberCommentsMine },
   { method: 'POST', path: P('/m/comments'), run: memberCommentAdd },
   { method: 'DELETE', path: P('/m/comments/(?<id>\\d{1,15})'), run: memberCommentDelete },
   { method: 'GET', path: P('/m/progress'), run: memberProgress },

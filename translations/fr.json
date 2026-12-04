@@ -3549,5 +3549,8 @@
  "YouTube or Vimeo link": "Lien YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou un court extrait de votre cru.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avant"
+ "Zoom in": "Zoom avant",
+ "Your comments": "Vos commentaires",
+ "Not showing": "Non affiché",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Le téléchargement ou la suppression concerne ce que le serveur propre à ce site conserve sur vous. Il ne couvre pas votre prestataire de paiement, votre service d’e-mail ni les sauvegardes, qui gardent leurs propres enregistrements."
 }

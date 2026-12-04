@@ -886,6 +886,7 @@ a.card__row:hover .card__title{text-decoration:underline}
 .account__list{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
 .account__list li{overflow-wrap:anywhere}
 .account__more{margin:1.25rem 0}
+.account__note{font-size:.9em;color:var(--muted)}
 .account__more summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center}
 .account .btn,.member-gate .btn{min-height:2.75rem}
 .help__link{width:100%;box-sizing:border-box;font:inherit;padding:.6rem .75rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit}

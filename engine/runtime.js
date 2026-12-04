@@ -1376,6 +1376,24 @@ export function initMembers(window, enhanceScope = enhance) {
         progress.closest('section').hidden = !done.length;
         progress.replaceChildren(...done.map((p) => element('li', `${p.title} · ${day(p.at)}`)));
       }
+      const spoken = list('data-lp-mycomments');
+      if (spoken) {
+        const got = await call(edge, 'GET', '/m/comments/mine');
+        const said = got.ok ? got.data.items : [];
+        spoken.closest('section').hidden = !said.length;
+        spoken.replaceChildren(...said.map((c) => {
+          const li = element('li', `${c.thread} · ${day(c.at)}${c.status === 'visible' ? '' : ` · ${say('Not showing')}`}`);
+          li.append(element('p', c.text));
+          const gone = Object.assign(element('button', say('Delete'), 'btn btn--ghost btn--small'), { type: 'button' });
+          gone.setAttribute('aria-label', say('Delete my comment'));
+          gone.addEventListener('click', async () => {
+            await call(edge, 'DELETE', `/m/comments/${c.id}`);
+            fill();
+          });
+          li.append(gone);
+          return li;
+        }));
+      }
       const orders = list('data-lp-orders');
       if (orders) {
         const got = await call(edge, 'GET', '/m/orders');

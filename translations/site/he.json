@@ -465,5 +465,8 @@
  "Delete": "מחיקה",
  "Delete my comment": "מחיקת התגובה שלי",
  "No comments yet.": "אין תגובות עדיין.",
- "Thank you. Your comment will show once it has been approved.": "תודה. התגובה שלך תופיע לאחר שתאושר."
+ "Thank you. Your comment will show once it has been approved.": "תודה. התגובה שלך תופיע לאחר שתאושר.",
+ "Your comments": "התגובות שלך",
+ "Not showing": "לא מוצג",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "ההורדה או המחיקה חלות על מה ששרת האתר עצמו שומר עליך. הן לא מגיעות לספק התשלומים, לשירות האימייל או לגיבויים, ולכל אחד מהם יש רשומות משלו."
 }

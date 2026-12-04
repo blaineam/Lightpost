@@ -1210,3 +1210,19 @@ test('a signed-in member cannot read their orders without end', real, async () =
   for (let i = 0; i < LIMITS.mread; i++) assert.equal((await ann.me('GET', '/m/orders')).status, 200);
   assert.equal((await ann.me('GET', '/m/orders')).status, 429);
 });
+
+test('members can list and take down their own comments, and the data download says what it does not cover', real, async () => {
+  const { signIn, json, call } = await setup();
+  const ann = await signIn('ann@example.com');
+  assert.equal((await call('GET', '/m/comments/mine')).status, 401);
+  assert.deepEqual(await json(await ann.me('GET', '/m/comments/mine')), { items: [] });
+  await ann.me('POST', '/m/comments', { thread: '/talk/', body: 'One' });
+  await ann.me('POST', '/m/comments', { thread: '/blog/post/x/', body: 'Two' });
+  const mine = (await json(await ann.me('GET', '/m/comments/mine'))).items;
+  assert.deepEqual(mine.map((c) => [c.thread, c.text, c.status]), [['/blog/post/x/', 'Two', 'visible'], ['/talk/', 'One', 'visible']]);
+  await ann.me('DELETE', `/m/comments/${mine[0].id}`);
+  assert.equal((await json(await ann.me('GET', '/m/comments/mine'))).items.length, 1);
+  const data = await json(await ann.me('GET', '/m/export'));
+  assert.match(data.about, /payment provider or email service, or backups/);
+  assert.deepEqual(data.comments.map((c) => c.text), ['One']);
+});

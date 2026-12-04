@@ -556,3 +556,27 @@ test('comments: signed-out visitors are asked to sign in, members read and write
   const down = setup({ html: COMMENTS_HTML, session: SIGNED_IN, server: { reply: (path) => (path.startsWith('/m/comments') ? [500, {}] : null) } });
   await until(() => /Something went wrong/.test(down.q('[data-lp-comments] [data-lp-note]')?.textContent ?? ''), 'trouble said');
 });
+
+test('the account lists the member\'s own comments, with a way to delete each, and says what a download or deletion does not reach', async () => {
+  const site2 = normalizeSite({ edge: { url: EDGE }, pages: [{ id: 'acc', title: 'Account', slug: 'account', sections: [{ type: 'account', id: 'a1' }, { type: 'comments', id: 'c1' }] }] });
+  const html = renderPage(site2, site2.pages[0], { asset: (p) => p, page: () => '/account/' });
+  assert.match(html, /cannot reach your payment provider, your email service or backups/);
+  let items = [{ id: 7, thread: '/talk/', text: 'Visible one', at: 1700000000000, status: 'visible' }, { id: 8, thread: '/talk/', text: 'Held', at: 1700000000000, status: 'pending' }];
+  const t = setup({ html, session: SIGNED_IN, server: { reply: (path, method) => {
+    if (path === '/m/comments/mine') return [200, { items }];
+    if (path === '/m/comments/7' && method === 'DELETE') { items = items.filter((c) => c.id !== 7); return [200, { ok: true }]; }
+    return path.startsWith('/m/comments') ? [200, { items: [] }] : null;
+  } } });
+  await until(() => t.q('[data-lp-mycomments] li'), 'listed');
+  assert.equal(t.q('[data-lp-mycomments]').closest('section').hidden, false);
+  assert.match(t.q('[data-lp-mycomments]').textContent, /Visible one/);
+  assert.match(t.q('[data-lp-mycomments]').textContent, /Held/);
+  assert.match(t.q('[data-lp-mycomments]').textContent, /Not showing/);
+  t.q('[data-lp-mycomments] button').click();
+  await until(() => t.doc.querySelectorAll('[data-lp-mycomments] li').length === 1, 'removed');
+  // A site without comments has no such block, and asks the server nothing about them.
+  const plain = setup({ session: SIGNED_IN });
+  await until(() => plain.q('[data-lp-pane=out]').hidden === false, 'in');
+  assert.equal(plain.q('[data-lp-mycomments]'), null);
+  assert.ok(!plain.calls.some((c) => c.path === '/m/comments/mine'));
+});

@@ -5,6 +5,13 @@
 - The "anything more than read?" question now also offers **Comment, once signed in (member comments)**. It adds a Member comments section and, because
   comments are for signed-in members, the sign-in section too (once, even if members is ticked as well). The last screen says what it needs.
   Translated into all nine languages.
+## A fuller account page, and honest limits on data download and deletion
+
+- The account page lists **Your comments** (when the site has comments), with a way to delete each and a note for those the owner is still
+  holding back.
+- Under **Download my data** and **Delete my account** the page now says plainly that they cover what this site's own server holds, not the
+  payment provider, the email service or backups. The downloaded file says the same. The members guide describes the whole account page
+  and what erasure does and does not reach. Translated into all nine languages, with tests.
 
 ## The Helper shows how the build is going, and the first questions offer RSVP
 

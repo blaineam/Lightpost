@@ -465,5 +465,8 @@
  "Delete": "حذف",
  "Delete my comment": "حذف تعليقي",
  "No comments yet.": "لا توجد تعليقات بعد.",
- "Thank you. Your comment will show once it has been approved.": "شكرًا. سيظهر تعليقك بعد الموافقة عليه."
+ "Thank you. Your comment will show once it has been approved.": "شكرًا. سيظهر تعليقك بعد الموافقة عليه.",
+ "Your comments": "تعليقاتك",
+ "Not showing": "غير ظاهر",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "يشمل التنزيل أو الحذف ما يحتفظ به خادم هذا الموقع الخاص عنك. ولا يصل إلى مزوّد الدفع أو خدمة البريد الإلكتروني أو النسخ الاحتياطية، فلكلٍّ منها سجلاته الخاصة."
 }

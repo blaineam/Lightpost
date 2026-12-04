@@ -3549,5 +3549,8 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Your comments": "你的评论",
+ "Not showing": "未显示",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "下载或删除只涉及本网站自己的服务器所保存的关于你的信息。无法触及你的支付服务商、邮件服务或备份，它们各自保留自己的记录。"
 }

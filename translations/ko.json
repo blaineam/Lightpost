@@ -3549,5 +3549,8 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대"
+ "Zoom in": "확대",
+ "Your comments": "내 댓글",
+ "Not showing": "표시되지 않음",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "다운로드와 삭제는 이 사이트 자체 서버가 보관하는 내 정보에 해당합니다. 결제 업체, 이메일 서비스, 백업에는 미치지 않으며 각자 별도의 기록을 보관합니다."
 }
