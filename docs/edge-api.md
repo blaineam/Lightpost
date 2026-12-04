@@ -174,6 +174,7 @@ in `SITE_ORIGINS` or `ADMIN_ORIGINS`.
 | `GET /admin/play/<playId>?limit=500` | `{ playId, total, items: [{ id, kind, answers, score, max, result, at }] }`, newest first, `limit` up to 1000 |
 | `GET /admin/export/play?playId=` | a CSV file (up to 10 000 newest answers, one column per answer name, lists joined with `; `), formula-safe |
 | `DELETE /admin/play/<playId>/<entryId>` | removes one answer (a poll's totals go down with it); `404` if unknown |
+| `DELETE /admin/play/<playId>/<entryId>/name` | takes one name off a quiz's top scores board; the answer and score are kept; `404` if unknown |
 | `DELETE /admin/play/<playId>/board` | empties a quiz's top scores board; every answer and score is kept |
 | `DELETE /admin/play/<playId>` | removes every answer and the poll's totals |
 | `DELETE /admin/forms/<id>` | `{ ok: true }` or `404` |

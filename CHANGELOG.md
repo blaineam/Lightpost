@@ -1,5 +1,9 @@
 # Changes
 
+## Take one name off a quiz's top scores board
+
+- In Results and answers, a response that gave a name has **Remove name from the board**: the name goes, the answer and score stay. Edge: `DELETE /admin/play/<id>/<entry>/name`. Wording in all nine languages.
+
 ## New Store screenshots of the Helper
 
 - The Microsoft Store pictures of the Helper are retaken from the new app's own page, in all nine languages, now five per language: finding

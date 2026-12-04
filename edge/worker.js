@@ -94,6 +94,7 @@ export const SQL = {
   PLAY_LIST: 'SELECT id, kind, answers, score, max, result, at FROM play_entries WHERE play_id = ? ORDER BY id DESC LIMIT ?',
   PLAY_TOP: "SELECT json_extract(answers, '$.nick') AS nick, score, max FROM play_entries WHERE play_id = ? AND kind = 'quiz' AND score IS NOT NULL AND json_extract(answers, '$.nick') IS NOT NULL AND json_extract(answers, '$.nick') != '' ORDER BY score DESC, id ASC LIMIT 10",
   PLAY_BOARD_CLEAR: "UPDATE play_entries SET answers = json_remove(answers, '$.nick') WHERE play_id = ? AND kind = 'quiz' AND json_extract(answers, '$.nick') IS NOT NULL",
+  PLAY_NICK_CLEAR: "UPDATE play_entries SET answers = json_remove(answers, '$.nick') WHERE id = ? AND play_id = ?",
   PLAY_COUNT: 'SELECT COUNT(*) AS n FROM play_entries WHERE play_id = ?',
   PLAY_SUMMARY: 'SELECT play_id, kind, COUNT(*) AS total, MAX(at) AS last FROM play_entries GROUP BY play_id, kind ORDER BY last DESC LIMIT 200',
   PLAY_GET: 'SELECT id, kind, answers FROM play_entries WHERE id = ? AND play_id = ?',
@@ -581,6 +582,13 @@ async function adminDeletePlay({ env, params }) {
   const entry = await one(env, SQL.PLAY_GET, Number(params.entry), params.id) ?? fail(404, 'not_found');
   await run(env, SQL.PLAY_DELETE, entry.id, params.id);
   if (entry.kind === 'poll') await batch(env, [].concat(JSON.parse(entry.answers).c ?? []).map((choice) => [SQL.PLAY_TALLY_DOWN, params.id, choice]));
+  return [200, { ok: true }];
+}
+
+/** Takes one name off the top scores board; the answer and its score stay. */
+async function adminRemoveNick({ env, params }) {
+  const entry = await one(env, SQL.PLAY_GET, Number(params.entry), params.id) ?? fail(404, 'not_found');
+  await run(env, SQL.PLAY_NICK_CLEAR, entry.id, params.id);
   return [200, { ok: true }];
 }
 
@@ -2794,6 +2802,7 @@ export const ROUTES = [
   { method: 'GET', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminPlay },
   { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), admin: true, run: adminClearPlay },
   { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/board'), admin: true, run: adminResetBoard },
+  { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<entry>\\d{1,15})/name'), admin: true, run: adminRemoveNick },
   { method: 'DELETE', path: P('/admin/play/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<entry>\\d{1,15})'), admin: true, run: adminDeletePlay },
   { method: 'DELETE', path: P('/admin/forms/(?<id>\\d{1,15})'), admin: true, run: adminDeleteForm },
   { method: 'GET', path: P('/admin/subscribers'), admin: true, run: adminSubscribers },

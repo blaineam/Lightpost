@@ -144,3 +144,13 @@ test('the key is kept only when asked, and forgotten when not', async () => {
   t.press('Show results');
   await until(() => t.window.localStorage.getItem('lightpost-edge-key') === null);
 });
+
+test('a name on the top scores board can be taken off without deleting the response', async () => {
+  const items = [{ id: 7, kind: 'quiz', answers: { q1: '1', nick: 'Rude name' }, score: 1, max: 2, result: '', at: 1700000000000 }];
+  const t = setup({ items, stored: 'lp_good' });
+  t.press('Show results');
+  await until(() => /1 responses/.test(t.text()));
+  assert.match(t.text(), /Name on the board: Rude name/);
+  t.press('Remove name from the board');
+  await until(() => t.seen.some((c) => c.method === 'DELETE' && c.path === `/admin/play/${playKey(quiz.id)}/7/name`));
+});

@@ -93,6 +93,10 @@ export function resultsPanel(app, section) {
         h('div', { class: 'row' },
           button('Newer', () => { at = Math.max(0, at - 1); paint(); }, { disabled: at === 0 }),
           button('Older', () => { at = Math.min(items.length - 1, at + 1); paint(); }, { disabled: at === items.length - 1 }),
+          item.answers?.nick ? button('Remove name from the board', async () => {
+            await api.remove(`/admin/play/${play}/${item.id}/name`);
+            show();
+          }, { class: 'quiet' }) : null,
           button('Delete this response', async () => {
             await api.remove(`/admin/play/${play}/${item.id}`);
             show();

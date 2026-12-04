@@ -101,6 +101,13 @@ export function fakeD1() {
     },
     [SQL.PLAY_GET]: ([id, play]) => ({ results: t.play.filter((e) => e.id === id && e.play_id === play) }),
     [SQL.PLAY_DELETE]: ([id, play]) => removeWhere(t.play, (e) => e.id === id && e.play_id === play),
+    [SQL.PLAY_NICK_CLEAR]: ([id, play]) => {
+      const e = t.play.find((x) => x.id === id && x.play_id === play);
+      const a = JSON.parse(e.answers);
+      delete a.nick;
+      e.answers = JSON.stringify(a);
+      return done({ changes: 1 });
+    },
     [SQL.PLAY_BOARD_CLEAR]: ([play]) => {
       let changes = 0;
       for (const e of t.play) {
