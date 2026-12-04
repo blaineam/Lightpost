@@ -8,6 +8,10 @@
   type, Enter, answer takes focus) and audits both with axe in light and dark; it found nothing to fix.
 - Checked and left as is: waitlist promotion with its email, the spreadsheet and print list, and door check-in already exist.
 
+## Comments appear as soon as a member signs in on the same page
+
+- When a page has both the account section and member comments, signing in (or out, or deleting the account) there now opens or closes the comments at once; before, the visitor had to reload the page. A new browser test builds one demo site with this week's features (RSVP, free tickets handed on, poll, survey that remembers answers, sign-in with comments, a table), uses it end to end against the real edge Worker, and checks it with axe, for console errors and for broken links, in Chrome and Safari's engine.
+
 ## Member comments in the first-run questions
 
 - The "anything more than read?" question now also offers **Comment, once signed in (member comments)**. It adds a Member comments section and, because

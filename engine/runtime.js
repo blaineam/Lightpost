@@ -1310,6 +1310,8 @@ export function initMembers(window, enhanceScope = enhance) {
       load();
     });
     load();
+    // Signing in or out on the account section of this same page shows or hides the comments at once.
+    window.addEventListener('lightpost-member', load);
   }
 
   // ---- the account page ----
@@ -1338,6 +1340,7 @@ export function initMembers(window, enhanceScope = enhance) {
     const arrive = (data) => {
       justArrived = true;
       remember(edge, data);
+      window.dispatchEvent(new window.Event('lightpost-member'));
       const back = recall(BACK, 'sessionStorage');
       keep(BACK, '', 'sessionStorage');
       if (back && back !== window.location.pathname) window.location.assign(back);
@@ -1494,6 +1497,7 @@ export function initMembers(window, enhanceScope = enhance) {
       const got = await call(edge, method, path, body);
       forget();
       show(false);
+      window.dispatchEvent(new window.Event('lightpost-member'));
       return got;
     };
     const feedLink = list('data-lp-feed-link');
@@ -1527,6 +1531,7 @@ export function initMembers(window, enhanceScope = enhance) {
       if (got.ok) {
         forget();
         show(false);
+        window.dispatchEvent(new window.Event('lightpost-member'));
         note(pane('in'), say('Your account was deleted.'));
       } else note(app, got.status === 409 ? say('Your subscription is still running. Cancel it first, then delete your account.') : failure(), true);
     });

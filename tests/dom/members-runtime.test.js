@@ -580,3 +580,22 @@ test('the account lists the member\'s own comments, with a way to delete each, a
   assert.equal(plain.q('[data-lp-mycomments]'), null);
   assert.ok(!plain.calls.some((c) => c.path === '/m/comments/mine'));
 });
+
+test('comments on the same page as the account open when the visitor signs in there, and close when they sign out', async () => {
+  const site2 = normalizeSite({ edge: { url: EDGE }, pages: [{ id: 'acc', title: 'Account', slug: 'account', sections: [{ type: 'account', id: 'a1' }, { type: 'comments', id: 'c1' }] }] });
+  const html = renderPage(site2, site2.pages[0], { asset: (p) => p, page: () => '/account/' });
+  const t = setup({ html, url: `https://rosa.example/account/#lp=${TOKEN}`, server: { reply: (path) => (path.startsWith('/m/comments') ? [200, { items: [] }] : null) } });
+  assert.equal(t.q('[data-lp-comments-gate]').hidden, false, 'closed until they are in');
+  await until(() => t.q('[data-lp-comments-box]').hidden === false, 'opened by the sign-in');
+  assert.equal(t.q('[data-lp-comments-gate]').hidden, true);
+  await until(() => t.q('[data-lp-pane=out]').hidden === false, 'account shown');
+  t.click('[data-lp-logout]');
+  await until(() => t.q('[data-lp-comments-box]').hidden === true, 'closed by the sign-out');
+  assert.equal(t.q('[data-lp-comments-gate]').hidden, false);
+  // Deleting the account closes them too.
+  const t2 = setup({ html, session: SIGNED_IN, server: { reply: (path) => (path.startsWith('/m/comments') ? [200, { items: [] }] : null) } });
+  await until(() => t2.q('[data-lp-comments-box]').hidden === false, 'open for a member');
+  await until(() => t2.q('[data-lp-pane=out]').hidden === false, 'account shown');
+  t2.click('[data-lp-delete]');
+  await until(() => t2.q('[data-lp-comments-gate]').hidden === false, 'closed by the deletion');
+});

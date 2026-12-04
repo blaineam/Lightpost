@@ -74,6 +74,25 @@ function stressed(id, theme, mode) {
   await make('events', normalizeSite({ ...site, pages: [{ ...site.pages[0], sections }] }));
 }
 
+{
+  // This week's features on one site, answered by the real edge Worker in the test (tests/e2e/week.spec.js): RSVP with a plus-one,
+  // free tickets that can be handed on, a poll, a survey, member sign-in with comments, and a table that prints.
+  const site = createStarter('blank', 'The Week');
+  site.edge = { url: EDGE, adminUrl: '', count: false };
+  site.members = { signup: true, tiers: [] };
+  const pages = [
+    { ...site.pages[0], title: 'Home', sections: [
+      createSection('rsvp', { heading: 'Will you *come?*', maxGuests: '3', meals: 'Chicken\nFish', eventDate: '2031-06-14' }),
+      createSection('eventtickets', { heading: 'Get your *tickets*', types: [{ name: 'Free entry', free: true, limit: '50', perOrder: '4' }], eventDate: '2031-06-14' }),
+      createSection('poll'),
+      createSection('survey'),
+    ] },
+    { title: 'Members', sections: [createSection('account', { heading: 'Your account' }), createSection('comments')] },
+    { title: 'Prices', sections: [createSection('datatable', { heading: 'Plans', caption: 'Plans and prices', data: 'Plan, Price, Seats\nSmall, $5, 1\nLarge, $20, 10', rowHeads: true, sortable: true })] },
+  ];
+  await make('week', normalizeSite({ ...site, pages }));
+}
+
 await make('sink', kitchenSink());
 for (const [i, theme] of Object.keys(THEMES).entries()) {
   for (const mode of ['light', 'dark']) {
