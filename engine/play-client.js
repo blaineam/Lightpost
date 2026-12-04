@@ -440,6 +440,28 @@ export function initPlay(window) {
       form.before(make('p', 'play__closed', fmt(cfg, 'This survey is closed.')));
       return;
     }
+    // Answers typed so far are kept on this device only, so closing the page does not lose them.
+    // They are cleared once the answers are sent.
+    const draftKey = `lightpost-draft-${cfg.key}`;
+    const fields = () => [...app.querySelectorAll('.play__q input, .play__q select, .play__q textarea')];
+    const draft = {};
+    try { Object.assign(draft, JSON.parse(store.get(draftKey) || '{}')); } catch { /* a broken note is ignored */ }
+    if (Object.keys(draft).length) {
+      for (const field of fields()) {
+        const kept = [].concat(draft[field.name] ?? []);
+        if (field.type === 'radio' || field.type === 'checkbox') field.checked = kept.includes(field.value);
+        else field.value = kept[0] ?? '';
+      }
+      tell(app, fmt(cfg, 'Your earlier answers were restored.'));
+    }
+    app.querySelector('form').addEventListener('input', () => {
+      const now = {};
+      for (const field of fields()) {
+        if (field.type === 'radio' || field.type === 'checkbox') { if (field.checked) now[field.name] = [...(now[field.name] ?? []), field.value]; } else if (field.value) now[field.name] = field.value;
+      }
+      store.set(draftKey, JSON.stringify(now));
+    });
+    app.addEventListener('lightpost-reset', () => store.set(draftKey, ''));
     const valueAt = (i) => {
       const raw = valueOf(questions[i]);
       const type = cfg.questions[i].type;
@@ -474,6 +496,7 @@ export function initPlay(window) {
         window.location.href = `mailto:${cfg.email}?subject=${encodeURIComponent(fmt(cfg, 'Answers to “{0}”', cfg.title))}&body=${encodeURIComponent(body)}`;
         tell(app, fmt(cfg, 'Your email app will open with your answers, ready to send.'));
       }
+      store.set(draftKey, '');
       form.hidden = true;
       const box = app.querySelector('.play__result');
       box.hidden = false;

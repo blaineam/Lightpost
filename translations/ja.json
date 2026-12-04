@@ -903,6 +903,7 @@
  "Download: {0}": "ダウンロード：{0}",
  "Downloaded, but {0} file(s) could not be found.": "ダウンロードしましたが、{0}件のファイルが見つかりませんでした。",
  "Downloaded. Upload this ZIP to your web host.": "ダウンロードしました。このZIPをウェブホスティングサービスにアップロードしてください。",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "ダウンロードや削除の対象は、このサイト自身のサーバーが保持しているあなたの情報です。決済事業者、メールサービス、バックアップは対象外で、それぞれが独自に記録を保持しています。",
  "Downloads": "ダウンロード",
  "Draft": "下書き",
  "Draft {0}": "下書き{0}",
@@ -1805,6 +1806,7 @@
  "Not now": "あとで",
  "Not quite.": "おしいです。",
  "Not saved: download a backup": "未保存：バックアップをダウンロードしてください",
+ "Not showing": "表示されていません",
  "Not stated": "記載なし",
  "Not sure where to start?": "何から始めればいいかわかりませんか？",
  "Not used": "未使用",
@@ -3459,6 +3461,7 @@
  "Your code": "あなたのコード",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "コードが原因でウェブサイトが壊れることがあります。問題が起きた場合は、ここでコードを削除するか（エディターがJavaScriptを実行することはありません）、以前のバージョンを復元してください。",
  "Your comment": "コメント",
+ "Your comments": "あなたのコメント",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "コンテンツに秘密鍵らしきものが含まれています。削除して、その鍵を無効にしてください。何も公開されていません。",
  "Your data was downloaded.": "データをダウンロードしました。",
  "Your details": "あなたの情報",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "ドメインが公開され、安全なアドレスが使われています。",
  "Your domain, like rosasbakery.com": "ドメイン（例：rosasbakery.com）",
  "Your domain’s settings are at {0}.": "ドメインの設定は{0}にあります。",
+ "Your earlier answers were restored.": "以前の回答を復元しました。",
  "Your email": "メールアドレス",
  "Your email app will open with your answers, ready to send.": "回答を入力した状態でメールアプリが開きます。そのまま送信できます。",
  "Your experience, email and links.": "経歴、メールアドレス、リンク。",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大",
- "Your comments": "あなたのコメント",
- "Not showing": "表示されていません",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "ダウンロードや削除の対象は、このサイト自身のサーバーが保持しているあなたの情報です。決済事業者、メールサービス、バックアップは対象外で、それぞれが独自に記録を保持しています。"
+ "Zoom in": "拡大"
 }

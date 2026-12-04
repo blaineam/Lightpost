@@ -903,6 +903,7 @@
  "Download: {0}": "Scarica: {0}",
  "Downloaded, but {0} file(s) could not be found.": "Scaricato, ma non è stato possibile trovare {0} file.",
  "Downloaded. Upload this ZIP to your web host.": "Scaricato. Carica questo ZIP sul tuo hosting.",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Scaricare o eliminare riguarda ciò che il server di questo sito conserva su di te. Non raggiunge il tuo fornitore di pagamenti, il servizio e-mail né i backup, che conservano i propri registri.",
  "Downloads": "Download",
  "Draft": "Bozza",
  "Draft {0}": "Bozza {0}",
@@ -1805,6 +1806,7 @@
  "Not now": "Non ora",
  "Not quite.": "Non proprio.",
  "Not saved: download a backup": "Non salvato: scarica un backup",
+ "Not showing": "Non visibile",
  "Not stated": "Non indicato",
  "Not sure where to start?": "Non sai da dove cominciare?",
  "Not used": "Non usato",
@@ -3459,6 +3461,7 @@
  "Your code": "Il tuo codice",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "Il tuo codice può danneggiare il sito. Se qualcosa va storto, eliminalo qui (l'editor non esegue mai il tuo JavaScript) o ripristina una versione precedente.",
  "Your comment": "Il tuo commento",
+ "Your comments": "I tuoi commenti",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "Il tuo contenuto sembra contenere una chiave segreta. Rimuovila e revoca quella chiave. Non è stato pubblicato nulla.",
  "Your data was downloaded.": "I tuoi dati sono stati scaricati.",
  "Your details": "I tuoi dati",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "Il tuo dominio è online e usa l’indirizzo sicuro.",
  "Your domain, like rosasbakery.com": "Il tuo dominio, come panetteriarosa.it",
  "Your domain’s settings are at {0}.": "Le impostazioni del tuo dominio sono su {0}.",
+ "Your earlier answers were restored.": "Le tue risposte precedenti sono state ripristinate.",
  "Your email": "La tua email",
  "Your email app will open with your answers, ready to send.": "Si aprirà la tua app email con le tue risposte, pronte da inviare.",
  "Your experience, email and links.": "La tua esperienza, la tua email e i tuoi link.",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "Link YouTube o Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo o una tua breve clip.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avanti",
- "Your comments": "I tuoi commenti",
- "Not showing": "Non visibile",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Scaricare o eliminare riguarda ciò che il server di questo sito conserva su di te. Non raggiunge il tuo fornitore di pagamenti, il servizio e-mail né i backup, che conservano i propri registri."
+ "Zoom in": "Zoom avanti"
 }

@@ -903,6 +903,7 @@
  "Download: {0}": "다운로드: {0}",
  "Downloaded, but {0} file(s) could not be found.": "다운로드했지만 파일 {0}개를 찾지 못했어요.",
  "Downloaded. Upload this ZIP to your web host.": "다운로드했어요. 이 ZIP 파일을 웹 호스팅에 업로드하세요.",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "다운로드와 삭제는 이 사이트 자체 서버가 보관하는 내 정보에 해당합니다. 결제 업체, 이메일 서비스, 백업에는 미치지 않으며 각자 별도의 기록을 보관합니다.",
  "Downloads": "다운로드",
  "Draft": "초안",
  "Draft {0}": "임시본 {0}",
@@ -1805,6 +1806,7 @@
  "Not now": "지금은 아니요",
  "Not quite.": "아쉬워요.",
  "Not saved: download a backup": "저장 안 됨: 백업을 다운로드하세요",
+ "Not showing": "표시되지 않음",
  "Not stated": "명시되지 않음",
  "Not sure where to start?": "어디서 시작할지 모르시겠나요?",
  "Not used": "사용 안 함",
@@ -3459,6 +3461,7 @@
  "Your code": "내 코드",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "직접 작성한 코드 때문에 웹사이트가 망가질 수 있어요. 문제가 생기면 여기에서 코드를 삭제하거나(편집기는 JavaScript를 절대 실행하지 않아요) 이전 버전을 복원하세요.",
  "Your comment": "댓글",
+ "Your comments": "내 댓글",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "콘텐츠에 비밀 키로 보이는 것이 들어 있습니다. 지우고 그 키를 폐기하세요. 아무것도 게시되지 않았습니다.",
  "Your data was downloaded.": "데이터를 다운로드했습니다.",
  "Your details": "내 정보",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "도메인이 공개되었고 보안 주소를 사용합니다.",
  "Your domain, like rosasbakery.com": "도메인(예: rosasbakery.com)",
  "Your domain’s settings are at {0}.": "도메인 설정은 {0}에 있습니다.",
+ "Your earlier answers were restored.": "이전에 입력한 답변을 복원했습니다.",
  "Your email": "이메일 주소",
  "Your email app will open with your answers, ready to send.": "답변이 담긴 이메일 앱이 열리고, 바로 보낼 수 있어요.",
  "Your experience, email and links.": "경력, 이메일, 링크.",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대",
- "Your comments": "내 댓글",
- "Not showing": "표시되지 않음",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "다운로드와 삭제는 이 사이트 자체 서버가 보관하는 내 정보에 해당합니다. 결제 업체, 이메일 서비스, 백업에는 미치지 않으며 각자 별도의 기록을 보관합니다."
+ "Zoom in": "확대"
 }

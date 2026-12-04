@@ -903,6 +903,7 @@
  "Download: {0}": "下载：{0}",
  "Downloaded, but {0} file(s) could not be found.": "已下载，但有 {0} 个文件找不到。",
  "Downloaded. Upload this ZIP to your web host.": "已下载。请将此 ZIP 上传到你的网站托管服务。",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "下载或删除只涉及本网站自己的服务器所保存的关于你的信息。无法触及你的支付服务商、邮件服务或备份，它们各自保留自己的记录。",
  "Downloads": "下载",
  "Draft": "草稿",
  "Draft {0}": "草稿 {0}",
@@ -1805,6 +1806,7 @@
  "Not now": "暂时不要",
  "Not quite.": "不太对。",
  "Not saved: download a backup": "未保存：请下载备份",
+ "Not showing": "未显示",
  "Not stated": "未说明",
  "Not sure where to start?": "不知道从哪里开始？",
  "Not used": "未使用",
@@ -3459,6 +3461,7 @@
  "Your code": "你的兑换码",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "你的代码可能会损坏网站。如果出现问题，请在这里删除代码（编辑器绝不会运行你的 JavaScript），或恢复较早的版本。",
  "Your comment": "你的留言",
+ "Your comments": "你的评论",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "你的内容里似乎有一个密钥。请删除它并撤销该密钥。没有发布任何内容。",
  "Your data was downloaded.": "你的数据已下载。",
  "Your details": "你的资料",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "你的域名已上线，并使用安全地址。",
  "Your domain, like rosasbakery.com": "你的域名，如 rosasbakery.com",
  "Your domain’s settings are at {0}.": "你的域名设置在 {0}。",
+ "Your earlier answers were restored.": "已恢复你之前的回答。",
  "Your email": "你的邮箱",
  "Your email app will open with your answers, ready to send.": "你的电子邮件应用将打开，附上你的回答，随时可以发送。",
  "Your experience, email and links.": "你的经历、邮箱和链接。",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大",
- "Your comments": "你的评论",
- "Not showing": "未显示",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "下载或删除只涉及本网站自己的服务器所保存的关于你的信息。无法触及你的支付服务商、邮件服务或备份，它们各自保留自己的记录。"
+ "Zoom in": "放大"
 }

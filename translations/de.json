@@ -903,6 +903,7 @@
  "Download: {0}": "Herunterladen: {0}",
  "Downloaded, but {0} file(s) could not be found.": "Heruntergeladen, aber {0} Datei(en) wurden nicht gefunden.",
  "Downloaded. Upload this ZIP to your web host.": "Heruntergeladen. Lade diese ZIP-Datei bei deinem Webhoster hoch.",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Herunterladen und Löschen betrifft, was der eigene Server dieser Website über dich speichert. Es erreicht nicht deinen Zahlungsanbieter, deinen E-Mail-Dienst oder Sicherungen, die ihre eigenen Aufzeichnungen führen.",
  "Downloads": "Downloads",
  "Draft": "Entwurf",
  "Draft {0}": "Entwurf {0}",
@@ -1805,6 +1806,7 @@
  "Not now": "Jetzt nicht",
  "Not quite.": "Nicht ganz.",
  "Not saved: download a backup": "Nicht gespeichert: Lade eine Sicherung herunter",
+ "Not showing": "Nicht sichtbar",
  "Not stated": "Keine Angabe",
  "Not sure where to start?": "Sie wissen nicht, wo Sie anfangen sollen?",
  "Not used": "Nicht verwendet",
@@ -3459,6 +3461,7 @@
  "Your code": "Dein Code",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "Dein Code kann deine Website beschädigen. Wenn etwas schiefgeht, lösche ihn hier (der Editor führt dein JavaScript nie aus) oder stelle eine frühere Version wieder her.",
  "Your comment": "Ihr Kommentar",
+ "Your comments": "Deine Kommentare",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "Dein Inhalt enthält anscheinend einen geheimen Schlüssel. Entferne ihn und widerrufe den Schlüssel. Es wurde nichts veröffentlicht.",
  "Your data was downloaded.": "Deine Daten wurden heruntergeladen.",
  "Your details": "Deine Angaben",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "Deine Domain ist live und nutzt die sichere Adresse.",
  "Your domain, like rosasbakery.com": "Deine Domain, z. B. rosasbaeckerei.de",
  "Your domain’s settings are at {0}.": "Die Einstellungen deiner Domain findest du bei {0}.",
+ "Your earlier answers were restored.": "Deine bisherigen Antworten wurden wiederhergestellt.",
  "Your email": "Deine E-Mail",
  "Your email app will open with your answers, ready to send.": "Deine E-Mail-App öffnet sich mit deinen Antworten, bereit zum Senden.",
  "Your experience, email and links.": "Deine Erfahrung, E-Mail-Adresse und Links.",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "Link von YouTube oder Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo oder ein eigener kurzer Clip.",
  "Zine": "Zine",
- "Zoom in": "Vergrößern",
- "Your comments": "Deine Kommentare",
- "Not showing": "Nicht sichtbar",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Herunterladen und Löschen betrifft, was der eigene Server dieser Website über dich speichert. Es erreicht nicht deinen Zahlungsanbieter, deinen E-Mail-Dienst oder Sicherungen, die ihre eigenen Aufzeichnungen führen."
+ "Zoom in": "Vergrößern"
 }

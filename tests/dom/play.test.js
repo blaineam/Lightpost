@@ -13,8 +13,8 @@ const EDGE = 'https://edge.example';
 const context = { asset: (p) => p, page: () => './', product: () => '#' };
 
 /** The page for some sections, with the script started. `answers` maps an edge path to what it says. */
-function mount(sections, { edge = EDGE, reply = {}, status = 201, share, clipboard, storage = true, random, now } = {}) {
-  const site = normalizeSite({ edge: { url: edge }, pages: [{ sections: sections.map(([type, props]) => createSection(type, props)) }] });
+function mount(sections, { edge = EDGE, reply = {}, status = 201, share, clipboard, storage = true, random, now, seed } = {}) {
+  const site = normalizeSite({ edge: { url: edge }, pages: [{ sections: sections.map(([type, props]) => ({ ...createSection(type, props), ...(props.id && { id: props.id }) })) }] });
   const dom = new JSDOM(renderPage(site, site.pages[0], context), { url: 'https://example.net/page/' });
   const { window } = dom;
   const calls = [];
@@ -24,6 +24,7 @@ function mount(sections, { edge = EDGE, reply = {}, status = 201, share, clipboa
     const ok = status < 400;
     return { ok, status, json: async () => { if (reply.badJson) throw new Error('not json'); return reply[url.replace(EDGE, '')] ?? reply.default ?? {}; } };
   };
+  if (seed) for (const [k, v] of Object.entries(seed)) window.localStorage.setItem(k, v);
   if (!storage) Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
   if (share) window.navigator.share = share;
   if (clipboard) Object.defineProperty(window.navigator, 'clipboard', { value: clipboard, configurable: true });
@@ -828,4 +829,35 @@ test('a survey after its last day shows that it is closed instead of its questio
   assert.equal(bad.$('form').hidden, false);
   const none = mount([['survey', { questions: q }]]);
   assert.equal(none.$('form').hidden, false);
+});
+
+test('a survey keeps answers on the device while they are typed, restores them, and forgets them once sent', async () => {
+  const q = [
+    { label: 'Name', type: 'text', options: '', required: false, low: '', high: '', branch: '' },
+    { label: 'Mood', type: 'choice', options: 'Good\nBad', required: false, low: '', high: '', branch: '' },
+    { label: 'Likes', type: 'multiple', options: 'A\nB\nC', required: false, low: '', high: '', branch: '' },
+  ];
+  const m = mount([['survey', { id: 'sv1', questions: q }]]);
+  const key = 'lightpost-draft-sv1';
+  assert.equal(m.window.localStorage.getItem(key), null);
+  m.type(m.$('.play__input'), 'Rosa');
+  assert.deepEqual(JSON.parse(m.window.localStorage.getItem(key)), { 'sv1-q0': 'Rosa' });
+  m.pick(m.$$('.play__q')[1].querySelectorAll('input')[1]);
+  assert.deepEqual(JSON.parse(m.window.localStorage.getItem(key))['sv1-q1'], ['1']);
+
+  const again = mount([['survey', { id: 'sv1', questions: q }]], { seed: { [key]: JSON.stringify({ 'sv1-q0': 'Ted', 'sv1-q1': ['1'], 'sv1-q2': ['0', '2'] }) } });
+  assert.equal(again.$('.play__input').value, 'Ted');
+  assert.equal(again.$$('.play__q')[1].querySelectorAll('input')[1].checked, true);
+  assert.deepEqual([...again.$$('.play__q')[2].querySelectorAll('input')].map((i) => i.checked), [true, false, true]);
+  assert.equal(again.live(), 'Your earlier answers were restored.');
+  for (let i = 0; i < 3; i++) again.submit(again.$('form'));
+  await until(() => again.calls.length);
+  assert.deepEqual(again.calls[0].body.answers, { q1: 'Ted', q2: 'Bad', q3: ['A', 'C'] });
+  await until(() => again.window.localStorage.getItem(key) === '');
+
+  const broken = mount([['survey', { id: 'sv1', questions: q }]], { seed: { [key]: '{not json' } });
+  assert.equal(broken.$('.play__input').value, '');
+  const none = mount([['survey', { id: 'sv1', questions: q }]], { storage: false });
+  none.type(none.$('.play__input'), 'x');
+  assert.equal(none.$('.play__input').value, 'x');
 });

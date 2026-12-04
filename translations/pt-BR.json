@@ -903,6 +903,7 @@
  "Download: {0}": "Baixar: {0}",
  "Downloaded, but {0} file(s) could not be found.": "Baixado, mas {0} arquivo(s) não foram encontrados.",
  "Downloaded. Upload this ZIP to your web host.": "Baixado. Envie este ZIP para o seu serviço de hospedagem.",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Baixar ou excluir abrange o que o servidor próprio deste site guarda sobre você. Não alcança seu provedor de pagamentos, seu serviço de e-mail nem backups, que mantêm seus próprios registros.",
  "Downloads": "Downloads",
  "Draft": "Rascunho",
  "Draft {0}": "Rascunho {0}",
@@ -1805,6 +1806,7 @@
  "Not now": "Agora não",
  "Not quite.": "Quase.",
  "Not saved: download a backup": "Não salvo: baixe uma cópia de segurança",
+ "Not showing": "Não exibido",
  "Not stated": "Não informado",
  "Not sure where to start?": "Não sabe por onde começar?",
  "Not used": "Não usado",
@@ -3459,6 +3461,7 @@
  "Your code": "Seu código",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "Seu código pode quebrar seu site. Se algo der errado, apague-o aqui (o editor nunca executa seu JavaScript) ou restaure uma versão anterior.",
  "Your comment": "Seu comentário",
+ "Your comments": "Seus comentários",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "Seu conteúdo parece ter uma chave secreta. Remova-a e revogue essa chave. Nada foi publicado.",
  "Your data was downloaded.": "Seus dados foram baixados.",
  "Your details": "Seus dados",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "Seu domínio está no ar e usa o endereço seguro.",
  "Your domain, like rosasbakery.com": "Seu domínio, como padariadarosa.com.br",
  "Your domain’s settings are at {0}.": "As configurações do seu domínio estão em {0}.",
+ "Your earlier answers were restored.": "Suas respostas anteriores foram restauradas.",
  "Your email": "Seu e-mail",
  "Your email app will open with your answers, ready to send.": "Seu app de e-mail vai abrir com as suas respostas, prontas para enviar.",
  "Your experience, email and links.": "Sua experiência, e-mail e links.",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "Link do YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou um clipe curto seu.",
  "Zine": "Zine",
- "Zoom in": "Ampliar",
- "Your comments": "Seus comentários",
- "Not showing": "Não exibido",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Baixar ou excluir abrange o que o servidor próprio deste site guarda sobre você. Não alcança seu provedor de pagamentos, seu serviço de e-mail nem backups, que mantêm seus próprios registros."
+ "Zoom in": "Ampliar"
 }

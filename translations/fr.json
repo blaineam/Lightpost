@@ -903,6 +903,7 @@
  "Download: {0}": "Télécharger : {0}",
  "Downloaded, but {0} file(s) could not be found.": "Téléchargement terminé, mais {0} fichier(s) sont introuvables.",
  "Downloaded. Upload this ZIP to your web host.": "Téléchargé. Envoyez ce ZIP à votre hébergeur.",
+ "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Le téléchargement ou la suppression concerne ce que le serveur propre à ce site conserve sur vous. Il ne couvre pas votre prestataire de paiement, votre service d’e-mail ni les sauvegardes, qui gardent leurs propres enregistrements.",
  "Downloads": "Téléchargements",
  "Draft": "Brouillon",
  "Draft {0}": "Brouillon {0}",
@@ -1805,6 +1806,7 @@
  "Not now": "Pas maintenant",
  "Not quite.": "Pas tout à fait.",
  "Not saved: download a backup": "Non enregistré : téléchargez une sauvegarde",
+ "Not showing": "Non affiché",
  "Not stated": "Non précisé",
  "Not sure where to start?": "Vous ne savez pas par où commencer ?",
  "Not used": "Non utilisé",
@@ -3459,6 +3461,7 @@
  "Your code": "Votre code",
  "Your code can break your website. If something goes wrong, delete it here (the editor never runs your JavaScript) or restore an earlier version.": "Votre code peut casser votre site. En cas de problème, supprimez-le ici (l’éditeur n’exécute jamais votre JavaScript) ou restaurez une version précédente.",
  "Your comment": "Votre commentaire",
+ "Your comments": "Vos commentaires",
  "Your content looks like it holds a secret key. Remove it and revoke that key. Nothing was published.": "Votre contenu semble contenir une clé secrète. Retirez-la et révoquez cette clé. Rien n’a été publié.",
  "Your data was downloaded.": "Vos données ont été téléchargées.",
  "Your details": "Vos informations",
@@ -3468,6 +3471,7 @@
  "Your domain is live and uses the secure address.": "Votre domaine est en ligne et utilise l’adresse sécurisée.",
  "Your domain, like rosasbakery.com": "Votre domaine, comme boulangerierosa.fr",
  "Your domain’s settings are at {0}.": "Les paramètres de votre domaine sont chez {0}.",
+ "Your earlier answers were restored.": "Vos réponses précédentes ont été restaurées.",
  "Your email": "Votre e-mail",
  "Your email app will open with your answers, ready to send.": "Votre application e-mail s’ouvrira avec vos réponses, prêtes à être envoyées.",
  "Your experience, email and links.": "Votre expérience, votre e-mail et vos liens.",
@@ -3549,8 +3553,5 @@
  "YouTube or Vimeo link": "Lien YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou un court extrait de votre cru.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avant",
- "Your comments": "Vos commentaires",
- "Not showing": "Non affiché",
- "Downloading or deleting covers what this site’s own server holds about you. It cannot reach your payment provider, your email service or backups, which keep their own records.": "Le téléchargement ou la suppression concerne ce que le serveur propre à ce site conserve sur vous. Il ne couvre pas votre prestataire de paiement, votre service d’e-mail ni les sauvegardes, qui gardent leurs propres enregistrements."
+ "Zoom in": "Zoom avant"
 }

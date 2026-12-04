@@ -13,6 +13,10 @@
   payment provider, the email service or backups. The downloaded file says the same. The members guide describes the whole account page
   and what erasure does and does not reach. Translated into all nine languages, with tests.
 
+## Surveys remember answers until they are sent
+
+- A visitor who leaves a survey half done finds their answers still there when they come back, and the page says so. They are kept only on that device and are forgotten once the answers are sent or the survey is started again. Wording in all nine languages.
+
 ## The Helper shows how the build is going, and the first questions offer RSVP
 
 - After **Publish this folder** the Helper follows GitHub's build and says "still building", "Your website is live." or that the build failed, with a link
