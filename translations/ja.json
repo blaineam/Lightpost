@@ -1292,7 +1292,6 @@
  "Hearts": "ハート",
  "Heavy rules": "太い線",
  "Height": "高さ",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "その人について保存している内容：フォームのメッセージ {0} 件、登録 {1} 件、ヘルプのリクエスト {2} 件、予約 {3} 件、招待への返信 {4} 件、注文 {5} 件、ギフトの予約 {6} 件、会員アカウント {7} 件。",
  "Hello, autumn!": "秋が来ました！",
  "Hello, I’m Sam": "こんにちは、サムです",
  "Hello, spring!": "春が来ました！",
@@ -3553,5 +3552,7 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "その人について保存している内容：フォームのメッセージ {0} 件、登録 {1} 件、ヘルプのリクエスト {2} 件、予約 {3} 件、招待への返信 {4} 件、注文 {5} 件、ギフトの予約 {6} 件、会員アカウント {7} 件、コメント {8} 件。",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "1日の上限のため {0} 通のメールを保留しました。次回の実行で送信されます。"
 }

@@ -17,6 +17,13 @@
 
 - A visitor who leaves a survey half done finds their answers still there when they come back, and the page says so. They are kept only on that device and are forgotten once the answers are sent or the survey is started again. Wording in all nine languages.
 
+## Handing on a ticket and comments, tightened
+
+- A ticket can be handed on 3 times an hour, and one address can receive 3 hand-overs an hour, so it cannot be used to write to strangers.
+- Finding or erasing one person now includes the comments their member account made (they go with the account).
+- Moderating a comment that no longer exists says so instead of answering "ok".
+- **Check my server** also says how many emails the daily limit held back for the next round. Translated into all eight languages.
+
 ## The Helper shows how the build is going, and the first questions offer RSVP
 
 - After **Publish this folder** the Helper follows GitHub's build and says "still building", "Your website is live." or that the build failed, with a link

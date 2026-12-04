@@ -1292,7 +1292,6 @@
  "Hearts": "하트",
  "Heavy rules": "굵은 선",
  "Height": "높이",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "그 사람에 대해 보관 중인 내용: 양식 메시지 {0}건, 가입 {1}건, 도움 요청 {2}건, 예약 {3}건, 초대 응답 {4}건, 주문 {5}건, 선물 예약 {6}건, 회원 계정 {7}개.",
  "Hello, autumn!": "반가워, 가을!",
  "Hello, I’m Sam": "안녕하세요, 샘입니다",
  "Hello, spring!": "반가워, 봄!",
@@ -3553,5 +3552,7 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대"
+ "Zoom in": "확대",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "그 사람에 대해 보관 중인 내용: 양식 메시지 {0}건, 가입 {1}건, 도움 요청 {2}건, 예약 {3}건, 초대 응답 {4}건, 주문 {5}건, 선물 예약 {6}건, 회원 계정 {7}개, 댓글 {8}개.",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "하루 한도 때문에 이메일 {0}통이 보류되었습니다. 다음 실행 때 발송됩니다."
 }

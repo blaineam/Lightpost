@@ -1168,6 +1168,7 @@ test('members-only comments: signed-in members read and write, the owner moderat
   await ann.me('POST', '/m/comments', { thread, body: 'Second' });
   const all = (await json(await admin('GET', '/admin/members/comments'))).items;
   assert.deepEqual([all[0].body, all[0].email, all[0].status, all[0].thread], ['Second', 'ann@example.com', 'visible', thread]);
+  assert.equal((await admin('POST', '/admin/members/comments/99999', { status: 'hidden' })).status, 404, 'a comment that is not there is said so');
   await admin('POST', `/admin/members/comments/${all[0].id}`, { status: 'hidden' });
   assert.equal((await list(bo)).items.length, 0);
   assert.equal((await json(await admin('GET', '/admin/members/comments?status=hidden'))).items.length, 1);

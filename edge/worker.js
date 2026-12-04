@@ -53,6 +53,7 @@ export const SQL = {
   PERSON_CLAIMS: 'SELECT cfg, item, quantity, kind, name, note, at FROM claims WHERE email = ? ORDER BY id',
   PERSON_CLAIMS_DELETE: 'DELETE FROM claims WHERE email = ?',
   PERSON_MEMBERS: 'SELECT id, name, status, profile, joined, source FROM members WHERE email = ?',
+  PERSON_COMMENTS: 'SELECT c.thread, c.body, c.at, c.status FROM member_comments c JOIN members m ON m.id = c.member_id WHERE m.email = ? ORDER BY c.id',
   PLAY_EXPIRE: "DELETE FROM play_entries WHERE kind != 'poll' AND at < ?",
   MEMBER_LOG_EXPIRE: 'DELETE FROM member_log WHERE at < ?',
   SESSIONS_EXPIRE: 'DELETE FROM member_sessions WHERE expires < ?',
@@ -527,9 +528,9 @@ const personPattern = (address) => `%${address.replace(/[\\%_]/g, '\\$&')}%`;
 async function person({ env, request }) {
   const address = email((await readBody(request, MAX.admin)).email);
   const find = (sql, ...args) => rows(env, sql, ...args);
-  const [forms, subscribers, tickets, messages, bookings, rsvps, orders, claims, members] = await Promise.all([
+  const [forms, subscribers, tickets, messages, bookings, rsvps, orders, claims, members, comments] = await Promise.all([
     find(SQL.PERSON_FORMS, personPattern(address)), find(SQL.PERSON_SUBS, address), find(SQL.PERSON_TICKETS, address), find(SQL.PERSON_MESSAGES, address),
-    find(SQL.PERSON_BOOKINGS, address), find(SQL.PERSON_RSVPS, address), find(SQL.PERSON_ORDERS, address), find(SQL.PERSON_CLAIMS, address), find(SQL.PERSON_MEMBERS, address),
+    find(SQL.PERSON_BOOKINGS, address), find(SQL.PERSON_RSVPS, address), find(SQL.PERSON_ORDERS, address), find(SQL.PERSON_CLAIMS, address), find(SQL.PERSON_MEMBERS, address), find(SQL.PERSON_COMMENTS, address),
   ]);
   return [200, {
     email: address,
@@ -538,6 +539,7 @@ async function person({ env, request }) {
     tickets: tickets.map((t) => ({ id: t.id, name: t.name, subject: t.subject, status: t.status, at: t.at, updated: t.updated, messages: messages.filter((m) => m.ticket === t.id).map((m) => ({ from: m.from_owner ? 'owner' : 'visitor', body: m.body, at: m.at })) })),
     bookings, rsvps, orders, claims,
     members: members.map((m) => ({ id: m.id, name: m.name, status: m.status, joined: m.joined, source: m.source })),
+    comments: comments.map((c) => ({ thread: c.thread, body: c.body, at: c.at, status: c.status })),
   }];
 }
 
@@ -547,9 +549,12 @@ async function erasePerson({ env, request, fetch }) {
   const count = async (sql, ...args) => (await run(env, sql, ...args)).meta.changes;
   // The account goes first: if a subscription still bills, nothing at all is erased (409) and the owner sorts that out.
   const accounts = await rows(env, SQL.PERSON_MEMBERS, address);
+  const comments = data.members === true ? (await rows(env, SQL.PERSON_COMMENTS, address)).length : 0;
   if (data.members === true) for (const member of accounts) await removeMember(env, fetch, member);
   const deleted = {
     members: data.members === true ? accounts.length : 0,
+    // The comments go with the account, through the same removal a member's own "delete my account" uses.
+    comments,
     forms: await count(SQL.PERSON_FORMS_DELETE, personPattern(address)),
     subscribers: await count(SQL.SUB_DELETE, address),
     // A request's messages go first, so none are left without their request.
@@ -1163,6 +1168,9 @@ async function transferOrder({ request, env, ctx, now, fetch, params }) {
   if (!order || order.status === 'cancelled') fail(404, 'not_found');
   if (order.checked_in > 0) fail(409, 'used');
   const holder = { name: str(data.name, 100), email: email(data.email) };
+  // A ticket can be handed on only so often, and one address can be written to only so often, so this is no way to send mail to strangers.
+  await limitBy(env, now, 'transfer', `ticket:${order.id}`);
+  await limitBy(env, now, 'transferto', holder.email.toLowerCase());
   const config = await loadConfig(env, 'tickets', params.id);
   const [token, hash] = await secret();
   const code = checkInCode();
@@ -1536,7 +1544,7 @@ const MEMBER_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const NAME = /^[a-z0-9][a-z0-9-]{0,29}$/;
 const ACCESS_KINDS = ['tier', 'group', 'product'];
 
-Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60, redeem: 20, giftfail: 10, comments: 120 });
+Object.assign(LIMITS, { transfer: 3, transferto: 3, login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60, redeem: 20, giftfail: 10, comments: 120 });
 Object.assign(MAX, { member: 5_000, hook: 200_000, content: 800_000, import: 400_000 });
 
 export const MEMBER_SQL = {
@@ -2503,8 +2511,8 @@ async function adminComments({ env, url }) {
 async function adminCommentSet({ request, env, params }) {
   const data = await readBody(request, MAX.admin);
   if (!['visible', 'hidden'].includes(data.status)) fail(400, 'bad_request');
-  await run(env, SQL.COMMENT_STATUS, data.status, Number(params.id));
-  return [200, { ok: true }];
+  const { meta } = await run(env, SQL.COMMENT_STATUS, data.status, Number(params.id));
+  return meta.changes ? [200, { ok: true }] : fail(404, 'not_found');
 }
 
 async function adminCommentDelete({ env, params }) {

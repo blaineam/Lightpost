@@ -1292,7 +1292,6 @@
  "Hearts": "Cœurs",
  "Heavy rules": "Filets épais",
  "Height": "Hauteur",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "Conservé sur elle : {0} messages de formulaire, {1} inscriptions, {2} demandes d’aide, {3} réservations, {4} réponses à des invitations, {5} commandes, {6} réservations de cadeaux, {7} comptes membre.",
  "Hello, autumn!": "Bonjour l’automne !",
  "Hello, I’m Sam": "Bonjour, je suis Sam",
  "Hello, spring!": "Bonjour le printemps !",
@@ -3553,5 +3552,7 @@
  "YouTube or Vimeo link": "Lien YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou un court extrait de votre cru.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avant"
+ "Zoom in": "Zoom avant",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "Conservé sur elle : {0} messages de formulaire, {1} inscriptions, {2} demandes d’aide, {3} réservations, {4} réponses à des invitations, {5} commandes, {6} réservations de cadeaux, {7} comptes membre, {8} commentaires.",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "{0} e-mails ont été retenus par la limite quotidienne. Ils partiront à la prochaine tournée."
 }

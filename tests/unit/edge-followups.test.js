@@ -639,3 +639,26 @@ test('a booking made for the same day is reminded that morning, but not once its
   assert.equal(await remind(env, Date.UTC(2026, 11, 7, 18, 0, 0), fetch), 1);
   assert.deepEqual(mails().slice(base).map((m) => m.to), ['bo@example.com']);
 });
+
+test('handing a ticket on is limited per ticket and per address, so it is no way to write to strangers', async () => {
+  const GALA = { title: 'Gala', page: 'https://rosa.example/gala/', types: [{ key: 'f', name: 'F', free: true, limit: 0, perOrder: 5, payUrl: '' }] };
+  // One ticket moves three times an hour.
+  const one = await setup();
+  await one.admin('POST', '/admin/cfg/tickets/gala', GALA);
+  let token = (await one.pub('POST', '/tix/gala', { type: 'f', quantity: 1, ...ann })).token;
+  for (let i = 0; i < 3; i += 1) {
+    assert.equal((await one.pub('POST', '/tix/gala/transfer', { token, name: 'Cy', email: `cy${i}@example.com` })).ok, true, `hand-over ${i + 1}`);
+    token = /#ticket=([\w-]+)/.exec(one.everyMail().at(-1).text)[1];
+  }
+  const mails = one.everyMail().length;
+  assert.equal((await one.pub('POST', '/tix/gala/transfer', { token, name: 'Di', email: 'di@example.com' })).status, 429);
+  assert.equal(one.everyMail().length, mails, 'and nothing is sent');
+  // One address is written to three times an hour, from whichever tickets, however it is spelled.
+  const two = await setup();
+  await two.admin('POST', '/admin/cfg/tickets/gala', GALA);
+  const tickets = [];
+  const clear = () => two.env.DB.prepare("DELETE FROM rate WHERE key LIKE 'order:%'").run();
+  for (let i = 0; i < 4; i += 1) { tickets.push((await two.pub('POST', '/tix/gala', { type: 'f', quantity: 1, ...ann, email: `a${i}@example.com` })).token); await clear(); }
+  for (const [i, t] of tickets.slice(0, 3).entries()) { assert.equal((await two.pub('POST', '/tix/gala/transfer', { token: t, name: 'Ed', email: ['ed@example.com', 'ED@example.com', 'Ed@Example.com'][i] })).ok, true); await clear(); }
+  assert.equal((await two.pub('POST', '/tix/gala/transfer', { token: tickets[3], name: 'Ed', email: 'ed@example.com' })).status, 429);
+});

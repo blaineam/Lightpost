@@ -1292,7 +1292,6 @@
  "Hearts": "爱心",
  "Heavy rules": "粗线",
  "Height": "高度",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "已保存的关于他们的内容：表单留言 {0} 条、订阅 {1} 个、求助请求 {2} 个、预订 {3} 个、邀请回复 {4} 个、订单 {5} 个、礼物预订 {6} 个、会员账户 {7} 个。",
  "Hello, autumn!": "你好，秋天！",
  "Hello, I’m Sam": "你好，我是小山",
  "Hello, spring!": "你好，春天！",
@@ -3553,5 +3552,7 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "已保存的关于他们的内容：表单留言 {0} 条、订阅 {1} 个、求助请求 {2} 个、预订 {3} 个、邀请回复 {4} 个、订单 {5} 个、礼物预订 {6} 个、会员账户 {7} 个、评论 {8} 条。",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "受每日上限限制，有 {0} 封邮件被暂缓发送。它们将在下一轮发出。"
 }

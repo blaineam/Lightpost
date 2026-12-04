@@ -506,6 +506,7 @@ test('what the server holds about one address can be read and erased, across eve
   await put("INSERT INTO orders (cfg, type, quantity, name, email, code, token_hash, status, checked_in, at) VALUES ('t1', 'general', 2, 'Rosa', ?, 'CODE1', 'h2', 'paid', 0, 1)", who);
   await put("INSERT INTO claims (cfg, item, quantity, kind, name, email, note, token_hash, at) VALUES ('g1', 'mug', 1, 'claim', 'Rosa', ?, '', 'h3', 1)", who);
   await put("INSERT INTO members (email, name, status, joined) VALUES (?, 'Rosa', 'active', 1)", who);
+  await put("INSERT INTO member_comments (thread, member_id, body, at, status) VALUES ('/blog/a/', 1, 'Lovely post', 1, 'visible')");
   await put("INSERT INTO bookings (cfg, day, time, resource, name, email, phone, note, token_hash, status, at) VALUES ('b1', '2027-01-04', '11:00', '', 'Other', 'other@example.com', '', '', 'h9', 'booked', 1)");
 
   const ask = (action, body) => admin({ call }, 'POST', `/admin/person/${action}`, body);
@@ -524,11 +525,12 @@ test('what the server holds about one address can be read and erased, across eve
   assert.deepEqual([found.rsvps.length, found.orders.length, found.claims.length, found.members.length], [1, 1, 1, 1]);
   assert.equal(JSON.stringify(found).includes('h1'), false, 'no secrets in what is shown');
   assert.equal(found.members[0].pw_hash, undefined);
+  assert.deepEqual(found.comments, [{ thread: '/blog/a/', body: 'Lovely post', at: 1, status: 'visible' }]);
 
   assert.equal((await call('POST', '/admin/person/erase', { origin: null, body: { email: who } })).status, 401);
   assert.equal((await ask('erase', { email: 'nonsense' })).status, 400);
   const erased = await (await ask('erase', { email: who })).json();
-  assert.deepEqual(erased, { ok: true, deleted: { members: 0, forms: 1, subscribers: 1, messages: 2, tickets: 1, bookings: 1, rsvps: 1, orders: 1, claims: 1 }, membersKept: 1 });
+  assert.deepEqual(erased, { ok: true, deleted: { members: 0, comments: 0, forms: 1, subscribers: 1, messages: 2, tickets: 1, bookings: 1, rsvps: 1, orders: 1, claims: 1 }, membersKept: 1 });
   const after = await (await ask('export', { email: who })).json();
   assert.deepEqual([after.forms, after.subscribers, after.tickets, after.bookings, after.rsvps, after.orders, after.claims].map((x) => x.length), [0, 0, 0, 0, 0, 0, 0]);
   assert.equal(after.members.length, 1, 'a member account stays unless it is asked for');
@@ -541,6 +543,8 @@ test('what the server holds about one address can be read and erased, across eve
   await put("INSERT INTO member_access (member_id, kind, name, until, source, ref) VALUES (1, 'tier', 'gold', 0, 'manual', '')");
   const withMember = await (await ask('erase', { email: who, members: true })).json();
   assert.equal(withMember.deleted.members, 1);
+  assert.equal(withMember.deleted.comments, 1);
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM member_comments').bind().first()).n, 0);
   assert.equal(withMember.membersKept, 0);
   assert.equal((await (await ask('export', { email: who })).json()).members.length, 0);
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM member_access').bind().first()).n, 0);

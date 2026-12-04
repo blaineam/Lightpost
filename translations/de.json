@@ -1292,7 +1292,6 @@
  "Hearts": "Herzen",
  "Heavy rules": "Kräftige Linien",
  "Height": "Höhe",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts.": "Über sie gespeichert: {0} Formularnachrichten, {1} Anmeldungen, {2} Hilfeanfragen, {3} Buchungen, {4} Antworten auf Einladungen, {5} Bestellungen, {6} Geschenkreservierungen, {7} Mitgliedskonten.",
  "Hello, autumn!": "Hallo, Herbst!",
  "Hello, I’m Sam": "Hallo, ich bin Sam",
  "Hello, spring!": "Hallo, Frühling!",
@@ -3553,5 +3552,7 @@
  "YouTube or Vimeo link": "Link von YouTube oder Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo oder ein eigener kurzer Clip.",
  "Zine": "Zine",
- "Zoom in": "Vergrößern"
+ "Zoom in": "Vergrößern",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "Über sie gespeichert: {0} Formularnachrichten, {1} Anmeldungen, {2} Hilfeanfragen, {3} Buchungen, {4} Antworten auf Einladungen, {5} Bestellungen, {6} Geschenkreservierungen, {7} Mitgliedskonten, {8} Kommentare.",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "{0} E-Mails wurden vom Tageslimit zurückgehalten. Sie gehen in der nächsten Runde raus."
 }
