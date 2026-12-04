@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
 import { MIGRATIONS } from '../../edge/migrations.js';
-import { LIMITS, MAX, handle, sha256 } from '../../edge/worker.js';
+import { LIMITS, MAX, expiring, handle, sha256 } from '../../edge/worker.js';
 import { sqliteD1 } from '../edge-fakes.js';
 
 const SITE = 'https://rosa.example';
@@ -53,7 +53,7 @@ async function setup(extra = {}, { fetchStatus = 200 } = {}) {
     return { ...data, me: as(data.session), token: data.session };
   };
   const json = async (response) => response.json();
-  return { env, call, admin, as, sent, mails, last, linkOf, codeOf, signIn, time, json };
+  return { env, call, admin, as, sent, mails, last, linkOf, codeOf, signIn, time, json, fetch };
 }
 
 const stripeSigned = (secret, payload, at = NOW / 1000) => {
@@ -1083,4 +1083,52 @@ test('an import can invite the people it adds, and only them, a few at a time', 
   const small = await (await admin('POST', '/admin/members/import', { csv: 'email\nsolo@example.com', invite: true })).json();
   assert.deepEqual([small.invited, small.notInvited], [1, 0]);
   assert.equal(last().to, 'solo@example.com');
+});
+
+test('people whose fixed-term access is about to end are told once, and subscriptions are left to renew', real, async () => {
+  const { admin, env, mails, last, time, fetch, call } = await setup();
+  await admin('POST', '/admin/members/settings', { plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }], siteName: 'Rosa', language: 'es' });
+  const add = async (email, until) => {
+    const id = (await (await admin('POST', '/admin/members', { email })).json()).id;
+    await admin('POST', `/admin/members/${id}/grant`, { kind: 'tier', name: 'plus', until });
+    return id;
+  };
+  const soon = new Date(NOW + 2 * DAY).toISOString();
+  const later = new Date(NOW + 20 * DAY).toISOString();
+  const ann = await add('ann@example.com', soon);
+  await add('far@example.com', later);
+  const forever = (await (await admin('POST', '/admin/members', { email: 'forever@example.com' })).json()).id;
+  await admin('POST', `/admin/members/${forever}/grant`, { kind: 'tier', name: 'plus' });
+  // A paying subscriber's access also has an end date, but it moves on with each renewal: no reminder.
+  await call('POST', '/m/hook/stripe', stripeSigned('whsec_test', { type: 'invoice.paid', data: { object: { id: 'in_1', customer_email: 'sub@example.com', subscription: 'sub_1', customer: 'cus_1', lines: { data: [{ price: { id: 'price_plus' }, period: { end: (NOW + DAY) / 1000 } }] } } } }));
+  const before = mails().length;
+  assert.equal(await expiring(env, NOW, fetch), 1);
+  assert.equal(mails().length, before + 1);
+  assert.equal(last().to, 'ann@example.com');
+  assert.match(last().subject, /^Tu acceso a Rosa termina en 2 días/);
+  assert.match(last().text, /https:\/\/rosa\.example\/account\//);
+  assert.ok(!/#lp=|\{/.test(last().text));
+  assert.equal(await expiring(env, NOW + 1000, fetch), 0, 'said once for this end date');
+  // Extending the access gives a new end date, which is announced when it comes close.
+  await admin('POST', `/admin/members/${ann}/grant`, { kind: 'tier', name: 'plus', until: new Date(NOW + 30 * DAY).toISOString() });
+  assert.equal(await expiring(env, NOW + 28 * DAY, fetch), 1);
+  assert.match(last().subject, /en 2 días/);
+  // Far-off access is told when it is near; blocked members, a stopped switch, a down mail service and no mail at all say nothing.
+  time.now = NOW;
+  assert.equal(await expiring(env, NOW + 18 * DAY + 1, fetch), 1);
+  assert.equal(last().to, 'far@example.com');
+  await admin('POST', '/admin/members/settings', { notices: false });
+  const gone = await add('gone@example.com', soon);
+  assert.equal(await expiring(env, NOW, fetch), 0);
+  await admin('POST', '/admin/members/settings', { notices: true });
+  await admin('POST', `/admin/members/${gone}`, { status: 'blocked' });
+  assert.equal(await expiring(env, NOW, fetch), 0);
+  const late = await add('late@example.com', soon);
+  const down = async () => new Response('', { status: 500 });
+  assert.equal(await expiring(env, NOW, down), 0);
+  assert.equal(await expiring(env, NOW, fetch), 1, 'tried again when the mail service is back');
+  assert.equal(late > 0, true);
+  assert.equal(await expiring({ ...env, MAIL_PROVIDER: '' }, NOW, fetch), 0);
+  assert.equal(await expiring({ ...env, SITE_ORIGINS: '' }, NOW, fetch), 0);
+  assert.equal(await expiring({}, NOW, fetch), 0);
 });

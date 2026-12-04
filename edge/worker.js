@@ -1571,6 +1571,9 @@ export const MEMBER_SQL = {
   PROGRESS_OF: "SELECT p.content_id AS id, c.title, p.at FROM member_progress p JOIN member_content c ON c.id = p.content_id WHERE p.member_id = ? ORDER BY p.at DESC LIMIT 500",
   PROGRESS_SET: 'INSERT OR IGNORE INTO member_progress (member_id, content_id, at) VALUES (?, ?, ?)',
   PROGRESS_CLEAR: 'DELETE FROM member_progress WHERE member_id = ? AND content_id = ?',
+  EXPIRING_DUE: "SELECT a.member_id, m.email FROM member_access a JOIN members m ON m.id = a.member_id WHERE a.until > ? AND a.until <= ? AND a.reminded != a.until AND a.source IN ('manual', 'gift', 'import') AND m.status != 'blocked' GROUP BY a.member_id ORDER BY MIN(a.until) LIMIT 50",
+  EXPIRING_SOONEST: "SELECT MIN(until) AS until FROM member_access WHERE member_id = ? AND until > ? AND until <= ? AND reminded != until AND source IN ('manual', 'gift', 'import')",
+  EXPIRING_MARK: "UPDATE member_access SET reminded = until WHERE member_id = ? AND until > ? AND until <= ? AND source IN ('manual', 'gift', 'import')",
   GIFT_ADD: 'INSERT INTO member_gifts (code_hash, kind, name, days, note, created, expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
   GIFT_TAKE: 'UPDATE member_gifts SET redeemed_by = ?, redeemed_at = ? WHERE code_hash = ? AND redeemed_by = 0 AND (expires = 0 OR expires > ?) RETURNING id, kind, name, days',
   GIFT_LIST: 'SELECT g.id, g.kind, g.name, g.days, g.note, g.created, g.expires, g.redeemed_by, g.redeemed_at, m.email AS redeemer FROM member_gifts g LEFT JOIN members m ON m.id = g.redeemed_by ORDER BY g.id DESC LIMIT 200',
@@ -1685,6 +1688,17 @@ const MAIL_TEXT = {
 
 // What a member is told when a payment event changes their membership: welcome, a failed payment, the end.
 const NOTICE_TEXT = {
+  expiring: {
+    en: ["Your access to {site} ends in {days} days", "Your access to {site} ends in {days} days. To keep it, renew or get in touch with the site:\n\n{link}"],
+    de: ["Dein Zugang zu {site} endet in {days} Tagen", "Dein Zugang zu {site} endet in {days} Tagen. Um ihn zu behalten, verlängere ihn oder melde dich bei der Website:\n\n{link}"],
+    es: ["Tu acceso a {site} termina en {days} días", "Tu acceso a {site} termina en {days} días. Para conservarlo, renuévalo o ponte en contacto con el sitio:\n\n{link}"],
+    fr: ["Votre accès à {site} se termine dans {days} jours", "Votre accès à {site} se termine dans {days} jours. Pour le conserver, renouvelez-le ou contactez le site :\n\n{link}"],
+    it: ["Il tuo accesso a {site} termina tra {days} giorni", "Il tuo accesso a {site} termina tra {days} giorni. Per mantenerlo, rinnovalo o contatta il sito:\n\n{link}"],
+    ja: ["{site} へのアクセスはあと{days}日で終了します", "{site} へのアクセスはあと{days}日で終了します。継続するには更新するか、サイトにお問い合わせください:\n\n{link}"],
+    ko: ["{site} 이용 권한이 {days}일 후 종료됩니다", "{site} 이용 권한이 {days}일 후 종료됩니다. 계속 이용하려면 갱신하거나 사이트에 문의하세요:\n\n{link}"],
+    'pt-BR': ["Seu acesso a {site} termina em {days} dias", "Seu acesso a {site} termina em {days} dias. Para mantê-lo, renove ou entre em contato com o site:\n\n{link}"],
+    'zh-Hans': ["你对 {site} 的访问权限将在 {days} 天后结束", "你对 {site} 的访问权限将在 {days} 天后结束。如需保留，请续期或联系网站：\n\n{link}"],
+  },
   welcome: {
     en: ["Welcome to {site}", "Thank you. Your membership at {site} is now active. Sign in to see what is open to you:\n\n{link}"],
     de: ["Willkommen bei {site}", "Danke. Deine Mitgliedschaft bei {site} ist jetzt aktiv. Melde dich an, um zu sehen, was dir offensteht:\n\n{link}"],
@@ -2960,6 +2974,7 @@ export async function remind(env, now = Date.now(), fetch = globalThis.fetch) {
 export const DAILY = {
   cleanup: (env, now) => cleanup(env, now),
   remind: (env, now, fetch) => remind(env, now, fetch),
+  expiring: (env, now, fetch) => expiring(env, now, fetch),
 };
 
 /**
@@ -2988,6 +3003,33 @@ async function lastRound(env) {
   } catch {
     return null;
   }
+}
+
+const EXPIRING_DAYS = 3;
+
+/**
+ * Tell people whose fixed-term access (given by the owner, a gift code or an import) ends within three days, once per end date.
+ * Access that comes from a subscription renews by itself, so it is left alone. Run daily with the rest of the cron.
+ */
+export async function expiring(env, now = Date.now(), fetch = globalThis.fetch) {
+  if (!env.DB || !mailReady(env)) return 0;
+  const sets = await settings(env);
+  const origin = list(env.SITE_ORIGINS)[0];
+  if (!sets.notices || !origin) return 0;
+  const until = now + EXPIRING_DAYS * DAY;
+  let sent = 0;
+  for (const due of await rows(env, SQL.EXPIRING_DUE, now, until)) {
+    const soonest = (await one(env, SQL.EXPIRING_SOONEST, due.member_id, now, until)).until;
+    const days = Math.max(1, Math.ceil((soonest - now) / DAY));
+    const [subject, text] = NOTICE_TEXT.expiring[sets.language].map((part) => part.replaceAll('{site}', sets.siteName || new URL(origin).hostname)
+      .replaceAll('{days}', String(days)).replaceAll('{link}', `${origin}${sets.accountPath}`));
+    // Marked only once the message was handed over, so a mail service that is down is tried again tomorrow.
+    if (await sendMail(env, fetch, { to: due.email, subject, text })) {
+      await run(env, SQL.EXPIRING_MARK, due.member_id, now, until);
+      sent += 1;
+    }
+  }
+  return sent;
 }
 
 export default {

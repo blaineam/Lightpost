@@ -127,4 +127,9 @@ export const MIGRATIONS = [
       'CREATE TABLE member_progress (member_id INTEGER NOT NULL, content_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (member_id, content_id))',
     ],
   },
+  {
+    // Which end date of a fixed-term access has been reminded about, so the daily reminder says it once.
+    name: '0027_member_access_reminded',
+    statements: ["ALTER TABLE member_access ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0"],
+  },
 ];

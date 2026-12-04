@@ -65,6 +65,10 @@ In a course or publication, each locked post (lesson) a member opens ends with a
 
 When your payment provider reports it, your server emails the member: a **welcome** the first time a plan opens something for them, a note when a **payment fails** (access stays open a few days; the note points to their account to update payment details), and a note when their **membership ends** or is refunded. Each is sent once: a repeated message from the provider says nothing new. They are written in your site's language and link only to the account page, never with a sign-in secret. Turn them off with **Email people when…** in the members panel. In the same panel, **Send a test email** shows whether your mail service accepts a message.
 
+### Access that is about to end
+
+Once a day your server also emails people whose **fixed-term access** ends within three days: access you gave them until a date, a gift code, or an import with an end date. They are told once for each end date, in your site's language, with a link to their account page. Access that comes from a subscription is left alone because it renews by itself. It uses the same **Email people when…** switch, runs in the daily job your server already has, and needs your mail service.
+
 ## Gift codes
 
 A **gift code** opens a level, group or product for a number of days, once. In the **Gift codes** part of the members panel choose what it opens and for how long (0 days is for good), how many to make (up to 100), and, if you like, for how many days the code itself can be used. To send one to a person, type their email address and a line of your own: your server emails the code in the language your editor is set to. Otherwise copy the codes and sell or hand them out yourself.

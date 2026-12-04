@@ -1,5 +1,10 @@
 # Changes
 
+## Reminder before access ends
+
+- Your server's daily job now emails people whose fixed-term access (given by you until a date, a gift code or an import) ends within
+  three days, once per end date, in your site's language, linking to their account page. Subscription access is left alone because it renews
+  by itself. It follows the same on/off switch as the other member notices. Migration `0027_member_access_reminded`.
 ## Take one name off a quiz's top scores board
 
 - In Results and answers, a response that gave a name has **Remove name from the board**: the name goes, the answer and score stay. Edge: `DELETE /admin/play/<id>/<entry>/name`. Wording in all nine languages.
