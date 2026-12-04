@@ -24,7 +24,7 @@ The weekly check-up cannot see inside your server, because that needs your admin
 
 ## A few questions to start
 
-The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Tick any of booking a time, saying yes to an invitation (an RSVP, which can later give each guest a seat and a table), answering a poll or signing in to a members area (or none). Each one you tick adds one real section to your home page. They need your own small server, and the last screen before building lists what each one you ticked needs (the server, and a mail service for members). The editor's check-up and the checklist say so until you set it up.
+The first-run questions include one optional step, "Should visitors be able to do anything more than read?". Tick any of booking a time, saying yes to an invitation (an RSVP, which can later give each guest a seat and a table), answering a poll, signing in to a members area or commenting once signed in (or none). Member comments bring the sign-in section with them, once. Each one you tick adds one real section to your home page. They need your own small server, and the last screen before building lists what each one you ticked needs (the server, and a mail service for members). The editor's check-up and the checklist say so until you set it up.
 
 ## Updating Lightpost
 

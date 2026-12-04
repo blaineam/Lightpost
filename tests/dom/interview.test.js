@@ -55,7 +55,7 @@ test('every goal and feel makes a publishable site, and blanks are fine', () => 
 });
 
 test('an extra adds one real section, once, and the health check explains what it needs', () => {
-  for (const [extra, type] of [['booking', 'booking'], ['rsvp', 'rsvp'], ['poll', 'poll'], ['members', 'account']]) {
+  for (const [extra, type] of [['booking', 'booking'], ['rsvp', 'rsvp'], ['poll', 'poll'], ['members', 'account'], ['comments', 'comments']]) {
     const site = buildFromInterview({ ...ALL, extra });
     assert.equal(site.pages[0].sections.filter((s) => s.type === type).length, 1, extra);
     const issues = checkSite(site);
@@ -74,9 +74,18 @@ test('an extra adds one real section, once, and the health check explains what i
   assert.ok(twice);
 });
 
+test('member comments bring the sign-in section with them, once', () => {
+  const types = (extra) => buildFromInterview({ ...ALL, extra }).pages[0].sections.map((s) => s.type);
+  assert.equal(types('comments').filter((t) => t === 'account').length, 1);
+  assert.equal(types('comments,members').filter((t) => t === 'account').length, 1);
+  assert.equal(types('members,comments').filter((t) => t === 'comments').length, 1);
+  assert.ok(!types('poll').includes('comments'));
+});
+
 test('each extra they ticked gets one plain note about what it needs', () => {
   assert.equal(extraNotes({ extra: 'booking,poll,members,booking,zzz' }).length, 3);
   assert.deepEqual(extraNotes({ extra: 'poll' }), ['Poll: visitors vote on your page. It needs your own small server, which the Helper sets up for you.']);
+  assert.match(extraNotes({ extra: 'comments' })[0], /^Member comments: .*comes with the members area/);
   assert.match(extraNotes({ extra: 'rsvp' })[0], /^RSVP: .*seat and a table.*small server/);
   assert.deepEqual([extraNotes({}), extraNotes({ extra: '__proto__' })], [[], []]);
 });
