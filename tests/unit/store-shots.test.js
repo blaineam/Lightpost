@@ -32,3 +32,18 @@ test('every language has the same screenshots, each with a caption and the Store
     for (const file of files) assert.deepEqual(size(await readFile(new URL(`shots/${language}/${file}`, store))), [1920, 1080], `${language}/${file}`);
   }
 });
+
+test('the listings stay inside the Store’s limits and name what the screenshots show', async () => {
+  const headlines = JSON.parse(await readFile(new URL('headlines.json', store), 'utf8'));
+  for (const language of Object.keys(headlines)) {
+    const listing = JSON.parse(await readFile(new URL(`listings/${language}.json`, store), 'utf8'));
+    // The Store's own limits: title 256, short description 1000, description 10000, up to twenty features of 200.
+    assert.ok(listing.title.length <= 256 && listing.short.length <= 1000 && listing.description.length <= 10000, language);
+    assert.ok(listing.features.length <= 20 && listing.features.every((f) => f.length <= 200), language);
+    // The caption of the server screenshot is also a feature and a line of the description, in the same words.
+    assert.ok(listing.features.includes(headlines[language]['5-server']), `${language} feature`);
+    assert.ok(listing.description.includes(`• ${headlines[language]['5-server']}`), `${language} description`);
+    // The Helper is for this PC alone: no other platform is named.
+    assert.doesNotMatch(JSON.stringify(listing), /\b(mac|macos|linux|ios|android|iphone)\b/i, language);
+  }
+});

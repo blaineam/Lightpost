@@ -5,6 +5,7 @@
 - The Microsoft Store pictures of the Helper are retaken from the new app's own page, in all nine languages, now five per language: finding
   a domain, buying it, the DNS steps, publishing from a folder, and **Check my server**. They use a made-up bakery and stand-ins for the
   outside services, so nothing real is shown. **Check my server** also names the mail service properly ("Resend", not "resend").
+- The nine Store listings now name **Check my server** too (in the description and the feature list), in the same words as its screenshot's caption.
 
 ## Guests can give a ticket back
 
