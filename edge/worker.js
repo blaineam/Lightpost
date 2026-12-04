@@ -704,10 +704,11 @@ export const BOOK_SQL = {
   ORDER_DUE: "SELECT id, name, email, lang FROM orders WHERE cfg = ? AND status IN ('confirmed', 'paid') AND reminded = 0 LIMIT 500",
   ORDER_REMINDED: 'UPDATE orders SET reminded = 1 WHERE id = ?',
   ORDER_SOLD: "SELECT type, SUM(quantity) AS n FROM orders WHERE cfg = ? AND status <> 'cancelled' GROUP BY type",
-  ORDER_BY_TOKEN: 'SELECT id, type, quantity, code, status FROM orders WHERE cfg = ? AND token_hash = ?',
+  ORDER_BY_TOKEN: 'SELECT id, type, quantity, code, status, checked_in FROM orders WHERE cfg = ? AND token_hash = ?',
   ORDER_BY_ID: 'SELECT id, cfg, type, status, quantity FROM orders WHERE id = ?',
   ORDER_BY_CODE: "SELECT id, cfg, type, quantity, name, email, code, status, checked_in FROM orders WHERE code = ? AND (? = '' OR cfg = ?)",
   ORDER_STATUS: 'UPDATE orders SET status = ? WHERE id = ?',
+  ORDER_TRANSFER: 'UPDATE orders SET name = ?, email = ?, code = ?, token_hash = ?, lang = ?, reminded = 0 WHERE id = ?',
   ORDER_CHECKIN: 'UPDATE orders SET checked_in = ? WHERE id = ?',
   ORDER_LIST: "SELECT id, cfg, type, quantity, name, email, code, status, checked_in, at FROM orders WHERE (? = '' OR cfg = ?) ORDER BY name COLLATE NOCASE, id LIMIT ?",
   WAIT_ADD: 'INSERT OR IGNORE INTO waitlist (cfg, kind, item, quantity, name, email, lang, at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM waitlist WHERE cfg = ? AND kind = ? AND item = ?) < 200',
@@ -1146,6 +1147,29 @@ async function cancelOrder({ request, env, ctx, now, fetch, params }) {
   await later(ctx, Promise.all([
     notify(env, fetch, { type: 'order-cancelled', id: params.id, ticket: order.type, quantity: order.quantity, at: now }),
     openUp(env, fetch, now, 'tickets', params.id, order.type),
+  ]));
+  return [200, { ok: true }];
+}
+
+/**
+ * A guest hands their ticket to someone else from their own link. The ticket gets a new holder, a new code and a new link, so the old
+ * QR code and link stop working at once; the new holder is emailed the ticket. It works for free, unpaid and paid tickets (no money
+ * moves), but not for one that was already checked in or cancelled.
+ */
+async function transferOrder({ request, env, ctx, now, fetch, params }) {
+  const data = await readBody(request, MAX.order);
+  await limit(request, env, now, 'order');
+  const order = await one(env, BOOK_SQL.ORDER_BY_TOKEN, params.id, await hashed(data.token));
+  if (!order || order.status === 'cancelled') fail(404, 'not_found');
+  if (order.checked_in > 0) fail(409, 'used');
+  const holder = { name: str(data.name, 100), email: email(data.email) };
+  const config = await loadConfig(env, 'tickets', params.id);
+  const [token, hash] = await secret();
+  const code = checkInCode();
+  await run(env, BOOK_SQL.ORDER_TRANSFER, holder.name, holder.email, code, hash, guestLang(data), order.id);
+  await later(ctx, Promise.all([
+    notify(env, fetch, { type: 'order-transferred', id: params.id, ticket: order.type, quantity: order.quantity, name: holder.name, at: now }),
+    mailGuest(env, fetch, 'ticket', { config, to: holder.email, lang: guestLang(data), hash: `#ticket=${token}`, code }),
   ]));
   return [200, { ok: true }];
 }
@@ -2854,6 +2878,7 @@ export const ROUTES = [
   { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postOrder },
   { method: 'GET', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/(?<token>[^/]+)'), run: getOrder },
   { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/cancel'), run: cancelOrder },
+  { method: 'POST', path: P('/tix/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/transfer'), run: transferOrder },
   { method: 'GET', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: getRegistry },
   { method: 'POST', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/item/(?<item>[A-Za-z0-9][A-Za-z0-9_-]{0,39})'), run: postClaim },
   { method: 'POST', path: P('/gift/(?<id>[A-Za-z0-9][A-Za-z0-9_-]{0,39})/change'), run: changeClaim },

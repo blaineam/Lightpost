@@ -450,5 +450,11 @@
  "Your subscription is still running. Cancel it first, then delete your account.": "המנוי שלך עדיין פעיל. בטל אותו קודם ואז מחק את החשבון.",
  "Your subscriptions": "המנויים שלך",
  "Your ticket code is {0}. Show it at the door.": "קוד הכרטיס שלכם הוא {0}. הציגו אותו בכניסה.",
- "Your ticket was cancelled.": "הכרטיס שלכם בוטל."
+ "Your ticket was cancelled.": "הכרטיס שלכם בוטל.",
+ "Give this ticket to someone else": "למסור את הכרטיס למישהו אחר",
+ "Their name": "שמו",
+ "Their email": "האימייל שלו",
+ "Send the ticket": "שליחת הכרטיס",
+ "Your ticket was given to {0}. This link no longer works.": "הכרטיס שלך נמסר ל-{0}. הקישור הזה כבר לא פעיל.",
+ "This ticket was already used at the door.": "הכרטיס הזה כבר נוצל בכניסה."
 }

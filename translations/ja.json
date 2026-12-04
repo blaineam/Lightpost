@@ -3515,5 +3515,11 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Give this ticket to someone else": "このチケットを他の人に譲る",
+ "Their name": "相手の名前",
+ "Their email": "相手のメールアドレス",
+ "Send the ticket": "チケットを送る",
+ "Your ticket was given to {0}. This link no longer works.": "チケットを{0}さんに譲りました。このリンクは使えなくなりました。",
+ "This ticket was already used at the door.": "このチケットは入口で使用済みです。"
 }

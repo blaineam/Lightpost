@@ -3515,5 +3515,11 @@
  "YouTube or Vimeo link": "Link von YouTube oder Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo oder ein eigener kurzer Clip.",
  "Zine": "Zine",
- "Zoom in": "Vergrößern"
+ "Zoom in": "Vergrößern",
+ "Give this ticket to someone else": "Dieses Ticket an jemand anderen weitergeben",
+ "Their name": "Name der Person",
+ "Their email": "E-Mail der Person",
+ "Send the ticket": "Ticket senden",
+ "Your ticket was given to {0}. This link no longer works.": "Ihr Ticket wurde an {0} weitergegeben. Dieser Link funktioniert nicht mehr.",
+ "This ticket was already used at the door.": "Dieses Ticket wurde schon am Eingang benutzt."
 }

@@ -305,6 +305,23 @@ export function initEvents(window, qr = () => '') {
         });
         rest.push(el('p', { class: 'actions' }, give), status);
       }
+      // Any ticket can be handed to someone else: it gets a new code and link, which are emailed to them, and this link stops working.
+      const pass = el('form', { class: 'form', hidden: '' });
+      const passStatus = note();
+      pass.append(...labelled(say('Their name'), input('name', { autocomplete: 'off', required: '' })), ...labelled(say('Their email'), input('email', { type: 'email', autocomplete: 'off', required: '' })), honey(), el('button', { class: 'btn', type: 'submit' }, say('Send the ticket')), passStatus);
+      const hand = el('button', { class: 'btn btn--ghost', type: 'button' }, say('Give this ticket to someone else'));
+      hand.addEventListener('click', () => {
+        pass.hidden = false;
+        hand.hidden = true;
+        pass.elements.name.focus();
+      });
+      submitting(pass, async () => {
+        const to = pass.elements.name.value.trim();
+        await ask(`${base}/transfer`, { token, name: to, email: pass.elements.email.value.trim(), _hp: pass.elements._hp.value })
+          .catch((error) => { throw new Error(fail(error, { used: 'This ticket was already used at the door.' })); });
+        settle(box, el('p', {}, say('Your ticket was given to {0}. This link no longer works.', to)));
+      }, passStatus);
+      rest.push(el('p', { class: 'actions' }, hand), pass);
       settle(box, ...parts, ...linkBox(say('Keep this link to see your ticket again:'), pageLink('ticket', token)), ...rest);
     };
     const token = hash('ticket');

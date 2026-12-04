@@ -577,3 +577,35 @@ test('the owner can give each guest a seat or table, which shows in the list, th
   assert.equal((await admin('POST', `/admin/rsvps/${id}/seat`, { seat: 'x'.repeat(61) })).status, 400);
   assert.equal((await call('POST', `/admin/rsvps/${id}/seat`, { body: { seat: 'x' } })).status, 401);
 });
+
+test('a guest can hand their ticket to someone else: new holder, new code and link, the old ones stop, and it is emailed', async () => {
+  const { admin, pub, sent, everyMail } = await setup();
+  await admin('POST', '/admin/cfg/tickets/gala', { title: 'Gala', page: 'https://rosa.example/gala/', types: [{ key: 'g', name: 'G', free: false, limit: 0, perOrder: 2, payUrl: '' }] });
+  const mine = await pub('POST', '/tix/gala', { type: 'g', quantity: 2, ...ann });
+  // Not a real link, a bad email, and a cancelled ticket are all refused.
+  assert.equal((await pub('POST', '/tix/gala/transfer', { token: 'c'.repeat(43), ...bo })).status, 404);
+  assert.equal((await pub('POST', '/tix/gala/transfer', { token: mine.token, name: 'Bo', email: 'nope' })).status, 400);
+  // Paid tickets move too: no money changes hands.
+  const id = (await admin('GET', '/admin/orders?id=gala')).items[0].id;
+  await admin('POST', `/admin/orders/${id}/paid`);
+  assert.equal((await pub('POST', '/tix/gala/transfer', { token: mine.token, ...bo, lang: 'de' })).ok, true);
+  const hook = sent.find((s) => s.body.type === 'order-transferred').body;
+  assert.deepEqual([hook.name, hook.quantity, 'email' in hook], ['Bo Ray', 2, false]);
+  const mail = everyMail().at(-1);
+  assert.deepEqual([mail.to, mail.subject], ['bo@example.com', 'Dein Ticket: Gala']);
+  const code = /Ticket[^]*?\b([A-Z2-9]{8})\b/.exec(mail.text)[1];
+  const token = /#ticket=([\w-]+)/.exec(mail.text)[1];
+  assert.notEqual(code, mine.code);
+  // The old link and the old code are dead; the new ones work, and the list shows the new holder.
+  assert.equal((await pub('GET', `/tix/gala/${mine.token}`)).status, 404);
+  assert.equal((await admin('POST', '/admin/checkin', { code: mine.code })).status, 404);
+  const now = await pub('GET', `/tix/gala/${token}`);
+  assert.deepEqual([now.code, now.quantity, now.state], [code, 2, 'paid']);
+  assert.equal((await admin('GET', '/admin/orders?id=gala')).items[0].name, 'Bo Ray');
+  // Once it was used at the door it cannot move; once cancelled it is gone.
+  await admin('POST', '/admin/checkin', { code, people: 1 });
+  const used = await pub('POST', '/tix/gala/transfer', { token, ...ann });
+  assert.deepEqual([used.status, used.error], [409, 'used']);
+  await admin('POST', `/admin/orders/${id}/cancel`);
+  assert.equal((await pub('POST', '/tix/gala/transfer', { token, ...ann })).status, 404);
+});

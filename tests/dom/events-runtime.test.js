@@ -541,8 +541,28 @@ test('tickets: an unpaid or free ticket can be given back (after a second press)
   press();
   await until(() => /Your ticket was cancelled/.test(t.text()), 'cancelled');
   assert.deepEqual(t.calls.at(-1), { url: '/tix/s_tix/cancel', method: 'POST', body: { lang: 'en', token: T } });
-  // A ticket that is already paid has no button.
+  // A ticket that is already paid has no cancel button, only the one to hand it on.
   const paid = setup(TICKETS, () => ticket('paid'), { hash: `#ticket=${T}` });
   await until(() => paid.q('.tix__code'), 'receipt');
-  assert.equal([...paid.document.querySelectorAll('.tix button')].length, 0);
+  assert.deepEqual([...paid.document.querySelectorAll('.tix .actions button')].map((b) => b.textContent), ['Give this ticket to someone else']);
+});
+
+test('tickets: a guest can give their ticket to someone else, and is told if it was already used', async () => {
+  let reply = [409, { error: 'used' }];
+  const ticket = [200, { ticket: 'General', quantity: 1, code: 'ABCD2345', status: 'paid', payUrl: '' }];
+  const t = setup(TICKETS, (url, method) => (method === 'GET' ? ticket : reply), { hash: `#ticket=${T}` });
+  await until(() => [...t.document.querySelectorAll('.tix button')].some((b) => b.textContent === 'Give this ticket to someone else'), 'button');
+  const hand = [...t.document.querySelectorAll('.tix button')].find((b) => b.textContent === 'Give this ticket to someone else');
+  const form = t.q('.tix form');
+  assert.equal(form.hidden, true);
+  hand.click();
+  assert.deepEqual([form.hidden, hand.hidden], [false, true]);
+  form.elements.name.value = ' Bo Ray ';
+  form.elements.email.value = 'bo@example.com';
+  t.submit(form);
+  await until(() => /already used at the door/.test(t.text()), 'used');
+  reply = [200, { ok: true }];
+  t.submit(form);
+  await until(() => /given to Bo Ray/.test(t.text()), 'given');
+  assert.deepEqual(t.calls.at(-1), { url: '/tix/s_tix/transfer', method: 'POST', body: { lang: 'en', token: T, name: 'Bo Ray', email: 'bo@example.com', _hp: '' } });
 });

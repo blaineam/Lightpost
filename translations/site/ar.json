@@ -450,5 +450,11 @@
  "Your subscription is still running. Cancel it first, then delete your account.": "اشتراكك لا يزال ساريًا. ألغِه أولًا ثم احذف حسابك.",
  "Your subscriptions": "اشتراكاتك",
  "Your ticket code is {0}. Show it at the door.": "رمز تذكرتك هو {0}. أظهره عند الباب.",
- "Your ticket was cancelled.": "تم إلغاء تذكرتك."
+ "Your ticket was cancelled.": "تم إلغاء تذكرتك.",
+ "Give this ticket to someone else": "تسليم هذه التذكرة لشخص آخر",
+ "Their name": "اسمه",
+ "Their email": "بريده الإلكتروني",
+ "Send the ticket": "إرسال التذكرة",
+ "Your ticket was given to {0}. This link no longer works.": "تم تسليم تذكرتك إلى {0}. هذا الرابط لم يعد يعمل.",
+ "This ticket was already used at the door.": "هذه التذكرة استُخدمت بالفعل عند الباب."
 }

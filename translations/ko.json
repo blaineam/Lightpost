@@ -3515,5 +3515,11 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대"
+ "Zoom in": "확대",
+ "Give this ticket to someone else": "이 티켓을 다른 사람에게 넘기기",
+ "Their name": "받는 사람 이름",
+ "Their email": "받는 사람 이메일",
+ "Send the ticket": "티켓 보내기",
+ "Your ticket was given to {0}. This link no longer works.": "티켓을 {0}님에게 넘겼습니다. 이 링크는 더 이상 작동하지 않습니다.",
+ "This ticket was already used at the door.": "이 티켓은 이미 입구에서 사용되었습니다."
 }

@@ -1,5 +1,15 @@
 # Changes
 
+## Give a ticket to someone else
+
+- A guest can hand their ticket on from their own ticket page: they type the new person's name and email, and the ticket gets a new
+  code and a new link. The old QR code and link stop working at once, and the new person is emailed the ticket in the language it
+  was handed over in. It works for free, unpaid and paid tickets (no money moves) but not once the ticket was checked in at the door.
+  Edge: `POST /tix/<id>/transfer`, webhook `order-transferred` (new holder's name only). Documented and translated into all nine languages.
+- Already in place and checked this round: the waiting list opens a place and emails the next person when a booking, RSVP or ticket
+  is given back, and each list has a spreadsheet download and a print view in the editor.
+
+
 ## A last day for a survey
 
 - A survey can have a **Last day to answer** (year-month-day), as a poll already could. After it the page says "This survey is closed." instead of showing the questions. As for polls, the day is checked in the visitor's browser, so it is a courtesy, not a lock. Wording in all nine languages.

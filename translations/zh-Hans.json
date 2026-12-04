@@ -3515,5 +3515,11 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Give this ticket to someone else": "把这张票转给别人",
+ "Their name": "对方的姓名",
+ "Their email": "对方的邮箱",
+ "Send the ticket": "发送门票",
+ "Your ticket was given to {0}. This link no longer works.": "您的门票已转给{0}。此链接已失效。",
+ "This ticket was already used at the door.": "这张票已在门口使用过。"
 }
