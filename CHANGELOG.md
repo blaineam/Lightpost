@@ -1,5 +1,11 @@
 # Changes
 
+## New Store screenshots of the Helper
+
+- The Microsoft Store pictures of the Helper are retaken from the new app's own page, in all nine languages, now five per language: finding
+  a domain, buying it, the DNS steps, publishing from a folder, and **Check my server**. They use a made-up bakery and stand-ins for the
+  outside services, so nothing real is shown. **Check my server** also names the mail service properly ("Resend", not "resend").
+
 ## Guests can give a ticket back
 
 - On their ticket page a guest can **cancel a free or not yet paid ticket** (the button asks twice). The tickets go back, the next person on

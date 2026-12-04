@@ -3,54 +3,63 @@
   "1-find": "Find your own domain, at cost",
   "2-owner": "Buy it with your own Cloudflare account",
   "3-dns": "Any registrar: every DNS step explained",
-  "4-folder": "Edit and publish from your PC"
+  "4-folder": "Edit and publish from your PC",
+  "5-server": "Check that your server is ready, in plain words"
  },
  "de-de": {
   "1-find": "Finde deine eigene Domain, zum Selbstkostenpreis",
   "2-owner": "Kaufe sie mit deinem eigenen Cloudflare-Konto",
   "3-dns": "Jeder Anbieter: alle DNS-Schritte erklärt",
-  "4-folder": "Bearbeiten und veröffentlichen vom PC"
+  "4-folder": "Bearbeiten und veröffentlichen vom PC",
+  "5-server": "Prüfe in einfachen Worten, ob dein Server bereit ist"
  },
  "es-es": {
   "1-find": "Encuentra tu propio dominio, a precio de coste",
   "2-owner": "Cómpralo con tu propia cuenta de Cloudflare",
   "3-dns": "Cualquier empresa: cada paso de DNS explicado",
-  "4-folder": "Edita y publica desde tu PC"
+  "4-folder": "Edita y publica desde tu PC",
+  "5-server": "Comprueba con palabras sencillas que tu servidor está listo"
  },
  "fr-fr": {
   "1-find": "Trouvez votre propre domaine, au prix coûtant",
   "2-owner": "Achetez-le avec votre propre compte Cloudflare",
   "3-dns": "Tout bureau d’enregistrement : chaque étape DNS expliquée",
-  "4-folder": "Modifiez et publiez depuis votre PC"
+  "4-folder": "Modifiez et publiez depuis votre PC",
+  "5-server": "Vérifiez en mots simples que votre serveur est prêt"
  },
  "it-it": {
   "1-find": "Trova il tuo dominio, a prezzo di costo",
   "2-owner": "Acquistalo con il tuo account Cloudflare",
   "3-dns": "Qualsiasi azienda: ogni passaggio DNS spiegato",
-  "4-folder": "Modifica e pubblica dal PC"
+  "4-folder": "Modifica e pubblica dal PC",
+  "5-server": "Controlla con parole semplici che il tuo server è pronto"
  },
  "ja-jp": {
   "1-find": "自分のドメインを原価で探す",
   "2-owner": "ご自身のCloudflareアカウントで購入",
   "3-dns": "どの会社でもDNS手順をていねいに案内",
-  "4-folder": "PCから編集して公開"
+  "4-folder": "PCから編集して公開",
+  "5-server": "サーバーの準備ができているか、やさしい言葉で確認"
  },
  "ko-kr": {
   "1-find": "나만의 도메인을 원가에 찾기",
   "2-owner": "내 Cloudflare 계정으로 구매",
   "3-dns": "어떤 업체든 DNS 단계별 안내",
-  "4-folder": "PC에서 편집하고 게시"
+  "4-folder": "PC에서 편집하고 게시",
+  "5-server": "서버가 준비되었는지 쉬운 말로 확인하세요"
  },
  "pt-br": {
   "1-find": "Encontre seu domínio, a preço de custo",
   "2-owner": "Compre com a sua própria conta Cloudflare",
   "3-dns": "Qualquer empresa: cada passo de DNS explicado",
-  "4-folder": "Edite e publique pelo PC"
+  "4-folder": "Edite e publique pelo PC",
+  "5-server": "Confira, em palavras simples, se o seu servidor está pronto"
  },
  "zh-hans": {
   "1-find": "按成本价找到你自己的域名",
   "2-owner": "用你自己的 Cloudflare 账户购买",
   "3-dns": "任何公司：每一步 DNS 都有说明",
-  "4-folder": "在电脑上编辑和发布"
+  "4-folder": "在电脑上编辑和发布",
+  "5-server": "用简单的话检查你的服务器是否就绪"
  }
 }

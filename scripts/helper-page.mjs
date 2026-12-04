@@ -425,14 +425,14 @@ $('inboxTest').addEventListener('click', async () => {
     say('p', tr('Websites allowed to use it: {0}', c.sites));
     say('p', c.newsletter ? tr('Sign-ups are passed on to {0}.', c.newsletter) : tr('Sign-ups are only kept on your server.'));
     if (c.webhook) say('p', tr('Form messages are also sent to your webhook.'));
-    say('p', c.mail ? tr('Members get their sign-in emails through {0}.', c.mail) : tr('Member emails are not set up. You only need this if you have a members area.'));
+    const service = { resend: 'Resend', postmark: 'Postmark', brevo: 'Brevo' }[c.mail];
+    say('p', c.mail ? tr('Members get their sign-in emails through {0}.', service ?? c.mail) : tr('Member emails are not set up. You only need this if you have a members area.'));
     const d = found.mailDns;
     if (d) {
       say('p', { ok: tr('SPF for {0} is in place.', d.domain), many: tr('{0} has more than one SPF record. Keep only one, or mail may be rejected.', d.domain), missing: tr('{0} has no SPF record. Your mail service shows the one to add.', d.domain) }[d.spf], d.spf === 'ok' ? 'good' : 'bad');
       say('p', d.dmarc === 'ok' ? tr('DMARC for {0} is in place.', d.domain) : tr('{0} has no DMARC record. It is not required, but it helps your mail reach inboxes.', d.domain), d.dmarc === 'ok' ? 'good' : '');
       if (d.dmarc !== 'ok') say('p', tr('To add it, make a TXT record named {0} with this value: {1}', '_dmarc.' + d.domain, 'v=DMARC1; p=none'));
       if (d.dkim !== 'unknown') say('p', d.dkim === 'ok' ? tr('The signing record (DKIM) for {0} is in place.', d.domain) : tr('The signing record (DKIM) for {0} is missing. Your mail service shows the one to add.', d.domain), d.dkim === 'ok' ? 'good' : 'bad');
-      const service = { resend: 'Resend', postmark: 'Postmark', brevo: 'Brevo' }[c.mail];
       if (service && d.dkim === 'missing') say('p', tr('To add it: open {0}, go to its domains page, and copy each record it lists for {1} into the DNS settings of your domain. Then press Check my server again.', service, d.domain));
       if (service && d.dkim === 'unknown') say('p', tr('{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.', service, d.domain));
     }
