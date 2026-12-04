@@ -25,7 +25,7 @@ export function membersPanel(app) {
   let key = remembered(window);
   let keep = Boolean(key);
   let query = '';
-  let settings = { plans: [], notices: true };
+  let settings = { plans: [], notices: true, moderate: false };
   // Gift codes just made: shown until the next time the panel is opened.
   let fresh = '';
   const server = () => app.site.edge.adminUrl || app.site.edge.url;
@@ -87,6 +87,7 @@ export function membersPanel(app) {
       h('ul', { class: 'inbox__list' }, plans),
       button('Add a plan', () => { settings.plans.push({ plan: '', kind: 'tier', name: '' }); render(); }),
       check('Anyone can sign up', app.site.members.signup, (on) => app.update((d) => { d.members.signup = on; })),
+      check('Hold new comments until I approve them', settings.moderate, (on) => { settings.moderate = on; }),
       check('Email people when they join, when a payment fails and when their membership ends', settings.notices, (on) => { settings.notices = on; }),
       button('Save levels and plans to my server', () => guard((api) => api.post('/admin/members/settings', {
         signup: app.site.members.signup,
@@ -95,6 +96,7 @@ export function membersPanel(app) {
         tiers: app.site.members.tiers.filter((t) => t.id).map((t) => ({ id: t.id, label: t.label || t.id })),
         plans: settings.plans.filter((p) => p.plan && p.name),
         notices: settings.notices,
+        moderate: settings.moderate,
         language: app.site.meta.language,
       }), 'Saved.')),
     );
@@ -212,6 +214,36 @@ export function membersPanel(app) {
       }, 'Gift codes made. Copy them now: they are not shown again.')),
       shown,
       list.length ? h('ul', { class: 'inbox__list' }, list) : h('p', { class: 'help' }, 'No gift codes yet.'),
+    );
+  }
+
+  // ---- comments ----
+  function talk(items, api) {
+    const change = (c, status) => guard(async () => {
+      await api.post(`/admin/members/comments/${c.id}`, { status });
+      await load();
+    });
+    const rows = items.map((c) => h(
+      'li',
+      {},
+      raw(`${when(c.at)} · ${c.email} · ${c.thread} · ${tr(c.status === 'visible' ? 'Showing' : c.status === 'pending' ? 'Waiting for approval' : 'Hidden')}`),
+      h('p', {}, c.body),
+      h(
+        'div',
+        { class: 'row' },
+        c.status === 'visible' ? button('Hide', () => change(c, 'hidden'), { 'aria-label': `Hide the comment by ${c.email}` }) : button('Show', () => change(c, 'visible'), { 'aria-label': `Show the comment by ${c.email}` }),
+        button('Remove', () => guard(async () => {
+          await api.remove(`/admin/members/comments/${c.id}`);
+          await load();
+        }), { class: 'quiet', 'aria-label': `Remove the comment by ${c.email}` }),
+      ),
+    ));
+    return h(
+      'section',
+      { class: 'inbox__section' },
+      h('h4', {}, 'Comments'),
+      h('p', { class: 'help' }, 'Signed-in members can comment on a page with a Member comments section, and on posts when you switch it on in the News section. Only members see them, with a name and never an email address. Hide or remove what you do not want. Turn on “Hold new comments until I approve them” in Levels and payments.'),
+      rows.length ? h('ul', { class: 'inbox__list' }, rows) : h('p', { class: 'help' }, 'No comments yet.'),
     );
   }
 
@@ -336,9 +368,9 @@ export function membersPanel(app) {
   let current = null;
   function render() {
     if (!current) return;
-    const { api, found, log, info, presents } = current;
+    const { api, found, log, info, presents, talking } = current;
     const again = () => load();
-    body.replaceChildren(setup(info), levels(), content(), people(found, api, again), gifts(presents, api), activity(log, api));
+    body.replaceChildren(setup(info), levels(), content(), people(found, api, again), gifts(presents, api), talk(talking, api), activity(log, api));
   }
 
   async function load() {
@@ -349,10 +381,10 @@ export function membersPanel(app) {
     }
     const api = client();
     try {
-      const [info, found, log, presents] = await Promise.all([api.get('/admin/members/settings'), api.get(`/admin/members?limit=50&q=${encodeURIComponent(query)}`), api.get('/admin/members/log?limit=50'), api.get('/admin/members/gifts')]);
+      const [info, found, log, presents, talking] = await Promise.all([api.get('/admin/members/settings'), api.get(`/admin/members?limit=50&q=${encodeURIComponent(query)}`), api.get('/admin/members/log?limit=50'), api.get('/admin/members/gifts'), api.get('/admin/members/comments')]);
       remember(window, keep ? key : '');
-      settings = { plans: info.plans, notices: info.notices };
-      current = { api, found, log, info, presents: presents.items };
+      settings = { plans: info.plans, notices: info.notices, moderate: info.moderate };
+      current = { api, found, log, info, presents: presents.items, talking: talking.items };
       render();
     } catch (error) {
       fail(error);

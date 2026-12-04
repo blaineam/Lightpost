@@ -1269,6 +1269,49 @@ export function initMembers(window, enhanceScope = enhance) {
 
   for (const box of document.querySelectorAll('[data-lp-lock]')) if (saved()) open(box);
 
+  // ---- comments: for signed-in members only; the words come from the owner's server and are only ever set as text ----
+  for (const box of document.querySelectorAll('[data-lp-comments]')) {
+    const edge = box.dataset.lpEdge;
+    const thread = encodeURIComponent(box.dataset.lpThread);
+    const gate = box.querySelector('[data-lp-comments-gate]');
+    const inner = box.querySelector('[data-lp-comments-box]');
+    const listEl = box.querySelector('[data-lp-comments-list]');
+    const writing = box.querySelector('[data-lp-comment-form]');
+    const load = async () => {
+      const got = saved() ? await call(edge, 'GET', `/m/comments?thread=${thread}`) : { ok: false, status: 401, data: {} };
+      if (got.status === 401) forget();
+      gate.hidden = got.ok;
+      inner.hidden = !got.ok;
+      if (!got.ok) {
+        if (got.status !== 401) note(box, failure(), true);
+        return;
+      }
+      listEl.replaceChildren(...(got.data.items.length ? got.data.items.map((c) => {
+        const li = element('li', undefined, 'comments__item');
+        li.append(element('strong', c.name || say('A member')), ` · ${day(c.at)}`, element('p', c.body));
+        if (c.mine) {
+          const gone = Object.assign(element('button', say('Delete'), 'btn btn--ghost btn--small'), { type: 'button' });
+          gone.setAttribute('aria-label', say('Delete my comment'));
+          gone.addEventListener('click', async () => {
+            await call(edge, 'DELETE', `/m/comments/${c.id}`);
+            load();
+          });
+          li.append(gone);
+        }
+        return li;
+      }) : [element('li', say('No comments yet.'))]));
+    };
+    writing.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const got = await call(edge, 'POST', '/m/comments', { thread: decodeURIComponent(thread), body: writing.elements.body.value });
+      if (!got.ok) return note(writing, got.status === 429 ? say('Too many tries. Please wait a while.') : failure(), true);
+      writing.reset();
+      note(writing, got.data.pending ? say('Thank you. Your comment will show once it has been approved.') : '');
+      load();
+    });
+    load();
+  }
+
   // ---- the account page ----
   for (const app of document.querySelectorAll('[data-lp-app]')) {
     const edge = app.dataset.lpEdge;

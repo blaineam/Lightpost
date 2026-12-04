@@ -836,6 +836,11 @@ const RENDER = {
     return { cls: 'memberfiles', html: `<div class="wrap wrap--narrow">${sectionHead(h, s)}${list}</div>` };
   },
 
+  comments(h, s) {
+    const body = commentsMarkup(h, threadPath(h.ctx.page(h.page)));
+    return { cls: 'comments-section', html: body ? `<div class="wrap wrap--narrow">${sectionHead(h, s)}${body}</div>` : (h.ctx.editing ? '<div class="wrap wrap--narrow"><p class="empty">Set up your Lightpost server in the Grow tab. Until then, visitors will not see this section.</p></div>' : '') };
+  },
+
   memberlock(h, s) {
     for (const x of s.frames.split('\n').filter((y) => y.startsWith('https://'))) h.frames.add(x);
     for (const x of s.forms.split('\n').filter((y) => y.startsWith('https://'))) h.formHosts.add(x);
@@ -1190,6 +1195,20 @@ function structuredData(site, page, ctx, description, socialUrl, product, post) 
   return data.filter(Boolean).map((d) => `<script type="application/ld+json">${safeJson(d)}</script>`).join('');
 }
 
+/** A place for signed-in members to talk. The words are kept on the owner's own server; this is only the frame. */
+function commentsMarkup(h, thread) {
+  if (!h.edge.url) return '';
+  if (h.ctx.editing) return `<div class="comments"><h2 class="comments__title">${esc(h.t('Comments'))}</h2><p class="empty">Signed-in members read and write comments here.</p></div>`;
+  h.edge.used = true;
+  const id = `cm-${thread.replace(/[^A-Za-z0-9]/g, '').slice(0, 40)}`;
+  const account = h.accountHref();
+  const signIn = account ? ` <a class="btn btn--ghost btn--small" href="${esc(account)}" data-lp-signin>${esc(h.t('Sign in'))}</a>` : '';
+  return `<div class="comments" data-lp-comments data-lp-edge="${esc(h.edge.url)}" data-lp-thread="${esc(thread)}"><h2 class="comments__title">${esc(h.t('Comments'))}</h2><p data-lp-comments-gate hidden>${esc(h.t('Sign in to read and write comments.'))}${signIn}</p><div data-lp-comments-box hidden><ul class="comments__list" data-lp-comments-list></ul><form class="form" data-lp-comment-form><label for="${id}">${esc(h.t('Write a comment'))}</label><textarea id="${id}" name="body" rows="4" maxlength="2000" required></textarea><button class="btn" type="submit">${esc(h.t('Post comment'))}</button><p class="form__status" role="status" aria-live="polite" data-lp-note></p></form></div></div>`;
+}
+
+/** The path a page or post is reached at, the same on every visit: what its comments hang from. */
+const threadPath = (address) => new URL(address, 'https://thread.invalid').pathname;
+
 /** What stands where members-only words were taken out: a prompt to sign in, or to subscribe when the owner has a payment link. */
 function gateMarkup(h, { lock, page = false, post = false, mode, names }) {
   h.edge.used = true;
@@ -1410,7 +1429,7 @@ export function renderPost(whole, entry, ctx) {
   const link = (other, label, cls) => (other ? `<a class="${cls}" href="${esc(ctx.post(other.slug))}"><small>${esc(h.t(label))}</small><span>${esc(other.item.title)}</span></a>` : '');
   const nav = at >= 0 && list.length > 1 ? `<nav class="post-page__nav" aria-label="${esc(h.t('Posts'))}">${link(list[at + 1], 'Older post', 'post-page__prev')}${link(list[at - 1], 'Newer post', 'post-page__next')}</nav>` : '';
   const back = `<p class="detail__back"><a href="${esc(ctx.page(home))}"><span class="arrow" aria-hidden="true">&larr;</span> ${esc(h.t('Back to {0}', plainText(section.heading) || home.title))}</a></p>`;
-  const main = `<article class="section tone-plain post-page"><div class="wrap wrap--narrow">${back}<header class="post-page__head">${postMeta(h, entry)}<h1 class="detail__title">${esc(item.title)}</h1>${picture}</header>${postBody(h, item, slug)}${tags.length ? `<ul class="post__tags" aria-label="${esc(h.t('Tags'))}">${tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${nav}</div></article>`;
+  const main = `<article class="section tone-plain post-page"><div class="wrap wrap--narrow">${back}<header class="post-page__head">${postMeta(h, entry)}<h1 class="detail__title">${esc(item.title)}</h1>${picture}</header>${postBody(h, item, slug)}${tags.length ? `<ul class="post__tags" aria-label="${esc(h.t('Tags'))}">${tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${nav}${section.comments ? commentsMarkup(h, threadPath(ctx.post(slug))) : ''}</div></article>`;
   return shell(h, {
     title: `${item.title} · ${site.meta.name}`,
     description: postSummary(item),

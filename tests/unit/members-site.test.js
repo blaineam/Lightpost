@@ -245,3 +245,34 @@ test('links, products, embeds and forms inside locked content are written for wh
   assert.match(stubs[2].frames, /^https:\/\//);
   assert.equal(stubs[3].forms, 'https://forms.example');
 });
+
+test('comments: a section on a page and a switch on posts give a frame that names its own page, and the runtime is included', async () => {
+  const site = normalizeSite({
+    meta: { name: 'Rosa', language: 'en', description: 'x', url: 'https://rosa.example/' }, edge: { url: EDGE },
+    pages: [
+      { id: 'home', title: 'Home', sections: [{ type: 'posts', id: 'p1', comments: true, items: [{ title: 'Hello', date: '2026-11-10', summary: 's', body: 'Words.' }] }] },
+      { id: 'talk', title: 'Talk', slug: 'talk', sections: [{ type: 'comments', id: 'c1', heading: 'Chat' }] },
+      { id: 'acc', title: 'Account', slug: 'account', sections: [{ type: 'account', id: 'a1' }] },
+    ],
+  });
+  const { files } = await buildSite(site, { read });
+  const html = (path) => files.get(path);
+  const post = html([...files.keys()].find((k) => /post\/hello\/index\.html$/.test(k)));
+  assert.match(post, /data-lp-comments data-lp-edge="https:\/\/lightpost-edge\.rosa\.workers\.dev" data-lp-thread="\/post\/hello\/"/);
+  assert.match(post, /<textarea id="cm-posthello" name="body" rows="4" maxlength="2000" required>/);
+  assert.match(post, /<label for="cm-posthello">Write a comment<\/label>/);
+  assert.match(post, /data-lp-signin/);
+  assert.match(html('talk/index.html'), /data-lp-thread="\/talk\/"/);
+  const script = (all) => [...all].find(([k]) => /^assets\/site\.[0-9a-f]+\.js$/.test(k))[1];
+  assert.ok(script(files).includes('initMembers(window, enhance);'), 'a site with comments carries the members runtime');
+  // Without a server there is nothing to show; in the editor it says what it is.
+  const none = normalizeSite({ ...site, edge: { url: '' } });
+  assert.doesNotMatch(renderPage(none, none.pages[1], { asset: (p) => p, page: () => '/talk/' }), /data-lp-comments/);
+  const editing = renderPage(site, site.pages[1], { asset: (p) => p, page: () => '/talk/', editing: true });
+  assert.match(editing, /Signed-in members read and write comments here/);
+  const editingNone = renderPage(none, none.pages[1], { asset: (p) => p, page: () => '/talk/', editing: true });
+  assert.match(editingNone, /Set up your Lightpost server/);
+  // A site without them carries none of it.
+  const plain = normalizeSite({ ...site, pages: [{ id: 'home', title: 'Home', sections: [{ type: 'text', id: 't', heading: 'Hi', body: 'x' }] }] });
+  assert.ok(!script((await buildSite(plain, { read })).files).includes('initMembers(window, enhance);'));
+});

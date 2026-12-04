@@ -137,4 +137,13 @@ export const MIGRATIONS = [
     name: '0028_rsvp_seats',
     statements: ["ALTER TABLE rsvps ADD COLUMN seat TEXT NOT NULL DEFAULT ''"],
   },
+  {
+    // Members-only comments on a page or a post: who said what, and whether the owner has let it show.
+    name: '0029_member_comments',
+    statements: [
+      "CREATE TABLE member_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, thread TEXT NOT NULL, member_id INTEGER NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'visible')",
+      'CREATE INDEX member_comments_by_thread ON member_comments (thread, status, id)',
+      'CREATE INDEX member_comments_by_member ON member_comments (member_id)',
+    ],
+  },
 ];

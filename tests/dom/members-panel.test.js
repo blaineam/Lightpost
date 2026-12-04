@@ -22,6 +22,7 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
     members: { items: [person(), person({ id: 2, email: 'bob@example.com', name: '', status: 'blocked', seen: 0, access: [] })], total: 2 },
     log: { items: [{ id: 1, at: 1700000000000, memberId: 1, email: 'ann@example.com', what: 'view', target: 's-x' }] },
     content: { items: [{ id: 'old-one' }] },
+    talk: { items: [{ id: 11, thread: '/blog/post/a/', body: 'Nice post', at: 1700000000000, status: 'visible', email: 'ann@example.com' }, { id: 12, thread: '/talk/', body: 'Hold me', at: 1700000000000, status: 'pending', email: 'bob@example.com' }, { id: 13, thread: '/talk/', body: 'Rude', at: 1700000000000, status: 'hidden', email: 'bob@example.com' }] },
     gifts: { items: [{ id: 5, kind: 'tier', name: 'plus', days: 30, note: '', created: 1, expires: 0, redeemed: 0, by: '' }, { id: 6, kind: 'group', name: 'club', days: 0, note: '', created: 1, expires: 0, redeemed: 7, by: 'bea@example.com' }, { id: 7, kind: 'product', name: 'book', days: 1, note: '', created: 1, expires: 5, redeemed: 0, by: '' }] },
     bytes: new Uint8Array(600_000).fill(7),
     ...answers,
@@ -37,6 +38,7 @@ function setup({ site: extra = {}, noKey = false, answers = {}, files = [] } = {
     if (path.startsWith('/admin/members?')) return reply(state.members);
     if (path.startsWith('/admin/members/log')) return reply(state.log);
     if (path === '/admin/members/test-mail') return reply({ ok: true, configured: true, sent: state.mailSent !== false });
+    if (path === '/admin/members/comments' && init.method === 'GET') return reply(state.talk);
     if (path === '/admin/members/gifts' && init.method === 'GET') return reply(state.gifts);
     if (path === '/admin/members/gifts' && init.method === 'POST') return reply({ ok: true, codes: ['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF'] }, { status: 201 });
     if (path === '/admin/members/content' && init.method === 'GET') return reply(state.content);
@@ -89,7 +91,7 @@ test('opening shows what is set up, the levels, the people and who opened what',
   assert.match(text, /2 in all/);
   assert.match(text, /view s-x/);
   assert.equal(t.seen[0].auth, undefined);
-  assert.deepEqual(t.seen.map((s) => s.path), ['/admin/members/settings', '/admin/members?limit=50&q=', '/admin/members/log?limit=50', '/admin/members/gifts']);
+  assert.deepEqual(t.seen.map((s) => s.path), ['/admin/members/settings', '/admin/members?limit=50&q=', '/admin/members/log?limit=50', '/admin/members/gifts', '/admin/members/comments']);
   const without = setup({ answers: { settings: { signup: true, plans: [], mail: false, stripe: false, gumroad: false, hook: false } } });
   await without.open();
   assert.match(without.text(), /Sign-in links are sent by email/);
@@ -402,4 +404,27 @@ test('a test email says whether the mail service took it, and is offered only wh
   const none = setup({ answers: { settings: { signup: true, plans: [], mail: false, stripe: false, gumroad: false, hook: false } } });
   await none.open();
   assert.equal(none.panel.querySelector('[aria-label="Send a test email to"]'), null);
+});
+
+test('comments: the owner sees them with who and where, hides, shows and removes, and can hold new ones for approval', async () => {
+  const t = setup();
+  await t.open();
+  const text = t.text();
+  assert.match(text, /ann@example\.com · \/blog\/post\/a\/ · Showing/);
+  assert.match(text, /bob@example\.com · \/talk\/ · Waiting for approval/);
+  assert.match(text, /Rude/);
+  t.panel.querySelector('[aria-label="Hide the comment by ann@example.com"]').click();
+  await until(() => t.seen.some((s) => s.path === '/admin/members/comments/11' && s.body.status === 'hidden'), 'hidden');
+  t.panel.querySelectorAll('[aria-label="Show the comment by bob@example.com"]')[0].click();
+  await until(() => t.seen.some((s) => s.path === '/admin/members/comments/12' && s.body.status === 'visible'), 'shown');
+  t.panel.querySelector('[aria-label="Remove the comment by ann@example.com"]').click();
+  await until(() => t.seen.some((s) => s.method === 'DELETE' && s.path === '/admin/members/comments/11'), 'removed');
+  const box = [...t.panel.querySelectorAll('label.check')].find((l) => l.textContent === 'Hold new comments until I approve them').querySelector('input');
+  box.checked = true;
+  box.dispatchEvent(new t.window.Event('change'));
+  t.press('Save levels and plans to my server');
+  await until(() => t.seen.some((s) => s.path === '/admin/members/settings' && s.method === 'POST' && s.body.moderate === true), 'saved');
+  const none = setup({ answers: { talk: { items: [] } } });
+  await none.open();
+  assert.match(none.text(), /No comments yet/);
 });

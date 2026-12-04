@@ -892,6 +892,11 @@ a.card__row:hover .card__title{text-decoration:underline}
 .gate__actions{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center}
 .paywall{border-top:1px solid var(--line);padding-top:1.5rem;text-align:center}
 .member-gate .empty{text-align:center}
+.comments{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+.comments__title{margin:0 0 1rem}
+.comments__list{list-style:none;padding:0;margin:0 0 1.5rem;display:grid;gap:1rem}
+.comments__item p{margin:.25rem 0 .5rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.comments textarea{width:100%;box-sizing:border-box;font:inherit}
 @media (max-width:520px){.account .form .btn{width:100%}}
 .unlock__grid{display:grid;gap:clamp(2rem,5vw,4.5rem);align-items:center}
 @media (min-width:900px){.unlock__grid{grid-template-columns:.85fr 1.15fr}}

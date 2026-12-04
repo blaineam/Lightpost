@@ -497,3 +497,62 @@ test('a lesson opens with a button to mark it done, which keeps its state, and t
   await tick(20);
   assert.equal(none.q('[data-lp-progress]').closest('section').hidden, true, 'nothing done: nothing to show');
 });
+
+const COMMENTS_SITE = normalizeSite({ edge: { url: EDGE }, pages: [{ id: 'talk', title: 'Talk', slug: 'talk', sections: [{ type: 'comments', id: 'c1', heading: 'Talk' }] }, { id: 'acc', title: 'Account', slug: 'account', sections: [{ type: 'account', id: 'a1' }] }] });
+const COMMENTS_HTML = renderPage(COMMENTS_SITE, COMMENTS_SITE.pages[0], { asset: (p) => p, page: () => '/talk/' });
+
+test('comments: signed-out visitors are asked to sign in, members read and write, and words are only ever text', async () => {
+  const out = setup({ html: COMMENTS_HTML });
+  await tick(20);
+  assert.equal(out.q('[data-lp-comments-gate]').hidden, false);
+  assert.equal(out.q('[data-lp-comments-box]').hidden, true);
+  assert.equal(out.calls.filter((c) => c.path.startsWith('/m/comments')).length, 0, 'nothing is asked of the server');
+  assert.equal(out.q('[data-lp-comments-gate] a').getAttribute('href') !== null, true);
+
+  let items = [{ id: 1, name: 'Bea', body: '<img src=x onerror=alert(1)>', at: 1700000000000, mine: false }, { id: 2, name: '', body: 'Mine', at: 1700000000000, mine: true }];
+  let moderated = false;
+  const posted = [];
+  const server = { reply: (path, method, body) => {
+    if (path.startsWith('/m/comments') && method === 'GET') return [200, { items, moderated }];
+    if (path === '/m/comments' && method === 'POST') { posted.push(body); return body.body === 'slow down' ? [429, {}] : body.body === 'broken' ? [500, {}] : [201, { ok: true, pending: moderated }]; }
+    if (path === '/m/comments/2' && method === 'DELETE') { items = items.filter((c) => c.id !== 2); return [200, { ok: true }]; }
+    return null;
+  } };
+  const t = setup({ html: COMMENTS_HTML, session: SIGNED_IN, server });
+  await until(() => t.q('[data-lp-comments-list] li'), 'listed');
+  assert.equal(t.q('[data-lp-comments-box]').hidden, false);
+  assert.equal(t.q('[data-lp-comments-gate]').hidden, true);
+  assert.ok(t.calls.some((c) => c.path === '/m/comments?thread=%2Ftalk%2F'), 'its own page is the thread');
+  assert.equal(t.doc.querySelectorAll('[data-lp-comments-list] img').length, 0, 'markup in a comment stays text');
+  assert.match(t.q('[data-lp-comments-list]').textContent, /<img src=x onerror=alert\(1\)>/);
+  assert.match(t.q('[data-lp-comments-list]').textContent, /A member/, 'a nameless member is just a member');
+  assert.equal(t.doc.querySelectorAll('[data-lp-comments-list] button').length, 1, 'only their own can be deleted');
+
+  t.set('[data-lp-comment-form] [name=body]', 'Hello there');
+  t.submit('[data-lp-comment-form]');
+  await until(() => posted.length === 1, 'posted');
+  assert.deepEqual(posted[0], { thread: '/talk/', body: 'Hello there' });
+  await until(() => t.q('[data-lp-comment-form] [name=body]').value === '', 'the box is cleared');
+  moderated = true;
+  t.set('[data-lp-comment-form] [name=body]', 'Needs approval');
+  t.submit('[data-lp-comment-form]');
+  await until(() => /approved/.test(t.q('[data-lp-comment-form] [data-lp-note]').textContent), 'held for approval');
+  t.set('[data-lp-comment-form] [name=body]', 'slow down');
+  t.submit('[data-lp-comment-form]');
+  await until(() => /Too many tries/.test(t.q('[data-lp-comment-form] [data-lp-note]').textContent), 'limited');
+  t.set('[data-lp-comment-form] [name=body]', 'broken');
+  t.submit('[data-lp-comment-form]');
+  await until(() => /Something went wrong/.test(t.q('[data-lp-comment-form] [data-lp-note]').textContent), 'failed');
+  t.click('[data-lp-comments-list] button');
+  await until(() => t.calls.some((c) => c.method === 'DELETE' && c.path === '/m/comments/2'), 'deleted');
+  await until(() => t.doc.querySelectorAll('[data-lp-comments-list] button').length === 0, 'gone from the list');
+
+  const empty = setup({ html: COMMENTS_HTML, session: SIGNED_IN, server: { reply: (path) => (path.startsWith('/m/comments') ? [200, { items: [] }] : null) } });
+  await until(() => /No comments yet/.test(empty.q('[data-lp-comments-list]').textContent), 'empty');
+  // A session that has ended is dropped, and the visitor is asked to sign in again.
+  const ended = setup({ html: COMMENTS_HTML, session: SIGNED_IN, server: { reply: (path) => (path.startsWith('/m/comments') ? [401, {}] : null) } });
+  await until(() => ended.q('[data-lp-comments-gate]').hidden === false, 'asked to sign in');
+  assert.equal(ended.window.localStorage.getItem('lightpost-member'), null);
+  const down = setup({ html: COMMENTS_HTML, session: SIGNED_IN, server: { reply: (path) => (path.startsWith('/m/comments') ? [500, {}] : null) } });
+  await until(() => /Something went wrong/.test(down.q('[data-lp-comments] [data-lp-note]')?.textContent ?? ''), 'trouble said');
+});

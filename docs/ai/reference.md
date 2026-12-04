@@ -208,6 +208,7 @@ Posts with a page of their own each, a list, a feed people can follow and search
 - `show`: one of `all` `3` `6` `12`. Show on this page.
 - `dates`: true or false. Show the date and who wrote it.
 - `feed`: true or false. Offer a feed people can follow (RSS).
+- `comments`: true or false. Let signed-in members comment on each post.
 - `items`: list of. Posts.
   - `title`: text. Title.
   - `date`: text. Date.
@@ -668,6 +669,13 @@ A list of files to download. Set “Who can see this” to keep them for members
 - `items`: list of. Files. At most 50.
   - `label`: text. Name.
   - `file`: file. The file.
+
+### `comments`: Member comments
+
+Signed-in members read and write comments on this page. You can hide or remove any of them. Needs your own Lightpost server and an account page.
+
+- `heading`: text. Heading.
+- `intro`: text (may have new lines). Short introduction.
 
 ### `memberlock`: Members-only section
 

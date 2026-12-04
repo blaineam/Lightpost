@@ -526,7 +526,7 @@ test('import and export members as a spreadsheet: safe cells, repeat-proof, hone
 test('settings: levels in order, plans that grant access, and what is set up', real, async () => {
   const { admin, json } = await setup({ MAIL_PROVIDER: 'resend', MAIL_KEY: 'k', MAIL_FROM: 'a@b.example', GUMROAD_SECRET: undefined, HOOK_SECRET: undefined });
   const empty = await json(await admin('GET', '/admin/members/settings'));
-  assert.deepEqual(empty, { signup: true, accountPath: '/account/', siteName: '', tiers: [], plans: [], language: 'en', notices: true, mail: true, mailer: 'resend', stripe: true, gumroad: false, hook: false });
+  assert.deepEqual(empty, { signup: true, accountPath: '/account/', siteName: '', tiers: [], plans: [], language: 'en', notices: true, moderate: false, mail: true, mailer: 'resend', stripe: true, gumroad: false, hook: false });
   const saved = await admin('POST', '/admin/members/settings', { signup: false, accountPath: '/members/', siteName: 'Rosa', tiers: [{ id: 'free', label: 'Free' }, { id: 'gold-club', label: 'Club' }], plans: [{ plan: 'price_1ABC', kind: 'tier', name: 'gold-club' }] });
   assert.equal(saved.status, 200);
   const now = await json(await admin('GET', '/admin/members/settings'));
@@ -1131,4 +1131,75 @@ test('people whose fixed-term access is about to end are told once, and subscrip
   assert.equal(await expiring({ ...env, MAIL_PROVIDER: '' }, NOW, fetch), 0);
   assert.equal(await expiring({ ...env, SITE_ORIGINS: '' }, NOW, fetch), 0);
   assert.equal(await expiring({}, NOW, fetch), 0);
+});
+
+test('members-only comments: signed-in members read and write, the owner moderates, and nothing shows an address', real, async () => {
+  const { admin, call, signIn, json, env, time } = await setup();
+  const ann = await signIn('ann@example.com');
+  await ann.me('POST', '/m/me', { name: 'Ann' });
+  const bo = await signIn('bo@example.com');
+  const thread = '/blog/post/hello/';
+  const list = async (who, path = thread) => json(await who.me('GET', `/m/comments?thread=${encodeURIComponent(path)}`));
+  // Signed out: nothing, not even that a thread exists.
+  assert.equal((await call('GET', `/m/comments?thread=${encodeURIComponent(thread)}`)).status, 401);
+  assert.equal((await call('POST', '/m/comments', { body: { thread, body: 'hi' } })).status, 401);
+  assert.deepEqual(await list(ann), { moderated: false, items: [] });
+
+  assert.deepEqual(await json(await ann.me('POST', '/m/comments', { thread, body: '  A first <b>comment</b>  ' })), { ok: true, pending: false });
+  const seen = (await list(bo)).items;
+  assert.deepEqual(seen.map((c) => [c.name, c.body, c.mine]), [['Ann', 'A first <b>comment</b>', false]]);
+  assert.ok(!JSON.stringify(seen).includes('ann@example.com'), 'a name, never an address');
+  assert.equal((await list(ann)).items[0].mine, true);
+  assert.deepEqual((await list(bo, '/other/')).items, [], 'each page has its own thread');
+
+  for (const body of [{ thread, body: '   ' }, { thread, body: 'x'.repeat(2001) }, { thread: 'no-slash', body: 'x' }, { thread: '/a//b/', body: 'x' }, { body: 'x' }, { thread, body: 5 }]) {
+    assert.equal((await ann.me('POST', '/m/comments', body)).status, 400, JSON.stringify(body).slice(0, 50));
+  }
+  assert.equal((await ann.me('GET', '/m/comments?thread=nope')).status, 400);
+
+  // Members can take down their own comment, and only their own.
+  const id = seen[0].id;
+  await bo.me('DELETE', `/m/comments/${id}`);
+  assert.equal((await list(ann)).items.length, 1);
+  await ann.me('DELETE', `/m/comments/${id}`);
+  assert.equal((await list(ann)).items.length, 0);
+
+  // The owner can hide, restore and remove; blocked people's comments stop showing.
+  await ann.me('POST', '/m/comments', { thread, body: 'Second' });
+  const all = (await json(await admin('GET', '/admin/members/comments'))).items;
+  assert.deepEqual([all[0].body, all[0].email, all[0].status, all[0].thread], ['Second', 'ann@example.com', 'visible', thread]);
+  await admin('POST', `/admin/members/comments/${all[0].id}`, { status: 'hidden' });
+  assert.equal((await list(bo)).items.length, 0);
+  assert.equal((await json(await admin('GET', '/admin/members/comments?status=hidden'))).items.length, 1);
+  assert.equal((await json(await admin('GET', '/admin/members/comments?status=visible'))).items.length, 0);
+  await admin('POST', `/admin/members/comments/${all[0].id}`, { status: 'visible' });
+  assert.equal((await list(bo)).items.length, 1);
+  assert.equal((await admin('POST', `/admin/members/comments/${all[0].id}`, { status: 'weird' })).status, 400);
+  const annId = (await env.DB.prepare("SELECT id FROM members WHERE email = 'ann@example.com'").first()).id;
+  await admin('POST', `/admin/members/${annId}`, { status: 'blocked' });
+  assert.equal((await list(bo)).items.length, 0, 'a blocked member is not heard');
+  await admin('POST', `/admin/members/${annId}`, { status: 'active' });
+
+  const cy = await signIn('cy@example.com');
+  // Moderation holds new comments until the owner lets them show.
+  await admin('POST', '/admin/members/settings', { moderate: true });
+  assert.deepEqual(await json(await bo.me('POST', '/m/comments', { thread, body: 'Held back' })), { ok: true, pending: true });
+  assert.ok(!(await list(cy)).items.some((c) => c.body === 'Held back'));
+  assert.equal((await list(cy)).moderated, true);
+  const waiting = (await json(await admin('GET', '/admin/members/comments?status=pending'))).items;
+  assert.equal(waiting.length, 1);
+  await admin('POST', `/admin/members/comments/${waiting[0].id}`, { status: 'visible' });
+  assert.ok((await list(cy)).items.some((c) => c.body === 'Held back'));
+  await admin('DELETE', `/admin/members/comments/${waiting[0].id}`);
+  assert.ok(!(await list(cy)).items.some((c) => c.body === 'Held back'));
+
+  // Twenty an hour, the data export carries their own, and erasing the account takes them.
+  await admin('POST', '/admin/members/settings', { moderate: false });
+  for (let i = 0; i < 20; i++) await bo.me('POST', '/m/comments', { thread, body: `n${i}` });
+  assert.equal((await bo.me('POST', '/m/comments', { thread, body: 'too many' })).status, 429);
+  time.now += 61 * 60_000;
+  assert.equal((await bo.me('POST', '/m/comments', { thread, body: 'later' })).status, 201);
+  assert.ok((await json(await bo.me('GET', '/m/export'))).comments.some((c) => c.text === 'later'));
+  await bo.me('DELETE', '/m/me', { confirm: true });
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM member_comments WHERE body LIKE 'n%' OR body = 'later'").first()).n, 0);
 });

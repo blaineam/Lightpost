@@ -1536,7 +1536,7 @@ const MEMBER_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const NAME = /^[a-z0-9][a-z0-9-]{0,29}$/;
 const ACCESS_KINDS = ['tier', 'group', 'product'];
 
-Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60, redeem: 20, giftfail: 10 });
+Object.assign(LIMITS, { login: 10, mail: 5, verify: 20, pwfail: 10, mread: 240, mwrite: 60, hook: 600, content: 300, feed: 60, redeem: 20, giftfail: 10, comments: 120 });
 Object.assign(MAX, { member: 5_000, hook: 200_000, content: 800_000, import: 400_000 });
 
 export const MEMBER_SQL = {
@@ -1554,7 +1554,7 @@ export const MEMBER_SQL = {
   MEMBER_DELETE: 'DELETE FROM members WHERE id = ?',
   MEMBER_ERASE: [
     'DELETE FROM member_access WHERE member_id = ?', 'DELETE FROM member_logins WHERE member_id = ?', 'DELETE FROM member_sessions WHERE member_id = ?',
-    'DELETE FROM member_orders WHERE member_id = ?', 'DELETE FROM member_subs WHERE member_id = ?', 'DELETE FROM member_log WHERE member_id = ?', 'DELETE FROM member_progress WHERE member_id = ?',
+    'DELETE FROM member_orders WHERE member_id = ?', 'DELETE FROM member_subs WHERE member_id = ?', 'DELETE FROM member_log WHERE member_id = ?', 'DELETE FROM member_progress WHERE member_id = ?', 'DELETE FROM member_comments WHERE member_id = ?',
     // A redeemed code stays used, with nobody's id on it.
     'UPDATE member_gifts SET redeemed_by = -1 WHERE redeemed_by = ?',
   ],
@@ -1608,6 +1608,14 @@ export const MEMBER_SQL = {
   EXPIRING_DUE: "SELECT a.member_id, m.email FROM member_access a JOIN members m ON m.id = a.member_id WHERE a.until > ? AND a.until <= ? AND a.reminded != a.until AND a.source IN ('manual', 'gift', 'import') AND m.status != 'blocked' GROUP BY a.member_id ORDER BY MIN(a.until) LIMIT 50",
   EXPIRING_SOONEST: "SELECT MIN(until) AS until FROM member_access WHERE member_id = ? AND until > ? AND until <= ? AND reminded != until AND source IN ('manual', 'gift', 'import')",
   EXPIRING_MARK: "UPDATE member_access SET reminded = until WHERE member_id = ? AND until > ? AND until <= ? AND source IN ('manual', 'gift', 'import')",
+  COMMENTS_OF: "SELECT c.id, c.member_id, c.body, c.at, m.name FROM member_comments c JOIN members m ON m.id = c.member_id WHERE c.thread = ? AND c.status = 'visible' AND m.status != 'blocked' ORDER BY c.id LIMIT 300",
+  COMMENT_ADD: 'INSERT INTO member_comments (thread, member_id, body, at, status) VALUES (?, ?, ?, ?, ?)',
+  COMMENT_RECENT: 'SELECT COUNT(*) AS n FROM member_comments WHERE member_id = ? AND at > ?',
+  COMMENT_OWN_DELETE: 'DELETE FROM member_comments WHERE id = ? AND member_id = ?',
+  COMMENTS_MINE: 'SELECT thread, body, at, status FROM member_comments WHERE member_id = ? ORDER BY id DESC LIMIT 500',
+  COMMENTS_ADMIN: 'SELECT c.id, c.thread, c.body, c.at, c.status, m.email FROM member_comments c LEFT JOIN members m ON m.id = c.member_id WHERE (? = \'\' OR c.status = ?) ORDER BY c.id DESC LIMIT ?',
+  COMMENT_STATUS: 'UPDATE member_comments SET status = ? WHERE id = ?',
+  COMMENT_DELETE: 'DELETE FROM member_comments WHERE id = ?',
   GIFT_ADD: 'INSERT INTO member_gifts (code_hash, kind, name, days, note, created, expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
   GIFT_TAKE: 'UPDATE member_gifts SET redeemed_by = ?, redeemed_at = ? WHERE code_hash = ? AND redeemed_by = 0 AND (expires = 0 OR expires > ?) RETURNING id, kind, name, days',
   GIFT_LIST: 'SELECT g.id, g.kind, g.name, g.days, g.note, g.created, g.expires, g.redeemed_by, g.redeemed_at, m.email AS redeemer FROM member_gifts g LEFT JOIN members m ON m.id = g.redeemed_by ORDER BY g.id DESC LIMIT 200',
@@ -1830,6 +1838,7 @@ async function settings(env) {
     plans: json(found.plans, []),
     language: lang(found.language),
     notices: found.notices !== 'off',
+    moderate: found.moderate === 'on',
   };
 }
 
@@ -2121,6 +2130,7 @@ const memberExport = signedIn(async ({ request, env, member, now }) => {
     access: (await rows(env, SQL.ACCESS_OF, member.id)).map((a) => ({ kind: a.kind, name: a.name, until: day(a.until), from: a.source })),
     orders: (await rows(env, SQL.ORDERS_OF, member.id)).map((o) => ({ title: o.title, amount: o.amount, currency: o.currency, status: o.status, at: day(o.at) })),
     subscriptions: (await rows(env, SQL.SUBS_OF, member.id)).map((s) => ({ plan: s.plan, status: s.status, renews: day(s.renews), endsAtPeriodEnd: s.cancel_at_end === 1, since: day(s.at) })),
+    comments: (await rows(env, SQL.COMMENTS_MINE, member.id)).map((c) => ({ page: c.thread, text: c.body, at: day(c.at), shown: c.status === 'visible' })),
     lessonsDone: (await rows(env, SQL.PROGRESS_OF, member.id)).map((p) => ({ title: p.title, at: day(p.at) })),
     activity: (await rows(env, SQL.LOG_LIST, member.id, member.id, '', '', 200)).map((l) => ({ at: day(l.at), what: l.what, target: l.target })),
   }, { 'content-disposition': 'attachment; filename="my-data.json"' }];
@@ -2443,6 +2453,56 @@ async function memberWebhook({ request, env, ctx, now, params, fetch }) {
   return [200, { ok: true, received: Boolean(ev) }];
 }
 
+// ---- comments --------------------------------------------------------------------------
+
+const COMMENT_MAX = 2000;
+const COMMENT_PER_HOUR = 20;
+const threadOf = (value) => pathOf(value, null) ?? fail(400, 'bad_request');
+
+/** The visible comments on a page or post, for signed-in members only. Names, never addresses. */
+const memberComments = signedIn(async ({ request, env, member, url, now }) => {
+  await limit(request, env, now, 'comments');
+  const found = await rows(env, SQL.COMMENTS_OF, threadOf(url.searchParams.get('thread')));
+  const sets = await settings(env);
+  return [200, { moderated: sets.moderate, items: found.map((c) => ({ id: c.id, name: c.name || '', body: c.body, at: c.at, mine: c.member_id === member.id })) }];
+});
+
+/** Add a comment. When the owner moderates, it waits to be approved; the member is told either way. */
+const memberCommentAdd = signedIn(async ({ request, env, member, now }) => {
+  const data = await readBody(request, MAX.member);
+  await limit(request, env, now, 'mwrite');
+  const thread = threadOf(data.thread);
+  const body = str(data.body, COMMENT_MAX).trim();
+  if (!body) fail(400, 'bad_request');
+  if ((await one(env, SQL.COMMENT_RECENT, member.id, now - HOUR)).n >= COMMENT_PER_HOUR) fail(429, 'rate_limited', { 'retry-after': '3600' });
+  const waiting = (await settings(env)).moderate;
+  await run(env, SQL.COMMENT_ADD, thread, member.id, body, now, waiting ? 'pending' : 'visible');
+  return [201, { ok: true, pending: waiting }];
+});
+
+const memberCommentDelete = signedIn(async ({ request, env, member, params, now }) => {
+  await limit(request, env, now, 'mwrite');
+  await run(env, SQL.COMMENT_OWN_DELETE, Number(params.id), member.id);
+  return [200, { ok: true }];
+});
+
+async function adminComments({ env, url }) {
+  const status = ['visible', 'pending', 'hidden'].includes(url.searchParams.get('status')) ? url.searchParams.get('status') : '';
+  return [200, { items: (await rows(env, SQL.COMMENTS_ADMIN, status, status, count(url, 100))).map((c) => ({ id: c.id, thread: c.thread, body: c.body, at: c.at, status: c.status, email: c.email ?? '' })) }];
+}
+
+async function adminCommentSet({ request, env, params }) {
+  const data = await readBody(request, MAX.admin);
+  if (!['visible', 'hidden'].includes(data.status)) fail(400, 'bad_request');
+  await run(env, SQL.COMMENT_STATUS, data.status, Number(params.id));
+  return [200, { ok: true }];
+}
+
+async function adminCommentDelete({ env, params }) {
+  await run(env, SQL.COMMENT_DELETE, Number(params.id));
+  return [200, { ok: true }];
+}
+
 // ---- gift codes -----------------------------------------------------------------------
 
 const GIFT_LETTERS = 12;
@@ -2670,6 +2730,7 @@ async function adminSaveSettings({ request, env }) {
   if (data.accountPath !== undefined) puts.push(['accountPath', pathOf(data.accountPath, null) ?? fail(400, 'bad_request')]);
   if (data.siteName !== undefined) puts.push(['siteName', str(data.siteName, 100, { optional: true })]);
   if (data.notices !== undefined) puts.push(['notices', data.notices === false ? 'off' : 'on']);
+  if (data.moderate !== undefined) puts.push(['moderate', data.moderate === true ? 'on' : 'off']);
   if (data.language !== undefined) puts.push(['language', lang(data.language)]);
   if (data.tiers !== undefined) {
     if (!Array.isArray(data.tiers) || data.tiers.length > 20) fail(400, 'bad_request');
@@ -2748,6 +2809,9 @@ const MEMBER_ROUTES = [
   { method: 'POST', path: P('/m/subscriptions/(?<id>\\d{1,15})/portal'), run: subPortal },
   { method: 'POST', path: P('/m/redeem'), run: memberRedeem },
   { method: 'GET', path: P('/m/export'), run: memberExport },
+  { method: 'GET', path: P('/m/comments'), run: memberComments },
+  { method: 'POST', path: P('/m/comments'), run: memberCommentAdd },
+  { method: 'DELETE', path: P('/m/comments/(?<id>\\d{1,15})'), run: memberCommentDelete },
   { method: 'GET', path: P('/m/progress'), run: memberProgress },
   { method: 'POST', path: P('/m/progress'), run: memberProgressSet },
   { method: 'GET', path: P('/m/c/(?<id>[A-Za-z0-9][A-Za-z0-9_.-]{0,79})'), run: memberContent },
@@ -2766,6 +2830,9 @@ const MEMBER_ROUTES = [
   { method: 'GET', path: P('/admin/members/gifts'), admin: true, run: adminGiftList },
   { method: 'DELETE', path: P('/admin/members/gifts/(?<id>\\d{1,15})'), admin: true, run: adminGiftDelete },
   { method: 'POST', path: P('/admin/members/test-mail'), admin: true, run: adminTestMail },
+  { method: 'GET', path: P('/admin/members/comments'), admin: true, run: adminComments },
+  { method: 'POST', path: P('/admin/members/comments/(?<id>\\d{1,15})'), admin: true, run: adminCommentSet },
+  { method: 'DELETE', path: P('/admin/members/comments/(?<id>\\d{1,15})'), admin: true, run: adminCommentDelete },
   { method: 'GET', path: P('/admin/members/log'), admin: true, run: adminLog },
   { method: 'GET', path: P('/admin/members/content'), admin: true, run: adminContentList },
   { method: 'PUT', path: P('/admin/members/content/(?<id>[^/]{1,80})'), admin: true, run: adminContentPut },

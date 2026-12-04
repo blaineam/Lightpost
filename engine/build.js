@@ -93,7 +93,7 @@ export async function buildSite(input, { read, readFont = async () => null, base
   if (hidden) {
     throw new Error(`“${hidden}” is members-only but is not yet kept on your server. Open it in the editor, send it to your server from the Members panel and save again. Nothing was published.`);
   }
-  const members = site.pages.some((p) => p.sections.some((s) => ['account', 'memberlock', 'memberfiles'].includes(s.type)));
+  const members = site.pages.some((p) => p.sections.some((s) => ['account', 'memberlock', 'memberfiles', 'comments'].includes(s.type) || (s.type === 'posts' && s.comments)));
   const locks = site.pages.some((p) => p.protected || p.sections.some((s) => s.type === 'unlock'));
   const cheer = cheerConfig(site.cheer, siteText(site.meta.language));
   const events = usesEvents(site);

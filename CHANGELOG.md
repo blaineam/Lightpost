@@ -13,6 +13,14 @@
 ## A last day for a survey
 
 - A survey can have a **Last day to answer** (year-month-day), as a poll already could. After it the page says "This survey is closed." instead of showing the questions. As for polls, the day is checked in the visitor's browser, so it is a courtesy, not a lock. Wording in all nine languages.
+## Members-only comments
+
+- A new **Member comments** section for any page, and a switch on News sections to let signed-in members comment on each post. Only
+  signed-in members see or write comments, by name and never by email address, and the words live on your own server, not in the
+  published page. Members can delete their own; 20 an hour each.
+- You moderate from the members panel: see who wrote what and where, hide, show or remove any, and optionally **hold new comments
+  until I approve them**. Blocked members stop being heard. Comments are in a member's data download and go with their account.
+  Migration `0029_member_comments`. Translated into all nine languages, with edge, page and panel tests.
 
 ## Seats and tables for RSVPs
 

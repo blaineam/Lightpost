@@ -199,6 +199,7 @@ export const SECTIONS = {
       select('show', 'Show on this page', [['all', 'Every post'], ['3', 'The newest 3'], ['6', 'The newest 6'], ['12', 'The newest 12']], { help: 'Every post always has its own page, and “All posts” lists them all.' }),
       toggle('dates', 'Show the date and who wrote it', true),
       toggle('feed', 'Offer a feed people can follow (RSS)', true),
+      toggle('comments', 'Let signed-in members comment on each post', false),
       list('items', 'Posts', 'post', [
         text('title', 'Title'),
         text('date', 'Date', { placeholder: '2027-06-14', help: 'Year-month-day. A post dated in the future stays hidden until the first time you publish on or after that day.' }),
@@ -610,6 +611,11 @@ export const SECTIONS = {
       list('items', 'Files', 'file', [text('label', 'Name'), f('file', 'file', 'The file')], { max: 50 }),
     ],
     sample: { heading: 'Member *downloads*', items: [] },
+  },
+  comments: {
+    label: 'Member comments', icon: 'heart', description: 'Signed-in members read and write comments on this page. You can hide or remove any of them. Needs your own Lightpost server and an account page.',
+    fields: [heading, intro],
+    sample: { heading: 'Join the *conversation*', text: '' },
   },
   memberlock: {
     label: 'Members-only section', icon: 'heart', internal: true, description: 'Stands in for words and files kept on your own server.',
