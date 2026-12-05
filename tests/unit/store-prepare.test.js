@@ -149,9 +149,16 @@ test('the update keeps what the draft copied: old packages and pictures come bac
     { FileName: 'LightpostHelper-0.3.1-x64.msix', FileStatus: 'PendingUpload', MinimumDirectXVersion: 'None', MinimumSystemRam: 'None' },
   ]);
   assert.equal(oldExe.FileStatus, 'Uploaded', 'the draft itself is not changed');
-  // A rerun after a half-finished update: the same package is not listed twice, and one already marked stays marked.
-  const rerun = mergePackages([{ FileName: 'LightpostHelper-0.3.1-x64.msix', FileStatus: 'Uploaded' }, { FileName: 'older.msix', FileStatus: 'PendingDelete' }], 'LightpostHelper-0.3.1-x64.msix');
-  assert.deepEqual(rerun.map((p) => [p.FileName, p.FileStatus]), [['older.msix', 'PendingDelete'], ['LightpostHelper-0.3.1-x64.msix', 'PendingUpload']]);
+  // A rerun after a half-finished update: our own earlier entry (waiting to upload, or without an Id) is dropped, never doubled or carried.
+  const published = { Id: '2000000000101663598', FileName: 'LightpostHelper-0.2.2-x64.msix', FileStatus: 'PendingDelete' };
+  const leftover = { FileName: 'LightpostHelper-0.3.1-x64.msix', FileStatus: 'PendingUpload' };
+  for (const earlier of [leftover, { ...leftover, FileStatus: 'Uploaded' }, { Id: '', FileName: 'LightpostHelper-0.3.0-x64.msix', FileStatus: 'Uploaded' }]) {
+    const rerun = mergePackages([published, earlier], 'LightpostHelper-0.3.1-x64.msix');
+    assert.deepEqual(rerun.map((p) => [p.FileName, p.FileStatus]), [['LightpostHelper-0.2.2-x64.msix', 'PendingDelete'], ['LightpostHelper-0.3.1-x64.msix', 'PendingUpload']], JSON.stringify(earlier));
+    assert.ok(!('Id' in rerun.at(-1)), 'the new package has no Id yet');
+  }
+  assert.throws(() => mergePackages([{ Id: '1', FileName: 'LightpostHelper-0.3.1-x64.msix', FileStatus: 'Uploaded' }], 'LightpostHelper-0.3.1-x64.msix'), /already in this submission or the Store/);
+  assert.deepEqual(mergePackages([null, published], 'n.msix').map((p) => p.FileName), [published.FileName, 'n.msix']);
   assert.deepEqual(mergePackages(undefined, 'a.msix').map((p) => p.FileName), ['a.msix']);
   assert.deepEqual(mergePackages(null, 'a.msix').length, 1);
 
@@ -160,7 +167,7 @@ test('the update keeps what the draft copied: old packages and pictures come bac
     de: { BaseListing: { Title: 'Neu', Images: [{ FileName: 'de-1-find.png', FileStatus: 'PendingUpload' }] } },
   };
   const draft = {
-    'en-us': { BaseListing: { Title: 'Old', Keywords: ['kept'], TrailerAssets: 'x', Images: [{ FileName: 'en-us-1-find.png', FileStatus: 'Uploaded' }, { FileName: 'shot-old.png', FileStatus: 'Uploaded' }, { FileName: 'shot-gone.png', FileStatus: 'PendingDelete' }] }, Other: 1 },
+    'en-us': { BaseListing: { Title: 'Old', Keywords: ['kept'], TrailerAssets: 'x', Images: [{ FileName: 'en-us-1-find.png', FileStatus: 'Uploaded' }, { FileName: 'shot-old.png', FileStatus: 'Uploaded' }, { FileName: 'shot-gone.png', FileStatus: 'PendingDelete' }, { FileName: 'en-us-9-ours.png', FileStatus: 'PendingUpload' }, null] }, Other: 1 },
     fr: { BaseListing: { Title: 'Ancien', Images: [] } },
   };
   const merged = mergeListings(draft, ours);

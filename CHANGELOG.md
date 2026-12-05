@@ -1,5 +1,11 @@
 # Changes
 
+## A Store update can be run again on a draft it already touched
+
+- A second try failed with "Existing Package … should contain Id": the draft still held the package (and pictures) our first try had put there. The update now treats an entry that
+  is waiting to upload, or has no Id, as ours and drops it instead of carrying it; only packages the Store really has (each with an Id) are marked for deletion. Sending a package
+  whose name the Store already has stops with a plain sentence asking for a new version. The draft is never deleted by the script, so a submission in certification is never touched.
+
 ## The weekly check no longer waves a certificate through
 
 - The check-up of a live site now checks its security certificate the way a browser does, instead of accepting any certificate to read its end date. A certificate that has run out is still reported as run out; any other certificate trouble is left to the other checks, which cannot open the site either.
