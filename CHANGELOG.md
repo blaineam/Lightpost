@@ -1,5 +1,11 @@
 # Changes
 
+## A failed Store call shows everything msstore said
+
+- When a call to `msstore` fails, `ms-submit.mjs` now shows what it printed on both streams, and again with `-v`, with the signed upload address and every Partner Center secret blanked
+  out (`helper-msix/store/scrub.mjs`). It also says how big the draft's text is before it sends it. The last run stopped at `submission update` with exit 255 and nothing printed,
+  so the real cause is still to be read from the next log.
+
 ## The Store steps can turn the screenshots into PNGs
 
 - The Store sign-in now works; the next step stopped because the runner had no image tool. The shared Store steps install ImageMagick and convert one screenshot first as a check, so a

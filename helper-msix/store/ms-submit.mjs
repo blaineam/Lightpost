@@ -18,6 +18,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { scrub } from './scrub.mjs';
+
 const APP = process.env.STORE_APP_ID || '9PMPBWLH4X17';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const [bundle] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -54,12 +56,11 @@ const NOTES = `Lightpost Helper is a free, open-source program that a Lightpost 
 const ms = (args) => {
   const r = spawnSync('msstore', args, { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
   if (r.status !== 0) {
-    // The tool hides the service's reason unless asked for verbose output.
+    // The tool hides the service's reason unless asked for verbose output. Show everything it said, from both
+    // runs and both streams, with the signed upload address and the secrets blanked out.
     const verbose = spawnSync('msstore', [...args, '-v'], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
-    const lines = `${verbose.stdout}\n${verbose.stderr}`.split('\n');
-    const at = lines.findIndex((l) => /fail:/.test(l));
-    const why = at < 0 ? '' : lines.slice(at, at + 12).join('\n');
-    throw new Error(`msstore ${args[0]} ${args[1] ?? ''} failed (${r.status})\n${(r.stdout || '').slice(-1500)}\n${why}`);
+    const said = (x) => `${x.stdout ?? ''}\n${x.stderr ?? ''}${x.error ? `\n${x.error.message}` : ''}`.trim();
+    throw new Error(scrub(`msstore ${args[0]} ${args[1] ?? ''} failed (${r.status ?? r.signal})\n--- what it printed:\n${said(r).slice(-3000)}\n--- what it printed with -v (${verbose.status}):\n${said(verbose).slice(-6000)}`));
   }
   return r.stdout;
 };
@@ -122,6 +123,7 @@ sub.NotesForCertification = NOTES;
 sub.AllowTargetFutureDeviceFamilies = { Desktop: true, Mobile: false, Xbox: false, Holographic: false };
 sub.AllowMicrosoftDecideAppAvailabilityToFutureDeviceFamilies = false;
 sub.ApplicationPackages = [{ FileName: basename(bundle), FileStatus: 'PendingUpload', MinimumDirectXVersion: 'None', MinimumSystemRam: 'None' }];
+console.log(`updating the draft (${(JSON.stringify(sub).length / 1024).toFixed(0)} KB of text)`);
 ms(['submission', 'update', APP, JSON.stringify(sub)]);
 console.log('draft updated');
 

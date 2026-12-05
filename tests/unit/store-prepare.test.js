@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
+import { scrub } from '../../helper-msix/store/scrub.mjs';
 import { classify, clean, explain, runnerDetail, facts, factLines, prepare, reasonLines, redact, settings } from '../../helper-msix/store/prepare.mjs';
 
 const GUID_A = '11111111-2222-4333-8444-555555555555';
@@ -60,6 +61,23 @@ test('a tool that cannot start here is told apart from bad settings, with the wh
   const out = [];
   assert.equal(prepare({ env: ENV, spawn: () => ({ status: 1, stdout: wrapped, stderr: '' }), log: (t) => out.push(t) }), 1);
   assert.match(out.join('\n'), /The tool said: .*libsecret-1\.so\.0/);
+});
+
+test('what msstore says is shown with the signed upload address and every secret blanked out', () => {
+  const said = `PUT https://x.blob.core.windows.net/c/f.zip?sv=2020&sig=ABCdef%3D&se=2026 failed\n\u001b[31mfail\u001b[0m: bad secret ${SECRET} for ${GUID_B}`;
+  const shown = scrub(said, ENV);
+  assert.match(shown, /https:\/\/x\.blob\.core\.windows\.net\/c\/f\.zip\?\*\*\* failed/);
+  assert.ok(!shown.includes('sig=') && !shown.includes(SECRET) && !shown.includes(GUID_B) && !shown.includes('\u001b'));
+  assert.equal(scrub(undefined, {}), '');
+  assert.equal(scrub('no secrets here', { STORE_CLIENT_SECRET: 'ab' }), 'no secrets here', 'a value too short to be a secret is left alone');
+});
+
+test('ms-submit shows both runs of a failed msstore call through the scrubber', async () => {
+  const { readFile: read } = await import('node:fs/promises');
+  const submit = await read(new URL('../../helper-msix/store/ms-submit.mjs', import.meta.url), 'utf8');
+  assert.match(submit, /import \{ scrub \} from '\.\/scrub\.mjs'/);
+  assert.match(submit, /throw new Error\(scrub\(/);
+  assert.match(submit, /said\(r\)[\s\S]*said\(verbose\)/, 'stdout and stderr of the first run and the verbose run');
 });
 
 test('the service’s reason is kept, with secrets blanked out, and a fallback shows the last lines', () => {
