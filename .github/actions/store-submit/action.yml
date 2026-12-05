@@ -30,7 +30,18 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install --yes --no-install-recommends libsecret-1-0 gnome-keyring dbus dbus-x11
+        sudo apt-get install --yes --no-install-recommends libsecret-1-0 gnome-keyring dbus dbus-x11 imagemagick
+    - name: Check the screenshots can be turned into PNGs
+      shell: bash
+      run: |
+        # The Store takes PNGs and the repository keeps JPEGs; ms-submit.mjs converts them with ImageMagick.
+        tool="$(command -v magick || command -v convert || true)"
+        [ -n "$tool" ] || { echo "::error::ImageMagick is not installed, so the screenshots cannot be converted to PNG."; exit 1; }
+        shot="$(ls helper-msix/store/shots/en-us/*.jpg | head -1)"
+        "$tool" "$shot" "$RUNNER_TEMP/check.png" \
+          || { echo "::error::ImageMagick could not convert a JPEG to PNG (its security policy may block it)."; exit 1; }
+        [ "$(head -c 4 "$RUNNER_TEMP/check.png" | tail -c 3)" = PNG ] || { echo "::error::The converted screenshot is not a PNG."; exit 1; }
+        echo "Screenshots convert with $(basename "$tool")."
     - name: Install Microsoft's Store command-line tool
       shell: bash
       run: |

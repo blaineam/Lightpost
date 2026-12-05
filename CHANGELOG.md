@@ -1,5 +1,10 @@
 # Changes
 
+## The Store steps can turn the screenshots into PNGs
+
+- The Store sign-in now works; the next step stopped because the runner had no image tool. The shared Store steps install ImageMagick and convert one screenshot first as a check, so a
+  missing tool or blocked policy is reported before anything is sent.
+
 ## The Store job can run on Linux, and can be tried again without a release
 
 - The Store job failed because `msstore` could not load the Linux keyring libraries. The Store steps now install `libsecret`, `gnome-keyring` and `dbus` and run

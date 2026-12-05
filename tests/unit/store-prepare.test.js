@@ -98,6 +98,12 @@ test('the workflow runs the script, and the secrets stay in the environment', as
   assert.match(action, /node helper-msix\/store\/prepare\.mjs/);
   assert.match(action, /apt-get install --yes --no-install-recommends libsecret-1-0 gnome-keyring dbus dbus-x11/);
   assert.match(action, /dbus-run-session -- bash -c/);
+  assert.match(action, /dbus-x11 imagemagick/, 'the runner has no image tool of its own');
+  assert.match(action, /command -v magick \|\| command -v convert/, 'a missing tool is caught before the submission starts');
+  assert.match(action, /\$tool" "\$shot" "\$RUNNER_TEMP\/check\.png"/, 'a real screenshot is converted as a smoke test');
+  const { readFile: read } = await import('node:fs/promises');
+  const submit = await read(new URL('../../helper-msix/store/ms-submit.mjs', import.meta.url), 'utf8');
+  assert.match(submit, /\['magick', \[from, to\]\], \['convert', \[from, to\]\]/, 'ms-submit tries the tools the action can provide');
   assert.match(action, /sha256sum --check/, 'the download stays pinned');
   for (const text of [workflow, byHand]) {
     assert.match(text, /uses: \.\/\.github\/actions\/store-submit/, 'one shared set of steps');
