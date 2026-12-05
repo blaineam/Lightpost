@@ -254,9 +254,18 @@ jobs:
         run: |
           cd helper
           sha256sum lightpost-helper-* > SHA256SUMS.txt
+          # The notes are the text of the tag (made by `npm run release:helper`); a tag made another way has none.
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.sha')"
+          kind="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.type')"
+          : > ../notes.md
+          if [ "$kind" = "tag" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.message' | tail -n +3 >> ../notes.md
+            printf '\n' >> ../notes.md
+          fi
+          printf '%s\n' "Open the file for your system: a disk image for Mac, a program for Windows, an AppImage for Linux. The Mac apps are notarized by Apple. The Windows program is signed through SignPath Foundation (free for open source); Windows may still warn you until it becomes well known. On Windows the Microsoft Store has it too. See docs/05-your-own-domain.md." >> ../notes.md
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
             --title "Lightpost Helper ${GITHUB_REF_NAME#helper-v}" \
-            --notes "Open the file for your system: a disk image for Mac, a program for Windows, an AppImage for Linux. The Mac apps are notarized by Apple. The Windows program is signed through SignPath Foundation (free for open source); Windows may still warn you until it becomes well known. See docs/05-your-own-domain.md."
+            --notes-file ../notes.md
 
   # Sends the Store package to Microsoft. Off until the repository variable STORE_SUBMIT is
   # "draft" (prepare the submission, finish it in Partner Center) or "commit" (send it to

@@ -1,5 +1,11 @@
 # Changes
 
+## One command to release the Helper
+
+- `npm run release:helper -- <patch|minor|major|X.Y.Z> [--dry-run] [--yes]` checks that main is clean, level with origin and green, works out the next
+  version, writes the release notes from this changelog, shows them, and only after a yes creates and pushes the annotated tag `helper-vX.Y.Z`. The Helper
+  release workflow now uses the tag's text as the release notes. Documented in `docs/DEVELOPING.md`; tested with stand-ins for git and gh.
+
 ## On Windows, the Helper comes from the Microsoft Store
 
 - The Helper card in the editor now sends Windows owners to the Lightpost Helper in the Microsoft Store ("Get it from the Microsoft Store"),

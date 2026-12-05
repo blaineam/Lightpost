@@ -18,7 +18,16 @@ node scripts/docs.mjs --check       # build the documentation site into docs-sit
 
 ## Releasing the Helper
 
-Push a tag like `helper-v0.3.0`. The `Build Helper` workflow builds the desktop app on a Mac (Apple silicon and Intel disk images with Lightpost's own artwork, from `helper-app/dmg/`, signed and notarized), on Windows (one program) and on Linux (an AppImage), takes the version from the tag, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
+One command does the whole release:
+
+```bash
+npm run release:helper -- patch --dry-run   # patch, minor, major, or a version like 0.4.0
+npm run release:helper -- patch             # shows the same, then asks before it tags and pushes
+```
+
+It refuses unless you are on `main` with nothing uncommitted, level with `origin/main`, and the `Tests` run on that exact commit has passed (one `gh` call). It works out the next version from the newest `helper-v*` tag, writes the release notes from `CHANGELOG.md` (the sections added since the last release that mention the Helper, or only the `## Unreleased` section when there is one) and shows both. `--dry-run` stops there. Otherwise it asks, then creates the annotated tag `helper-vX.Y.Z`, whose text is the notes, and pushes only that tag; `--yes` skips the question. No file needs a version bump, because the workflow takes the version from the tag. The release workflow reads the tag's text and uses it as the release notes (a tag made by hand has none, and the release then carries only the standard paragraph). Its tests stand in for `git` and `gh` and never touch the network.
+
+By hand it is the same: push a tag like `helper-v0.3.0`. The `Build Helper` workflow builds the desktop app on a Mac (Apple silicon and Intel disk images with Lightpost's own artwork, from `helper-app/dmg/`, signed and notarized), on Windows (one program) and on Linux (an AppImage), takes the version from the tag, and creates the release. Signing needs these repository secrets (Settings, Secrets and variables, Actions); without them the Mac programs are released unsigned and the run says so:
 
 - `MACOS_CERTIFICATE`: your "Developer ID Application" certificate with its private key, exported from Keychain Access as a `.p12`, then base64 encoded.
 - `MACOS_CERTIFICATE_PASSWORD`: the password you gave that export.
