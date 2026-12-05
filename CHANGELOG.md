@@ -3,7 +3,8 @@
 ## The Store steps can turn the screenshots into PNGs
 
 - The Store sign-in now works; the next step stopped because the runner had no image tool. The shared Store steps install ImageMagick and convert one screenshot first as a check, so a
-  missing tool or blocked policy is reported before anything is sent.
+  missing tool or blocked policy is reported before anything is sent. The sign-in report also now prints only fixed text (a length from a fixed table, yes or no), so no
+  value made from a secret can reach a log, which also answers a code-scanning alert (clear-text logging).
 
 ## The Store job can run on Linux, and can be tried again without a release
 

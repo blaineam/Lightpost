@@ -18,8 +18,11 @@ test('settings are cleaned, and the facts hold lengths and true/false only', () 
   assert.deepEqual(f, { tenantLength: 36, sellerLength: 10, clientLength: 36, secretLength: SECRET.length, tenantIsGuid: true, clientIsGuid: true, sellerIsDigits: true, secretLooksLikeGuid: false });
   const text = factLines(f).join('\n');
   for (const value of [GUID_A, GUID_B, SECRET, '1234567890']) assert.ok(!text.includes(value), 'no value is printed');
-  assert.match(text, /Client secret: 39 characters, looks like a GUID.*: false/);
+  assert.match(text, /Client secret: 39 characters, looks like a GUID.*: no/);
   assert.equal(facts(settings({ STORE_CLIENT_SECRET: GUID_A })).secretLooksLikeGuid, true);
+  const long = factLines(facts(settings({ STORE_CLIENT_SECRET: 'x'.repeat(250) }))).join('\n');
+  assert.match(long, /Client secret: 100 characters/, 'a very long value is only said to be 100 or more');
+  assert.match(factLines(facts(settings({ STORE_CLIENT_SECRET: GUID_A }))).join('\n'), /Secret ID, not the Value\): yes/);
   assert.equal(facts(settings({})).sellerIsDigits, false);
 });
 

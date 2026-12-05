@@ -22,7 +22,10 @@ export const settings = (env) => ({
   secret: clean(env.STORE_CLIENT_SECRET),
 });
 
-/** What can be said about the settings without revealing them. */
+/** The numbers 0 to 100 as fixed text, built without any value from the settings. */
+const NUMBERS = Array.from({ length: 101 }, (_, i) => `${i}`);
+
+/** What can be said about the settings without revealing them: yes/no and a length, never a value. */
 export function facts({ tenant, seller, client, secret }) {
   return {
     tenantLength: tenant.length,
@@ -37,12 +40,17 @@ export function facts({ tenant, seller, client, secret }) {
   };
 }
 
+// What reaches the log is only ever chosen from fixed text: a yes or no picked by a condition, and a length
+// looked up in a fixed table (100 means "100 or more"). No string made from a setting is printed.
+const yesNo = (flag) => (flag ? 'yes' : 'no');
+const lengthText = (length) => NUMBERS[Math.min(length, 100)];
+
 /** The facts as lines for the log. */
 export const factLines = (f) => [
-  `Tenant ID: ${f.tenantLength} characters, looks like a GUID: ${f.tenantIsGuid}`,
-  `Seller ID: ${f.sellerLength} characters, digits only: ${f.sellerIsDigits}`,
-  `Client ID: ${f.clientLength} characters, looks like a GUID: ${f.clientIsGuid}`,
-  `Client secret: ${f.secretLength} characters, looks like a GUID (the Secret ID, not the Value): ${f.secretLooksLikeGuid}`,
+  `Tenant ID: ${lengthText(f.tenantLength)} characters, looks like a GUID: ${yesNo(f.tenantIsGuid)}`,
+  `Seller ID: ${lengthText(f.sellerLength)} characters, digits only: ${yesNo(f.sellerIsDigits)}`,
+  `Client ID: ${lengthText(f.clientLength)} characters, looks like a GUID: ${yesNo(f.clientIsGuid)}`,
+  `Client secret: ${lengthText(f.secretLength)} characters, looks like a GUID (the Secret ID, not the Value): ${yesNo(f.secretLooksLikeGuid)}`,
 ];
 
 /** Text with every secret value (and its URL-encoded form) blanked out. */
