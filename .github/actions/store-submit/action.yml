@@ -1,0 +1,66 @@
+# Sends the Helper's Store package to Microsoft. The release workflow (helper.yml) and the by-hand
+# workflow (store-submit.yml) both use these same steps, so a fix is made once.
+# msstore keeps its sign-in in the system keyring on Linux, so it needs libsecret and a D-Bus session
+# with an unlocked keyring; the last step starts those around it.
+name: Send the Helper to the Microsoft Store
+description: Signs in to Partner Center with msstore and prepares (or commits) the Store submission.
+inputs:
+  tenant-id:
+    description: Partner Center tenant ID (secret STORE_TENANT_ID)
+    required: true
+  seller-id:
+    description: Partner Center seller ID (secret STORE_SELLER_ID)
+    required: true
+  client-id:
+    description: Microsoft Entra client ID (secret STORE_CLIENT_ID)
+    required: true
+  client-secret:
+    description: The Entra client secret's Value (secret STORE_CLIENT_SECRET)
+    required: true
+  mode:
+    description: draft (prepare it, press Submit in Partner Center) or commit (send it to certification)
+    default: draft
+  package-directory:
+    description: The folder holding the .msix to send
+    default: msix
+runs:
+  using: composite
+  steps:
+    - name: Install what msstore needs to keep its sign-in on Linux
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes --no-install-recommends libsecret-1-0 gnome-keyring dbus dbus-x11
+    - name: Install Microsoft's Store command-line tool
+      shell: bash
+      run: |
+        curl --fail --silent --location --output msstore.tar.gz https://github.com/microsoft/msstore-cli/releases/download/v0.4.4/MSStoreCLI-linux-x64.tar.gz
+        echo "8c1283643530afede36d935c532e252dd69240d30432775794ad1598bce3c162  msstore.tar.gz" | sha256sum --check
+        mkdir "$RUNNER_TEMP/msstore" && tar -xzf msstore.tar.gz -C "$RUNNER_TEMP/msstore"
+        chmod +x "$RUNNER_TEMP/msstore/msstore"
+        echo "$RUNNER_TEMP/msstore" >> "$GITHUB_PATH"
+    - name: Sign in and prepare the submission
+      shell: bash
+      env:
+        STORE_TENANT_ID: ${{ inputs.tenant-id }}
+        STORE_SELLER_ID: ${{ inputs.seller-id }}
+        STORE_CLIENT_ID: ${{ inputs.client-id }}
+        STORE_CLIENT_SECRET: ${{ inputs.client-secret }}
+        STORE_APP_ID: 9PMPBWLH4X17
+        MODE: ${{ inputs.mode }}
+        PACKAGES: ${{ inputs.package-directory }}
+      run: |
+        if [ -z "$STORE_TENANT_ID" ] || [ -z "$STORE_SELLER_ID" ] || [ -z "$STORE_CLIENT_ID" ] || [ -z "$STORE_CLIENT_SECRET" ]; then
+          echo "::error::The Partner Center secrets are not all set (STORE_TENANT_ID, STORE_SELLER_ID, STORE_CLIENT_ID, STORE_CLIENT_SECRET)."
+          exit 1
+        fi
+        # A session bus with an unlocked, empty-password keyring, for msstore's token cache.
+        # prepare.mjs signs in (and explains a failure without printing a secret); ms-submit.mjs does the rest.
+        dbus-run-session -- bash -c '
+          set -e
+          eval "$(printf "\n" | gnome-keyring-daemon --unlock --components=secrets)"
+          node helper-msix/store/prepare.mjs
+          flag=""
+          [ "$MODE" = "commit" ] && flag="--commit"
+          node helper-msix/store/ms-submit.mjs "$PACKAGES"/*.msix $flag
+        '

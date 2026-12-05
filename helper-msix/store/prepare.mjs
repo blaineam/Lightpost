@@ -54,8 +54,18 @@ export function redact(text, values) {
   return out;
 }
 
-/** Which kind of failure msstore described: 'auth' (Microsoft said no), 'config' (the settings are not valid) or 'unknown'. */
+const RUNNER = /DllNotFoundException|Unable to load shared library|cannot open shared object|libsecret|org\.freedesktop\.secrets|DBusException|keyring|Secret Service/i;
+
+/** The sentence about a missing library or keyring, on one line (msstore wraps it over several), secrets blanked out. */
+export function runnerDetail(output, values) {
+  const text = String(output).replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ');
+  const at = text.search(RUNNER);
+  return at < 0 ? '' : redact(text.slice(Math.max(0, at - 40), at + 360), values);
+}
+
+/** Which kind of failure msstore described: 'runner' (it cannot start here), 'auth' (Microsoft said no), 'config' (the settings are not valid) or 'unknown'. */
 export function classify(output) {
+  if (RUNNER.test(output)) return 'runner';
   if (/really failed to auth|failed to auth|AADSTS7000215|AADSTS7000222|invalid_client|unauthorized_client|\b401\b/i.test(output)) return 'auth';
   if (/something doesn.t seem to be right|AADSTS90002|AADSTS700016|AADSTS900023|AADSTS90013|invalid (tenant|guid|seller|client)|not a valid|SellerId/i.test(output)) return 'config';
   return 'unknown';
@@ -77,6 +87,9 @@ export function explain(kind, f) {
   if (f.secretLooksLikeGuid) slips.push('the client secret looks like a Secret ID; the Value is what to save');
   if (!f.secretLength) slips.push('the client secret is empty');
   const seen = slips.length ? ` Seen in the settings: ${slips.join('; ')}.` : '';
+  if (kind === 'runner') {
+    return 'msstore could not run on this computer (nothing was submitted, and nothing is wrong with the Partner Center settings): it needs the system keyring libraries (libsecret) and a keyring session, and could not load them. Read the line above that names the library or service. The shared "Send the Helper to the Store" steps install and start them (.github/workflows/store-submit.yml).';
+  }
   if (kind === 'auth') {
     return `Microsoft refused the Partner Center sign-in (nothing was submitted). The four values are well formed, so usually STORE_CLIENT_SECRET has expired or is not the secret's Value: make a new secret on the Microsoft Entra app, copy its Value (not the Secret ID) and save it as the STORE_CLIENT_SECRET secret. Check too that the Entra app is added as a user in Partner Center, Account settings, User management.${seen} See docs/DEVELOPING.md.`;
   }
@@ -103,7 +116,9 @@ export function prepare({ env, spawn = spawnSync, log = console.log }) {
   }
   log('msstore said:');
   for (const line of reasonLines(output, secrets)) log(`  ${line}`);
-  log(`::error::${explain(classify(output), f)}`);
+  const kind = classify(output);
+  if (kind === 'runner') log(`The tool said: ${runnerDetail(output, secrets)}`);
+  log(`::error::${explain(kind, f)}`);
   return 1;
 }
 

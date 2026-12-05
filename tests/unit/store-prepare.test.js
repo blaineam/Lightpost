@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { classify, clean, explain, facts, factLines, prepare, reasonLines, redact, settings } from '../../helper-msix/store/prepare.mjs';
+import { classify, clean, explain, runnerDetail, facts, factLines, prepare, reasonLines, redact, settings } from '../../helper-msix/store/prepare.mjs';
 
 const GUID_A = '11111111-2222-4333-8444-555555555555';
 const GUID_B = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -46,6 +46,19 @@ test('the failure is told apart: Microsoft refused, or the settings are not vali
   assert.ok(!explain('auth', good).includes('Seen in the settings'), 'nothing odd, nothing said');
 });
 
+test('a tool that cannot start here is told apart from bad settings, with the whole library sentence shown', () => {
+  const wrapped = "fail: MSStore.CLI.Services.CLIConfigurator[0] Error while testing the\n  configuration. System.DllNotFoundException: Unable to load shared library\n  'libsecret-1.so.0' or one of its dependencies. \u001b[1mOps, something doesn't seem to be right!\u001b[0m";
+  assert.equal(classify(wrapped), 'runner', 'ahead of the generic "something is not right"');
+  assert.match(runnerDetail(wrapped, []), /Unable to load shared library 'libsecret-1\.so\.0' or one of its dependencies/);
+  assert.equal(runnerDetail('all fine', []), '');
+  assert.ok(!runnerDetail(`${wrapped} ${SECRET}`, [SECRET]).includes(SECRET));
+  const good = facts(settings(ENV));
+  assert.match(explain('runner', good), /could not run on this computer.*nothing is wrong with the Partner Center settings/);
+  const out = [];
+  assert.equal(prepare({ env: ENV, spawn: () => ({ status: 1, stdout: wrapped, stderr: '' }), log: (t) => out.push(t) }), 1);
+  assert.match(out.join('\n'), /The tool said: .*libsecret-1\.so\.0/);
+});
+
 test('the service’s reason is kept, with secrets blanked out, and a fallback shows the last lines', () => {
   const output = `Testing configuration...\nfail: Microsoft.Store.Auth[0]\n   Message: AADSTS7000215 secret ${SECRET} is wrong\nunrelated\n`;
   const lines = reasonLines(output, [SECRET]);
@@ -79,7 +92,23 @@ test('prepare signs in with the cleaned values, and on failure explains without 
 
 test('the workflow runs the script, and the secrets stay in the environment', async () => {
   const workflow = await readFile(new URL('../../.github/workflows/helper.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /node helper-msix\/store\/prepare\.mjs/);
   assert.ok(!/msstore reconfigure/.test(workflow), 'the workflow no longer puts secrets on a command line');
-  assert.ok(!/echo[^\n]*STORE_(TENANT|SELLER|CLIENT)/.test(workflow), 'nothing echoes a secret');
+  const action = await readFile(new URL('../../.github/actions/store-submit/action.yml', import.meta.url), 'utf8');
+  const byHand = await readFile(new URL('../../.github/workflows/store-submit.yml', import.meta.url), 'utf8');
+  assert.match(action, /node helper-msix\/store\/prepare\.mjs/);
+  assert.match(action, /apt-get install --yes --no-install-recommends libsecret-1-0 gnome-keyring dbus dbus-x11/);
+  assert.match(action, /dbus-run-session -- bash -c/);
+  assert.match(action, /sha256sum --check/, 'the download stays pinned');
+  for (const text of [workflow, byHand]) {
+    assert.match(text, /uses: \.\/\.github\/actions\/store-submit/, 'one shared set of steps');
+    assert.ok(!/echo[^\n]*\$\{?STORE_(TENANT|SELLER|CLIENT)/.test(text), 'nothing echoes a secret');
+  }
+  assert.ok(!/echo[^\n]*\$\{?STORE_(TENANT|SELLER|CLIENT)/.test(action), 'nothing echoes a secret');
+  assert.match(byHand, /workflow_dispatch:[\s\S]*run_id:[\s\S]*mode:[\s\S]*options: \[draft, commit\]\n        default: draft/);
+  assert.match(byHand, /permissions:\n  contents: read\n  actions: read/);
+  assert.match(byHand, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(byHand, /\*\[!0-9\]\*\) echo/, 'the run number is checked before use');
+  for (const text of [workflow, byHand]) {
+    for (const [, , ref] of text.matchAll(/uses: ([^\s.][^\s]*)@(\S+)/g)) assert.match(ref, /^[0-9a-f]{40}$/, 'actions are pinned by SHA');
+  }
 });

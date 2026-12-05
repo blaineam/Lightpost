@@ -274,12 +274,6 @@ jobs:
     needs: [msix, release]
     if: ${{ startsWith(github.ref, 'refs/tags/') && vars.STORE_SUBMIT != '' }}
     runs-on: ubuntu-latest
-    env:
-      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
-      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
-      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
-      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
-      STORE_APP_ID: 9PMPBWLH4X17
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -288,24 +282,11 @@ jobs:
         with:
           name: Helper-msix
           path: msix
-      - name: Install Microsoft's Store command-line tool
-        run: |
-          if [ -z "$STORE_TENANT_ID" ] || [ -z "$STORE_SELLER_ID" ] || [ -z "$STORE_CLIENT_ID" ] || [ -z "$STORE_CLIENT_SECRET" ]; then
-            echo "::error::STORE_SUBMIT is set but the Partner Center secrets are not."
-            exit 1
-          fi
-          curl --fail --silent --location --output msstore.tar.gz https://github.com/microsoft/msstore-cli/releases/download/v0.4.4/MSStoreCLI-linux-x64.tar.gz
-          echo "8c1283643530afede36d935c532e252dd69240d30432775794ad1598bce3c162  msstore.tar.gz" | sha256sum --check
-          mkdir "$RUNNER_TEMP/msstore" && tar -xzf msstore.tar.gz -C "$RUNNER_TEMP/msstore"
-          chmod +x "$RUNNER_TEMP/msstore/msstore"
-          echo "$RUNNER_TEMP/msstore" >> "$GITHUB_PATH"
-      - name: Prepare the submission${{ vars.STORE_SUBMIT == 'commit' && ' and send it to certification' || '' }}
-        env:
-          MODE: ${{ vars.STORE_SUBMIT }}
-        run: |
-          # Signs in with the four secrets from the environment, strips stray spaces and line breaks,
-          # and explains a failure without ever printing a secret (see helper-msix/store/prepare.mjs).
-          node helper-msix/store/prepare.mjs
-          flag=""
-          [ "$MODE" = "commit" ] && flag="--commit"
-          node helper-msix/store/ms-submit.mjs msix/*.msix $flag
+      # The same steps run by hand from the "Send the Helper to the Store" workflow.
+      - uses: ./.github/actions/store-submit
+        with:
+          tenant-id: ${{ secrets.STORE_TENANT_ID }}
+          seller-id: ${{ secrets.STORE_SELLER_ID }}
+          client-id: ${{ secrets.STORE_CLIENT_ID }}
+          client-secret: ${{ secrets.STORE_CLIENT_SECRET }}
+          mode: ${{ vars.STORE_SUBMIT }}

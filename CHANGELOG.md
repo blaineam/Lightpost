@@ -1,5 +1,13 @@
 # Changes
 
+## The Store job can run on Linux, and can be tried again without a release
+
+- The Store job failed because `msstore` could not load the Linux keyring libraries. The Store steps now install `libsecret`, `gnome-keyring` and `dbus` and run
+  `msstore` in a D-Bus session with an unlocked keyring (the fix the tool's own issue tracker describes; not yet proven on GitHub's runner). The sign-in report names a missing library and
+  says that this is the computer, not the credentials.
+- A new workflow, **Send the Helper to the Store**, sends the package of any earlier "Build Helper" run (draft or commit) from `main`, so a try needs no new tag. The release workflow
+  uses the same shared steps (`.github/actions/store-submit`).
+
 ## The Store job says why its sign-in failed
 
 - The release workflow's Store sign-in now runs `helper-msix/store/prepare.mjs`. It prints only safe facts about the four Partner Center values (lengths, and whether

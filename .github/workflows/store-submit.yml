@@ -1,0 +1,48 @@
+# Sends a Helper build that already exists to the Microsoft Store, without making a new release.
+# Use it to try the Store step again after fixing the Partner Center secrets or the step itself:
+# Actions, "Send the Helper to the Store", Run workflow, and give the number of a "Build Helper"
+# run (the number in its address). It uses that run's Helper-msix package, which GitHub keeps for
+# 90 days. "draft" prepares the submission and leaves Submit to you in Partner Center; "commit"
+# sends it to certification.
+name: Send the Helper to the Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The number of a "Build Helper" run whose Helper-msix package to send
+        required: true
+        type: string
+      mode:
+        description: draft (prepare it) or commit (send it to certification)
+        type: choice
+        options: [draft, commit]
+        default: draft
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  store:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Fetch that run's Store package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::The run number must be digits only."; exit 1 ;; esac
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name Helper-msix --dir msix
+          ls msix
+      - uses: ./.github/actions/store-submit
+        with:
+          tenant-id: ${{ secrets.STORE_TENANT_ID }}
+          seller-id: ${{ secrets.STORE_SELLER_ID }}
+          client-id: ${{ secrets.STORE_CLIENT_ID }}
+          client-secret: ${{ secrets.STORE_CLIENT_SECRET }}
+          mode: ${{ inputs.mode }}
