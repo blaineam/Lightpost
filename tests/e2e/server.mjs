@@ -1,5 +1,6 @@
 // Builds example sites with the real build and serves them for browser tests.
 
+import { rmSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -23,6 +24,10 @@ import { png } from './png.mjs';
 
 const port = Number(process.argv[2]) || 4188;
 const root = await mkdtemp(join(tmpdir(), 'lightpost-e2e-'));
+// Every run builds a full copy of the example sites (~150 MB). Playwright stops this
+// server with a signal, so remove the folder on exit or the temp directory fills up.
+process.on('exit', () => rmSync(root, { recursive: true, force: true }));
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(0));
 const out = join(root, 'www');
 await mkdir(out, { recursive: true });
 

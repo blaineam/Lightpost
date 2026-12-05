@@ -1,5 +1,9 @@
 # Changes
 
+## The browser tests no longer fill the disk
+
+- Each browser-test run built a full copy of the example sites (about 150 MB) in the temp folder and never removed it, so repeated runs left tens of gigabytes behind. The test server now deletes its folder when it stops, including when it is stopped by a signal.
+
 ## A Store update can be run again on a draft it already touched
 
 - A second try failed with "Existing Package … should contain Id": the draft still held the package (and pictures) our first try had put there. The update now treats an entry that
