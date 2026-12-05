@@ -1,5 +1,11 @@
 # Changes
 
+## On Windows, the Helper comes from the Microsoft Store
+
+- The Helper card in the editor now sends Windows owners to the Lightpost Helper in the Microsoft Store ("Get it from the Microsoft Store"),
+  and the "Windows may warn you" hint is gone for it. Mac and Linux are as before. The plain Windows `.exe` stays on the releases page, and
+  the docs and README name it as another way (with the "More info, Run anyway" hint for that file). Translated into all nine languages.
+
 ## Mark a gift as bought, and a keyboard check of the ticket page
 
 - In the gift list, a reserved gift has **Mark as bought**, so the owner can tell guests it is taken for good (a chip-in on a group

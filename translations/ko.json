@@ -32,6 +32,7 @@
  "{0} colour pairs need attention": "색상 조합 {0}개를 확인해야 해요",
  "{0} days": "{0}일",
  "{0} draft(s)": "초안 {0}개",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "하루 한도 때문에 이메일 {0}통이 보류되었습니다. 다음 실행 때 발송됩니다.",
  "{0} file(s) could not be included.": "파일 {0}개를 포함하지 못했어요.",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0}은(는) 계정마다 서명 레코드가 달라서 도우미가 확인할 수 없습니다. {0}을(를) 열고 도메인 페이지로 이동해 {1}이(가) 확인됨으로 표시되는지 보세요.",
  "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0}에 SPF 레코드가 둘 이상 있습니다. 하나만 남기지 않으면 메일이 거부될 수 있습니다.",
@@ -1176,6 +1177,7 @@
  "Get directions": "길찾기",
  "Get found on search engines": "검색 엔진에서 발견되기",
  "Get hired": "일자리 구하기",
+ "Get it from the Microsoft Store": "Microsoft Store에서 받기",
  "Get the latest from GitHub": "GitHub에서 최신 버전 가져오기",
  "Get tickets": "티켓 받기",
  "Getting ready…": "준비 중…",
@@ -1292,6 +1294,7 @@
  "Hearts": "하트",
  "Heavy rules": "굵은 선",
  "Height": "높이",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "그 사람에 대해 보관 중인 내용: 양식 메시지 {0}건, 가입 {1}건, 도움 요청 {2}건, 예약 {3}건, 초대 응답 {4}건, 주문 {5}건, 선물 예약 {6}건, 회원 계정 {7}개, 댓글 {8}개.",
  "Hello, autumn!": "반가워, 가을!",
  "Hello, I’m Sam": "안녕하세요, 샘입니다",
  "Hello, spring!": "반가워, 봄!",
@@ -3358,7 +3361,6 @@
  "Wide, bright and architectural, with split colour.": "넓고 밝은 건축적 느낌에 색상 분할을 더했습니다.",
  "Will you come?": "참석하시나요?",
  "Windows": "Windows",
- "Windows may warn you the first time you open it. Choose “More info”, then “Run anyway”.": "처음 열 때 Windows가 경고를 표시할 수 있습니다. “추가 정보”를 누른 다음 “실행”을 누르세요.",
  "Winter": "겨울",
  "Winter holidays": "연말 휴일 시즌",
  "Withdraw": "철회",
@@ -3552,7 +3554,5 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "그 사람에 대해 보관 중인 내용: 양식 메시지 {0}건, 가입 {1}건, 도움 요청 {2}건, 예약 {3}건, 초대 응답 {4}건, 주문 {5}건, 선물 예약 {6}건, 회원 계정 {7}개, 댓글 {8}개.",
- "{0} emails were held back by the daily limit. They go out in the next round.": "하루 한도 때문에 이메일 {0}통이 보류되었습니다. 다음 실행 때 발송됩니다."
+ "Zoom in": "확대"
 }

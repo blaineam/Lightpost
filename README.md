@@ -51,8 +51,9 @@ everything yourself in the editor.
 
 New to domains and hosting? Use the **Lightpost Helper**: a small free program for your computer that
 buys your domain, turns on free hosting and sets up the technical settings for you, step by step.
-Download it from the editor's Publish tab or the
-[releases page](https://github.com/blaineam/lightpost/releases/latest), and see
+Get it from the editor's Publish tab: on Windows from the
+[Microsoft Store](https://apps.microsoft.com/detail/9PMPBWLH4X17), on a Mac or Linux from the
+[releases page](https://github.com/blaineam/lightpost/releases/latest) (which also has a plain Windows `.exe`). See
 [your own domain](docs/05-your-own-domain.md). Or do it by hand:
 
 1. Press **Use this template** → **Create a new repository** (Public).

@@ -32,6 +32,7 @@
  "{0} colour pairs need attention": "{0}組の配色を確認してください",
  "{0} days": "{0}日",
  "{0} draft(s)": "下書き{0}件",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "1日の上限のため {0} 通のメールを保留しました。次回の実行で送信されます。",
  "{0} file(s) could not be included.": "{0}件のファイルを含められませんでした。",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} はアカウントごとに別の署名レコードを使うため、ヘルパーでは確認できません。{0} を開いてドメインのページに進み、{1} が「確認済み」になっているかをご確認ください。",
  "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0}にSPFレコードが複数あります。1つだけにしないと、メールが拒否されることがあります。",
@@ -1176,6 +1177,7 @@
  "Get directions": "道順を見る",
  "Get found on search engines": "検索エンジンで見つけてもらう",
  "Get hired": "仕事を獲得する",
+ "Get it from the Microsoft Store": "Microsoft Store で入手",
  "Get the latest from GitHub": "GitHubから最新版を取得",
  "Get tickets": "チケットを購入",
  "Getting ready…": "準備しています…",
@@ -1292,6 +1294,7 @@
  "Hearts": "ハート",
  "Heavy rules": "太い線",
  "Height": "高さ",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "その人について保存している内容：フォームのメッセージ {0} 件、登録 {1} 件、ヘルプのリクエスト {2} 件、予約 {3} 件、招待への返信 {4} 件、注文 {5} 件、ギフトの予約 {6} 件、会員アカウント {7} 件、コメント {8} 件。",
  "Hello, autumn!": "秋が来ました！",
  "Hello, I’m Sam": "こんにちは、サムです",
  "Hello, spring!": "春が来ました！",
@@ -3358,7 +3361,6 @@
  "Wide, bright and architectural, with split colour.": "広く明るい建築的なデザインに、色の2分割。",
  "Will you come?": "出席されますか？",
  "Windows": "Windows",
- "Windows may warn you the first time you open it. Choose “More info”, then “Run anyway”.": "初めて開くとWindowsが警告を出すことがあります。「詳細情報」を選び、「実行」を選んでください。",
  "Winter": "冬",
  "Winter holidays": "年末年始のシーズン",
  "Withdraw": "取り消す",
@@ -3552,7 +3554,5 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "その人について保存している内容：フォームのメッセージ {0} 件、登録 {1} 件、ヘルプのリクエスト {2} 件、予約 {3} 件、招待への返信 {4} 件、注文 {5} 件、ギフトの予約 {6} 件、会員アカウント {7} 件、コメント {8} 件。",
- "{0} emails were held back by the daily limit. They go out in the next round.": "1日の上限のため {0} 通のメールを保留しました。次回の実行で送信されます。"
+ "Zoom in": "拡大"
 }

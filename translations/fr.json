@@ -32,6 +32,7 @@
  "{0} colour pairs need attention": "{0} associations de couleurs sont à revoir",
  "{0} days": "{0} jours",
  "{0} draft(s)": "{0} brouillon(s)",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "{0} e-mails ont été retenus par la limite quotidienne. Ils partiront à la prochaine tournée.",
  "{0} file(s) could not be included.": "Impossible d’inclure {0} fichier(s).",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} donne à chaque compte son propre enregistrement de signature, l’Assistant ne peut donc pas le vérifier. Ouvrez {0}, allez à sa page des domaines et vérifiez que {1} est indiqué comme vérifié.",
  "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} a plus d’un enregistrement SPF. N’en gardez qu’un, sinon les e-mails risquent d’être rejetés.",
@@ -1176,6 +1177,7 @@
  "Get directions": "Itinéraire",
  "Get found on search engines": "Soyez visible sur les moteurs de recherche",
  "Get hired": "Décrocher un emploi",
+ "Get it from the Microsoft Store": "L’obtenir sur le Microsoft Store",
  "Get the latest from GitHub": "Récupérer la dernière version depuis GitHub",
  "Get tickets": "Obtenir des billets",
  "Getting ready…": "Préparation…",
@@ -1292,6 +1294,7 @@
  "Hearts": "Cœurs",
  "Heavy rules": "Filets épais",
  "Height": "Hauteur",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "Conservé sur elle : {0} messages de formulaire, {1} inscriptions, {2} demandes d’aide, {3} réservations, {4} réponses à des invitations, {5} commandes, {6} réservations de cadeaux, {7} comptes membre, {8} commentaires.",
  "Hello, autumn!": "Bonjour l’automne !",
  "Hello, I’m Sam": "Bonjour, je suis Sam",
  "Hello, spring!": "Bonjour le printemps !",
@@ -3358,7 +3361,6 @@
  "Wide, bright and architectural, with split colour.": "Vaste, lumineux et architectural, avec une couleur scindée.",
  "Will you come?": "Viendrez-vous ?",
  "Windows": "Windows",
- "Windows may warn you the first time you open it. Choose “More info”, then “Run anyway”.": "Windows peut vous avertir à la première ouverture. Choisissez « Informations complémentaires », puis « Exécuter quand même ».",
  "Winter": "Hiver",
  "Winter holidays": "Fêtes de fin d’année",
  "Withdraw": "Retirer",
@@ -3552,7 +3554,5 @@
  "YouTube or Vimeo link": "Lien YouTube ou Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo ou un court extrait de votre cru.",
  "Zine": "Fanzine",
- "Zoom in": "Zoom avant",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "Conservé sur elle : {0} messages de formulaire, {1} inscriptions, {2} demandes d’aide, {3} réservations, {4} réponses à des invitations, {5} commandes, {6} réservations de cadeaux, {7} comptes membre, {8} commentaires.",
- "{0} emails were held back by the daily limit. They go out in the next round.": "{0} e-mails ont été retenus par la limite quotidienne. Ils partiront à la prochaine tournée."
+ "Zoom in": "Zoom avant"
 }

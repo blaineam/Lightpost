@@ -6,9 +6,12 @@ import { h } from '../dom.js';
 const DOWNLOADS = 'https://github.com/blaineam/lightpost/releases/latest/download';
 const GUIDE = 'https://github.com/blaineam/lightpost/blob/main/docs/05-your-own-domain.md';
 
-/** The programs, by system. The Mac comes in two kinds of chip. */
+/** Windows owners get the Helper from the Microsoft Store, which checks and updates it for them. */
+export const STORE = 'https://apps.microsoft.com/detail/9PMPBWLH4X17';
+
+/** The programs, by system: a file on the releases page, or a whole address. The Mac comes in two kinds of chip. */
 export const HELPER_FILES = [
-  ['windows', 'Windows', 'lightpost-helper-windows-x64.exe'],
+  ['windows', 'Windows', STORE],
   ['mac', 'Mac (Apple chip)', 'lightpost-helper-mac-apple-silicon.dmg'],
   ['mac-intel', 'Mac (Intel chip)', 'lightpost-helper-mac-intel.dmg'],
   ['linux', 'Linux', 'lightpost-helper-linux-x64.AppImage'],
@@ -32,7 +35,7 @@ const link = (href, text, extra = {}) => h('a', { href, target: '_blank', rel: '
  */
 export function helperCard(app, { compact = false } = {}) {
   const system = detectSystem(app.env.window.navigator);
-  const file = (name) => `${DOWNLOADS}/${name}`;
+  const file = (name) => (name.startsWith('https://') ? name : `${DOWNLOADS}/${name}`);
   const mine = HELPER_FILES.find(([id]) => id === system);
   const others = HELPER_FILES.filter(([id]) => id !== mine?.[0]);
   const downloads = system === 'phone'
@@ -40,9 +43,8 @@ export function helperCard(app, { compact = false } = {}) {
     : h(
       'div',
       {},
-      mine ? link(file(mine[2]), `Download for ${mine[1]}`, { class: 'linkbutton primary' }) : null,
+      mine ? link(file(mine[2]), system === 'windows' ? 'Get it from the Microsoft Store' : `Download for ${mine[1]}`, { class: 'linkbutton primary' }) : null,
       h('p', { class: 'help' }, mine ? 'Other systems: ' : 'Download for: ', others.map(([id, name, asset], i) => [i ? ' · ' : '', link(file(asset), name)])),
-      system === 'windows' ? h('p', { class: 'help' }, 'Windows may warn you the first time you open it. Choose “More info”, then “Run anyway”.') : null,
     );
   if (compact) {
     return h(

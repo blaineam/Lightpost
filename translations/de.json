@@ -32,6 +32,7 @@
  "{0} colour pairs need attention": "{0} Farbpaare brauchen Aufmerksamkeit",
  "{0} days": "{0} Tage",
  "{0} draft(s)": "{0} Entwurf/Entwürfe",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "{0} E-Mails wurden vom Tageslimit zurückgehalten. Sie gehen in der nächsten Runde raus.",
  "{0} file(s) could not be included.": "{0} Datei(en) konnten nicht eingefügt werden.",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} gibt jedem Konto einen eigenen Signatur-Eintrag, deshalb kann der Helfer ihn nicht prüfen. Öffne {0}, gehe zur Domain-Seite und achte darauf, dass {1} als bestätigt angezeigt wird.",
  "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} hat mehr als einen SPF-Eintrag. Behalten Sie nur einen, sonst werden E-Mails womöglich abgelehnt.",
@@ -1176,6 +1177,7 @@
  "Get directions": "Route anzeigen",
  "Get found on search engines": "In Suchmaschinen gefunden werden",
  "Get hired": "Einen Job bekommen",
+ "Get it from the Microsoft Store": "Im Microsoft Store holen",
  "Get the latest from GitHub": "Neuesten Stand von GitHub holen",
  "Get tickets": "Tickets holen",
  "Getting ready…": "Wird vorbereitet…",
@@ -1292,6 +1294,7 @@
  "Hearts": "Herzen",
  "Heavy rules": "Kräftige Linien",
  "Height": "Höhe",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "Über sie gespeichert: {0} Formularnachrichten, {1} Anmeldungen, {2} Hilfeanfragen, {3} Buchungen, {4} Antworten auf Einladungen, {5} Bestellungen, {6} Geschenkreservierungen, {7} Mitgliedskonten, {8} Kommentare.",
  "Hello, autumn!": "Hallo, Herbst!",
  "Hello, I’m Sam": "Hallo, ich bin Sam",
  "Hello, spring!": "Hallo, Frühling!",
@@ -3358,7 +3361,6 @@
  "Wide, bright and architectural, with split colour.": "Weit, hell und architektonisch, mit geteilter Farbe.",
  "Will you come?": "Kommst du?",
  "Windows": "Windows",
- "Windows may warn you the first time you open it. Choose “More info”, then “Run anyway”.": "Windows warnt dich beim ersten Öffnen eventuell. Wähle „Weitere Informationen“ und dann „Trotzdem ausführen“.",
  "Winter": "Winter",
  "Winter holidays": "Winterfeiertage",
  "Withdraw": "Zurückziehen",
@@ -3552,7 +3554,5 @@
  "YouTube or Vimeo link": "Link von YouTube oder Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo oder ein eigener kurzer Clip.",
  "Zine": "Zine",
- "Zoom in": "Vergrößern",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "Über sie gespeichert: {0} Formularnachrichten, {1} Anmeldungen, {2} Hilfeanfragen, {3} Buchungen, {4} Antworten auf Einladungen, {5} Bestellungen, {6} Geschenkreservierungen, {7} Mitgliedskonten, {8} Kommentare.",
- "{0} emails were held back by the daily limit. They go out in the next round.": "{0} E-Mails wurden vom Tageslimit zurückgehalten. Sie gehen in der nächsten Runde raus."
+ "Zoom in": "Vergrößern"
 }

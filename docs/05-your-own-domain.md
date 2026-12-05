@@ -76,11 +76,16 @@ The Helper is useful after setup too. **Open the editor** opens the full editor 
 (choose the folder with a button) builds a folder of files (for example one an
 assistant wrote for you), shows it to you in a preview window, and publishes it to your repository once you confirm.
 
-1. Download the file for your system from the Lightpost
+1. Get the Helper for your system. On Windows, install it from the
+   [Microsoft Store](https://apps.microsoft.com/detail/9PMPBWLH4X17) (the Store
+   checks it and keeps it up to date). On a Mac or Linux, download the file from the Lightpost
    [releases page](https://github.com/blaineam/lightpost/releases) (names start
-   with `lightpost-helper`). On a Mac, open the disk image and drag Lightpost Helper
-   into Applications. On Windows, open the program. On Linux, make the AppImage
-   executable and open it. The Helper opens in its own window.
+   with `lightpost-helper`): on a Mac, open the disk image and drag Lightpost Helper
+   into Applications; on Linux, make the AppImage executable and open it.
+   The Helper opens in its own window.
+   *Another way on Windows:* the same program is on the releases page as
+   `lightpost-helper-windows-x64.exe`, for anyone who prefers a plain file. Open it,
+   and if Windows warns you the first time, choose **More info** then **Run anyway**.
 2. Make your copy of Lightpost and a GitHub token with the two links, then paste
    them with your repository.
 3. **Need a new domain?** Make a free Cloudflare account, add a card under
@@ -103,10 +108,10 @@ Cloudflare's domain buying is still in beta and sells only some endings
 (.com, .org, .dev and others; not every country ending). If a name is not offered,
 buy it anywhere and use the second choice.
 
-The Mac apps are signed and notarized by Apple, so they open without a warning.
-The Windows program is signed through SignPath Foundation, free for open source, and the
-Linux AppImage is not signed, so on Windows your computer may warn you the first time:
-choose **More info** then **Run anyway**.
+The Mac apps are signed and notarized by Apple, so they open without a warning, and the
+Microsoft Store version needs no warning either. The plain Windows `.exe` on the releases page
+and the Linux AppImage are not signed by a company your computer already knows, so you may be
+warned the first time: choose **More info** then **Run anyway** on Windows.
 The checksum file on the releases page lets you confirm the download.
 
 After that, edit your website from anywhere at `https://your-domain/edit/`.

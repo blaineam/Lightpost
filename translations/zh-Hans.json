@@ -32,6 +32,7 @@
  "{0} colour pairs need attention": "有 {0} 组配色需要注意",
  "{0} days": "{0} 天",
  "{0} draft(s)": "{0} 份草稿",
+ "{0} emails were held back by the daily limit. They go out in the next round.": "受每日上限限制，有 {0} 封邮件被暂缓发送。它们将在下一轮发出。",
  "{0} file(s) could not be included.": "有 {0} 个文件无法包含在内。",
  "{0} gives every account its own signing record, so the Helper cannot check it. Open {0}, go to its domains page, and make sure {1} shows as verified.": "{0} 为每个账户提供各自的签名记录，所以助手无法检查。请打开 {0}，进入域名页面，确认 {1} 显示为已验证。",
  "{0} has more than one SPF record. Keep only one, or mail may be rejected.": "{0} 有多条 SPF 记录。只保留一条，否则邮件可能被拒收。",
@@ -1176,6 +1177,7 @@
  "Get directions": "获取路线",
  "Get found on search engines": "让搜索引擎找到你",
  "Get hired": "找到工作",
+ "Get it from the Microsoft Store": "从 Microsoft Store 获取",
  "Get the latest from GitHub": "从 GitHub 获取最新版本",
  "Get tickets": "获取门票",
  "Getting ready…": "正在准备…",
@@ -1292,6 +1294,7 @@
  "Hearts": "爱心",
  "Heavy rules": "粗线",
  "Height": "高度",
+ "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "已保存的关于他们的内容：表单留言 {0} 条、订阅 {1} 个、求助请求 {2} 个、预订 {3} 个、邀请回复 {4} 个、订单 {5} 个、礼物预订 {6} 个、会员账户 {7} 个、评论 {8} 条。",
  "Hello, autumn!": "你好，秋天！",
  "Hello, I’m Sam": "你好，我是小山",
  "Hello, spring!": "你好，春天！",
@@ -3358,7 +3361,6 @@
  "Wide, bright and architectural, with split colour.": "宽阔明亮、富有建筑感，双色分割。",
  "Will you come?": "你会来吗？",
  "Windows": "Windows",
- "Windows may warn you the first time you open it. Choose “More info”, then “Run anyway”.": "首次打开时 Windows 可能会警告。请选择“更多信息”，然后选择“仍要运行”。",
  "Winter": "冬天",
  "Winter holidays": "年末节日季",
  "Withdraw": "撤回",
@@ -3552,7 +3554,5 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大",
- "Held about them: {0} form messages, {1} sign-ups, {2} help requests, {3} bookings, {4} replies to invitations, {5} orders, {6} gift claims, {7} member accounts, {8} comments.": "已保存的关于他们的内容：表单留言 {0} 条、订阅 {1} 个、求助请求 {2} 个、预订 {3} 个、邀请回复 {4} 个、订单 {5} 个、礼物预订 {6} 个、会员账户 {7} 个、评论 {8} 条。",
- "{0} emails were held back by the daily limit. They go out in the next round.": "受每日上限限制，有 {0} 封邮件被暂缓发送。它们将在下一轮发出。"
+ "Zoom in": "放大"
 }

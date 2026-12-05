@@ -1637,15 +1637,18 @@ test('the Publish tab leads newcomers to the Lightpost Helper, for their own com
 
   const windows = await on('Mozilla/5.0 (Windows NT 10.0)', 'Win32');
   assert.match(card(windows).textContent, /The easy way: Lightpost Helper/);
-  assert.equal(card(windows).querySelector('a.primary').getAttribute('href'), 'https://github.com/blaineam/lightpost/releases/latest/download/lightpost-helper-windows-x64.exe');
-  assert.match(card(windows).textContent, /Download for Windows/);
-  assert.match(card(windows).textContent, /Run anyway/);
+  assert.equal(card(windows).querySelector('a.primary').getAttribute('href'), 'https://apps.microsoft.com/detail/9PMPBWLH4X17');
+  assert.equal(card(windows).querySelector('a.primary').textContent, 'Get it from the Microsoft Store');
+  assert.ok(!/Run anyway|More info/.test(card(windows).textContent), 'the Store build needs no warning hint');
+  assert.ok(!hrefs(windows).some((href) => /\.exe$/.test(href)), 'no unsigned program is offered here');
   assert.equal(hrefs(windows).length, 5, 'its own download, three more systems, and how it works');
   assert.ok(windows.panel().textContent.indexOf('The easy way') < windows.panel().textContent.indexOf('Or set it up yourself'), 'the easy way comes first');
 
   const mac = await on('Mozilla/5.0 (Macintosh; Intel Mac OS X)', 'MacIntel');
   assert.match(card(mac).querySelector('a.primary').getAttribute('href'), /mac-apple-silicon\.dmg$/);
   assert.ok(!/Run anyway/.test(card(mac).textContent));
+  assert.ok(hrefs(mac).includes('https://apps.microsoft.com/detail/9PMPBWLH4X17'), 'a Mac owner choosing Windows for someone else gets the Store too');
+  assert.ok(!/Microsoft Store/.test(card(mac).querySelector('a.primary').textContent));
 
   const unknown = await on('something else', '');
   assert.equal(card(unknown).querySelector('a.primary'), null);
