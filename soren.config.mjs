@@ -9,7 +9,7 @@ export default {
     e2e: { type: 'cmd', cmd: 'npx', args: ['playwright', 'test', '--project=chromium'], lease: 'web', description: 'Playwright in Chromium', tags: ['regression'] },
     'e2e-all': { type: 'cmd', cmd: 'npx', args: ['playwright', 'test'], lease: 'web', description: 'Playwright on all three engines', tags: ['cross-browser'] },
     'hank-web': {
-      type: 'hank', flow: 'qa/sites.flow.json', out: 'soren-artifacts/hank-web', lease: 'web',
+      tags: ['regression'], type: 'hank', flow: 'qa/sites.flow.json', out: 'soren-artifacts/hank-web', lease: 'web',
       description: 'the example sites and the editor opened in Chrome through Hank, screenshots kept',
       serve: { cmd: 'node', args: ['tests/e2e/server.mjs', '{port}'], url: 'http://127.0.0.1:{port}', ready: '/ready.txt', readyTimeoutMs: 180000 },
     },
