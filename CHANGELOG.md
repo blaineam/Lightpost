@@ -1,5 +1,9 @@
 # Changes
 
+## The weekly check no longer waves a certificate through
+
+- The check-up of a live site now checks its security certificate the way a browser does, instead of accepting any certificate to read its end date. A certificate that has run out is still reported as run out; any other certificate trouble is left to the other checks, which cannot open the site either.
+
 ## The Store update keeps the packages and pictures the draft copied
 
 - The Store refused the update ("keep all file entries for existing packages"): a new draft copies the last published submission, and we had replaced its package list with only the

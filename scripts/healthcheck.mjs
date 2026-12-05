@@ -209,7 +209,7 @@ export async function checkSitemap(base, fetchFn) {
   return { skipped: false, missing: false, broken };
 }
 
-/** When the security certificate ends, as a Date. */
+/** When the security certificate ends, as a Date (long ago for one that has already run out; null when it cannot be told). */
 export function readCertificate(host, { connect = tlsConnect, timeout = 10000 } = {}) {
   return new Promise((resolve) => {
     let socket;
@@ -220,14 +220,14 @@ export function readCertificate(host, { connect = tlsConnect, timeout = 10000 } 
       resolve(value);
     };
     try {
-      // Deliberate, and for this one socket only: the point is to read the end date of a certificate that may already be expired or
-      // wrong, so the owner can be told when it ended. Nothing is sent over it and nothing it says is trusted or kept except that date.
-      socket = connect({ host, port: 443, servername: host, rejectUnauthorized: false }, () => {
+      // The certificate is checked as a visitor's browser would. One that has run out fails that check with a known code, and that
+      // is reported as ended long ago; any other failure is left to the other checks, which cannot open the site either.
+      socket = connect({ host, port: 443, servername: host }, () => {
         const end = socket.getPeerCertificate?.()?.valid_to;
         finish(end && !Number.isNaN(new Date(end).getTime()) ? new Date(end) : null);
       });
       socket.setTimeout?.(timeout, () => finish(null));
-      socket.on('error', () => finish(null));
+      socket.on('error', (error) => finish(error?.code === 'CERT_HAS_EXPIRED' ? new Date(0) : null));
     } catch {
       finish(null);
     }

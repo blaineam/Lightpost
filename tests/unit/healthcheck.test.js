@@ -118,6 +118,7 @@ test('the certificate end date is read, and every failure is quiet', async () =>
       if (error === 'destroy') throw new Error('already');
     };
     if (error === 'error') setImmediate(() => s.emit('error', new Error('x')));
+    else if (error === 'expired') setImmediate(() => s.emit('error', Object.assign(new Error('expired'), { code: 'CERT_HAS_EXPIRED' })));
     else if (error !== 'timeout') setImmediate(onSecure);
     return s;
   };
@@ -126,6 +127,10 @@ test('the certificate end date is read, and every failure is quiet', async () =>
   assert.equal(await readCertificate('rosa.example', { connect: socket(undefined) }), null);
   assert.equal(await readCertificate('rosa.example', { connect: socket('x', { error: 'error' }) }), null);
   assert.equal(await readCertificate('rosa.example', { connect: socket('x', { error: 'timeout' }) }), null);
+  assert.equal((await readCertificate('rosa.example', { connect: socket('x', { error: 'expired' }) })).getTime(), 0, 'a certificate that has run out is long past');
+  let asked;
+  await readCertificate('rosa.example', { connect: (o, cb) => { asked = o; return socket('Jan  1 00:00:00 2030 GMT')(o, cb); } });
+  assert.equal(asked.rejectUnauthorized, undefined, 'the certificate is checked, never waved through');
   assert.equal(await readCertificate('rosa.example', { connect: socket('x', { throws: true }) }), null);
   assert.equal(await readCertificate('rosa.example', { connect: socket('Jan  1 00:00:00 2030 GMT', { error: 'destroy' }) }).then((d) => d.getUTCFullYear()), 2030);
   const bare = () => Object.assign(new EventEmitter(), { getPeerCertificate: () => null, destroy() {} });
