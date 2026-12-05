@@ -540,7 +540,7 @@ test('settings: levels in order, plans that grant access, and what is set up', r
 });
 
 test('a signed Stripe event grants, renews and ends access; replays and forgeries change nothing', real, async () => {
-  const { call, admin, signIn, json, env } = await setup();
+  const { call, admin, signIn, json } = await setup();
   await admin('POST', '/admin/members/settings', { tiers: [{ id: 'free', label: 'Free' }, { id: 'plus', label: 'Plus' }], plans: [{ plan: 'price_plus', kind: 'tier', name: 'plus' }, { plan: 'ebook', kind: 'product', name: 'ebook' }] });
   await admin('PUT', '/admin/members/content/plus-only', { kind: 'section', title: 'P', rule: { mode: 'tier', name: 'plus' }, html: '<p>plus words</p>' });
   const post = (secret, payload, at) => call('POST', '/m/hook/stripe', stripeSigned(secret, payload, at));
@@ -1032,7 +1032,7 @@ test('members can download everything held about them, and nothing secret or abo
 });
 
 test('lessons can be marked done by those who may open them, and only those', real, async () => {
-  const { call, admin, signIn, json, time, env } = await setup();
+  const { call, admin, signIn, json, env } = await setup();
   await admin('POST', '/admin/members/settings', { tiers: [{ id: 'free', label: 'Free' }, { id: 'paid', label: 'Paid' }] });
   const put = (id, rule, kind = 'post') => admin('PUT', `/admin/members/content/${id}`, { kind, title: `Lesson ${id}`, rule, html: '<p>x</p>', meta: { url: '/l/' }, ...(kind === 'page' && { source: '{}' }) });
   await put('o-one', { mode: 'members' });

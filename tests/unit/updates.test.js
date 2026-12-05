@@ -184,3 +184,7 @@ test('release notes are cut down to a few plain lines', async () => {
   const found = await latestVersion(async () => new Response(JSON.stringify({ tag_name: 'v2.0.0', body: '- Hello' }), { status: 200 }));
   assert.deepEqual(found.notes, ['Hello']);
 });
+
+test('tags are removed from release notes, nested or not', () => {
+  assert.deepEqual(plainNotes('Fixed <b>bold</b> and <i><u>both</u></i> and <script>x</script>'), ['Fixed bold and both and x']);
+});

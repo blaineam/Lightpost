@@ -18,6 +18,17 @@ export function isNewer(latest, installed) {
   return false;
 }
 
+/** Takes out every `<tag>`, again until none is left, so tags made from the pieces of others (`<<b>b>`) go too. */
+function dropTags(text) {
+  let last;
+  let out = text;
+  do {
+    last = out;
+    out = out.replace(/<[^>]*>/g, '');
+  } while (out !== last);
+  return out;
+}
+
 /**
  * A release description in plain words: the first few lines of the text, with the Markdown marks taken off
  * (headings, bullets, bold, code, links). Plain text only, so it is always safe to show.
@@ -25,10 +36,9 @@ export function isNewer(latest, installed) {
 export function plainNotes(markdown, { lines = 6, width = 160 } = {}) {
   return String(markdown ?? '')
     .split(/\r?\n/)
-    .map((line) => line
+    .map((line) => dropTags(line
       .replace(/^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/, '')
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/<[^>]*>/g, '')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1'))
       .replace(/[*_`~]/g, '')
       .trim())
     .filter((line) => line && !/^(?:full changelog|what's changed)\b/i.test(line) && !/^https?:\/\/\S+$/.test(line))

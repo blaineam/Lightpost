@@ -272,9 +272,9 @@ test('the whole job finds the address, reports, and writes the issue', async () 
   const log = (l) => lines.push(l);
   const gh = github();
   const fetchFn = async (url, init = {}) => {
-    if (url.startsWith('https://api.github.com')) {
+    if (new URL(url).host === 'api.github.com') {
       if (url.endsWith('/pages')) return { ok: true, status: 200, json: async () => ({ html_url: BASE }) };
-      return { ok: true, status: 200, json: async () => gh.api(url.replace('https://api.github.com', ''), init) };
+      return { ok: true, status: 200, json: async () => gh.api(new URL(url).pathname + new URL(url).search, init) };
     }
     return site({ '/': GOOD('<a href="/">Home</a>'), '/robots.txt': 'Allow: /', '/sitemap.xml': '<loc>https://rosa.example/</loc>' })(url, init);
   };

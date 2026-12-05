@@ -9,7 +9,7 @@ import {
 } from '../../engine/members.js';
 import { normalizeSite, postPages } from '../../engine/model.js';
 import { lockedPart, publicBody, sealBody, sealedMarker, splitPaywall } from '../../engine/paywall.js';
-import { renderPage, renderPost } from '../../engine/render.js';
+import { renderPost } from '../../engine/render.js';
 import { searchIndex } from '../../engine/search.js';
 import { createStarter } from '../../engine/starters.js';
 

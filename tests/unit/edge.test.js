@@ -624,3 +624,21 @@ test('the daily round: every job runs on its own, and how each went is noted wit
   await worker.scheduled({}, env, { waitUntil: (p) => waits.push(p) });
   assert.equal((await waits[0]).jobs.cleanup.ok, true);
 });
+
+test('codes and tokens are chosen evenly from their letters, with no letter favoured', async () => {
+  const { randomLetters } = await import('../../edge/worker.js');
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 letters: 256 is not a multiple of it, the case where a plain remainder is lopsided
+  const counts = Object.fromEntries([...alphabet].map((c) => [c, 0]));
+  const rounds = 40000;
+  for (let i = 0; i < rounds; i += 1) for (const c of randomLetters(alphabet, 8)) counts[c] += 1;
+  const expected = (rounds * 8) / alphabet.length;
+  for (const [letter, n] of Object.entries(counts)) assert.ok(Math.abs(n - expected) < expected * 0.05, `${letter} came up ${n} times, about ${Math.round(expected)} expected`);
+  assert.equal(randomLetters(alphabet, 12).length, 12);
+  assert.match(randomLetters(alphabet, 8), /^[A-Z2-9]{8}$/);
+  // A byte in the uneven tail is redrawn, not folded onto the first letters.
+  const real = crypto.getRandomValues;
+  let calls = 0;
+  crypto.getRandomValues = (bytes) => { calls += 1; bytes.fill(calls === 1 ? 255 : 0); return bytes; };
+  try { assert.equal(randomLetters(alphabet, 3), 'AAA'); } finally { crypto.getRandomValues = real; }
+  assert.equal(calls, 2, 'the rejected bytes were drawn again');
+});

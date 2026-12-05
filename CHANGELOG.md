@@ -6,6 +6,10 @@
   missing tool or blocked policy is reported before anything is sent. The sign-in report also now prints only fixed text (a length from a fixed table, yes or no), so no
   value made from a secret can reach a log, which also answers a code-scanning alert (clear-text logging).
 
+## Check-in and sign-in codes are chosen evenly
+
+- Ticket check-in codes were drawn with a plain remainder over 31 letters, which made a few letters slightly likelier than the rest. They now use one shared draw that redraws bytes from the uneven tail, so every letter is equally likely (member sign-in and gift codes use it too, with no change in what they look like). Release notes shown in the Helper have stray tags removed until none is left. A duplicated block in the edge's statement list and several unused test variables were tidied. The certificate check still reads an expired certificate's end date on purpose, and says so in the code.
+
 ## The Store job can run on Linux, and can be tried again without a release
 
 - The Store job failed because `msstore` could not load the Linux keyring libraries. The Store steps now install `libsecret`, `gnome-keyring` and `dbus` and run

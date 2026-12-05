@@ -122,7 +122,7 @@ test('the waiting list for a full time: join once, be told once when it frees up
   const told = mails().filter((m) => m.to === 'bo@example.com');
   assert.equal(told.length, 1);
   assert.match(told[0].subject, /^Une place s’est libérée/);
-  assert.ok(told[0].text.includes(PAGE));
+  assert.ok((told[0].text.match(/https?:\/\/\S+/g) ?? []).some((u) => { const x = new URL(u); return x.origin + x.pathname === PAGE; }));
   assert.ok(sent.some((s) => s.body.type === 'waitlist-open'));
   assert.equal((await admin('GET', '/admin/waitlist')).items[0].notified > 0, true);
   const again = await pub('POST', '/b/clinic', { ...ann, day: '2026-12-07', time: '09:00' });

@@ -1647,7 +1647,7 @@ test('the Publish tab leads newcomers to the Lightpost Helper, for their own com
   const mac = await on('Mozilla/5.0 (Macintosh; Intel Mac OS X)', 'MacIntel');
   assert.match(card(mac).querySelector('a.primary').getAttribute('href'), /mac-apple-silicon\.dmg$/);
   assert.ok(!/Run anyway/.test(card(mac).textContent));
-  assert.ok(hrefs(mac).includes('https://apps.microsoft.com/detail/9PMPBWLH4X17'), 'a Mac owner choosing Windows for someone else gets the Store too');
+  assert.ok(hrefs(mac).some((h) => { const u = new URL(h, 'https://x.example/'); return u.host === 'apps.microsoft.com' && u.pathname === '/detail/9PMPBWLH4X17'; }), 'a Mac owner choosing Windows for someone else gets the Store too');
   assert.ok(!/Microsoft Store/.test(card(mac).querySelector('a.primary').textContent));
 
   const unknown = await on('something else', '');

@@ -76,7 +76,7 @@ test('a sortable table sorts by a column, both ways, and back to the written ord
   assert.equal(fruit.getAttribute('aria-sort'), 'descending');
   click(price.querySelector('button'));
   assert.equal(fruit.getAttribute('aria-sort'), 'none', 'only one column is sorted at a time');
-  assert.equal(order(), 'Fig,apple,Pear,Plum'.replace('Plum', 'Plum'), 'numbers sort as numbers, words after');
+  assert.equal(order(), 'Fig,apple,Pear,Plum', 'numbers sort as numbers, words after');
   click(price.querySelector('button'));
   click(price.querySelector('button'));
   assert.equal(order(), 'Pear,apple,Fig,Plum', 'the third tap restores the written order');

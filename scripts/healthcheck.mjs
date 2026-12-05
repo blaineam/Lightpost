@@ -220,6 +220,8 @@ export function readCertificate(host, { connect = tlsConnect, timeout = 10000 } 
       resolve(value);
     };
     try {
+      // Deliberate, and for this one socket only: the point is to read the end date of a certificate that may already be expired or
+      // wrong, so the owner can be told when it ended. Nothing is sent over it and nothing it says is trusted or kept except that date.
       socket = connect({ host, port: 443, servername: host, rejectUnauthorized: false }, () => {
         const end = socket.getPeerCertificate?.()?.valid_to;
         finish(end && !Number.isNaN(new Date(end).getTime()) ? new Date(end) : null);
@@ -344,7 +346,7 @@ const WHY = [
 ];
 /** A button-like link to the page on GitHub where the fix is done, matched on the finding's title. */
 const FIX = [
-  [/^Your website did not open|security certificate/, 'settings/pages', 'Open your website’s Pages settings on GitHub'],
+  [/^(?:Your website did not open|.*security certificate)/, 'settings/pages', 'Open your website’s Pages settings on GitHub'],
   [/did not open$|did not load$|Search engines cannot find a sitemap/, 'actions/workflows/publish.yml', 'Open the publish page on GitHub, then press Run workflow to publish again'],
   [/update button is the older kind/, 'actions/workflows/update.yml', 'Open the update page on GitHub'],
 ];

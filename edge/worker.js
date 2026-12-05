@@ -58,10 +58,6 @@ export const SQL = {
   MEMBER_LOG_EXPIRE: 'DELETE FROM member_log WHERE at < ?',
   SESSIONS_EXPIRE: 'DELETE FROM member_sessions WHERE expires < ?',
   LOGINS_EXPIRE: 'DELETE FROM member_logins WHERE expires < ?',
-  PLAY_EXPIRE: "DELETE FROM play_entries WHERE kind != 'poll' AND at < ?",
-  MEMBER_LOG_EXPIRE: 'DELETE FROM member_log WHERE at < ?',
-  SESSIONS_EXPIRE: 'DELETE FROM member_sessions WHERE expires < ?',
-  LOGINS_EXPIRE: 'DELETE FROM member_logins WHERE expires < ?',
   FORM_EXPIRE: 'DELETE FROM forms WHERE at < ?',
   MESSAGES_EXPIRE: "DELETE FROM messages WHERE ticket IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)",
   TICKETS_EXPIRE: "DELETE FROM tickets WHERE status = 'closed' AND updated < ?",
@@ -858,7 +854,21 @@ async function secret() {
 /** The stored form of a secret from a visitor, or a 404 when it cannot be one. */
 const hashed = (value) => (TOKEN.test(value) ? sha256(value) : fail(404, 'not_found'));
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const checkInCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join('');
+/**
+ * `length` letters chosen evenly from `alphabet`. A byte that falls in the uneven tail (when 256 is not a multiple of the alphabet's
+ * size) is thrown away and drawn again, so no letter is more likely than another.
+ */
+export function randomLetters(alphabet, length) {
+  const limit = 256 - (256 % alphabet.length);
+  let out = '';
+  while (out.length < length) {
+    for (const b of crypto.getRandomValues(new Uint8Array(length * 2))) {
+      if (b < limit && out.length < length) out += alphabet[b % alphabet.length];
+    }
+  }
+  return out;
+}
+const checkInCode = () => randomLetters(CODE_LETTERS, 8);
 
 // -- appointments and rooms --
 
@@ -1817,7 +1827,7 @@ async function sendMail(env, fetch, mail) {
 // ---- small helpers --------------------------------------------------------------------
 
 const randomToken = (bytes = 32) => base64url(crypto.getRandomValues(new Uint8Array(bytes)));
-const code = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => MEMBER_CODE_LETTERS[b % 32]).join('');
+const code = () => randomLetters(MEMBER_CODE_LETTERS, 8);
 /** What a person typed back, ignoring case, spaces and dashes. */
 const typedCode = (text) => String(text ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const safeEqual = async (a, b) => same(await sha256(String(a)), await sha256(String(b)));
@@ -2531,7 +2541,7 @@ async function adminCommentDelete({ env, params }) {
 // ---- gift codes -----------------------------------------------------------------------
 
 const GIFT_LETTERS = 12;
-const giftCode = () => [...crypto.getRandomValues(new Uint8Array(GIFT_LETTERS))].map((b) => MEMBER_CODE_LETTERS[b % 32]).join('');
+const giftCode = () => randomLetters(MEMBER_CODE_LETTERS, GIFT_LETTERS);
 const giftHash = async (env, text) => sha256(`${env.SALT}|gift|${typedCode(text)}`);
 
 /** Redeem a gift code. Unknown, used and expired codes all answer the same, and wrong guesses are counted per member. */
