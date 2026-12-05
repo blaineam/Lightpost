@@ -1,5 +1,11 @@
 # Changes
 
+## The Store job says why its sign-in failed
+
+- The release workflow's Store sign-in now runs `helper-msix/store/prepare.mjs`. It prints only safe facts about the four Partner Center values (lengths, and whether
+  the tenant and client IDs are GUIDs, the seller ID is digits, and the secret looks like a Secret ID instead of its Value), runs `msstore` verbosely, shows the
+  service's reason with every secret blanked out, and tells "Microsoft refused the sign-in" apart from "the settings are not valid". Tested offline with a stand-in for `msstore`.
+
 ## One command to release the Helper
 
 - `npm run release:helper -- <patch|minor|major|X.Y.Z> [--dry-run] [--yes]` checks that main is clean, level with origin and green, works out the next
