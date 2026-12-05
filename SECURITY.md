@@ -1,9 +1,19 @@
 # Security
 
-## Reporting a problem
+## Reporting a vulnerability
 
-Please report privately through GitHub's **Security → Report a vulnerability** on
-this repository. Do not include real tokens, passwords or seller keys.
+Please report a security vulnerability privately, so it can be fixed before it is public:
+**[report a vulnerability](https://github.com/blaineam/lightpost/security/advisories/new)**
+(GitHub: Security, then Report a vulnerability, on this repository). Do not include real tokens,
+passwords or seller keys, and do not open a public issue for it.
+
+What to expect:
+
+- A first reply within 7 days, and a fix or a plan for one within 30 days for a confirmed problem.
+- Coordinated disclosure: please keep the details private until a fixed version is published. We then
+  publish an advisory on the repository's [security advisories](https://github.com/blaineam/lightpost/security/advisories)
+  page and thank you there unless you would rather not be named.
+- Only the latest release of Lightpost and of the Helper app gets security fixes.
 
 ## What protects you
 
