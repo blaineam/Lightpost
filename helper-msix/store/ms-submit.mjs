@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { mergeListings, mergePackages } from './payload.mjs';
 import { scrub } from './scrub.mjs';
 
 const APP = process.env.STORE_APP_ID || '9PMPBWLH4X17';
@@ -117,12 +118,13 @@ if (!sub?.FileUploadUrl) {
 }
 if (!sub.FileUploadUrl) throw new Error('this draft has no upload address: it was made in Partner Center. Delete it there, then run this again.');
 sub.ApplicationCategory = 'DeveloperTools';
-sub.Listings = listings;
+// The draft starts as a copy of the last published submission; the API wants its packages and pictures kept or marked for deletion.
+sub.Listings = mergeListings(sub.Listings, listings);
 sub.NotesForCertification = NOTES;
 // Windows desktop only (the package's TargetDeviceFamily is Windows.Desktop); the service wants all four set.
 sub.AllowTargetFutureDeviceFamilies = { Desktop: true, Mobile: false, Xbox: false, Holographic: false };
 sub.AllowMicrosoftDecideAppAvailabilityToFutureDeviceFamilies = false;
-sub.ApplicationPackages = [{ FileName: basename(bundle), FileStatus: 'PendingUpload', MinimumDirectXVersion: 'None', MinimumSystemRam: 'None' }];
+sub.ApplicationPackages = mergePackages(sub.ApplicationPackages, basename(bundle));
 console.log(`updating the draft (${(JSON.stringify(sub).length / 1024).toFixed(0)} KB of text)`);
 ms(['submission', 'update', APP, JSON.stringify(sub)]);
 console.log('draft updated');

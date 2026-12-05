@@ -139,3 +139,42 @@ test('the workflow runs the script, and the secrets stay in the environment', as
     for (const [, , ref] of text.matchAll(/uses: ([^\s.][^\s]*)@(\S+)/g)) assert.match(ref, /^[0-9a-f]{40}$/, 'actions are pinned by SHA');
   }
 });
+
+test('the update keeps what the draft copied: old packages and pictures come back marked for deletion, new ones are added once', async () => {
+  const { mergeListings, mergePackages } = await import('../../helper-msix/store/payload.mjs');
+  const oldExe = { Id: '2000000000101663598', FileName: 'lightpost-helper.exe', FileStatus: 'Uploaded', Architectures: ['X64'] };
+  const packages = mergePackages([oldExe], 'LightpostHelper-0.3.1-x64.msix');
+  assert.deepEqual(packages, [
+    { ...oldExe, FileStatus: 'PendingDelete' },
+    { FileName: 'LightpostHelper-0.3.1-x64.msix', FileStatus: 'PendingUpload', MinimumDirectXVersion: 'None', MinimumSystemRam: 'None' },
+  ]);
+  assert.equal(oldExe.FileStatus, 'Uploaded', 'the draft itself is not changed');
+  // A rerun after a half-finished update: the same package is not listed twice, and one already marked stays marked.
+  const rerun = mergePackages([{ FileName: 'LightpostHelper-0.3.1-x64.msix', FileStatus: 'Uploaded' }, { FileName: 'older.msix', FileStatus: 'PendingDelete' }], 'LightpostHelper-0.3.1-x64.msix');
+  assert.deepEqual(rerun.map((p) => [p.FileName, p.FileStatus]), [['older.msix', 'PendingDelete'], ['LightpostHelper-0.3.1-x64.msix', 'PendingUpload']]);
+  assert.deepEqual(mergePackages(undefined, 'a.msix').map((p) => p.FileName), ['a.msix']);
+  assert.deepEqual(mergePackages(null, 'a.msix').length, 1);
+
+  const ours = {
+    'en-us': { BaseListing: { Title: 'New', Images: [{ FileName: 'en-us-1-find.png', FileStatus: 'PendingUpload' }, { FileName: 'en-us-2-owner.png', FileStatus: 'PendingUpload' }] } },
+    de: { BaseListing: { Title: 'Neu', Images: [{ FileName: 'de-1-find.png', FileStatus: 'PendingUpload' }] } },
+  };
+  const draft = {
+    'en-us': { BaseListing: { Title: 'Old', Keywords: ['kept'], TrailerAssets: 'x', Images: [{ FileName: 'en-us-1-find.png', FileStatus: 'Uploaded' }, { FileName: 'shot-old.png', FileStatus: 'Uploaded' }, { FileName: 'shot-gone.png', FileStatus: 'PendingDelete' }] }, Other: 1 },
+    fr: { BaseListing: { Title: 'Ancien', Images: [] } },
+  };
+  const merged = mergeListings(draft, ours);
+  assert.deepEqual(merged['en-us'].BaseListing.Images.map((i) => [i.FileName, i.FileStatus]), [['shot-old.png', 'PendingDelete'], ['shot-gone.png', 'PendingDelete'], ['en-us-1-find.png', 'PendingUpload'], ['en-us-2-owner.png', 'PendingUpload']]);
+  assert.equal(merged['en-us'].BaseListing.Title, 'New');
+  assert.deepEqual(merged['en-us'].BaseListing.Keywords, ['kept'], 'fields we do not set stay as the draft has them');
+  assert.equal(merged['en-us'].BaseListing.TrailerAssets, 'x');
+  assert.equal(merged['en-us'].Other, 1);
+  assert.deepEqual(merged.de.BaseListing.Images.map((i) => i.FileName), ['de-1-find.png'], 'a language the draft lacked is simply added');
+  assert.deepEqual(merged.fr, draft.fr, 'a language only the draft has is passed on untouched');
+  assert.equal(draft['en-us'].BaseListing.Title, 'Old', 'the draft itself is not changed');
+  assert.deepEqual(Object.keys(mergeListings(undefined, ours)), ['en-us', 'de']);
+  assert.deepEqual(mergeListings({ 'en-us': { BaseListing: { Images: 'odd' } } }, ours)['en-us'].BaseListing.Images.length, 2);
+  const submit = await readFile(new URL('../../helper-msix/store/ms-submit.mjs', import.meta.url), 'utf8');
+  assert.match(submit, /sub\.ApplicationPackages = mergePackages\(sub\.ApplicationPackages, basename\(bundle\)\)/);
+  assert.match(submit, /sub\.Listings = mergeListings\(sub\.Listings, listings\)/);
+});

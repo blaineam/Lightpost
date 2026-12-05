@@ -1,5 +1,11 @@
 # Changes
 
+## The Store update keeps the packages and pictures the draft copied
+
+- The Store refused the update ("keep all file entries for existing packages"): a new draft copies the last published submission, and we had replaced its package list with only the
+  new one. The update now sends every package and picture the draft already has marked `PendingDelete` (a rerun's own package is replaced, never doubled) plus the new ones to upload,
+  and keeps the draft's other listing fields. Languages only the draft has are left alone. Tested offline with a fake draft (`helper-msix/store/payload.mjs`).
+
 ## A failed Store call shows everything msstore said
 
 - When a call to `msstore` fails, `ms-submit.mjs` now shows what it printed on both streams, and again with `-v`, with the signed upload address and every Partner Center secret blanked
