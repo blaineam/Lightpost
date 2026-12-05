@@ -1,0 +1,18 @@
+{
+  "name": "lightpost sites",
+  "device": "web:chrome",
+  "steps": [
+    { "do": "open_url", "url": "${SERVE_URL}/app/" },
+    { "do": "wait", "ms": 1500 },
+    { "do": "expect_text", "text": "My website" },
+    { "do": "screenshot", "save": "site.png", "max": 1200 },
+    { "do": "open_url", "url": "${SERVE_URL}/app/studio/" },
+    { "do": "wait", "ms": 3000 },
+    { "do": "expect_text", "text": "Lightpost editor" },
+    { "do": "screenshot", "save": "editor.png", "max": 1200 },
+    { "do": "open_url", "url": "${SERVE_URL}/events/" },
+    { "do": "wait", "ms": 1500 },
+    { "do": "expect_text", "text": "Events" },
+    { "do": "screenshot", "save": "events.png", "max": 1200 }
+  ]
+}
