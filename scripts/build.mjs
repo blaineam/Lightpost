@@ -3,8 +3,8 @@
 //   node scripts/build.mjs [--out dist] [--root .]
 
 import { realpathSync } from 'node:fs';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildSite, publicUrl } from '../engine/build.js';
@@ -59,7 +59,11 @@ export async function build({ root = ENGINE_ROOT, out = join(root, 'dist'), env 
   const host = hostSettings(env);
   const read = async (path) => {
     try {
-      return new Uint8Array(await readFile(join(root, 'content', path)));
+      // A file that is really a link to somewhere outside content/ (a cloned template can hold
+      // one) is never copied into the public site.
+      const [real, base] = await Promise.all([realpath(join(root, 'content', path)), realpath(join(root, 'content'))]);
+      if (!real.startsWith(base + sep)) return null;
+      return new Uint8Array(await readFile(real));
     } catch {
       return null;
     }

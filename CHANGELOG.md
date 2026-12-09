@@ -1,5 +1,9 @@
 # Changes
 
+## A link inside the content folder can no longer pull in a file from elsewhere
+
+- A cloned template could hold a picture that is really a link to a private file on the computer. The build and the Helper now only read files that really are inside the content folder, so such a file is never copied into the public website or the repository.
+
 ## The browser tests no longer fill the disk
 
 - Each browser-test run built a full copy of the example sites (about 150 MB) in the temp folder and never removed it, so repeated runs left tens of gigabytes behind. The test server now deletes its folder when it stops, including when it is stopped by a signal.

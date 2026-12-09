@@ -181,7 +181,14 @@ fn content_file(dir: &str, rel: &str) -> Result<PathBuf, String> {
     {
         return Err("not allowed".into());
     }
-    Ok(Path::new(dir).join(relative))
+    let path = Path::new(dir).join(relative);
+    // A link inside the folder (a cloned template can hold one) must not lead outside content/.
+    let base = std::fs::canonicalize(Path::new(dir).join("content")).map_err(|e| e.to_string())?;
+    let real = std::fs::canonicalize(&path).map_err(|e| e.to_string())?;
+    if !real.starts_with(&base) {
+        return Err("not allowed".into());
+    }
+    Ok(real)
 }
 
 #[tauri::command]
