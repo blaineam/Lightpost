@@ -6,7 +6,7 @@ on by a setting. Billing is not built yet.
 
 ## 1. Projects and sign-in
 Today a project lives in the browser (IndexedDB) or in the owner's GitHub. Hosted adds a server copy:
-`projects(site_id, rev, blob_key, updated)` with content in R2 under `sites/<site_id>/`. Sign-in is
+`projects(site_id, rev, blob_key, updated)` with content in the bucket under `sites/<site_id>/`. Sign-in is
 **passkeys only** (WebAuthn): `users`, `credentials(user_id, cred_id, public_key, counter)`, a
 recovery code shown once. No passwords, no email-link phishing surface. The editor works offline and
 syncs by revision (compare-and-swap on `rev`; a stale write returns 409 and the editor offers a merge).
@@ -38,13 +38,22 @@ e2 or Backblaze B2**: names and contents are encrypted with a key only the opera
 storage company can read nothing. `copy --immutable` never deletes or overwrites an old backup.
 What this does and does not protect: the storage provider cannot read customer data; the operator
 can. Bad content is stopped before it is stored (checks at publish, see `HOSTED.md`), not by
-inspecting encrypted backups. Site files and media are served from Cloudflare R2 (they must be
-readable to be served); a customer who deletes a site has it removed there and from the next
-backup cycle's rotation.
+inspecting encrypted backups. **Site files and media live in your own S3-compatible storage (IDrive e2 or
+Backblaze B2), not R2** (`edge/s3.js`, `edge/serve.js`): the Worker signs its own requests (AWS
+Signature V4, tested against AWS's published vector), so any S3-compatible service works. With
+`CRYPT_KEY` set, the bucket holds **rclone-crypt files** (`edge/crypt.js`, a JavaScript port of rclone's
+crypt: XSalsa20-Poly1305 contents in 64 KiB blocks, EME-encrypted names): the Worker decrypts on the fly, the
+storage company sees only ciphertext, and the same bucket can be read, copied and restored with plain
+rclone. Checked both ways against rclone 1.76 (fixtures in `tests/`). Derive the key on your own computer
+with `scripts/crypt-key.mjs` and give the Worker only the derived key. Limits to know: a Worker cannot
+run rclone's Go program, so only the S3 API (which covers e2 and B2) and the crypt format are ported,
+not rclone's other backends; files are decrypted whole in memory, so keep single files modest (tens of
+MB); the Worker can read plaintext, so this protects against the storage provider, not against us.
+A customer who deletes a site has it removed from the bucket.
 
 ## 3. Publish and domains
-One-click publish writes the built site to R2 `pub/<site_id>/<rev>/`, then atomically moves a KV
-pointer `site:<host> -> rev`. A serving Worker maps host to pointer. **There is no default subdomain:**
+One-click publish writes the built site to the bucket under `pub/<site_id>/<rev>/`, then moves the `domains` row's `rev`
+(`goLive`, only for a host the site owns). The serving Worker maps host to site and rev. **There is no default subdomain:**
 a site is public only on the customer's own domain (a private `noindex` preview address exists while
 building). Domains are Cloudflare for SaaS custom hostnames (a Lightpost-run Cloudflare account; we only call
 its API); a domain is bound to exactly one `site_id`. Two ways in: bring your own (nameservers to a

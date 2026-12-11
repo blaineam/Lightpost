@@ -2,6 +2,7 @@
 // which site, the site's live revision says which copy, and the file comes from
 // `pub/<site>/<rev>/<path>`. Nothing is logged and no cookie is set.
 
+import { decryptFile, encryptFile, encryptPath, parseKeys } from './crypt.js';
 import { s3Request } from './s3.js';
 
 const TYPES = {
@@ -33,6 +34,27 @@ export function config(env) {
   return { endpoint: env.S3_ENDPOINT, bucket: env.S3_BUCKET, region: env.S3_REGION, accessKey: env.S3_KEY_ID, secretKey: env.S3_SECRET };
 }
 
+/**
+ * Read one stored file. With `CRYPT_KEY` set (160 hex characters from scripts/crypt-key.mjs) the bucket
+ * holds rclone-crypt files: the name is looked up encrypted and the contents are decrypted here, so the
+ * storage company holds only ciphertext and the same bucket can be read and restored with rclone.
+ */
+export async function readFile(env, path, options) {
+  if (!env.CRYPT_KEY) return s3Request(config(env), 'GET', path, options);
+  const keys = parseKeys(env.CRYPT_KEY);
+  const found = await s3Request(config(env), 'GET', encryptPath(keys, path), options);
+  if (!found.ok) return found;
+  const plain = decryptFile(keys, new Uint8Array(await found.arrayBuffer()));
+  return plain ? new Response(plain, { status: 200 }) : new Response('', { status: 502 });
+}
+
+/** Store one file (encrypted when `CRYPT_KEY` is set). */
+export async function writeFile(env, path, bytes, options) {
+  if (!env.CRYPT_KEY) return s3Request(config(env), 'PUT', path, { ...options, body: bytes });
+  const keys = parseKeys(env.CRYPT_KEY);
+  return s3Request(config(env), 'PUT', encryptPath(keys, path), { ...options, body: encryptFile(keys, bytes) });
+}
+
 /** Answer a visitor's request for a hosted site. */
 export async function serveSite(request, env, { now = Date.now(), fetch = globalThis.fetch } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' });
@@ -44,7 +66,7 @@ export async function serveSite(request, env, { now = Date.now(), fetch = global
   if (!tries) return text(400, 'Bad request');
   const base = `pub/${row.site_id}/${row.rev}`;
   for (const [index, path] of [...tries, '404.html'].entries()) {
-    const found = await s3Request(config(env), 'GET', `${base}/${path}`, { now, fetch });
+    const found = await readFile(env, `${base}/${path}`, { now, fetch });
     // A key that is not there is a 404 on most S3 services and a 403 on some.
     if (found.status === 404 || found.status === 403) continue;
     const missing = index === tries.length;
