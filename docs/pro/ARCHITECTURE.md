@@ -11,15 +11,22 @@ Today a project lives in the browser (IndexedDB) or in the owner's GitHub. Hoste
 recovery code shown once. No passwords, no email-link phishing surface. The editor works offline and
 syncs by revision (compare-and-swap on `rev`; a stale write returns 409 and the editor offers a merge).
 
-## 2. Edge multi-tenancy
-`edge/worker.js` assumes one owner, one `SITE_ORIGINS`, one admin key. Tenant mode adds:
-- `site_id TEXT NOT NULL` first in every table's key and index, and a migration `0100_tenancy` that
-  adds it (default `'_self'` so single-owner databases keep working).
-- A `sites` table: `site_id`, `origins`, `admin_key_hash`, `plan`, `quota_*`, `status`. The request's
-  `Origin` (public) or bearer key (admin) selects the site; no match is `403`, never a fallback.
-- Every query goes through one `scoped(site_id)` helper that binds `site_id`; raw `DB.prepare` outside
-  it fails the lint test.
-- Visitor hash salt is per site and per day, so hashes cannot be joined across tenants.
+## 2. Edge multi-tenancy (built: `edge/tenancy.js`)
+`edge/worker.js` assumed one owner, one `SITE_ORIGINS`, one admin key. Rather than add a `site_id`
+column to ~40 tables and trust every one of ~280 queries to filter on it, each site gets **its own
+database** (a Durable Object's SQLite, reached through `env.TENANT_DB(siteId)`), so a missing `WHERE`
+cannot leak another site's rows. In tenant mode (`env.CONTROL` present):
+- A small control database (`CONTROL_MIGRATIONS`, `0100_sites`) holds `sites` (id, status, per-site
+  salt, admin key hash, a short settings list) and `site_origins` (each origin belongs to one site).
+  It holds no visitor data.
+- A request is matched to one site by its `Origin`; with no Origin (a script, a webhook) by
+  `x-lp-site` / `?site=` plus that site's own key or signature. No match, or a control database that
+  cannot answer, is `403`, never a fallback. A suspended site is `403 suspended` and its data is kept.
+- The Worker then runs with an environment **built from that site alone** (its database, salt, key,
+  origins, retention); nothing from the platform's environment is copied in. Visitor hashes use the
+  per-site salt, so they cannot be joined across sites.
+- The daily job runs once per active site (`forEachSite`); one failing never stops the rest.
+- Single-owner Workers (the Helper's deploy) are unchanged.
 
 ## 3. Publish and domains
 One-click publish writes the built site to R2 `pub/<site_id>/<rev>/`, then atomically moves a KV
@@ -44,8 +51,8 @@ a zip export. Identity: Stripe Identity runs once before the first public publis
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and
-  public call, never reads or writes the other's rows; a property test walks every table for a
-  `site_id` column and every query for the scoped helper.
+  public call, never reads or writes the other's rows; `tests/unit/tenancy.test.js` posts as each site and reads as each, with cross-keys, cross-origins,
+  suspended sites and a failing control database.
 - **Rate limits:** per visitor-hash (existing) plus per site and per IP-hash on sign-in and publish.
 - **No visitor logs:** unchanged: nothing logged, no addresses stored, no cookies.
 - **Signed audit trail:** an append-only `audit(site_id, seq, at, actor, action, prev_hash, sig)`
@@ -54,6 +61,6 @@ a zip export. Identity: Stripe Identity runs once before the first public publis
 - Every paid surface shows the support note (`engine/support-note.js`, nine languages).
 
 ## 6. Order of work
-1. Support note (done). 2. Tenancy migration + scoped helper + isolation tests.
+1. Support note (done). 2. Tenancy: control migration, per-site environment, isolation tests (done).
 3. Passkeys + project storage. 4. Publish pointer + serving Worker. 5. Stripe + quotas.
 6. Domains and registrar drivers. 7. Audit chain. 8. Identity and takedown. Nothing is deployed and no accounts are opened by this repo's code.

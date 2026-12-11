@@ -3,6 +3,7 @@
 ## Paid options: proposal, hosted design, and the optional-support note
 
 - `docs/pro/HOSTED.md` settles that the only paid offering is Lightpost Hosted (the whole Helper stays free), with domains sold separately by the year, sign-up and identity verification, allowed content and takedown; nothing is billed yet. `docs/pro/ARCHITECTURE.md` designs the hosted edition (tenants, passkeys, multi-tenant edge, publish, domains, quotas, isolation tests, signed audit trail).
+- Hosted tenancy (`edge/tenancy.js` control database steps, tenant mode in `edge/worker.js`): each site has its own database, salt, key and origins; a request is matched to exactly one site and an unmatched or failing lookup is refused. Single-owner Workers are unchanged. `tests/unit/tenancy.test.js` proves two sites cannot read, write or call as each other.
 - `engine/support-note.js`: the "paid features are optional" note in nine languages for every paid surface, with tests.
 
 ## The browser tests no longer fill the disk
