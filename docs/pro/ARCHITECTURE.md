@@ -2,7 +2,7 @@
 
 The hosted edition is the same open-source repo (AGPL), run by us. Self-hosting stays supported and
 free; nothing here changes `edge/worker.js` for single-owner users until the tenant mode is switched
-on by a setting. Billing is not built until the owner confirms `PROPOSAL.md`.
+on by a setting. Billing is not built until the owner confirms `HOSTED.md`.
 
 ## 1. Projects and sign-in
 Today a project lives in the browser (IndexedDB) or in the owner's GitHub. Hosted adds a server copy:
@@ -40,7 +40,7 @@ Hosted has no lifetime. Domain-years are separate one-time payments. Quotas are 
 day; exceeding one never deletes or unpublishes. Cancelling leaves the site up read-only 30 days with
 a zip export. Identity: Stripe Identity runs once before the first public publish; we store only
 `identity_verified`, its date and the Stripe session id, never documents. Abuse and takedown follow
-`PROPOSAL.md`: unpublish removes the KV pointer and keeps the data; every action is an audit row.
+`HOSTED.md`: unpublish removes the KV pointer and keeps the data; every action is an audit row.
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and
