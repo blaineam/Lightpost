@@ -6,9 +6,13 @@
 // the single-file `worker.js` stays untouched for people who host the edge themselves.
 //
 // Bindings: CONTROL (D1, the sites list: tenancy.js), SITE_DB (Durable Object namespace of SiteDb),
-// PLATFORM_KEY_HASH (secret, sha-256 hex of the key the backup job uses).
+// PLATFORM_KEY_HASH (secret, sha-256 hex of the key the backup job uses), PLATFORM_HOST (the platform's
+// own host name; any other host is a customer's website), and the storage that holds published sites:
+// S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_KEY_ID, S3_SECRET (IDrive e2, Backblaze B2 or any S3-compatible
+// service). Not R2.
 
 import worker, { handle, forEachSite, sha256 } from './worker.js';
+import { serveSite } from './serve.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
 
 const READS = /^\s*(?:select|with|pragma)\b|\sreturning\s/i;
@@ -97,6 +101,8 @@ const withTenants = (env) => ({ ...env, TENANT_DB: (id) => siteDatabase(env.SITE
 export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
+    if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env);
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
     return handle(request, withTenants(env), ctx);
   },

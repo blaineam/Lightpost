@@ -132,7 +132,7 @@ test('a single-owner Worker is unchanged without a control database', async () =
 });
 
 test('every migration step is only ever added, and every table has a key', () => {
-  assert.deepEqual(CONTROL_MIGRATIONS.map((m) => m.name), ['0100_sites']);
+  assert.deepEqual(CONTROL_MIGRATIONS.map((m) => m.name), ['0100_sites', '0101_domains']);
   const names = CONTROL_MIGRATIONS.flatMap((m) => m.statements).filter((s) => s.startsWith('CREATE TABLE'));
   for (const sql of names) assert.match(sql, /PRIMARY KEY/);
 });

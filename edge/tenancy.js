@@ -23,4 +23,12 @@ export const CONTROL_MIGRATIONS = [
       'CREATE INDEX site_origins_by_site ON site_origins (site_id)',
     ],
   },
+  {
+    // Which website address shows which site, and which published copy (rev) is live there. A host belongs to one site.
+    name: '0101_domains',
+    statements: [
+      'CREATE TABLE domains (host TEXT PRIMARY KEY, site_id TEXT NOT NULL, rev TEXT NOT NULL DEFAULT \'\', updated INTEGER NOT NULL)',
+      'CREATE INDEX domains_by_site ON domains (site_id)',
+    ],
+  },
 ];
