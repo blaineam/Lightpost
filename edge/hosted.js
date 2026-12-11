@@ -9,10 +9,12 @@
 // PLATFORM_KEY_HASH (secret, sha-256 hex of the key the backup job uses), PLATFORM_HOST (the platform's
 // own host name; any other host is a customer's website), and the storage that holds published sites:
 // S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_KEY_ID, S3_SECRET (IDrive e2, Backblaze B2 or any S3-compatible
-// service). Not R2.
+// service). Not R2. Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /platform/* with the
+// platform key (sites, backups; see provision.js) and /publish/* with a site's own key.
 
 import worker, { handle, forEachSite, sha256 } from './worker.js';
 import { serveSite } from './serve.js';
+import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
 
 const READS = /^\s*(?:select|with|pragma)\b|\sreturning\s/i;
@@ -85,6 +87,8 @@ async function platform(request, env, url) {
   const key = /^Bearer (\S{20,200})$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
   const good = Boolean(env.PLATFORM_KEY_HASH) && (await sha256(key)) === env.PLATFORM_KEY_HASH;
   if (!good) return json(401, { error: 'unauthorized' });
+  const made = await provision(request, env, url);
+  if (made) return made;
   if (url.pathname === '/platform/sites') {
     return json(200, { sites: (await env.CONTROL.prepare('SELECT site_id FROM sites ORDER BY site_id').all()).results.map((r) => r.site_id) });
   }
@@ -104,6 +108,7 @@ export default {
     // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env);
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
+    if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));
     return handle(request, withTenants(env), ctx);
   },
   scheduled: (event, env, ctx) => worker.scheduled(event, withTenants(env), ctx),

@@ -51,6 +51,12 @@ not rclone's other backends; files are decrypted whole in memory, so keep single
 MB); the Worker can read plaintext, so this protects against the storage provider, not against us.
 A customer who deletes a site has it removed from the bucket.
 
+### Provisioning and publishing (built: `edge/provision.js`)
+
+- Platform key: `POST /platform/sites` (id, name, origins) creates a site and returns its admin key once; `/platform/sites/<id>/status` (active, suspended, closed), `/hosts` (give the site a website address; one host belongs to one site) and `/key` (new key, old one stops working).
+- Site key: `PUT /publish/<site>/<rev>/<path>` stores one file of a new copy; `POST /publish/<site>/<rev>/live` with `{host}` makes that copy live, only if it has an `index.html` and the host is the site's own. Only listed file types, up to 25 MB each; hidden and parent-folder paths are refused. Suspended sites cannot publish.
+- Not yet: per-site storage quotas and rate limits (with billing), and content checks at upload (see the moderation item in the order of work).
+
 ## 3. Publish and domains
 One-click publish writes the built site to the bucket under `pub/<site_id>/<rev>/`, then moves the `domains` row's `rev`
 (`goLive`, only for a host the site owns). The serving Worker maps host to site and rev. **There is no default subdomain:**

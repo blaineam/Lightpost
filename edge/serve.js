@@ -28,6 +28,9 @@ export function candidates(pathname) {
   return last.includes('.') ? [clean] : [clean, `${clean}/index.html`, `${clean}.html`];
 }
 
+/** Only these kinds of file may be published; anything else is refused at upload. */
+export const allowedFile = (key) => Object.hasOwn(TYPES, (key.split('.').pop() ?? '').toLowerCase()) && key.includes('.');
+
 export const contentType = (key) => TYPES[key.split('.').pop().toLowerCase()] ?? 'application/octet-stream';
 
 export function config(env) {
