@@ -23,14 +23,24 @@ syncs by revision (compare-and-swap on `rev`; a stale write returns 409 and the 
 
 ## 3. Publish and domains
 One-click publish writes the built site to R2 `pub/<site_id>/<rev>/`, then atomically moves a KV
-pointer `site:<host> -> rev`. A serving Worker maps host to pointer. Custom domains use Cloudflare for
-SaaS custom hostnames (the owner opens that account; we only call its API). Domain verification is a
-TXT/CNAME the user adds; a domain is bound to exactly one `site_id`.
+pointer `site:<host> -> rev`. A serving Worker maps host to pointer. **There is no default subdomain:**
+a site is public only on the customer's own domain (a private `noindex` preview address exists while
+building). Domains are Cloudflare for SaaS custom hostnames (the owner opens that account; we only call
+its API); a domain is bound to exactly one `site_id`. Two ways in: bring your own (nameservers to a
+zone we manage, or www CNAME, validated by TXT) or buy one, through a `Registrar` interface with a
+Cloudflare Registrar API driver first and a Porkbun driver as fallback. Buying is a one-time Stripe
+payment per domain-year (consumable, no subscription), checked against the registrar's live price
+immediately before registering, with an idempotency key; the registrant contact is the customer.
+Renewals are new purchases prompted by email; nothing auto-charges. No premium domains (the check
+rejects them).
 
-## 4. Billing and quotas
+## 4. Billing, identity and quotas
 Stripe Checkout + webhooks (signature verified, idempotent by event id) set `plan` and `status`.
-Quotas are counters per site per day; exceeding one never deletes or unpublishes. Cancelling leaves the
-site up read-only 30 days and exports a zip.
+Hosted has no lifetime. Domain-years are separate one-time payments. Quotas are counters per site per
+day; exceeding one never deletes or unpublishes. Cancelling leaves the site up read-only 30 days with
+a zip export. Identity: Stripe Identity runs once before the first public publish; we store only
+`identity_verified`, its date and the Stripe session id, never documents. Abuse and takedown follow
+`PROPOSAL.md`: unpublish removes the KV pointer and keeps the data; every action is an audit row.
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and
@@ -46,4 +56,4 @@ site up read-only 30 days and exports a zip.
 ## 6. Order of work
 1. Support note (done). 2. Tenancy migration + scoped helper + isolation tests (after owner yes).
 3. Passkeys + project storage. 4. Publish pointer + serving Worker. 5. Stripe + quotas.
-6. Domains. 7. Audit chain. Nothing is deployed and no accounts are opened by this repo's code.
+6. Domains and registrar drivers. 7. Audit chain. 8. Identity and takedown. Nothing is deployed and no accounts are opened by this repo's code.

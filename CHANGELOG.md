@@ -2,7 +2,7 @@
 
 ## Paid options: proposal, hosted design, and the optional-support note
 
-- `docs/pro/PROPOSAL.md` settles what is paid (Helper Plus, Lightpost Hosted), prices and the open decisions; nothing is billed until it is confirmed. `docs/pro/ARCHITECTURE.md` designs the hosted edition (tenants, passkeys, multi-tenant edge, publish, domains, quotas, isolation tests, signed audit trail).
+- `docs/pro/PROPOSAL.md` settles that the only paid offering is Lightpost Hosted (the whole Helper stays free), with domains sold separately by the year, margin, registrar options, identity verification, abuse handling and the open decisions; nothing is billed until it is confirmed. `docs/pro/ARCHITECTURE.md` designs the hosted edition (tenants, passkeys, multi-tenant edge, publish, domains, quotas, isolation tests, signed audit trail).
 - `engine/support-note.js`: the "paid features are optional" note in nine languages for every paid surface, with tests.
 
 ## The browser tests no longer fill the disk
