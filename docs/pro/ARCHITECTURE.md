@@ -2,7 +2,7 @@
 
 The hosted edition is the same open-source repo (AGPL), run by us. Self-hosting stays supported and
 free; nothing here changes `edge/worker.js` for single-owner users until the tenant mode is switched
-on by a setting. Billing is not built until the owner confirms `HOSTED.md`.
+on by a setting. Billing is not built yet.
 
 ## 1. Projects and sign-in
 Today a project lives in the browser (IndexedDB) or in the owner's GitHub. Hosted adds a server copy:
@@ -25,7 +25,7 @@ syncs by revision (compare-and-swap on `rev`; a stale write returns 409 and the 
 One-click publish writes the built site to R2 `pub/<site_id>/<rev>/`, then atomically moves a KV
 pointer `site:<host> -> rev`. A serving Worker maps host to pointer. **There is no default subdomain:**
 a site is public only on the customer's own domain (a private `noindex` preview address exists while
-building). Domains are Cloudflare for SaaS custom hostnames (the owner opens that account; we only call
+building). Domains are Cloudflare for SaaS custom hostnames (a Lightpost-run Cloudflare account; we only call
 its API); a domain is bound to exactly one `site_id`. Two ways in: bring your own (nameservers to a
 zone we manage, or www CNAME, validated by TXT) or buy one, through a `Registrar` interface with a
 Cloudflare Registrar API driver first and a Porkbun driver as fallback. Buying is a one-time Stripe
@@ -54,6 +54,6 @@ a zip export. Identity: Stripe Identity runs once before the first public publis
 - Every paid surface shows the support note (`engine/support-note.js`, nine languages).
 
 ## 6. Order of work
-1. Support note (done). 2. Tenancy migration + scoped helper + isolation tests (after owner yes).
+1. Support note (done). 2. Tenancy migration + scoped helper + isolation tests.
 3. Passkeys + project storage. 4. Publish pointer + serving Worker. 5. Stripe + quotas.
 6. Domains and registrar drivers. 7. Audit chain. 8. Identity and takedown. Nothing is deployed and no accounts are opened by this repo's code.

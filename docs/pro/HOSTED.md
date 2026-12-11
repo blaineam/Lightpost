@@ -38,7 +38,7 @@ address works while you build, `noindex`, and is not a public site.)
   the registrar's cost plus a flat fee, shown before paying; no premium domains. For example
   `.com`: **$14 a year** (about $10.5 registry cost + $3.5), other TLDs at cost + the same flat $3.5.
   Renewal is a new purchase each year (we email 30 and 7 days ahead; nothing auto-charges).
-  A domain lapses only after the owner has ignored the reminders; the site shows a plain notice.
+  A domain lapses only after the reminders have gone unanswered; the site shows a plain notice.
 
 ## Domains
 
@@ -47,7 +47,7 @@ buy one through Lightpost at the registry's price plus a small flat fee, paid on
 reminders before renewal. When we register a domain for you it is registered in your name, and you can
 take it elsewhere at any time.
 
-## Sign-up and identity (owner's round-two direction)
+## Sign-up and identity
 
 People **build in the browser for free and need a card only to save and publish.** The editor works
 before any account exists (projects stay in the browser as today). The card step comes at the first
@@ -81,14 +81,14 @@ common sense requires. The terms say all this plainly and the sign-up shows it.
 - **Reports:** an abuse page and `abuse@` on the Lightpost domain, and a report link at
   `/.well-known/lightpost-abuse` on every hosted site (not injected into pages).
 - **Handling:** the categories above and clear phishing: **unpublish at once** (the pointer is removed,
-  the data kept for law enforcement and appeals), the owner is emailed, and fraud is not refunded. Other
+  the data kept for law enforcement and appeals), the site's owner is emailed, and fraud is not refunded. Other
   cases (for example a copyright complaint): notice and 48 hours to fix; two upheld strikes close the
   account. A domain we registered for them is released to their control (transfer code), not held.
 - **Copyright and the DMCA agent:** yes, register one. The US safe harbour for hosting other people's
   content (17 U.S.C. 512(c)) depends on a designated agent filed with the Copyright Office, renewed every
   three years. Without it,
   a takedown request you handle yourself still works, but you lose the legal protection if a customer
-  posts infringing media. Notices go to `abuse@`, are answered by the owner, and counter-notices follow
+  posts infringing media. Notices go to `abuse@`, are answered by a person, and counter-notices follow
   the statutory steps. Repeat infringers are closed (required for safe harbour too).
 - **Record:** every takedown, restore and appeal is a row in the signed audit trail. No visitor logs.
 
