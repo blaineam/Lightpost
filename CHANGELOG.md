@@ -1,5 +1,10 @@
 # Changes
 
+## Paid options: proposal, hosted design, and the optional-support note
+
+- `docs/pro/PROPOSAL.md` settles what is paid (Helper Plus, Lightpost Hosted), prices and the open decisions; nothing is billed until it is confirmed. `docs/pro/ARCHITECTURE.md` designs the hosted edition (tenants, passkeys, multi-tenant edge, publish, domains, quotas, isolation tests, signed audit trail).
+- `engine/support-note.js`: the "paid features are optional" note in nine languages for every paid surface, with tests.
+
 ## The browser tests no longer fill the disk
 
 - Each browser-test run built a full copy of the example sites (about 150 MB) in the temp folder and never removed it, so repeated runs left tens of gigabytes behind. The test server now deletes its folder when it stops, including when it is stopped by a signal.
