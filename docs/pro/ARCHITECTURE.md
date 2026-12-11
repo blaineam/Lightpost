@@ -28,6 +28,20 @@ cannot leak another site's rows. In tenant mode (`env.CONTROL` present):
 - The daily job runs once per active site (`forEachSite`); one failing never stops the rest.
 - Single-owner Workers (the Helper's deploy) are unchanged.
 
+### Storage and backups (built: `edge/hosted.js`, `scripts/hosted-backup.mjs`)
+Each site's database is a Durable Object's SQLite (`SiteDb`), migrated on first use and answered in
+the shape D1 uses, so `worker.js` is unchanged. Backups are **pulled, not pushed**: the platform
+exposes `/platform/sites` and `/platform/export/<site>` behind a platform key, and
+`scripts/hosted-backup.mjs` (run on your own computer or NAS) writes each site's rows to a folder and
+runs `rclone copy` to a remote you configured. Make that remote an **rclone `crypt` remote over IDrive
+e2 or Backblaze B2**: names and contents are encrypted with a key only the operator holds, so the
+storage company can read nothing. `copy --immutable` never deletes or overwrites an old backup.
+What this does and does not protect: the storage provider cannot read customer data; the operator
+can. Bad content is stopped before it is stored (checks at publish, see `HOSTED.md`), not by
+inspecting encrypted backups. Site files and media are served from Cloudflare R2 (they must be
+readable to be served); a customer who deletes a site has it removed there and from the next
+backup cycle's rotation.
+
 ## 3. Publish and domains
 One-click publish writes the built site to R2 `pub/<site_id>/<rev>/`, then atomically moves a KV
 pointer `site:<host> -> rev`. A serving Worker maps host to pointer. **There is no default subdomain:**
