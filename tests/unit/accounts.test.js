@@ -55,7 +55,7 @@ async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}
 async function world() {
   const files = new Map();
   let fail = false;
-  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
+  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trial: { days: 7, fee_cents: 200, currency: 'USD' }, trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
   const fakeFetch = async (url, init) => {
     if (String(url).startsWith('https://licensing.example')) {
       const u = new URL(url);
@@ -64,6 +64,8 @@ async function world() {
       const reply = (status, data) => new Response(JSON.stringify(data), { status });
       if (licensing.down) return reply(500, { error: 'boom' });
       if (u.pathname === '/v1/accounts') { const id = `acct_${licensing.accounts.size + 1}`; licensing.accounts.set(id, body.external_ref); return reply(200, { account_id: id }); }
+      if (u.pathname === '/v1/plans/lightpost') return reply(200, { plans: [{ plan: 'hosted-monthly', trial: licensing.trial }, { plan: 'hosted-yearly', trial: licensing.trial }] });
+      if (u.pathname === '/v1/checkout' && licensing.trial && !body.disclosure) return reply(400, { error: 'disclosure_required' });
       if (u.pathname === '/v1/checkout') return body.plan === 'hosted-monthly' || body.plan === 'hosted-yearly' ? reply(200, { url: `https://checkout.example/${body.account_id}/${body.plan}`, session_id: 's1', account_id: body.account_id }) : reply(409, { error: 'unknown_plan' });
       if (u.pathname === '/v1/portal') return licensing.entitled.has(body.account_id) ? reply(200, { url: 'https://portal.example/p' }) : reply(409, { error: 'no_stripe_customer' });
       if (u.pathname === '/v1/identity') { if (licensing.verified.has(body.account_id)) return reply(409, { error: 'already_verified' }); licensing.attempts += 1; return reply(200, { url: `https://verify.example/${body.account_id}`, status: 'pending', attempts: licensing.attempts }); }
@@ -391,7 +393,9 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     assert.equal(co.status, 200);
     assert.equal((await co.json()).url, 'https://checkout.example/acct_1/hosted-yearly');
     const sent = w.licensing.calls.find((c) => c.path === '/v1/checkout');
-    assert.deepEqual(sent.body, { product: 'lightpost', plan: 'hosted-yearly', success_url: `${ORIGIN}/done`, cancel_url: `${ORIGIN}/done`, account_id: 'acct_1' });
+    assert.match(sent.body.disclosure, /\$2\.00 verification fee/);
+    assert.ok(sent.body.disclosure.length <= 1200);
+    assert.deepEqual({ ...sent.body, disclosure: undefined }, { product: 'lightpost', plan: 'hosted-yearly', success_url: `${ORIGIN}/done`, cancel_url: `${ORIGIN}/done`, account_id: 'acct_1', disclosure: undefined });
     assert.ok(w.licensing.calls.every((c) => c.auth === 'Bearer svc-key'));
     assert.equal(w.licensing.accounts.get('acct_1'), me.body.user_id); // an opaque id, nothing personal
     // One account per user, created once; another user gets their own.
@@ -519,7 +523,6 @@ test('the identity gate: off switch, service outage, and sites with no owner', a
 test('the verification-fee trial: card on file, one fee, identity pending, failed, verified, cancelled', async () => {
   const w = await world();
   try {
-    Object.assign(w.env, { VERIFICATION_FEE_CENTS: '200', TRIAL_DAYS: '7' });
     const me = await w.signUp(await authenticator(), '17.0.0.1');
     const t = me.body.session;
     const billing = async () => (await w.call('/account/billing', { method: 'GET', token: t })).json();
@@ -530,12 +533,18 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.match(terms.note, /7 Tagen/);
     assert.match(terms.support, /24/);
     assert.match((await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json()).note, /\$2\.00 verification fee/);
-    // With no fee configured nothing is claimed.
-    w.env.VERIFICATION_FEE_CENTS = '';
-    assert.deepEqual(await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json(), { fee: null });
-    w.env.VERIFICATION_FEE_CENTS = '200';
-    // Checkout starts once. The service puts the card on file and charges the fee; the trial then shows here.
+    assert.equal((await w.call('/account/billing/terms?plan=lifetime', { method: 'GET', token: t })).status, 400);
+    // A plan with no fee in the catalog claims none, and its checkout carries no disclosure.
+    w.licensing.trial = null;
+    const none = await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json();
+    assert.equal(none.fee, null);
+    assert.equal(none.note, undefined);
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly' } })).status, 200);
+    assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').at(-1).body.disclosure, undefined);
+    w.licensing.trial = { days: 7, fee_cents: 200, currency: 'USD' };
+    // Checkout starts once. The service puts the card on file and charges the fee; the trial then shows here.
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', lang: 'de' } })).status, 200);
+    assert.match(w.licensing.calls.filter((c) => c.path === '/v1/checkout').at(-1).body.disclosure, /2,00/);
     w.licensing.trialing.add('acct_1');
     let state = await billing();
     assert.deepEqual(state.trial, { ends: 7, feeCents: 200 });
@@ -543,7 +552,7 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.equal(state.can_publish, false); // card and fee are not identity
     // A second checkout (a double click, a retry, another tab) is refused, so the fee is never charged twice.
     for (let i = 0; i < 3; i += 1) assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly' } })).status, 409);
-    assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').length, 1);
+    assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').length, 2); // none, then the one real checkout
     // During the window the owner can build and save, but not publish.
     const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
     assert.equal((await w.call(`/account/sites/${id}/project`, { method: 'PUT', token: t, bytes: 'draft', headers: { 'if-match': '0' } })).status, 200);

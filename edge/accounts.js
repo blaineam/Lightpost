@@ -9,7 +9,7 @@
 // Bindings (besides CONTROL and the storage in serve.js): RP_ID (the host passkeys belong to, for example
 // lightpost.wemiller.com) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
 
-import { PLANS, MAX_SITES, checkout, configured, entitlement, portal, startIdentity, syncSites } from './licensing.js';
+import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
 import { supportNote } from '../engine/support-note.js';
 import { verificationNote } from '../engine/verification-note.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
@@ -278,12 +278,12 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       return json(200, { ...ent, can_create_site: ent.active && owned < MAX_SITES, can_publish: ent.active && ent.identity.status === 'verified' });
     }
     if (request.method === 'GET' && path === '/account/billing/terms') {
-      // The fee and the days come from configuration, the same values the catalog charges; unset means no fee.
-      const cents = Number(env.VERIFICATION_FEE_CENTS);
-      const days = Number(env.TRIAL_DAYS);
-      if (!(cents > 0) || !(days > 0)) return json(200, { fee: null });
-      const currency = env.BILLING_CURRENCY || 'USD';
-      return json(200, { fee: { cents, currency, days }, note: verificationNote(new URL(request.url).searchParams.get('lang'), { cents, currency, days }), support: supportNote(new URL(request.url).searchParams.get('lang')) });
+      // The fee and the days are read from the Licensing service's catalog, the same numbers it charges.
+      const params = new URL(request.url).searchParams;
+      const plan = params.get('plan') ?? 'monthly';
+      if (!Object.hasOwn(PLANS, plan)) return json(400, { error: 'invalid_plan' });
+      const trial = await planTrial(env, plan, options.fetch);
+      return json(200, { fee: trial, ...(trial && { note: verificationNote(params.get('lang'), trial) }), support: supportNote(params.get('lang')) });
     }
     if (post && /^\/account\/billing\/(checkout|portal|identity)$/.test(path)) {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
@@ -299,7 +299,10 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.
       if ((await entitlement(env, user, now, options.fetch)).active) return json(409, { error: 'already_subscribed' });
       const cancel = body.cancel_url ? String(body.cancel_url) : back;
-      return json(200, await checkout(env, user, body.plan, { success: back, cancel }, now, options.fetch));
+      // A plan with a verification fee is shown to the customer in plain words on the checkout page itself.
+      const trial = await planTrial(env, body.plan, options.fetch);
+      const disclosure = trial ? verificationNote(body.lang, trial) : undefined;
+      return json(200, await checkout(env, user, body.plan, { success: back, cancel }, now, options.fetch, disclosure));
     }
     if (post && path === '/account/sites') {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });

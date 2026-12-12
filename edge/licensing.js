@@ -60,9 +60,16 @@ export async function mayPublish(env, siteId, now, fetch) {
   try { return (await entitlement(env, owner.user_id, now, fetch)).identity.status === 'verified'; } catch { return false; }
 }
 
-export async function checkout(env, user, plan, urls, now, fetch) {
+/** The verification fee and window a plan charges, read from the service's catalog (never copied into this repo), or null. */
+export async function planTrial(env, plan, fetch) {
+  const { plans } = await call(env, 'GET', `/v1/plans/${PRODUCT}`, undefined, fetch);
+  const found = plans.find((p) => p.plan === PLANS[plan]);
+  return found?.trial ? { cents: found.trial.fee_cents, currency: found.trial.currency, days: found.trial.days } : null;
+}
+
+export async function checkout(env, user, plan, urls, now, fetch, disclosure) {
   const account = await accountFor(env, user, now, fetch);
-  const out = await call(env, 'POST', '/v1/checkout', { product: PRODUCT, plan: PLANS[plan], success_url: urls.success, cancel_url: urls.cancel, account_id: account }, fetch);
+  const out = await call(env, 'POST', '/v1/checkout', { product: PRODUCT, plan: PLANS[plan], success_url: urls.success, cancel_url: urls.cancel, account_id: account, ...(disclosure && { disclosure }) }, fetch);
   return { url: out.url };
 }
 
