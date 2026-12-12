@@ -88,7 +88,9 @@ Built (`edge/licensing.js`, routes in `edge/accounts.js`): billing goes through 
 
 Identity: `POST /account/billing/identity` sends the owner to Stripe Identity through the Licensing service (no document or photo reaches us, only the outcome). A site with an owner can be saved to but cannot publish or go live until its owner is verified (`identity_required`); the answer is remembered once verified, and an outage never lets an unverified site through. `IDENTITY_REQUIRED=off` lifts the gate for testing.
 
-Still to do: the verification fee and its credit, per-site quotas (5 GB storage, 100 GB traffic a month) and the yearly plan in the Licensing catalog (`hosted-yearly`). Card authorise-then-capture is not possible with Managed Payments subscriptions, so the planned equivalent is a short trial with the card on file and the verification fee charged up front, credited against the first payment.
+Verification-fee trial (Lightpost's side built; the checkout and Stripe objects are the Licensing service's): the checkout takes a one-time verification fee and puts the card on file under a short trial; passing identity ends the trial and starts the plan with the fee credited against the first payment; failing, cancelling or running out of time ends the entitlement and keeps the fee. Lightpost never starts a second checkout for an account that is subscribed or inside its window (`already_subscribed`), so the fee cannot be charged twice by a retry. `GET /account/billing/terms` returns the plain-words disclosure from configuration (`VERIFICATION_FEE_CENTS`, `TRIAL_DAYS`, `BILLING_CURRENCY`; these must match the catalog) beside the optional-support note; `GET /account/billing` shows the trial window and the fee.
+
+Still to do: per-site quotas (5 GB storage, 100 GB traffic a month).
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and

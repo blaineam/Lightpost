@@ -39,7 +39,7 @@ export async function entitlement(env, user, now, fetch) {
   const identity = { status: String(id.status ?? 'none'), error: id.error_code ?? null, attempts: Number(id.attempts ?? 0) };
   // Verified is final, so it is remembered: publishing does not ask the service every time.
   if (identity.status === 'verified') await env.CONTROL.prepare('UPDATE billing SET verified = 1 WHERE user_id = ?').bind(user).run();
-  return { active: e.active === true, status: String(e.status ?? 'none'), plan: e.plan ?? null, until: e.expires_at ?? null, renews: e.auto_renew === true, identity };
+  return { active: e.active === true, status: String(e.status ?? 'none'), plan: e.plan ?? null, until: e.expires_at ?? null, renews: e.auto_renew === true, identity, trial: e.trial ? { ends: e.trial.ends_at ?? null, feeCents: Number(e.trial.fee_cents) } : null };
 }
 
 export async function startIdentity(env, user, returnUrl, now, fetch) {

@@ -53,19 +53,22 @@ People **build in the browser for free and need a card only to save and publish.
 before any account exists (projects stay in the browser as today). The card step comes at the first
 "Save to Lightpost" or "Publish":
 
-1. Passkey and email; card entered in Stripe Checkout (3-D Secure, Radar).
-2. **The subscription charge is only *authorised*, not captured** (a hold). Nothing is taken yet.
-3. **Stripe Identity** (document + selfie, about $1.50 in the US) runs right then. We keep only an
-   `identity_verified` flag, date and Stripe's session id, never documents.
-4. **Cleared:** capture the charge; the site goes live on their domain and they can edit any time.
-5. **Not cleared:** the hold is released in full except a small disclosed **verification fee** (proposed
-   $2.00). No subscription starts and the site is not published.
-6. **They fix the problem and clear a retry:** the $2.00 is credited off their first subscription
-   payment, so the check is included in the price and costs us nothing when it produces a customer.
+1. A passkey (no password). The editor and your project are free until this point.
+2. **Card step (Stripe Checkout).** You pay a one-time **verification fee** (planned: $2.00; the amount is
+   shown on the checkout page and here, and comes from one setting, never typed into copy) and your card is kept on file. The
+   plan itself does not start yet and nothing else is charged.
+3. **Identity check (Stripe Identity).** Within the verification window (planned: 7 days) you verify your
+   identity. We keep only that you passed, the date and Stripe's session id, never documents.
+4. **Passed:** the plan starts straight away, the verification fee is taken off your first payment, and your
+   site can go live on your domain. You can edit any time.
+5. **Not passed, or you cancel, or the window runs out:** the plan never starts, nothing more is charged, and
+   the verification fee is not refunded (it covers the check itself). You can retry the check within the window.
+6. You can cancel any time. Stripe sends the usual reminder before the window ends and shows how to cancel
+   on your receipt.
 
-Authorisation holds last about 7 days on most cards, so identity must finish inside that window; if it
-lapses the person simply starts again. Where Stripe Identity is unavailable or the person declines
-the face match, a manual review path stays open. The fee is shown before the card step.
+The fee is stated in plain words on the checkout page, the sign-up screen and the pricing and terms pages
+(`engine/verification-note.js`, nine languages), next to the note that paid features are optional and the free
+editor stays free.
 
 ## Allowed content, abuse handling and takedown
 

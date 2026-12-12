@@ -55,7 +55,7 @@ async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}
 async function world() {
   const files = new Map();
   let fail = false;
-  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), attempts: 0, down: false };
+  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
   const fakeFetch = async (url, init) => {
     if (String(url).startsWith('https://licensing.example')) {
       const u = new URL(url);
@@ -68,7 +68,8 @@ async function world() {
       if (u.pathname === '/v1/portal') return licensing.entitled.has(body.account_id) ? reply(200, { url: 'https://portal.example/p' }) : reply(409, { error: 'no_stripe_customer' });
       if (u.pathname === '/v1/identity') { if (licensing.verified.has(body.account_id)) return reply(409, { error: 'already_verified' }); licensing.attempts += 1; return reply(200, { url: `https://verify.example/${body.account_id}`, status: 'pending', attempts: licensing.attempts }); }
       const m = /^\/v1\/accounts\/([^/]+)\/entitlement$/.exec(u.pathname);
-      const identity = (id) => (licensing.verified.has(id) ? { status: 'verified', error_code: null, verified_at: 1, attempts: 1 } : { status: 'none', error_code: null, attempts: 0 });
+      const identity = (id) => (licensing.verified.has(id) ? { status: 'verified', error_code: null, verified_at: 1, attempts: 1 } : licensing.failedIdentity.has(id) ? { status: 'failed', error_code: 'document_expired', attempts: 1 } : { status: 'none', error_code: null, attempts: 0 });
+      if (m && licensing.trialing.has(m[1])) return reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 7, auto_renew: true, identity: identity(m[1]), trial: { ends_at: 7, fee_cents: 200 } });
       if (m) return licensing.entitled.has(m[1]) ? reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 99, auto_renew: true, identity: identity(m[1]) }) : reply(200, { active: false, status: 'none', plan: null, expires_at: null, auto_renew: false, identity: identity(m[1]) });
     }
     const key = decodeURIComponent(new URL(url).pathname.replace(/^\/lp\//, ''));
@@ -382,7 +383,7 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     const other = await w.signUp(await authenticator(), '14.0.0.2');
     const billing = (token, path = '', method = 'GET', body) => w.call(`/account/billing${path}`, { method, token, body });
     // Signing up is free and creates nothing else; with no payment there is no site.
-    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, identity: { status: 'none', error: null, attempts: 0 }, can_create_site: false, can_publish: false });
+    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, identity: { status: 'none', error: null, attempts: 0 }, trial: null, can_create_site: false, can_publish: false });
     assert.equal((await w.call('/account/sites', { token: t, body: { name: 'x' } })).status, 402);
     assert.equal((await w.CONTROL.prepare('SELECT count(*) AS n FROM sites').first()).n, 0);
     // Checkout is the Licensing service's hosted page, for this user's own account, returning to the editor.
@@ -512,5 +513,67 @@ test('the identity gate: off switch, service outage, and sites with no owner', a
     // A verification the person has not finished shows its status and Stripe's reason.
     const entitlement = (await import('../../edge/licensing.js')).entitlement;
     assert.equal((await entitlement(w.env, me.body.user_id, NOW)).identity.status, 'verified');
+  } finally { w.restore(); }
+});
+
+test('the verification-fee trial: card on file, one fee, identity pending, failed, verified, cancelled', async () => {
+  const w = await world();
+  try {
+    Object.assign(w.env, { VERIFICATION_FEE_CENTS: '200', TRIAL_DAYS: '7' });
+    const me = await w.signUp(await authenticator(), '17.0.0.1');
+    const t = me.body.session;
+    const billing = async () => (await w.call('/account/billing', { method: 'GET', token: t })).json();
+    // The fee is disclosed in plain words, from configuration, with the optional-support note beside it.
+    const terms = await (await w.call('/account/billing/terms?lang=de', { method: 'GET', token: t })).json();
+    assert.deepEqual(terms.fee, { cents: 200, currency: 'USD', days: 7 });
+    assert.match(terms.note, /2,00/);
+    assert.match(terms.note, /7 Tagen/);
+    assert.match(terms.support, /24/);
+    assert.match((await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json()).note, /\$2\.00 verification fee/);
+    // With no fee configured nothing is claimed.
+    w.env.VERIFICATION_FEE_CENTS = '';
+    assert.deepEqual(await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json(), { fee: null });
+    w.env.VERIFICATION_FEE_CENTS = '200';
+    // Checkout starts once. The service puts the card on file and charges the fee; the trial then shows here.
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly' } })).status, 200);
+    w.licensing.trialing.add('acct_1');
+    let state = await billing();
+    assert.deepEqual(state.trial, { ends: 7, feeCents: 200 });
+    assert.equal(state.active, true);
+    assert.equal(state.can_publish, false); // card and fee are not identity
+    // A second checkout (a double click, a retry, another tab) is refused, so the fee is never charged twice.
+    for (let i = 0; i < 3; i += 1) assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly' } })).status, 409);
+    assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').length, 1);
+    // During the window the owner can build and save, but not publish.
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    assert.equal((await w.call(`/account/sites/${id}/project`, { method: 'PUT', token: t, bytes: 'draft', headers: { 'if-match': '0' } })).status, 200);
+    const put = () => w.call(`/publish/${id}/r1/index.html`, { method: 'PUT', token: t, bytes: 'x', origin: null });
+    assert.equal((await put()).status, 403);
+    // Identity failed: the reason is shown, retry is allowed, still not live.
+    w.licensing.failedIdentity.add('acct_1');
+    state = await billing();
+    assert.deepEqual(state.identity, { status: 'failed', error: 'document_expired', attempts: 1 });
+    assert.equal((await put()).status, 403);
+    assert.equal((await w.call('/account/billing/identity', { token: t, body: { return_url: `${ORIGIN}/v` } })).status, 200);
+    // Verified: the service ends the trial and starts the plan; the site can go live.
+    w.licensing.failedIdentity.delete('acct_1');
+    w.licensing.verified.add('acct_1');
+    w.licensing.trialing.delete('acct_1');
+    w.licensing.entitled.add('acct_1');
+    state = await billing();
+    assert.equal(state.trial, null);
+    assert.equal(state.can_publish, true);
+    assert.equal((await put()).status, 201);
+    // Cancelled during the window instead (a second person): nothing goes live and the sites go offline.
+    const other = await w.signUp(await authenticator(), '17.0.0.2');
+    await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } });
+    w.licensing.trialing.add('acct_2');
+    const id2 = (await (await w.call('/account/sites', { token: other.body.session, body: {} })).json()).site_id;
+    w.licensing.trialing.delete('acct_2'); // cancelled, or the window ended unverified: the service ends the entitlement
+    const after = await (await w.call('/account/billing', { method: 'GET', token: other.body.session })).json();
+    assert.equal(after.active, false);
+    assert.equal((await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id2).first()).status, 'lapsed');
+    // And they may start again: a fresh checkout is allowed once the entitlement is over.
+    assert.equal((await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } })).status, 200);
   } finally { w.restore(); }
 });

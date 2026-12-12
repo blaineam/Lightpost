@@ -10,6 +10,8 @@
 // lightpost.wemiller.com) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
 
 import { PLANS, MAX_SITES, checkout, configured, entitlement, portal, startIdentity, syncSites } from './licensing.js';
+import { supportNote } from '../engine/support-note.js';
+import { verificationNote } from '../engine/verification-note.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
 
@@ -275,6 +277,14 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       const owned = (await env.CONTROL.prepare('SELECT count(*) AS n FROM site_owners WHERE user_id = ?').bind(user).first()).n;
       return json(200, { ...ent, can_create_site: ent.active && owned < MAX_SITES, can_publish: ent.active && ent.identity.status === 'verified' });
     }
+    if (request.method === 'GET' && path === '/account/billing/terms') {
+      // The fee and the days come from configuration, the same values the catalog charges; unset means no fee.
+      const cents = Number(env.VERIFICATION_FEE_CENTS);
+      const days = Number(env.TRIAL_DAYS);
+      if (!(cents > 0) || !(days > 0)) return json(200, { fee: null });
+      const currency = env.BILLING_CURRENCY || 'USD';
+      return json(200, { fee: { cents, currency, days }, note: verificationNote(new URL(request.url).searchParams.get('lang'), { cents, currency, days }), support: supportNote(new URL(request.url).searchParams.get('lang')) });
+    }
     if (post && /^\/account\/billing\/(checkout|portal|identity)$/.test(path)) {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
       const body = await readJson(request);
@@ -286,6 +296,8 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       if (path.endsWith('/portal')) return json(200, await portal(env, user, back, now, options.fetch));
       if (path.endsWith('/identity')) return json(200, await startIdentity(env, user, back, now, options.fetch));
       if (!Object.hasOwn(PLANS, body.plan)) return json(400, { error: 'invalid_plan' });
+      // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.
+      if ((await entitlement(env, user, now, options.fetch)).active) return json(409, { error: 'already_subscribed' });
       const cancel = body.cancel_url ? String(body.cancel_url) : back;
       return json(200, await checkout(env, user, body.plan, { success: back, cancel }, now, options.fetch));
     }
