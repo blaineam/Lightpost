@@ -1,0 +1,302 @@
+// Lightpost Hosted accounts: passkeys only (WebAuthn), and the server copy of each site's project.
+//
+// No passwords and no emails. An account is one or more passkeys plus a recovery code shown once. Only
+// ES256 (ECDSA P-256) passkeys are accepted and attestation is not requested, so what is stored for a
+// passkey is its id, its public key and its counter. Sessions are random tokens kept as hashes. Challenges
+// are single use and expire in five minutes. Sign-in and recovery are rate limited per caller, under a
+// salted hash that is dropped a minute later.
+//
+// Bindings (besides CONTROL and the storage in serve.js): RP_ID (the host passkeys belong to, for example
+// lightpost.wemiller.com) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
+
+import { deleteFile, readFile, writeFile } from './serve.js';
+import { base64url, sha256 } from './worker.js';
+
+export const MAX_PROJECT_BYTES = 20 * 1024 * 1024;
+const CHALLENGE_MS = 5 * 60 * 1000;
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const SITE = /^[a-z0-9][a-z0-9-]{2,39}$/;
+
+const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const random = (bytes) => base64url(crypto.getRandomValues(new Uint8Array(bytes)));
+const fromB64 = (text) => Uint8Array.from(atob(String(text).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const bytesOf = (text) => { try { return fromB64(text); } catch { return null; } };
+const digest = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const readJson = async (request) => { try { const v = await request.json(); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+
+// ---- CBOR (just enough for attestation objects and COSE keys) ----
+export function cbor(bytes, at = 0) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let i = at;
+  const item = () => {
+    if (i >= bytes.length) throw new Error('cbor');
+    const major = bytes[i] >> 5;
+    const info = bytes[i] & 31;
+    i += 1;
+    let n = info;
+    if (info === 24) { n = bytes[i]; i += 1; } else if (info === 25) { n = view.getUint16(i); i += 2; } else if (info === 26) { n = view.getUint32(i); i += 4; } else if (info > 26) throw new Error('cbor');
+    if (major === 0) return n;
+    if (major === 1) return -1 - n;
+    if (major === 2 || major === 3) {
+      if (i + n > bytes.length) throw new Error('cbor');
+      const slice = bytes.slice(i, i + n);
+      i += n;
+      return major === 2 ? slice : new TextDecoder().decode(slice);
+    }
+    if (major === 4) return Array.from({ length: n }, item);
+    if (major === 5) { const map = new Map(); for (let k = 0; k < n; k += 1) { const key = item(); map.set(key, item()); } return map; }
+    if (major === 7 && info >= 20 && info <= 22) return info === 20 ? false : info === 21 ? true : null;
+    throw new Error('cbor');
+  };
+  const value = item();
+  return { value, end: i };
+}
+
+// ---- WebAuthn ----
+/** A signature from an authenticator is DER (a pair of integers); WebCrypto wants r then s, 32 bytes each. */
+function derToRaw(der) {
+  if (der[0] !== 0x30) throw new Error('der');
+  let i = 2 + (der[1] & 0x80 ? der[1] & 0x7f : 0);
+  const out = new Uint8Array(64);
+  for (const offset of [0, 32]) {
+    if (der[i] !== 0x02) throw new Error('der');
+    let length = der[i + 1];
+    let start = i + 2;
+    i = start + length;
+    while (length > 32 && der[start] === 0) { start += 1; length -= 1; }
+    if (length > 32) throw new Error('der');
+    out.set(der.slice(start, start + length), offset + 32 - length);
+  }
+  return out;
+}
+
+function clientData(text, kind, challenge, origins) {
+  let data;
+  try { data = JSON.parse(new TextDecoder().decode(bytesOf(text))); } catch { return null; }
+  const good = data && data.type === kind && data.challenge === challenge && origins.includes(data.origin) && data.crossOrigin !== true;
+  return good ? data : null;
+}
+
+const flagsOk = (flags) => (flags & 1) && (flags & 4); // user present and verified
+
+/** The new passkey's id and public key from a registration, or null if anything is off. */
+export async function checkRegistration(credential, challenge, env) {
+  try {
+    const origins = String(env.ACCOUNT_ORIGINS).split(',');
+    const response = credential.response;
+    if (!clientData(response.clientDataJSON, 'webauthn.create', challenge, origins)) return null;
+    const attestation = cbor(bytesOf(response.attestationObject)).value;
+    const auth = attestation.get('authData');
+    if (!(auth instanceof Uint8Array) || auth.length < 55) return null;
+    if (!same(auth.slice(0, 32), await digest(new TextEncoder().encode(env.RP_ID)))) return null;
+    if (!flagsOk(auth[32]) || !(auth[32] & 64)) return null;
+    const idLength = (auth[53] << 8) | auth[54];
+    const id = auth.slice(55, 55 + idLength);
+    if (id.length !== idLength || idLength < 16 || base64url(id) !== credential.id) return null;
+    const key = cbor(auth, 55 + idLength).value;
+    if (key.get(1) !== 2 || key.get(3) !== -7 || key.get(-1) !== 1) return null;
+    const [x, y] = [key.get(-2), key.get(-3)];
+    if (!(x instanceof Uint8Array) || !(y instanceof Uint8Array) || x.length !== 32 || y.length !== 32) return null;
+    const imported = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: base64url(x), y: base64url(y) }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']).catch(() => null);
+    return imported ? { id: credential.id, x: base64url(x), y: base64url(y) } : null;
+  } catch { return null; }
+}
+
+/** The new counter if the sign-in proves possession of the stored passkey, else null. */
+export async function checkAssertion(credential, challenge, stored, env) {
+  try {
+    const origins = String(env.ACCOUNT_ORIGINS).split(',');
+    const response = credential.response;
+    if (!clientData(response.clientDataJSON, 'webauthn.get', challenge, origins)) return null;
+    const auth = bytesOf(response.authenticatorData);
+    if (!auth || auth.length < 37 || !same(auth.slice(0, 32), await digest(new TextEncoder().encode(env.RP_ID))) || !flagsOk(auth[32])) return null;
+    const counter = new DataView(auth.buffer, auth.byteOffset).getUint32(33);
+    // A counter that does not go up means a copied passkey (0 means the authenticator keeps no counter).
+    if ((counter !== 0 || stored.counter !== 0) && counter <= stored.counter) return null;
+    const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: stored.x, y: stored.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const hash = await digest(bytesOf(response.clientDataJSON));
+    const signed = new Uint8Array(auth.length + 32);
+    signed.set(auth);
+    signed.set(hash, auth.length);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(bytesOf(response.signature)), signed);
+    return ok ? counter : null;
+  } catch { return null; }
+}
+
+// ---- Accounts ----
+async function limited(env, request, name, limit, now) {
+  const window = Math.floor(now / 60000);
+  const caller = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const key = await sha256(`${name}|${caller}|${env.PLATFORM_KEY_HASH}|${window}`);
+  await env.CONTROL.prepare('DELETE FROM rate WHERE window < ?').bind(window).run();
+  const row = await env.CONTROL.prepare('INSERT INTO rate (key, window, n) VALUES (?, ?, 1) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n').bind(key, window).first();
+  return row.n > limit;
+}
+
+async function startSession(env, userId, now) {
+  const token = `ls_${random(32)}`;
+  await env.CONTROL.prepare('INSERT INTO sessions (token_hash, user_id, expires) VALUES (?, ?, ?)').bind(await sha256(token), userId, now + SESSION_MS).run();
+  return token;
+}
+
+const recoveryCode = () => random(15).replace(/[-_]/g, 'x').match(/.{1,5}/g).join('-');
+
+async function currentUser(request, env, now) {
+  const given = /^Bearer (ls_[A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+  if (!given) return null;
+  const row = await env.CONTROL.prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires > ?').bind(await sha256(given), now).first();
+  return row?.user_id ?? null;
+}
+
+async function issueChallenge(env, kind, userId, extra, now) {
+  const challenge = random(32);
+  await env.CONTROL.prepare('DELETE FROM challenges WHERE expires < ?').bind(now).run();
+  await env.CONTROL.prepare('INSERT INTO challenges (challenge, kind, user_id, extra, expires) VALUES (?, ?, ?, ?, ?)').bind(challenge, kind, userId, extra, now + CHALLENGE_MS).run();
+  return challenge;
+}
+
+/** Use up a challenge: it works once, for the kind it was issued for, before it expires. */
+const takeChallenge = (env, challenge, kind, now) => env.CONTROL.prepare('DELETE FROM challenges WHERE challenge = ? AND kind = ? AND expires > ? RETURNING user_id, extra').bind(String(challenge), kind, now).first();
+
+async function register(request, env, url, now) {
+  const user = await currentUser(request, env, now);
+  if (url.pathname.endsWith('/options')) {
+    const body = await readJson(request);
+    const userId = user ?? random(16);
+    const challenge = await issueChallenge(env, 'register', userId, user ? 'add' : 'new', now);
+    const taken = user ? (await env.CONTROL.prepare('SELECT cred_id FROM credentials WHERE user_id = ?').bind(user).all()).results : [];
+    return json(200, { publicKey: {
+      rp: { id: env.RP_ID, name: 'Lightpost' },
+      user: { id: userId, name: String(body.name ?? '').trim().slice(0, 60) || 'Lightpost account', displayName: 'Lightpost account' },
+      challenge,
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      attestation: 'none',
+      excludeCredentials: taken.map((c) => ({ type: 'public-key', id: c.cred_id })),
+      timeout: CHALLENGE_MS,
+    } });
+  }
+  const body = await readJson(request);
+  const parsed = bytesOf(body.credential?.response?.clientDataJSON ?? '');
+  let challenge = '';
+  try { challenge = JSON.parse(new TextDecoder().decode(parsed)).challenge; } catch { /* not a registration */ }
+  const used = await takeChallenge(env, challenge, 'register', now);
+  if (!used) return json(400, { error: 'invalid' });
+  // Adding a passkey needs the signed-in account the challenge was made for.
+  if (used.extra === 'add' && used.user_id !== user) return json(400, { error: 'invalid' });
+  const found = await checkRegistration(body.credential, challenge, env);
+  if (!found) return json(400, { error: 'invalid' });
+  let code = null;
+  const batch = [];
+  if (used.extra === 'new') {
+    code = recoveryCode();
+    batch.push(env.CONTROL.prepare('INSERT INTO users (user_id, recovery_hash, created) VALUES (?, ?, ?)').bind(used.user_id, await sha256(code), now));
+  }
+  batch.push(env.CONTROL.prepare('INSERT INTO credentials (cred_id, user_id, x, y, counter, created) VALUES (?, ?, ?, ?, 0, ?)').bind(found.id, used.user_id, found.x, found.y, now));
+  try { await env.CONTROL.batch(batch); } catch { return json(409, { error: 'passkey_exists' }); }
+  return json(201, { user_id: used.user_id, ...(code && { recovery_code: code, session: await startSession(env, used.user_id, now) }) });
+}
+
+async function login(request, env, url, now) {
+  if (url.pathname.endsWith('/options')) {
+    const challenge = await issueChallenge(env, 'login', '', '', now);
+    return json(200, { publicKey: { challenge, rpId: env.RP_ID, userVerification: 'required', allowCredentials: [], timeout: CHALLENGE_MS } });
+  }
+  const body = await readJson(request);
+  const credential = body.credential ?? {};
+  let challenge = '';
+  try { challenge = JSON.parse(new TextDecoder().decode(bytesOf(credential.response?.clientDataJSON ?? ''))).challenge; } catch { /* not a sign-in */ }
+  if (!(await takeChallenge(env, challenge, 'login', now))) return json(400, { error: 'invalid' });
+  const stored = await env.CONTROL.prepare('SELECT cred_id, user_id, x, y, counter FROM credentials WHERE cred_id = ?').bind(String(credential.id ?? '')).first();
+  const handle = credential.response?.userHandle;
+  if (!stored || (handle && handle !== stored.user_id)) return json(401, { error: 'invalid' });
+  const counter = await checkAssertion(credential, challenge, stored, env);
+  if (counter === null) return json(401, { error: 'invalid' });
+  await env.CONTROL.prepare('UPDATE credentials SET counter = ? WHERE cred_id = ?').bind(counter, stored.cred_id).run();
+  return json(200, { user_id: stored.user_id, session: await startSession(env, stored.user_id, now) });
+}
+
+async function recover(request, env, now) {
+  const code = String((await readJson(request)).recovery_code ?? '').trim();
+  const row = code ? await env.CONTROL.prepare('SELECT user_id FROM users WHERE recovery_hash = ?').bind(await sha256(code)).first() : null;
+  if (!row) return json(401, { error: 'invalid' });
+  // A recovery code works once; the next one is shown here.
+  const next = recoveryCode();
+  await env.CONTROL.prepare('UPDATE users SET recovery_hash = ? WHERE user_id = ?').bind(await sha256(next), row.user_id).run();
+  return json(200, { user_id: row.user_id, recovery_code: next, session: await startSession(env, row.user_id, now) });
+}
+
+// ---- Project storage ----
+async function project(request, env, user, id, now, options) {
+  if (!SITE.test(id) || !(await env.CONTROL.prepare('SELECT 1 AS x FROM site_owners WHERE site_id = ? AND user_id = ?').bind(id, user).first())) return json(404, { error: 'not_found' });
+  const site = await env.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first();
+  if (!site || site.status === 'closed') return json(404, { error: 'not_found' });
+  const row = await env.CONTROL.prepare('SELECT rev, blob_key FROM projects WHERE site_id = ?').bind(id).first();
+  if (request.method === 'GET') {
+    if (!row) return json(404, { error: 'no_project' });
+    const found = await readFile(env, row.blob_key, { now, ...options });
+    return found.ok ? new Response(found.body, { status: 200, headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', etag: `"${row.rev}"` } }) : json(502, { error: 'storage' });
+  }
+  if (site.status !== 'active') return json(403, { error: 'suspended' });
+  const expected = /^"?(\d{1,9})"?$/.exec(request.headers.get('if-match') ?? '')?.[1];
+  if (expected === undefined) return json(428, { error: 'if_match_required' });
+  const have = row?.rev ?? 0;
+  if (Number(expected) !== have) return json(409, { error: 'stale', rev: have });
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_PROJECT_BYTES) return json(413, { error: 'too_large' });
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.length > MAX_PROJECT_BYTES) return json(413, { error: 'too_large' });
+  // Each save is a new file; the revision decides which one is current, so a lost race leaves nothing wrong behind.
+  const blob = `sites/${id}/project-${random(12)}`;
+  if (!(await writeFile(env, blob, bytes, { now, ...options })).ok) return json(502, { error: 'storage' });
+  const result = row
+    ? await env.CONTROL.prepare('UPDATE projects SET rev = rev + 1, blob_key = ?, size = ?, updated = ? WHERE site_id = ? AND rev = ?').bind(blob, bytes.length, now, id, have).run()
+    : await env.CONTROL.prepare('INSERT INTO projects (site_id, rev, blob_key, size, updated) VALUES (?, 1, ?, ?, ?) ON CONFLICT(site_id) DO NOTHING').bind(id, blob, bytes.length, now).run();
+  if (result.meta.changes !== 1) {
+    await deleteFile(env, blob, { now, ...options });
+    const current = await env.CONTROL.prepare('SELECT rev FROM projects WHERE site_id = ?').bind(id).first();
+    return json(409, { error: 'stale', rev: current.rev });
+  }
+  if (row) await deleteFile(env, row.blob_key, { now, ...options });
+  return json(200, { rev: have + 1 });
+}
+
+/** Everything under /account/. Returns null for other paths. */
+export async function account(request, env, url, { now = Date.now(), fetch } = {}) {
+  if (!url.pathname.startsWith('/account/')) return null;
+  const origins = String(env.ACCOUNT_ORIGINS ?? '').split(',').filter(Boolean);
+  const origin = request.headers.get('origin') ?? '';
+  const allowed = origins.includes(origin);
+  const cors = allowed ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-allow-headers': 'content-type, authorization, if-match', 'access-control-expose-headers': 'etag', vary: 'origin' } : {};
+  const finish = (res) => { for (const [k, v] of Object.entries(cors)) res.headers.set(k, v); return res; };
+  if (!env.RP_ID || !origins.length) return json(503, { error: 'not_configured' });
+  if (request.method === 'OPTIONS') return finish(new Response(null, { status: allowed ? 204 : 403 }));
+  // Accounts are for the editor's own origins; a page elsewhere cannot start a sign-in.
+  if (origin && !allowed) return json(403, { error: 'forbidden' });
+  const options = fetch ? { fetch } : {};
+  const path = url.pathname;
+  const post = request.method === 'POST';
+  if (post && /^\/account\/(register|login)\/(options|verify)$/.test(path)) {
+    if (await limited(env, request, 'auth', 20, now)) return finish(json(429, { error: 'slow_down' }));
+    return finish(await (path.startsWith('/account/register') ? register(request, env, url, now) : login(request, env, url, now)));
+  }
+  if (post && path === '/account/recover') {
+    if (await limited(env, request, 'recover', 5, now)) return finish(json(429, { error: 'slow_down' }));
+    return finish(await recover(request, env, now));
+  }
+  const user = await currentUser(request, env, now);
+  if (!user) return finish(json(401, { error: 'unauthorized' }));
+  if (post && path === '/account/logout') {
+    const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')[1];
+    await env.CONTROL.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+    return finish(json(200, { ok: true }));
+  }
+  if (request.method === 'GET' && path === '/account/me') {
+    const passkeys = (await env.CONTROL.prepare('SELECT cred_id, created FROM credentials WHERE user_id = ? ORDER BY created').bind(user).all()).results;
+    const sites = (await env.CONTROL.prepare('SELECT o.site_id, s.status FROM site_owners o JOIN sites s ON s.site_id = o.site_id WHERE o.user_id = ? ORDER BY o.site_id').bind(user).all()).results;
+    return finish(json(200, { user_id: user, passkeys, sites }));
+  }
+  const match = /^\/account\/sites\/([^/]+)\/project$/.exec(path);
+  if (match && (request.method === 'GET' || request.method === 'PUT')) return finish(await project(request, env, user, match[1], now, options));
+  return finish(json(404, { error: 'not_found' }));
+}

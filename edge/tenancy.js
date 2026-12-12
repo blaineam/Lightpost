@@ -31,4 +31,22 @@ export const CONTROL_MIGRATIONS = [
       'CREATE INDEX domains_by_site ON domains (site_id)',
     ],
   },
+  {
+    // Accounts: passkeys only, no passwords. A user may own sites; a site's project is stored per site.
+    name: '0102_accounts',
+    statements: [
+      'CREATE TABLE users (user_id TEXT PRIMARY KEY, recovery_hash TEXT NOT NULL, created INTEGER NOT NULL)',
+      'CREATE TABLE credentials (cred_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, x TEXT NOT NULL, y TEXT NOT NULL, counter INTEGER NOT NULL, created INTEGER NOT NULL)',
+      'CREATE INDEX credentials_by_user ON credentials (user_id)',
+      'CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)',
+      'CREATE INDEX sessions_by_expiry ON sessions (expires)',
+      // One use each; kind is register or login; extra is new or add for registrations.
+      'CREATE TABLE challenges (challenge TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id TEXT NOT NULL DEFAULT \'\', extra TEXT NOT NULL DEFAULT \'\', expires INTEGER NOT NULL)',
+      'CREATE TABLE site_owners (site_id TEXT PRIMARY KEY, user_id TEXT NOT NULL)',
+      'CREATE INDEX site_owners_by_user ON site_owners (user_id)',
+      'CREATE TABLE projects (site_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, blob_key TEXT NOT NULL, size INTEGER NOT NULL, updated INTEGER NOT NULL)',
+      // Request counts per minute under a salted hash of the caller: no address is kept, and old windows are pruned.
+      'CREATE TABLE rate (key TEXT PRIMARY KEY, window INTEGER NOT NULL, n INTEGER NOT NULL)',
+    ],
+  },
 ];

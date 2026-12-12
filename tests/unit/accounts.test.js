@@ -1,0 +1,360 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { cbor, checkAssertion, checkRegistration } from '../../edge/accounts.js';
+import hosted from '../../edge/hosted.js';
+import { CONTROL_MIGRATIONS } from '../../edge/tenancy.js';
+import { base64url, sha256 } from '../../edge/worker.js';
+import { sqliteD1 } from '../edge-fakes.js';
+
+const { DatabaseSync } = await import('node:sqlite');
+const NOW = Date.UTC(2026, 11, 11, 12);
+const RP = 'lightpost.example';
+const ORIGIN = 'https://lightpost.example';
+const PLATFORM = `pk_${'p'.repeat(43)}`;
+const S3 = { S3_ENDPOINT: 'https://s3.example-e2.com', S3_BUCKET: 'lp', S3_REGION: 'us-east-1', S3_KEY_ID: 'AKID', S3_SECRET: 'secret' };
+const enc = new TextEncoder();
+const b64 = (bytes) => base64url(new Uint8Array(bytes));
+const fromB64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const concat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; };
+
+// ---- a tiny CBOR writer and a software authenticator, built the way real ones are ----
+const head = (major, n) => (n < 24 ? [major << 5 | n] : n < 256 ? [major << 5 | 24, n] : [major << 5 | 25, n >> 8, n & 255]);
+const cbInt = (n) => (n >= 0 ? head(0, n) : head(1, -1 - n));
+const cbBytes = (b) => [...head(2, b.length), ...b];
+const cbText = (t) => [...head(3, t.length), ...enc.encode(t)];
+function derOf(raw) {
+  const part = (b) => { let i = 0; while (i < b.length - 1 && b[i] === 0) i += 1; let v = [...b.slice(i)]; if (v[0] & 0x80) v = [0, ...v]; return [2, v.length, ...v]; };
+  const body = [...part(raw.slice(0, 32)), ...part(raw.slice(32))];
+  return new Uint8Array([0x30, body.length, ...body]);
+}
+
+async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}) {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  const id = crypto.getRandomValues(new Uint8Array(32));
+  const me = { id: b64(id), counter: counterStart };
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(rp)));
+  const cose = new Uint8Array([0xa5, ...cbInt(1), ...cbInt(2), ...cbInt(3), ...cbInt(-7), ...cbInt(-1), ...cbInt(1), ...cbInt(-2), ...cbBytes(fromB64(jwk.x)), ...cbInt(-3), ...cbBytes(fromB64(jwk.y))]);
+  const data = (type, challenge) => enc.encode(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+  me.create = (challenge, { flags = 0x45, fmt = 'none' } = {}) => {
+    const auth = concat(rpHash, new Uint8Array([flags, 0, 0, 0, 0]), new Uint8Array(16), new Uint8Array([0, id.length]), id, cose);
+    const attestation = new Uint8Array([0xa3, ...cbText('fmt'), ...cbText(fmt), ...cbText('attStmt'), 0xa0, ...cbText('authData'), ...cbBytes(auth)]);
+    return { id: me.id, response: { clientDataJSON: b64(data('webauthn.create', challenge)), attestationObject: b64(attestation) } };
+  };
+  me.sign = async (challenge, { flags = 0x05, counter = ++me.counter, userHandle, mutate } = {}) => {
+    const auth = concat(rpHash, new Uint8Array([flags, counter >>> 24, (counter >> 16) & 255, (counter >> 8) & 255, counter & 255]));
+    const client = mutate ? mutate(data('webauthn.get', challenge)) : data('webauthn.get', challenge);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', client));
+    const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, concat(auth, hash)));
+    return { id: me.id, response: { clientDataJSON: b64(client), authenticatorData: b64(auth), signature: b64(derOf(raw)), ...(userHandle && { userHandle }) } };
+  };
+  return me;
+}
+
+async function world() {
+  const files = new Map();
+  let fail = false;
+  const fakeFetch = async (url, init) => {
+    const key = decodeURIComponent(new URL(url).pathname.replace(/^\/lp\//, ''));
+    if (init.method === 'PUT') { if (fail) return new Response('', { status: 500 }); files.set(key, init.body); return new Response('', { status: 200 }); }
+    if (init.method === 'DELETE') { files.delete(key); return new Response(null, { status: 204 }); }
+    return files.has(key) ? new Response(files.get(key)) : new Response('', { status: 404 });
+  };
+  const CONTROL = sqliteD1(DatabaseSync, CONTROL_MIGRATIONS);
+  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM) };
+  const real = globalThis.fetch;
+  globalThis.fetch = fakeFetch;
+  const call = (path, { method = 'POST', token, body, bytes, headers = {}, origin = ORIGIN, ip = '1.1.1.1' } = {}) => hosted.fetch(new Request(`https://edge.example${path}`, { method, headers: { ...(origin && { origin }), 'cf-connecting-ip': ip, ...(token && { authorization: `Bearer ${token}` }), ...headers }, ...(method !== 'GET' && method !== 'OPTIONS' && { body: bytes ?? JSON.stringify(body ?? {}) }) }), env, {});
+  const platform = (path, body) => call(path, { token: PLATFORM, body, origin: null });
+  const signUp = async (auth, ip = '2.2.2.2') => {
+    const options = (await (await call('/account/register/options', { ip })).json()).publicKey;
+    const res = await call('/account/register/verify', { ip, body: { credential: auth.create(options.challenge) } });
+    return { options, res, body: await res.json() };
+  };
+  const signIn = async (auth, ip = '3.3.3.3', sign = {}) => {
+    const options = (await (await call('/account/login/options', { ip })).json()).publicKey;
+    const res = await call('/account/login/verify', { ip, body: { credential: await auth.sign(options.challenge, sign) } });
+    return { options, res, body: await res.json() };
+  };
+  return { env, files, call, platform, signUp, signIn, CONTROL, restore: () => { globalThis.fetch = real; }, fail: (v) => { fail = v; } };
+}
+
+test('CBOR reads what authenticators send', () => {
+  assert.deepEqual(cbor(new Uint8Array([0x83, 1, 0x38, 0x18, 0x61, 0x61])).value, [1, -25, 'a']);
+  assert.equal(cbor(new Uint8Array([0xf5])).value, true);
+  assert.equal(cbor(new Uint8Array([0xf4])).value, false);
+  assert.equal(cbor(new Uint8Array([0xf6])).value, null);
+  assert.equal(cbor(new Uint8Array([0x19, 1, 0])).value, 256);
+  assert.equal(cbor(new Uint8Array([0x1a, 0, 1, 0, 0])).value, 65536);
+  for (const bad of [[], [0x1b, 0, 0, 0, 0, 0, 0, 0, 0], [0x42, 1], [0xf7]]) assert.throws(() => cbor(new Uint8Array(bad)), /cbor/);
+});
+
+test('a passkey creates an account, signs in, adds another, and recovers', async () => {
+  const w = await world();
+  try {
+    const phone = await authenticator();
+    const { options, res, body } = await w.signUp(phone);
+    assert.equal(res.status, 201);
+    assert.equal(options.rp.id, RP);
+    assert.deepEqual(options.pubKeyCredParams, [{ type: 'public-key', alg: -7 }]);
+    assert.equal(options.authenticatorSelection.userVerification, 'required');
+    assert.match(body.recovery_code, /^[A-Za-z0-9]{5}(-[A-Za-z0-9]{5}){3}$/);
+    const user = await w.CONTROL.prepare('SELECT * FROM users').first();
+    assert.equal(user.recovery_hash, await sha256(body.recovery_code));
+    assert.doesNotMatch(JSON.stringify(user), new RegExp(body.recovery_code));
+    // The session works, and the passkey is listed.
+    const me = await (await w.call('/account/me', { method: 'GET', token: body.session })).json();
+    assert.equal(me.user_id, body.user_id);
+    assert.equal(me.passkeys.length, 1);
+    // The same passkey cannot register twice.
+    const again = await w.signUp(phone, '4.4.4.4');
+    assert.equal(again.res.status, 409);
+    // Sign in with the passkey (the key never leaves the device: only signatures arrive).
+    const first = await w.signIn(phone);
+    assert.equal(first.res.status, 200);
+    assert.equal(first.body.user_id, body.user_id);
+    assert.equal((await w.signIn(phone, '5.5.5.5', { userHandle: body.user_id })).res.status, 200);
+    assert.equal((await w.signIn(phone, '5.5.5.5', { userHandle: 'someone-else' })).res.status, 401);
+    // Add a second passkey while signed in.
+    const laptop = await authenticator();
+    const addOptions = (await (await w.call('/account/register/options', { token: first.body.session })).json()).publicKey;
+    assert.equal(addOptions.excludeCredentials.length, 1);
+    assert.equal(addOptions.user.id, body.user_id);
+    const added = await w.call('/account/register/verify', { token: first.body.session, body: { credential: laptop.create(addOptions.challenge) } });
+    assert.equal(added.status, 201);
+    assert.equal((await added.json()).recovery_code, undefined);
+    assert.equal((await w.signIn(laptop, '6.6.6.6')).body.user_id, body.user_id);
+    // Someone else's add-challenge cannot be finished without that account's session.
+    const stolen = (await (await w.call('/account/register/options', { token: first.body.session })).json()).publicKey;
+    const thief = await authenticator();
+    assert.equal((await w.call('/account/register/verify', { ip: '7.7.7.7', body: { credential: thief.create(stolen.challenge) } })).status, 400);
+    // Logging out ends the session.
+    assert.equal((await w.call('/account/logout', { token: first.body.session })).status, 200);
+    assert.equal((await w.call('/account/me', { method: 'GET', token: first.body.session })).status, 401);
+    // The recovery code works once and issues a new one.
+    const rec = await w.call('/account/recover', { body: { recovery_code: body.recovery_code } });
+    assert.equal(rec.status, 200);
+    const recovered = await rec.json();
+    assert.notEqual(recovered.recovery_code, body.recovery_code);
+    assert.equal((await w.call('/account/recover', { body: { recovery_code: body.recovery_code } })).status, 401);
+    assert.equal((await w.call('/account/recover', { body: {} })).status, 401);
+    assert.equal((await w.call('/account/me', { method: 'GET', token: recovered.session })).status, 200);
+  } finally { w.restore(); }
+});
+
+test('forged, replayed, expired and mismatched sign-ins are all refused', async () => {
+  const w = await world();
+  try {
+    const phone = await authenticator();
+    await w.signUp(phone);
+    const challenge = async (ip) => (await (await w.call('/account/login/options', { ip })).json()).publicKey.challenge;
+    const attempt = async (credential, c, ip = '8.8.8.8') => (await w.call('/account/login/verify', { ip, body: { credential } })).status;
+    // A different authenticator claiming the phone's id.
+    const imposter = await authenticator();
+    imposter.id = phone.id;
+    let c = await challenge('9.9.9.1');
+    assert.equal(await attempt(await imposter.sign(c), c), 401);
+    // A replay: the same signed answer twice.
+    c = await challenge('9.9.9.2');
+    const good = await phone.sign(c);
+    assert.equal(await attempt(good, c), 200);
+    assert.equal(await attempt(good, c), 400);
+    // A challenge nobody issued, a registration challenge used for sign-in, and an expired one.
+    assert.equal(await attempt(await phone.sign('made-up'), 'made-up'), 400);
+    const reg = (await (await w.call('/account/register/options', { ip: '9.9.9.3' })).json()).publicKey.challenge;
+    assert.equal(await attempt(await phone.sign(reg), reg), 400);
+    c = await challenge('9.9.9.4');
+    await w.CONTROL.prepare('UPDATE challenges SET expires = 1 WHERE challenge = ?').bind(c).run();
+    assert.equal(await attempt(await phone.sign(c), c), 400);
+    // Wrong origin, user not verified, a counter that goes backwards, an unknown passkey, junk.
+    c = await challenge('9.9.9.5');
+    const evil = await authenticator({ origin: 'https://evil.example' });
+    evil.id = phone.id;
+    assert.equal(await attempt(await evil.sign(c), c), 401);
+    c = await challenge('9.9.9.6');
+    assert.equal(await attempt(await phone.sign(c, { flags: 0x01 }), c), 401);
+    c = await challenge('9.9.9.7');
+    assert.equal(await attempt(await phone.sign(c, { counter: 1 }), c), 401);
+    c = await challenge('9.9.9.8');
+    assert.equal(await attempt(await phone.sign(c, { mutate: (d) => d.slice(0, 5) }), c), 400);
+    c = await challenge('9.9.9.9');
+    const stranger = await authenticator();
+    assert.equal(await attempt(await stranger.sign(c), c), 401);
+    c = await challenge('9.9.8.1');
+    const tampered = await phone.sign(c);
+    tampered.response.signature = b64(new Uint8Array(70));
+    assert.equal(await attempt(tampered, c), 401);
+    assert.equal((await w.call('/account/login/verify', { body: { credential: null } })).status, 400);
+    assert.equal((await w.call('/account/login/verify', { body: { credential: { response: { clientDataJSON: '!!!' } } } })).status, 400);
+    // The right passkey still works after all that.
+    assert.equal((await w.signIn(phone, '9.9.8.2')).res.status, 200);
+  } finally { w.restore(); }
+});
+
+test('registrations are checked: relying party, flags, key type, origin, challenge', async () => {
+  const w = await world();
+  try {
+    const env = w.env;
+    const check = async (credential) => checkRegistration(credential, 'c1', env);
+    const ok = await authenticator();
+    assert.ok(await check(ok.create('c1')));
+    assert.equal(await check(ok.create('other')), null);
+    assert.equal(await check(await (await authenticator({ rp: 'evil.example' })).create('c1')), null);
+    assert.equal(await check((await authenticator({ origin: 'https://evil.example' })).create('c1')), null);
+    assert.equal(await check(ok.create('c1', { flags: 0x41 })), null); // not user-verified
+    assert.equal(await check(ok.create('c1', { flags: 0x05 })), null); // no credential data
+    assert.equal(await check({ ...ok.create('c1'), id: 'different' }), null);
+    assert.equal(await check({ response: {} }), null);
+    // A key that is not ES256 is refused.
+    const wrong = ok.create('c1');
+    const att = fromB64(wrong.response.attestationObject);
+    const at = att.findIndex((v, i) => v === 0x26 && att[i - 1] === 0x03); // alg -7 is 0x26 after key 3
+    att[at] = 0x27;
+    wrong.response.attestationObject = b64(att);
+    assert.equal(await check(wrong), null);
+    assert.equal(await checkAssertion({ response: {} }, 'c', { x: '', y: '', counter: 0 }, env), null);
+    // A counter-less authenticator (always 0) is fine.
+    const flat = await authenticator();
+    assert.equal(await checkAssertion(await flat.sign('c', { counter: 0 }), 'c', { ...(await (async () => { const o = await w.signUp(flat, '1.9.9.9'); return (await w.CONTROL.prepare('SELECT x, y FROM credentials WHERE cred_id = ?').bind(flat.id).first()); })()), counter: 0 }, env), 0);
+  } finally { w.restore(); }
+});
+
+test('rate limits, origins and configuration', async () => {
+  const w = await world();
+  try {
+    for (let i = 0; i < 20; i += 1) assert.equal((await w.call('/account/login/options', { ip: '10.0.0.1' })).status, 200);
+    assert.equal((await w.call('/account/login/options', { ip: '10.0.0.1' })).status, 429);
+    assert.equal((await w.call('/account/login/options', { ip: '10.0.0.2' })).status, 200);
+    for (let i = 0; i < 5; i += 1) assert.equal((await w.call('/account/recover', { ip: '10.0.0.3', body: { recovery_code: 'nope' } })).status, 401);
+    assert.equal((await w.call('/account/recover', { ip: '10.0.0.3', body: { recovery_code: 'nope' } })).status, 429);
+    // No address is stored, and old windows are dropped.
+    const stored = JSON.stringify((await w.CONTROL.prepare('SELECT key FROM rate').all()).results);
+    assert.doesNotMatch(stored, /10\.0\.0\./);
+    // Another site's page cannot start a sign-in; an allowed origin gets CORS; preflight works.
+    assert.equal((await w.call('/account/login/options', { origin: 'https://evil.example' })).status, 403);
+    const allowed = await w.call('/account/login/options', { origin: 'https://other.example', ip: '10.0.0.9' });
+    assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://other.example');
+    assert.equal((await w.call('/account/login/options', { method: 'OPTIONS', ip: '10.0.0.9' })).status, 204);
+    assert.equal((await w.call('/account/login/options', { method: 'OPTIONS', origin: 'https://evil.example' })).status, 403);
+    // A script with no Origin still works but gets no CORS headers.
+    assert.equal((await w.call('/account/login/options', { origin: null, ip: '10.0.0.8' })).headers.get('access-control-allow-origin'), null);
+    // Unknown routes and missing sessions.
+    assert.equal((await w.call('/account/nothing', { method: 'GET' })).status, 401);
+    const phone = await authenticator();
+    const { body } = await w.signUp(phone, '10.1.1.1');
+    assert.equal((await w.call('/account/nothing', { method: 'GET', token: body.session })).status, 404);
+    assert.equal((await w.call('/account/me', { method: 'GET', token: 'ls_wrong' })).status, 401);
+    // Expired sessions stop working.
+    await w.CONTROL.prepare('UPDATE sessions SET expires = 1').run();
+    assert.equal((await w.call('/account/me', { method: 'GET', token: body.session })).status, 401);
+    // Not configured: refused, not guessed.
+    w.env.RP_ID = '';
+    assert.equal((await w.call('/account/login/options')).status, 503);
+  } finally { w.restore(); }
+});
+
+test('a project is stored per site, owner only, with compare-and-swap saves', async () => {
+  const w = await world();
+  try {
+    const mine = await w.signUp(await authenticator(), '11.0.0.1');
+    const theirs = await w.signUp(await authenticator(), '11.0.0.2');
+    for (const id of ['alpha', 'beta']) await w.platform('/platform/sites', { site_id: id, name: id, origins: [{ origin: `https://${id}.example`, kind: 'site' }] });
+    assert.equal((await w.platform('/platform/sites/alpha/owner', { user_id: mine.body.user_id })).status, 200);
+    assert.equal((await w.platform('/platform/sites/beta/owner', { user_id: theirs.body.user_id })).status, 200);
+    assert.equal((await w.platform('/platform/sites/alpha/owner', { user_id: 'nobody' })).status, 404);
+    const project = (id, token, { method = 'GET', ifMatch, bytes } = {}) => w.call(`/account/sites/${id}/project`, { method, token, bytes, headers: ifMatch === undefined ? {} : { 'if-match': ifMatch } });
+    const me = await (await w.call('/account/me', { method: 'GET', token: mine.body.session })).json();
+    assert.deepEqual(me.sites, [{ site_id: 'alpha', status: 'active' }]);
+    // Nothing yet; the first save is revision 1.
+    assert.equal((await project('alpha', mine.body.session)).status, 404);
+    assert.equal((await project('alpha', mine.body.session, { method: 'PUT', bytes: 'v1' })).status, 428);
+    assert.equal((await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '1', bytes: 'v1' })).status, 409);
+    const saved = await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '0', bytes: '{"pages":1}' });
+    assert.deepEqual(await saved.json(), { rev: 1 });
+    const read = await project('alpha', mine.body.session);
+    assert.equal(await read.text(), '{"pages":1}');
+    assert.equal(read.headers.get('etag'), '"1"');
+    // A stale save is refused and says where things are; a fresh one wins and replaces the old file.
+    const stale = await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '0', bytes: 'lost' });
+    assert.deepEqual(await stale.json(), { error: 'stale', rev: 1 });
+    assert.equal((await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '"1"', bytes: 'v2' })).status, 200);
+    assert.equal(await (await project('alpha', mine.body.session)).text(), 'v2');
+    assert.equal([...w.files.keys()].filter((k) => k.startsWith('sites/alpha/')).length, 1);
+    // Two saves at once from the same revision: exactly one wins, and no stray file is left.
+    const race = await Promise.all([1, 2].map((n) => project('alpha', mine.body.session, { method: 'PUT', ifMatch: '2', bytes: `racer ${n}` })));
+    assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+    assert.equal([...w.files.keys()].filter((k) => k.startsWith('sites/alpha/')).length, 1);
+    // Other accounts, other sites, and strangers see nothing (not even that it exists).
+    assert.equal((await project('alpha', theirs.body.session)).status, 404);
+    assert.equal((await project('alpha', theirs.body.session, { method: 'PUT', ifMatch: '3', bytes: 'x' })).status, 404);
+    assert.equal((await project('beta', mine.body.session)).status, 404);
+    assert.equal((await project('Bad%20Id', mine.body.session)).status, 404);
+    assert.equal((await project('alpha', null)).status, 401);
+    // Limits, storage trouble, suspended and closed sites.
+    assert.equal((await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '3', bytes: new Uint8Array(20 * 1024 * 1024 + 1) })).status, 413);
+    const claimed = new Request('https://edge.example/account/sites/alpha/project', { method: 'PUT', headers: { origin: ORIGIN, authorization: `Bearer ${mine.body.session}`, 'if-match': '3', 'content-length': String(20 * 1024 * 1024 + 1) }, body: 'x' });
+    assert.equal((await hosted.fetch(claimed, w.env, {})).status, 413);
+    w.fail(true);
+    assert.equal((await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '3', bytes: 'x' })).status, 502);
+    w.fail(false);
+    await w.platform('/platform/sites/alpha/status', { status: 'suspended' });
+    assert.equal((await project('alpha', mine.body.session)).status, 200);
+    assert.equal((await project('alpha', mine.body.session, { method: 'PUT', ifMatch: '3', bytes: 'x' })).status, 403);
+    await w.platform('/platform/sites/alpha/status', { status: 'closed' });
+    assert.equal((await project('alpha', mine.body.session)).status, 404);
+    // A project file that has gone missing from storage is a 502, never an empty project.
+    await w.platform('/platform/sites/alpha/status', { status: 'active' });
+    w.files.clear();
+    assert.equal((await project('alpha', mine.body.session)).status, 502);
+  } finally { w.restore(); }
+});
+
+test('projects in an encrypted bucket are stored under encrypted names and replaced cleanly', async () => {
+  const w = await world();
+  try {
+    w.env.CRYPT_KEY = 'cd'.repeat(80);
+    const me = await w.signUp(await authenticator(), '12.0.0.1');
+    await w.platform('/platform/sites', { site_id: 'alpha', name: 'a', origins: [{ origin: 'https://alpha.example', kind: 'site' }] });
+    await w.platform('/platform/sites/alpha/owner', { user_id: me.body.user_id });
+    const put = (rev, bytes) => w.call('/account/sites/alpha/project', { method: 'PUT', token: me.body.session, bytes, headers: { 'if-match': String(rev) } });
+    assert.equal((await put(0, 'secret one')).status, 200);
+    assert.equal((await put(1, 'secret two')).status, 200);
+    assert.equal(w.files.size, 1);
+    assert.equal([...w.files.keys()].some((k) => k.includes('project')), false);
+    assert.equal(await (await w.call('/account/sites/alpha/project', { method: 'GET', token: me.body.session })).text(), 'secret two');
+  } finally { w.restore(); }
+});
+
+test('junk is refused without crashing', async () => {
+  const w = await world();
+  try {
+    const verify = (credential, ip) => w.call('/account/register/verify', { ip, body: { credential } });
+    assert.equal((await verify(null, '13.0.0.1')).status, 400);
+    assert.equal((await verify({ response: { clientDataJSON: '!!!' } }, '13.0.0.1')).status, 400);
+    assert.equal((await verify({ response: { clientDataJSON: b64(enc.encode('{"challenge":"nope"}')) } }, '13.0.0.1')).status, 400);
+    assert.equal((await w.call('/account/register/verify', { ip: '13.0.0.1', bytes: 'not json' })).status, 400);
+    // A challenge is good for its own kind of request only, and a real challenge with a broken answer is used up.
+    const options = (await (await w.call('/account/register/options', { ip: '13.0.0.2', body: { name: '  Blaine  ' } })).json()).publicKey;
+    assert.equal(options.user.name, 'Blaine');
+    const broken = await authenticator();
+    const credential = broken.create(options.challenge);
+    credential.response.attestationObject = b64(new Uint8Array([0xa0]));
+    assert.equal((await verify(credential, '13.0.0.2')).status, 400);
+    assert.equal((await verify(broken.create(options.challenge), '13.0.0.2')).status, 400);
+    assert.equal((await w.call('/account/me', { method: 'GET' })).status, 401);
+    // No origins configured at all is a configuration error, not an open door.
+    w.env.ACCOUNT_ORIGINS = '';
+    assert.equal((await w.call('/account/login/options')).status, 503);
+    // A long-form DER length (some authenticators use it) still verifies.
+    w.env.ACCOUNT_ORIGINS = ORIGIN;
+    const device = await authenticator();
+    const signUp = await w.signUp(device, '13.0.0.3');
+    assert.equal(signUp.res.status, 201);
+    const c = (await (await w.call('/account/login/options', { ip: '13.0.0.4' })).json()).publicKey.challenge;
+    const answer = await device.sign(c);
+    const der = fromB64(answer.response.signature);
+    answer.response.signature = b64(new Uint8Array([0x30, 0x81, der[1], ...der.slice(2)]));
+    assert.equal((await w.call('/account/login/verify', { ip: '13.0.0.4', body: { credential: answer } })).status, 200);
+  } finally { w.restore(); }
+});

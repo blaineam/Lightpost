@@ -51,7 +51,7 @@ export async function provision(request, env, url, now = Date.now()) {
     // The key is shown here and never again: only its hash is kept.
     return json(201, { site_id: id, admin_key: key });
   }
-  const match = /^\/platform\/sites\/([^/]+)\/(status|hosts|key)$/.exec(url.pathname);
+  const match = /^\/platform\/sites\/([^/]+)\/(status|hosts|key|owner)$/.exec(url.pathname);
   if (!match || request.method !== 'POST') return null;
   const [, id, action] = match;
   if (!SITE.test(id) || !(await control.prepare('SELECT 1 AS x FROM sites WHERE site_id = ?').bind(id).first())) return json(404, { error: 'not_found' });
@@ -63,6 +63,12 @@ export async function provision(request, env, url, now = Date.now()) {
   }
   if (action === 'hosts') {
     return (await claimHost(control, id, String(body.host ?? ''), now)) ? json(201, { site_id: id, host: String(body.host).toLowerCase() }) : json(409, { error: 'host_unavailable' });
+  }
+  if (action === 'owner') {
+    const user = String(body.user_id ?? '');
+    if (!(await control.prepare('SELECT 1 AS x FROM users WHERE user_id = ?').bind(user).first())) return json(404, { error: 'unknown_user' });
+    await control.prepare('INSERT INTO site_owners (site_id, user_id) VALUES (?, ?) ON CONFLICT(site_id) DO UPDATE SET user_id = excluded.user_id').bind(id, user).run();
+    return json(200, { site_id: id, user_id: user });
   }
   const key = newKey();
   await control.prepare('UPDATE sites SET admin_key_hash = ? WHERE site_id = ?').bind(await sha256(key), id).run();

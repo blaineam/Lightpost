@@ -9,11 +9,12 @@
 // PLATFORM_KEY_HASH (secret, sha-256 hex of the key the backup job uses), PLATFORM_HOST (the platform's
 // own host name; any other host is a customer's website), and the storage that holds published sites:
 // S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_KEY_ID, S3_SECRET (IDrive e2, Backblaze B2 or any S3-compatible
-// service). Not R2. Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /platform/* with the
+// service). Not R2. Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /account/* (passkey sign-in, project storage; accounts.js, needs RP_ID and ACCOUNT_ORIGINS), /platform/* with the
 // platform key (sites, backups; see provision.js) and /publish/* with a site's own key.
 
 import worker, { handle, forEachSite, sha256 } from './worker.js';
 import { serveSite } from './serve.js';
+import { account } from './accounts.js';
 import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
 
@@ -108,6 +109,7 @@ export default {
     // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env);
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
+    if (url.pathname.startsWith('/account/')) return account(request, env, url);
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));
     return handle(request, withTenants(env), ctx);
   },

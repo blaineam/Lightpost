@@ -58,6 +58,12 @@ export async function writeFile(env, path, bytes, options) {
   return s3Request(config(env), 'PUT', encryptPath(keys, path), { ...options, body: encryptFile(keys, bytes) });
 }
 
+/** Remove one stored file. A missing file is fine. */
+export async function deleteFile(env, path, options) {
+  if (!env.CRYPT_KEY) return s3Request(config(env), 'DELETE', path, options);
+  return s3Request(config(env), 'DELETE', encryptPath(parseKeys(env.CRYPT_KEY), path), options);
+}
+
 /** Answer a visitor's request for a hosted site. */
 export async function serveSite(request, env, { now = Date.now(), fetch = globalThis.fetch } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' });

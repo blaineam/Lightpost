@@ -57,6 +57,13 @@ A customer who deletes a site has it removed from the bucket.
 - Site key: `PUT /publish/<site>/<rev>/<path>` stores one file of a new copy; `POST /publish/<site>/<rev>/live` with `{host}` makes that copy live, only if it has an `index.html` and the host is the site's own. Only listed file types, up to 25 MB each; hidden and parent-folder paths are refused. Suspended sites cannot publish.
 - Not yet: per-site storage quotas and rate limits (with billing), and content checks at upload (see the moderation item in the order of work).
 
+### Accounts and projects (built: `edge/accounts.js`)
+
+- Passkeys only: `/account/register/{options,verify}`, `/account/login/{options,verify}`, `/account/recover` (a recovery code works once and issues the next), `/account/logout`, `/account/me`. ES256 only, user verification required, attestation not requested. A counter that goes backwards is refused. Needs `RP_ID` and `ACCOUNT_ORIGINS`.
+- A site's owner is set by the platform (`/platform/sites/<id>/owner`), which is how billing will connect an account to a site.
+- Project: `GET|PUT /account/sites/<site>/project`. A save sends `If-Match: <rev>` (0 the first time); a stale one gets 409 with the current revision. Each save is a new file and the revision decides which is current, so a lost race leaves nothing wrong. Owner only; others get 404. Suspended sites can read but not save.
+- Not yet: sign-up is open (nothing is billed or gated), so account creation must be tied to the card-and-identity step before launch.
+
 ## 3. Publish and domains
 One-click publish writes the built site to the bucket under `pub/<site_id>/<rev>/`, then moves the `domains` row's `rev`
 (`goLive`, only for a host the site owns). The serving Worker maps host to site and rev. **There is no default subdomain:**
