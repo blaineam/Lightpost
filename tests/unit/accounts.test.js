@@ -586,3 +586,36 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.equal((await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } })).status, 200);
   } finally { w.restore(); }
 });
+
+test('owners see their usage against the limits, and saved projects count toward storage and are paced', async () => {
+  const w = await world();
+  try {
+    const me = await w.signUp(await authenticator(), '18.0.0.1');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    const other = await w.signUp(await authenticator(), '18.0.0.2');
+    const usage = (token, site = id) => w.call(`/account/sites/${site}/usage`, { method: 'GET', token });
+    const fresh = await (await usage(t)).json();
+    assert.deepEqual(fresh, { month: '2026-12', storage: { used: 0, limit: 5 * 1024 ** 3, files: 0, max_files: 10000 }, traffic: { used: 0, limit: 100 * 1024 ** 3 } });
+    assert.equal((await usage(other.body.session)).status, 404);
+    assert.equal((await usage(t, 'Bad%20Id')).status, 404);
+    // A small allowance for this site: the project counts toward it, and the answer says how much is used.
+    await w.CONTROL.prepare("UPDATE sites SET settings = '{\"storage_limit_bytes\":50}' WHERE site_id = ?").bind(id).run();
+    const put = (rev, size) => w.call(`/account/sites/${id}/project`, { method: 'PUT', token: t, bytes: 'p'.repeat(size), headers: { 'if-match': String(rev) } });
+    assert.equal((await put(0, 40)).status, 200);
+    const over = await put(1, 60);
+    assert.equal(over.status, 413);
+    assert.deepEqual(await over.json(), { error: 'storage_quota', used: 40, limit: 50 });
+    assert.equal((await put(1, 45)).status, 200); // replacing the project replaces its bytes
+    assert.equal((await (await usage(t)).json()).storage.used, 45);
+    await w.CONTROL.prepare("INSERT INTO traffic (site_id, month, bytes) VALUES (?, '2026-12', 123)").bind(id).run();
+    assert.equal((await (await usage(t)).json()).traffic.used, 123);
+    // Saves are paced per account.
+    w.env.PROJECT_RATE_PER_MINUTE = '2';
+    await w.CONTROL.prepare('DELETE FROM rate').run();
+    assert.equal((await put(2, 1)).status, 200);
+    assert.equal((await put(3, 1)).status, 200);
+    assert.equal((await put(4, 1)).status, 429);
+  } finally { w.restore(); }
+});

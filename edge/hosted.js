@@ -108,7 +108,7 @@ export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
-    if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env);
+    if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env, { waitUntil: ctx?.waitUntil?.bind(ctx) });
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
     if (url.pathname.startsWith('/account/')) return account(request, env, url);
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));

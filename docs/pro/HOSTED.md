@@ -32,8 +32,10 @@ address works while you build, `noindex`, and is not a public site.)
 ## Price (planned)
 
 - **Hosted: $6 a month or $60 a year. No lifetime** (real, ongoing hosting cost). Includes 5 GB of
-  storage and 100 GB a month of traffic. Past quotas the site keeps serving and we ask politely; no
-  surprise charges, nothing is deleted. Cancelling leaves the site up read-only 30 days with a zip export.
+  storage and 100 GB a month of traffic (fair use, shown to you as you go in the editor). Nothing is
+  ever charged for going over and nothing is deleted: if you reach the storage limit, new uploads are
+  refused until you remove something; if a site serves its whole month's allowance, it pauses until the
+  month turns, and you can ask us for more. Only byte counts are kept, never who visited. Cancelling leaves the site up read-only 30 days with a zip export.
 - **Domain: billed yearly whatever the plan, one-time (consumable) purchase per domain-year.** Price is
   the registrar's cost plus a flat fee, shown before paying; no premium domains. For example
   `.com`: **$14 a year** (about $10.5 registry cost + $3.5), other TLDs at cost + the same flat $3.5.

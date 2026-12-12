@@ -3,6 +3,7 @@
 // `pub/<site>/<rev>/<path>`. Nothing is logged and no cookie is set.
 
 import { decryptFile, encryptFile, encryptPath, parseKeys } from './crypt.js';
+import { limitsFor, monthOf, recordTraffic } from './quota.js';
 import { s3Request } from './s3.js';
 
 const TYPES = {
@@ -48,7 +49,7 @@ export async function readFile(env, path, options) {
   const found = await s3Request(config(env), 'GET', encryptPath(keys, path), options);
   if (!found.ok) return found;
   const plain = decryptFile(keys, new Uint8Array(await found.arrayBuffer()));
-  return plain ? new Response(plain, { status: 200 }) : new Response('', { status: 502 });
+  return plain ? new Response(plain, { status: 200, headers: { 'content-length': String(plain.length) } }) : new Response('', { status: 502 });
 }
 
 /** Store one file (encrypted when `CRYPT_KEY` is set). */
@@ -65,12 +66,14 @@ export async function deleteFile(env, path, options) {
 }
 
 /** Answer a visitor's request for a hosted site. */
-export async function serveSite(request, env, { now = Date.now(), fetch = globalThis.fetch } = {}) {
+export async function serveSite(request, env, { now = Date.now(), fetch = globalThis.fetch, waitUntil } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' });
   const url = new URL(request.url);
-  const row = await env.CONTROL.prepare('SELECT d.site_id, d.rev, s.status FROM domains d JOIN sites s ON s.site_id = d.site_id WHERE d.host = ?').bind(url.hostname.toLowerCase()).first();
+  const row = await env.CONTROL.prepare('SELECT d.site_id, d.rev, s.status, s.settings, COALESCE(t.bytes, 0) AS served FROM domains d JOIN sites s ON s.site_id = d.site_id LEFT JOIN traffic t ON t.site_id = d.site_id AND t.month = ? WHERE d.host = ?').bind(monthOf(now), url.hostname.toLowerCase()).first();
   if (!row || !row.rev) return text(404, 'Not found');
   if (row.status !== 'active') return text(503, 'This website is offline.');
+  // Fair use: a site that has served its month's allowance pauses until the month turns.
+  if (row.served >= limitsFor(env, row.settings).traffic) return text(503, 'This website has reached its monthly limit and is paused until next month.', { 'retry-after': '86400' });
   const tries = candidates(url.pathname);
   if (!tries) return text(400, 'Bad request');
   const base = `pub/${row.site_id}/${row.rev}`;
@@ -81,6 +84,11 @@ export async function serveSite(request, env, { now = Date.now(), fetch = global
     const missing = index === tries.length;
     if (!found.ok) return text(502, 'Try again in a moment.');
     const html = path.endsWith('.html');
+    const size = Number(found.headers.get('content-length') ?? 0);
+    if (size > 0 && request.method === 'GET') {
+      const counting = recordTraffic(env.CONTROL, row.site_id, size, now).catch(() => {});
+      if (waitUntil) waitUntil(counting); else await counting;
+    }
     return new Response(request.method === 'HEAD' ? null : found.body, {
       status: missing ? 404 : 200,
       headers: { 'content-type': contentType(path), 'cache-control': html ? 'public, max-age=300' : 'public, max-age=86400', ...SECURITY },

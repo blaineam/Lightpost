@@ -63,4 +63,13 @@ export const CONTROL_MIGRATIONS = [
     name: '0104_identity',
     statements: ['ALTER TABLE billing ADD COLUMN verified INTEGER NOT NULL DEFAULT 0'],
   },
+  {
+    // Fair-use limits: what each site stores (so the oldest copies can be tidied) and how much it serves a month.
+    // Only byte counts are kept, never who asked.
+    name: '0105_quota',
+    statements: [
+      'CREATE TABLE site_files (site_id TEXT NOT NULL, rev TEXT NOT NULL, path TEXT NOT NULL, bytes INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (site_id, rev, path))',
+      'CREATE TABLE traffic (site_id TEXT NOT NULL, month TEXT NOT NULL, bytes INTEGER NOT NULL, PRIMARY KEY (site_id, month))',
+    ],
+  },
 ];

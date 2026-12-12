@@ -18,6 +18,7 @@ async function world({ crypt = false } = {}) {
   let fail = false;
   const fakeFetch = async (url, init) => {
     const key = decodeURIComponent(new URL(url).pathname.replace(/^\/lp\//, ''));
+    if (init.method === 'DELETE') { files.delete(key); return new Response(null, { status: 204 }); }
     if (init.method === 'PUT') { if (fail) return new Response('', { status: 500 }); files.set(key, init.body); return new Response('', { status: 200 }); }
     return files.has(key) ? new Response(files.get(key)) : new Response('', { status: 404 });
   };
@@ -159,5 +160,108 @@ test('uploads are checked: paths, file types, size, revision names, storage trou
     assert.equal((await w.live('alpha', 'r1', w.alpha, undefined)).status, 404);
     // Unknown routes on the platform host are 404, not another handler.
     assert.equal((await w.call('/publish/alpha', { method: 'PUT', key: w.alpha })).status, 404);
+  } finally { w.restore(); }
+});
+
+// ---- fair-use limits ----
+const setSettings = (w, id, settings) => w.CONTROL.prepare('UPDATE sites SET settings = ? WHERE site_id = ?').bind(JSON.stringify(settings), id).run();
+
+test('storage is limited per site: replacing a file is not counted twice, and one site never uses another\'s room', async () => {
+  const w = await publisher();
+  try {
+    await setSettings(w, 'alpha', { storage_limit_bytes: 100 });
+    assert.equal((await w.put('alpha', 'r1', 'a.html', w.alpha, 'x'.repeat(60))).status, 201);
+    const over = await w.put('alpha', 'r1', 'b.html', w.alpha, 'x'.repeat(60));
+    assert.equal(over.status, 413);
+    assert.deepEqual(await over.json(), { error: 'storage_quota', used: 60, limit: 100 });
+    // The same file again replaces its old bytes, so it still fits; a smaller one frees room.
+    assert.equal((await w.put('alpha', 'r1', 'a.html', w.alpha, 'x'.repeat(90))).status, 201);
+    assert.equal((await w.put('alpha', 'r1', 'a.html', w.alpha, 'x'.repeat(10))).status, 201);
+    assert.equal((await w.put('alpha', 'r1', 'b.html', w.alpha, 'x'.repeat(60))).status, 201);
+    // Beta has its own room and its own default.
+    assert.equal((await w.put('beta', 'r1', 'a.html', w.beta, 'x'.repeat(500))).status, 201);
+    assert.equal((await w.CONTROL.prepare("SELECT SUM(bytes) AS n FROM site_files WHERE site_id = 'alpha'").first()).n, 70);
+    // A platform-wide limit applies where a site has none; junk settings fall back to the default.
+    w.env.STORAGE_LIMIT_BYTES = '1000';
+    assert.equal((await w.put('beta', 'r1', 'big.html', w.beta, 'x'.repeat(600))).status, 413);
+    await w.CONTROL.prepare("UPDATE sites SET settings = 'not json' WHERE site_id = 'beta'").run();
+    w.env.STORAGE_LIMIT_BYTES = '1000000';
+    assert.equal((await w.put('beta', 'r1', 'small.html', w.beta, 'x'.repeat(10))).status, 201);
+    w.env.STORAGE_LIMIT_BYTES = 'many';
+    assert.equal((await w.put('beta', 'r1', 'small2.html', w.beta, 'x'.repeat(10))).status, 201);
+  } finally { w.restore(); }
+});
+
+test('a site holds at most so many files, and publishing is paced per site', async () => {
+  const w = await publisher();
+  try {
+    await w.CONTROL.prepare("INSERT INTO site_files (site_id, rev, path, bytes, updated) WITH RECURSIVE c(value) AS (SELECT 1 UNION ALL SELECT value + 1 FROM c WHERE value < 10000) SELECT 'alpha', 'r0', 'f' || value, 1, 1 FROM c").run();
+    const full = await w.put('alpha', 'r1', 'one-too-many.html', w.alpha);
+    assert.equal(full.status, 413);
+    assert.deepEqual(await full.json(), { error: 'too_many_files', limit: 10000 });
+    w.env.PUBLISH_RATE_PER_MINUTE = '3';
+    for (let i = 0; i < 3; i += 1) assert.equal((await w.put('beta', 'r1', `p${i}.html`, w.beta)).status, 201);
+    assert.equal((await w.put('beta', 'r1', 'p9.html', w.beta)).status, 429);
+    // The pace is per site: beta being slowed does not slow alpha (which answers on its own limit instead).
+    assert.equal((await w.put('alpha', 'r1', 'next.html', w.alpha)).status, 413);
+  } finally { w.restore(); }
+});
+
+test('going live tidies old copies: live ones and the newest few stay, the rest are removed from storage', async () => {
+  const w = await publisher();
+  try {
+    const revsInBucket = () => [...w.files.keys()].filter((k) => k.startsWith('pub/alpha/')).map((k) => k.split('/')[2]).sort();
+    for (let n = 1; n <= 6; n += 1) assert.equal((await w.put('alpha', `r${n}`, 'index.html', w.alpha, `rev ${n}`)).status, 201);
+    assert.equal(revsInBucket().length, 6);
+    // r1 goes live: it is kept, and so are the newest three (r4, r5, r6); r2 and r3 are removed.
+    assert.equal((await w.live('alpha', 'r1', w.alpha, 'alpha.example')).status, 200);
+    assert.deepEqual(revsInBucket(), ['r1', 'r4', 'r5', 'r6']);
+    assert.equal((await w.live('alpha', 'r6', w.alpha, 'alpha.example')).status, 200);
+    assert.deepEqual(revsInBucket(), ['r4', 'r5', 'r6']);
+    assert.equal((await w.CONTROL.prepare("SELECT count(*) AS n FROM site_files WHERE site_id = 'alpha'").first()).n, 3);
+    // Another site's copies were never touched, and the live site still serves.
+    await w.put('beta', 'r1', 'index.html', w.beta, 'beta');
+    assert.equal(await (await serveSite(new Request('https://alpha.example/'), w.env)).text(), 'rev 6');
+    assert.ok(w.files.has('pub/beta/r1/index.html'));
+    // A file that cannot be removed stays on the list and is retried next time.
+    for (let n = 7; n <= 10; n += 1) await w.put('alpha', `r${n}`, 'index.html', w.alpha, `rev ${n}`);
+    const working = globalThis.fetch;
+    globalThis.fetch = async (url, init) => (init.method === 'DELETE' ? new Response('', { status: 500 }) : working(url, init));
+    await w.live('alpha', 'r10', w.alpha, 'alpha.example');
+    assert.ok((await w.CONTROL.prepare("SELECT count(*) AS n FROM site_files WHERE site_id = 'alpha'").first()).n > 3);
+    globalThis.fetch = working;
+    await w.live('alpha', 'r10', w.alpha, 'alpha.example');
+    assert.equal((await w.CONTROL.prepare("SELECT count(*) AS n FROM site_files WHERE site_id = 'alpha'").first()).n, 3);
+  } finally { w.restore(); }
+});
+
+test('what a site serves is counted by the month, and a site over its allowance pauses until the month turns', async () => {
+  const w = await publisher({ crypt: true });
+  try {
+    await w.put('alpha', 'r1', 'index.html', w.alpha, 'x'.repeat(1000));
+    await w.live('alpha', 'r1', w.alpha, 'alpha.example');
+    await setSettings(w, 'alpha', { traffic_limit_bytes: 2500 });
+    const get = (now) => serveSite(new Request('https://alpha.example/'), w.env, { now });
+    const dec = Date.UTC(2026, 11, 11);
+    for (let i = 0; i < 3; i += 1) assert.equal((await get(dec)).status, 200);
+    assert.equal((await w.CONTROL.prepare("SELECT bytes FROM traffic WHERE site_id = 'alpha' AND month = '2026-12'").first()).bytes, 3000);
+    const paused = await get(dec);
+    assert.equal(paused.status, 503);
+    assert.match(await paused.text(), /monthly limit/);
+    assert.equal(paused.headers.get('retry-after'), '86400');
+    // The next month starts fresh; HEAD requests are not counted; the platform default applies when a site sets none.
+    assert.equal((await get(Date.UTC(2027, 0, 2))).status, 200);
+    await serveSite(new Request('https://alpha.example/', { method: 'HEAD' }), w.env, { now: Date.UTC(2027, 0, 2) });
+    assert.equal((await w.CONTROL.prepare("SELECT bytes FROM traffic WHERE month = '2027-01'").first()).bytes, 1000);
+    await setSettings(w, 'alpha', {});
+    w.env.TRAFFIC_LIMIT_BYTES = '1';
+    assert.equal((await get(Date.UTC(2027, 0, 2))).status, 503);
+    // Counting happens after the answer when the platform allows it.
+    delete w.env.TRAFFIC_LIMIT_BYTES;
+    const later = [];
+    await serveSite(new Request('https://alpha.example/'), w.env, { now: Date.UTC(2027, 1, 2), waitUntil: (p) => later.push(p) });
+    assert.equal(later.length, 1);
+    await Promise.all(later);
+    assert.equal((await w.CONTROL.prepare("SELECT bytes FROM traffic WHERE month = '2027-02'").first()).bytes, 1000);
   } finally { w.restore(); }
 });

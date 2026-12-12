@@ -6,8 +6,9 @@
 // their hosts. A site's key opens that site only: the site is named in the path and checked against its
 // own key hash, and every file lands under `pub/<site>/`, so there is no way to write into another site.
 
-import { currentUser } from './accounts.js';
+import { currentUser, limited } from './accounts.js';
 import { mayPublish } from './licensing.js';
+import { limitsFor, prune, recordFile, storageUsed } from './quota.js';
 import { base64url, sha256 } from './worker.js';
 import { allowedFile, claimHost, goLive, writeFile, readFile } from './serve.js';
 
@@ -89,7 +90,7 @@ export async function publish(request, env, url, { now = Date.now(), fetch = glo
   const [, id, rev, rest] = match;
   const live = rest === 'live' && request.method === 'POST';
   if (!live && request.method !== 'PUT') return json(405, { error: 'method_not_allowed' });
-  const site = SITE.test(id) ? await env.CONTROL.prepare('SELECT status, admin_key_hash FROM sites WHERE site_id = ?').bind(id).first() : null;
+  const site = SITE.test(id) ? await env.CONTROL.prepare('SELECT status, admin_key_hash, settings FROM sites WHERE site_id = ?').bind(id).first() : null;
   const given = bearer(request);
   // The site's owner signed in with their passkey, or the site's own key. An unknown site and a wrong key look the same.
   const owner = given.startsWith('ls_') && site ? await currentUser(request, env, now) : null;
@@ -98,11 +99,15 @@ export async function publish(request, env, url, { now = Date.now(), fetch = glo
   if (site.status !== 'active') return json(403, { error: site.status === 'lapsed' ? 'billing_lapsed' : 'suspended' });
   if (!REV.test(rev)) return json(400, { error: 'invalid_rev' });
   if (!(await mayPublish(env, id, now, fetch))) return json(403, { error: 'identity_required' });
+  // A site publishes at a human pace; a runaway script is told to slow down (counted per site, not per person).
+  if (await limited(env, request, 'publish', Number(env.PUBLISH_RATE_PER_MINUTE) || 1200, now, id)) return json(429, { error: 'slow_down' });
   if (live) {
     const host = String((await readJson(request)).host ?? '').toLowerCase();
     const home = await readFile(env, `pub/${id}/${rev}/index.html`, { now, fetch });
     if (!home.ok) return json(409, { error: 'no_index' });
-    return (await goLive(env.CONTROL, id, host, rev, now)) ? json(200, { site_id: id, host, rev }) : json(404, { error: 'unknown_host' });
+    if (!(await goLive(env.CONTROL, id, host, rev, now))) return json(404, { error: 'unknown_host' });
+    await prune(env, id, now, { fetch });
+    return json(200, { site_id: id, host, rev });
   }
   let path;
   try { path = decodeURIComponent(rest); } catch { return json(400, { error: 'invalid_path' }); }
@@ -111,6 +116,14 @@ export async function publish(request, env, url, { now = Date.now(), fetch = glo
   if (Number(request.headers.get('content-length') ?? 0) > MAX_FILE_BYTES) return json(413, { error: 'too_large' });
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length > MAX_FILE_BYTES) return json(413, { error: 'too_large' });
+  // Fair use: room for this file, counting what it replaces.
+  const limits = limitsFor(env, site.settings);
+  const used = await storageUsed(env.CONTROL, id);
+  const before = await env.CONTROL.prepare('SELECT bytes FROM site_files WHERE site_id = ? AND rev = ? AND path = ?').bind(id, rev, path).first();
+  if (used.bytes - (before?.bytes ?? 0) + bytes.length > limits.storage) return json(413, { error: 'storage_quota', used: used.bytes, limit: limits.storage });
+  if (!before && used.files >= limits.files) return json(413, { error: 'too_many_files', limit: limits.files });
   const stored = await writeFile(env, `pub/${id}/${rev}/${path}`, bytes, { now, fetch });
-  return stored.ok ? json(201, { path, bytes: bytes.length }) : json(502, { error: 'storage' });
+  if (!stored.ok) return json(502, { error: 'storage' });
+  await recordFile(env.CONTROL, id, rev, path, bytes.length, now);
+  return json(201, { path, bytes: bytes.length });
 }

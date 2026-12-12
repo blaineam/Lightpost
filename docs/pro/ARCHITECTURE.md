@@ -90,7 +90,14 @@ Identity: `POST /account/billing/identity` sends the owner to Stripe Identity th
 
 Verification-fee trial (Lightpost's side built; the checkout and Stripe objects are the Licensing service's): the checkout takes a one-time verification fee and puts the card on file under a short trial; passing identity ends the trial and starts the plan with the fee credited against the first payment; failing, cancelling or running out of time ends the entitlement and keeps the fee. Lightpost never starts a second checkout for an account that is subscribed or inside its window (`already_subscribed`), so the fee cannot be charged twice by a retry. `GET /account/billing/terms` returns the plain-words disclosure, with the fee and days read from the Licensing service's catalog (`GET /v1/plans/lightpost`, so there is one source), beside the optional-support note; the same disclosure is sent with checkout and shown on Stripe's page; `GET /account/billing` shows the trial window and the fee.
 
-Still to do: per-site quotas (5 GB storage, 100 GB traffic a month).
+### Fair-use limits (built: `edge/quota.js`)
+
+- **Storage:** 5 GB per site (published copies plus the saved project) and 10,000 files. An upload that would pass the limit is refused with `storage_quota` (413) and says how much is used; replacing a file counts only the difference.
+- **Tidying:** when a copy goes live, the copies live on the site's hosts and the newest three are kept and older ones are removed from storage (a bounded number each time; files that fail to delete are retried).
+- **Traffic:** 100 GB served per month per site, counted in bytes per month with nothing about who asked. A site over its allowance answers 503 ("paused until next month", `Retry-After`) until the month turns. Counting runs after the answer (`waitUntil`).
+- **Pace:** publishing is limited per site (1,200 requests a minute), project saves per account (60 a minute), sign-in and recovery per caller as before.
+- **Changing them:** `STORAGE_LIMIT_BYTES` and `TRAFFIC_LIMIT_BYTES` for the platform, or `storage_limit_bytes` and `traffic_limit_bytes` in one site's settings. `GET /account/sites/<id>/usage` shows an owner their numbers.
+- Scale note: traffic counting is one small database write per page served; if sites get busy, move it to a per-site Durable Object that adds up and writes once a minute.
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and

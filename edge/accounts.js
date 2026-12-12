@@ -12,6 +12,7 @@
 import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
 import { supportNote } from '../engine/support-note.js';
 import { verificationNote } from '../engine/verification-note.js';
+import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
 
@@ -128,9 +129,9 @@ export async function checkAssertion(credential, challenge, stored, env) {
 }
 
 // ---- Accounts ----
-async function limited(env, request, name, limit, now) {
+export async function limited(env, request, name, limit, now, who) {
   const window = Math.floor(now / 60000);
-  const caller = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const caller = who ?? request.headers.get('cf-connecting-ip') ?? 'unknown';
   const key = await sha256(`${name}|${caller}|${env.PLATFORM_KEY_HASH}|${window}`);
   await env.CONTROL.prepare('DELETE FROM rate WHERE window < ?').bind(window).run();
   const row = await env.CONTROL.prepare('INSERT INTO rate (key, window, n) VALUES (?, ?, 1) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n').bind(key, window).first();
@@ -233,7 +234,7 @@ async function recover(request, env, now) {
 // ---- Project storage ----
 async function project(request, env, user, id, now, options) {
   if (!SITE.test(id) || !(await env.CONTROL.prepare('SELECT 1 AS x FROM site_owners WHERE site_id = ? AND user_id = ?').bind(id, user).first())) return json(404, { error: 'not_found' });
-  const site = await env.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first();
+  const site = await env.CONTROL.prepare('SELECT status, settings FROM sites WHERE site_id = ?').bind(id).first();
   if (!site || site.status === 'closed') return json(404, { error: 'not_found' });
   const row = await env.CONTROL.prepare('SELECT rev, blob_key FROM projects WHERE site_id = ?').bind(id).first();
   if (request.method === 'GET') {
@@ -249,6 +250,12 @@ async function project(request, env, user, id, now, options) {
   if (Number(request.headers.get('content-length') ?? 0) > MAX_PROJECT_BYTES) return json(413, { error: 'too_large' });
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length > MAX_PROJECT_BYTES) return json(413, { error: 'too_large' });
+  // Saves are paced per account, and the project counts toward the site's storage.
+  if (await limited(env, request, 'project', Number(env.PROJECT_RATE_PER_MINUTE) || 60, now, user)) return json(429, { error: 'slow_down' });
+  const used = await storageUsed(env.CONTROL, id);
+  const limits = limitsFor(env, site.settings);
+  const before = (await env.CONTROL.prepare('SELECT size FROM projects WHERE site_id = ?').bind(id).first())?.size ?? 0;
+  if (used.bytes - before + bytes.length > limits.storage) return json(413, { error: 'storage_quota', used: used.bytes, limit: limits.storage });
   // Each save is a new file; the revision decides which one is current, so a lost race leaves nothing wrong behind.
   const blob = `sites/${id}/project-${random(12)}`;
   if (!(await writeFile(env, blob, bytes, { now, ...options })).ok) return json(502, { error: 'storage' });
@@ -327,6 +334,17 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
   return json(404, { error: 'not_found' });
 }
 
+/** What a site has used against its limits, so nobody is surprised by them. */
+async function usageOf(env, user, id, now) {
+  if (!SITE.test(id) || !(await env.CONTROL.prepare('SELECT 1 AS x FROM site_owners WHERE site_id = ? AND user_id = ?').bind(id, user).first())) return json(404, { error: 'not_found' });
+  const site = await env.CONTROL.prepare('SELECT settings FROM sites WHERE site_id = ?').bind(id).first();
+  const limits = limitsFor(env, site.settings);
+  const used = await storageUsed(env.CONTROL, id);
+  const month = monthOf(now);
+  const traffic = (await env.CONTROL.prepare('SELECT bytes FROM traffic WHERE site_id = ? AND month = ?').bind(id, month).first())?.bytes ?? 0;
+  return json(200, { month, storage: { used: used.bytes, limit: limits.storage, files: used.files, max_files: limits.files }, traffic: { used: traffic, limit: limits.traffic } });
+}
+
 /** Everything under /account/. Returns null for other paths. */
 export async function account(request, env, url, { now = Date.now(), fetch } = {}) {
   if (!url.pathname.startsWith('/account/')) return null;
@@ -363,6 +381,8 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
     return finish(json(200, { user_id: user, passkeys, sites }));
   }
   if (path.startsWith('/account/billing') || (post && path === '/account/sites')) return finish(await billingRoutes(request, env, path, user, now, options, origin));
+  const usage = /^\/account\/sites\/([^/]+)\/usage$/.exec(path);
+  if (usage && request.method === 'GET') return finish(await usageOf(env, user, usage[1], now));
   const match = /^\/account\/sites\/([^/]+)\/project$/.exec(path);
   if (match && (request.method === 'GET' || request.method === 'PUT')) return finish(await project(request, env, user, match[1], now, options));
   return finish(json(404, { error: 'not_found' }));
