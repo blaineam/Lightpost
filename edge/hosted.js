@@ -9,7 +9,7 @@
 // PLATFORM_KEY_HASH (secret, sha-256 hex of the key the backup job uses), PLATFORM_HOST (the platform's
 // own host name; any other host is a customer's website), and the storage that holds published sites:
 // S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_KEY_ID, S3_SECRET (IDrive e2, Backblaze B2 or any S3-compatible
-// service). Not R2. LICENSING_URL and LICENSING_KEY (the shared Licensing service: billing and who has paid; this Worker holds no payment key). Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /account/* (passkey sign-in, project storage; accounts.js, needs RP_ID and ACCOUNT_ORIGINS), /platform/* with the
+// service). Not R2. LICENSING_URL and LICENSING_KEY (the shared Licensing service: billing and who has paid; this Worker holds no payment key). Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /account/* (passkey sign-in, project storage; accounts.js, needs RP_ID and ACCOUNT_ORIGINS, CNAME_TARGET (the proxied name customers point at), DOH_URL, CF_API_TOKEN + CF_ZONE_ID (optional: Cloudflare for SaaS hostnames), RESERVED_DOMAINS), /platform/* with the
 // platform key (sites, backups; see provision.js) and /publish/* with a site's own key.
 
 import worker, { handle, forEachSite, sha256 } from './worker.js';

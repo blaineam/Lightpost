@@ -72,4 +72,12 @@ export const CONTROL_MIGRATIONS = [
       'CREATE TABLE traffic (site_id TEXT NOT NULL, month TEXT NOT NULL, bytes INTEGER NOT NULL, PRIMARY KEY (site_id, month))',
     ],
   },
+  {
+    // A customer's own domain: a claim is pending until a DNS record only the domain's owner can add is seen.
+    name: '0106_domain_claims',
+    statements: [
+      'CREATE TABLE domain_claims (host TEXT NOT NULL, site_id TEXT NOT NULL, token TEXT NOT NULL, created INTEGER NOT NULL, verified INTEGER NOT NULL DEFAULT 0, cf_id TEXT, PRIMARY KEY (host, site_id))',
+      'CREATE INDEX domain_claims_by_site ON domain_claims (site_id)',
+    ],
+  },
 ];

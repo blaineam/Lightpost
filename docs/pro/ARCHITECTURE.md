@@ -90,6 +90,14 @@ Identity: `POST /account/billing/identity` sends the owner to Stripe Identity th
 
 Verification-fee trial (Lightpost's side built; the checkout and Stripe objects are the Licensing service's): the checkout takes a one-time verification fee and puts the card on file under a short trial; passing identity ends the trial and starts the plan with the fee credited against the first payment; failing, cancelling or running out of time ends the entitlement and keeps the fee. Lightpost never starts a second checkout for an account that is subscribed or inside its window (`already_subscribed`), so the fee cannot be charged twice by a retry. `GET /account/billing/terms` returns the plain-words disclosure, with the fee and days read from the Licensing service's catalog (`GET /v1/plans/lightpost`, so there is one source), beside the optional-support note; the same disclosure is sent with checkout and shown on Stripe's page; `GET /account/billing` shows the trial window and the fee.
 
+### Self-serve domains (built: `edge/domains.js`)
+
+- An owner adds a host (`POST /account/sites/<id>/domains {host}`) and gets two DNS records to create: a TXT proof at `_lightpost-challenge.<host>` (`lightpost-site-verification=<random token>`) and a CNAME to the platform's target. Nothing is claimed until `POST .../domains/<host>/verify` sees the TXT over DNS-over-HTTPS (`DOH_URL`, default Cloudflare's resolver; a resolver failure is "try again", never a pass).
+- Only real names are accepted: no IP addresses, reserved endings (`.local`, `.test`, ...), or the platform's own names (`PLATFORM_HOST`, `CNAME_TARGET`, `RESERVED_DOMAINS`). A site holds up to 5 (`MAX_DOMAINS`), changes are paced per account, and a site that is not active cannot add or verify.
+- A host belongs to one site. A host another customer claimed this way moves only when the new claimant proves control and the old proof is gone from DNS as well; a host the platform assigned never moves this way.
+- With `CF_API_TOKEN` and `CF_ZONE_ID`, a verified host also gets a Cloudflare for SaaS custom hostname (HTTP validation, DV certificate), created once and retried on the next verify if it failed; `GET .../domains` reports `ready` only when both the hostname and its certificate are active. Removing the domain removes the hostname.
+- Not covered yet: apex domains need CNAME flattening at the customer's DNS provider (the response says so); a periodic recheck that drops a host whose proof vanished.
+
 ### Fair-use limits (built: `edge/quota.js`)
 
 - **Storage:** 5 GB per site (published copies plus the saved project) and 10,000 files. An upload that would pass the limit is refused with `storage_quota` (413) and says how much is used; replacing a file counts only the difference.

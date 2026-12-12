@@ -55,7 +55,7 @@ async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}
 async function world() {
   const files = new Map();
   let fail = false;
-  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trial: { days: 7, fee_cents: 200, currency: 'USD' }, trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
+  const licensing = { dns: new Map(), dnsStatus: 200, cf: { hosts: new Map(), fail: null, calls: [] }, calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trial: { days: 7, fee_cents: 200, currency: 'USD' }, trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
   const fakeFetch = async (url, init) => {
     if (String(url).startsWith('https://licensing.example')) {
       const u = new URL(url);
@@ -74,13 +74,30 @@ async function world() {
       if (m && licensing.trialing.has(m[1])) return reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 7, auto_renew: true, identity: identity(m[1]), trial: { ends_at: 7, fee_cents: 200 } });
       if (m) return licensing.entitled.has(m[1]) ? reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 99, auto_renew: true, identity: identity(m[1]) }) : reply(200, { active: false, status: 'none', plan: null, expires_at: null, auto_renew: false, identity: identity(m[1]) });
     }
+    if (String(url).startsWith('https://doh.example')) {
+      const name = new URL(url).searchParams.get('name');
+      if (licensing.dnsStatus !== 200) return new Response('', { status: licensing.dnsStatus });
+      const values = licensing.dns.get(name);
+      return new Response(JSON.stringify(values ? { Status: 0, Answer: values.map((v) => ({ type: 16, data: v })) } : { Status: 3 }));
+    }
+    if (String(url).startsWith('https://api.cloudflare.com/')) {
+      const u = new URL(url);
+      const cfx = licensing.cf;
+      cfx.calls.push({ method: init.method, path: u.pathname, auth: init.headers.authorization, body: init.body ? JSON.parse(init.body) : null });
+      if (cfx.fail === 'throw') throw new Error('network');
+      if (cfx.fail) return new Response(JSON.stringify({ success: false, errors: cfx.fail === 'noerr' ? [] : [{ message: cfx.fail }] }));
+      const one = /custom_hostnames\/([^/]+)$/.exec(u.pathname);
+      if (init.method === 'POST') { const id = `cf${cfx.hosts.size + 1}`; cfx.hosts.set(id, { id, status: 'pending', ssl: { status: 'pending_validation' }, verification_errors: ['custom hostname does not CNAME to this zone.'] }); return new Response(JSON.stringify({ success: true, result: cfx.hosts.get(id) })); }
+      if (init.method === 'DELETE') { cfx.hosts.delete(one[1]); return new Response(JSON.stringify({ success: true, result: { id: one[1] } })); }
+      return new Response(JSON.stringify({ success: true, result: cfx.hosts.get(one[1]) }));
+    }
     const key = decodeURIComponent(new URL(url).pathname.replace(/^\/lp\//, ''));
     if (init.method === 'PUT') { if (fail) return new Response('', { status: 500 }); files.set(key, init.body); return new Response('', { status: 200 }); }
     if (init.method === 'DELETE') { files.delete(key); return new Response(null, { status: 204 }); }
     return files.has(key) ? new Response(files.get(key)) : new Response('', { status: 404 });
   };
   const CONTROL = sqliteD1(DatabaseSync, CONTROL_MIGRATIONS);
-  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM), LICENSING_URL: 'https://licensing.example/', LICENSING_KEY: 'svc-key' };
+  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM), LICENSING_URL: 'https://licensing.example/', DOH_URL: 'https://doh.example/dns', CNAME_TARGET: 'customers.edge.example', LICENSING_KEY: 'svc-key' };
   const real = globalThis.fetch;
   globalThis.fetch = fakeFetch;
   const call = (path, { method = 'POST', token, body, bytes, headers = {}, origin = ORIGIN, ip = '1.1.1.1' } = {}) => hosted.fetch(new Request(`https://edge.example${path}`, { method, headers: { ...(origin && { origin }), 'cf-connecting-ip': ip, ...(token && { authorization: `Bearer ${token}` }), ...headers }, ...(method !== 'GET' && method !== 'OPTIONS' && { body: bytes ?? JSON.stringify(body ?? {}) }) }), env, {});
@@ -617,5 +634,152 @@ test('owners see their usage against the limits, and saved projects count toward
     assert.equal((await put(2, 1)).status, 200);
     assert.equal((await put(3, 1)).status, 200);
     assert.equal((await put(4, 1)).status, 429);
+  } finally { w.restore(); }
+});
+
+test('self-serve domains: a claim is pending until the TXT proof is seen, a host belongs to one site, and only its owner manages it', async () => {
+  const w = await world();
+  try {
+    const me = await w.signUp(await authenticator(), '19.0.0.1');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    w.env.DOMAIN_RATE_PER_MINUTE = '1000';
+    const base = `/account/sites/${id}/domains`;
+    const add = (host, token = t, site = id) => w.call(`/account/sites/${site}/domains`, { token, body: { host } });
+    // Hosts that are not real names, or are the platform's own, are refused.
+    for (const bad of ['', 'localhost', 'a b.com', 'intranet.local', 'edge.example', 'x.edge.example', 'customers.edge.example', '10.0.0.1', 'example']) assert.equal((await add(bad)).status, 400, bad);
+    const first = await add('WWW.Mine.Example.com.');
+    assert.equal(first.status, 201);
+    const claim = await first.json();
+    assert.equal(claim.host, 'www.mine.example.com');
+    assert.equal(claim.verified, false);
+    assert.equal(claim.dns[0].name, '_lightpost-challenge.www.mine.example.com');
+    assert.match(claim.dns[0].value, /^lightpost-site-verification=[\w-]{32}$/);
+    assert.deepEqual(claim.dns[1], { type: 'CNAME', name: 'www.mine.example.com', value: 'customers.edge.example', purpose: 'sends visitors to your site' });
+    // Asking again returns the same claim (same token), not a second one.
+    assert.equal((await (await add('www.mine.example.com')).json()).dns[0].value, claim.dns[0].value);
+    // A bare domain is told it needs flattening.
+    assert.equal((await add('mine.example.com')).status, 201);
+    assert.match((await (await add('bare.io')).json()).dns[1].apex_note, /ALIAS/);
+    // Nothing is claimed without the proof: wrong value, no record, resolver down.
+    const verify = (host = 'www.mine.example.com', token = t, site = id) => w.call(`/account/sites/${site}/domains/${host}/verify`, { token });
+    assert.equal((await (await verify()).json()).reason, 'txt_not_found');
+    w.licensing.dns.set('_lightpost-challenge.www.mine.example.com', ['lightpost-site-verification=not-the-token', 'v=spf1 -all']);
+    assert.equal((await (await verify()).json()).verified, false);
+    w.licensing.dnsStatus = 500;
+    assert.equal((await verify()).status, 502);
+    w.licensing.dnsStatus = 200;
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM domains').first()).n, 0);
+    // The record is seen (quoted pieces are joined): the host is the site's, and nobody else can take it.
+    const value = claim.dns[0].value;
+    w.licensing.dns.set('_lightpost-challenge.www.mine.example.com', [`"${value.slice(0, 20)}" "${value.slice(20)}"`]);
+    const done = await (await verify()).json();
+    assert.equal(done.verified, true);
+    assert.equal(done.ready, true); // no Cloudflare configured: the platform routes it
+    assert.equal((await w.CONTROL.prepare('SELECT site_id FROM domains WHERE host = ?').bind('www.mine.example.com').first()).site_id, id);
+    // Another account cannot see, verify or remove it, and cannot claim a host held by a site while the proof is still in DNS.
+    const other = await w.signUp(await authenticator(), '19.0.0.2');
+    w.licensing.entitled.add('acct_2');
+    const otherSite = (await (await w.call('/account/sites', { token: other.body.session, body: {} })).json()).site_id;
+    assert.equal((await w.call(`${base}`, { method: 'GET', token: other.body.session })).status, 404);
+    assert.equal((await w.call(`${base}/www.mine.example.com`, { method: 'DELETE', token: other.body.session })).status, 404);
+    const grab = await (await add('www.mine.example.com', other.body.session, otherSite)).json();
+    w.licensing.dns.set('_lightpost-challenge.www.mine.example.com', [value, grab.dns[0].value]);
+    assert.equal((await verify('www.mine.example.com', other.body.session, otherSite)).status, 409);
+    // The first owner removes their proof (they moved on); the new owner's proof alone moves the host.
+    w.licensing.dns.set('_lightpost-challenge.www.mine.example.com', [grab.dns[0].value]);
+    assert.equal((await (await verify('www.mine.example.com', other.body.session, otherSite)).json()).verified, true);
+    assert.equal((await w.CONTROL.prepare('SELECT site_id FROM domains WHERE host = ?').bind('www.mine.example.com').first()).site_id, otherSite);
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM domain_claims WHERE host = ? AND site_id = ?').bind('www.mine.example.com', id).first()).n, 0);
+    // A host the platform assigned (no claim) is never moved this way.
+    await w.platform(`/platform/sites/${otherSite}/hosts`, { host: 'managed.example.org' });
+    const wanted = await (await add('managed.example.org')).json();
+    w.licensing.dns.set('_lightpost-challenge.managed.example.org', [wanted.dns[0].value]);
+    assert.equal((await verify('managed.example.org')).status, 409);
+    // Listing shows the claims; removing one frees the host.
+    const list = await (await w.call(base, { method: 'GET', token: t })).json();
+    assert.deepEqual(list.domains.map((d) => d.host), ['bare.io', 'managed.example.org', 'mine.example.com']);
+    assert.equal((await w.call(`${base}/mine.example.com`, { method: 'PUT', token: t })).status, 404);
+    assert.equal((await w.call(`${base}/mine.example.com`, { method: 'DELETE', token: t })).status, 200);
+    assert.equal((await w.call(`${base}/mine.example.com`, { method: 'DELETE', token: t })).status, 404);
+    assert.equal((await w.call(`${base}/mine.example.com/verify`, { token: t })).status, 404);
+    assert.equal((await w.call(`${base}/mine.example.com`, { method: 'PUT', token: t })).status, 404);
+    assert.equal((await w.call(`${base}`, { method: 'PUT', token: t })).status, 404);
+    assert.equal((await w.call(`/account/sites/Bad%20Id/domains`, { method: 'GET', token: t })).status, 404);
+    // A site holds a few domains at most, and a site that is not active cannot add or verify.
+    for (const h of ['a.one.test.io', 'b.one.test.io', 'c.one.test.io']) assert.equal((await add(h)).status, 201);
+    const capped = await add('d.one.test.io');
+    assert.equal(capped.status, 409);
+    assert.deepEqual(await capped.json(), { error: 'too_many_domains', max: 5 });
+    w.env.MAX_DOMAINS = '9';
+    assert.equal((await add('d.one.test.io')).status, 201);
+    delete w.env.MAX_DOMAINS;
+    assert.equal((await w.call(`${base}/d.one.test.io`, { method: 'DELETE', token: t })).status, 200);
+    await w.CONTROL.prepare("UPDATE sites SET status = 'suspended' WHERE site_id = ?").bind(id).run();
+    assert.equal((await add('late.one.test.io')).status, 409);
+    assert.equal((await verify('a.one.test.io')).status, 409);
+    assert.equal((await w.call(base, { method: 'GET', token: t })).status, 200);
+    assert.equal((await w.call(`${base}/a.one.test.io`, { method: 'DELETE', token: t })).status, 200);
+    // Adding domains is paced per account.
+    await w.CONTROL.prepare("UPDATE sites SET status = 'active' WHERE site_id = ?").bind(id).run();
+    w.env.DOMAIN_RATE_PER_MINUTE = '1';
+    await w.CONTROL.prepare('DELETE FROM rate').run();
+    await add('p.one.test.io');
+    assert.equal((await add('q.one.test.io')).status, 429);
+  } finally { w.restore(); }
+});
+
+test('with Cloudflare for SaaS configured, a verified host gets a custom hostname once, its readiness is reported, and removal cleans up', async () => {
+  const w = await world();
+  try {
+    Object.assign(w.env, { CF_API_TOKEN: 'cf-token', CF_ZONE_ID: 'zone1' });
+    const me = await w.signUp(await authenticator(), '19.0.0.3');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    const base = `/account/sites/${id}/domains`;
+    const claim = await (await w.call(base, { token: t, body: { host: 'www.shop.example.com' } })).json();
+    w.licensing.dns.set('_lightpost-challenge.www.shop.example.com', [claim.dns[0].value]);
+    // Cloudflare refuses at first: the claim still stands and the problem is reported, then retried.
+    for (const [fail, shown] of [['throw', 'unreachable'], ['noerr', 'rejected'], ['hostname is blocked', 'hostname is blocked']]) {
+      w.licensing.cf.fail = fail;
+      const res = await (await w.call(`${base}/www.shop.example.com/verify`, { token: t })).json();
+      assert.equal(res.verified, true);
+      assert.equal(res.hostname_error, shown);
+      assert.equal(res.ready, false);
+    }
+    w.licensing.cf.fail = null;
+    const ok = await (await w.call(`${base}/www.shop.example.com/verify`, { token: t })).json();
+    assert.equal(ok.hostname_error, undefined);
+    assert.deepEqual(ok.hostname, { status: 'pending', certificate: 'pending_validation', errors: ['custom hostname does not CNAME to this zone.'] });
+    assert.equal(ok.ready, false);
+    const create = w.licensing.cf.calls.filter((c) => c.method === 'POST');
+    assert.equal(create.at(-1).path, '/client/v4/zones/zone1/custom_hostnames');
+    assert.equal(create.at(-1).auth, 'Bearer cf-token');
+    assert.deepEqual(create.at(-1).body, { hostname: 'www.shop.example.com', ssl: { method: 'http', type: 'dv', settings: { http2: 'on', min_tls_version: '1.2' } } });
+    // Verifying again does not create a second one.
+    await w.call(`${base}/www.shop.example.com/verify`, { token: t });
+    assert.equal(w.licensing.cf.calls.filter((c) => c.method === 'POST').length, create.length);
+    // Ready only when both the hostname and its certificate are active.
+    const record = w.licensing.cf.hosts.get('cf1');
+    Object.assign(record, { status: 'active' });
+    assert.equal((await (await w.call(base, { method: 'GET', token: t })).json()).domains[0].ready, false);
+    record.ssl.status = 'active'; delete record.ssl.status; record.ssl = {};
+    assert.equal((await (await w.call(base, { method: 'GET', token: t })).json()).domains[0].hostname.certificate, 'pending');
+    record.ssl.status = 'active'; record.verification_errors = undefined;
+    const ready = (await (await w.call(base, { method: 'GET', token: t })).json()).domains[0];
+    assert.equal(ready.ready, true);
+    assert.deepEqual(ready.hostname.errors, []);
+    // A lookup that fails shows no hostname detail rather than guessing.
+    w.licensing.cf.fail = 'throw';
+    const unknown = (await (await w.call(base, { method: 'GET', token: t })).json()).domains[0];
+    assert.equal(unknown.hostname, null);
+    assert.equal(unknown.ready, false);
+    w.licensing.cf.fail = null;
+    // Removing the domain removes its custom hostname.
+    assert.equal((await w.call(`${base}/www.shop.example.com`, { method: 'DELETE', token: t })).status, 200);
+    assert.equal(w.licensing.cf.hosts.size, 0);
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM domains').first()).n, 0);
   } finally { w.restore(); }
 });

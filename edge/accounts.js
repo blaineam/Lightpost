@@ -12,6 +12,7 @@
 import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
 import { supportNote } from '../engine/support-note.js';
 import { verificationNote } from '../engine/verification-note.js';
+import { domainRoutes } from './domains.js';
 import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
@@ -351,7 +352,7 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
   const origins = String(env.ACCOUNT_ORIGINS ?? '').split(',').filter(Boolean);
   const origin = request.headers.get('origin') ?? '';
   const allowed = origins.includes(origin);
-  const cors = allowed ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-allow-headers': 'content-type, authorization, if-match', 'access-control-expose-headers': 'etag', vary: 'origin' } : {};
+  const cors = allowed ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type, authorization, if-match', 'access-control-expose-headers': 'etag', vary: 'origin' } : {};
   const finish = (res) => { for (const [k, v] of Object.entries(cors)) res.headers.set(k, v); return res; };
   if (!env.RP_ID || !origins.length) return json(503, { error: 'not_configured' });
   if (request.method === 'OPTIONS') return finish(new Response(null, { status: allowed ? 204 : 403 }));
@@ -383,6 +384,14 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
   if (path.startsWith('/account/billing') || (post && path === '/account/sites')) return finish(await billingRoutes(request, env, path, user, now, options, origin));
   const usage = /^\/account\/sites\/([^/]+)\/usage$/.exec(path);
   if (usage && request.method === 'GET') return finish(await usageOf(env, user, usage[1], now));
+  const domains = /^\/account\/sites\/([^/]+)\/domains(?:\/([^/]+)(?:\/(verify))?)?$/.exec(path);
+  if (domains) {
+    const [, id, host, action] = domains;
+    const site = SITE.test(id) && (await env.CONTROL.prepare('SELECT s.status FROM site_owners o JOIN sites s ON s.site_id = o.site_id WHERE o.site_id = ? AND o.user_id = ?').bind(id, user).first());
+    if (!site || site.status === 'closed') return finish(json(404, { error: 'not_found' }));
+    if (request.method !== 'GET' && (await limited(env, request, 'domains', Number(env.DOMAIN_RATE_PER_MINUTE) || 30, now, user))) return finish(json(429, { error: 'slow_down' }));
+    return finish(await domainRoutes(request, env, id, site, [host, action].filter(Boolean), now, options.fetch ?? globalThis.fetch));
+  }
   const match = /^\/account\/sites\/([^/]+)\/project$/.exec(path);
   if (match && (request.method === 'GET' || request.method === 'PUT')) return finish(await project(request, env, user, match[1], now, options));
   return finish(json(404, { error: 'not_found' }));
