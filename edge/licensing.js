@@ -35,7 +35,29 @@ export async function accountFor(env, user, now, fetch) {
 export async function entitlement(env, user, now, fetch) {
   const account = await accountFor(env, user, now, fetch);
   const e = await call(env, 'GET', `/v1/accounts/${encodeURIComponent(account)}/entitlement?product=${PRODUCT}`, undefined, fetch);
-  return { active: e.active === true, status: String(e.status ?? 'none'), plan: e.plan ?? null, until: e.expires_at ?? null, renews: e.auto_renew === true };
+  const id = e.identity ?? {};
+  const identity = { status: String(id.status ?? 'none'), error: id.error_code ?? null, attempts: Number(id.attempts ?? 0) };
+  // Verified is final, so it is remembered: publishing does not ask the service every time.
+  if (identity.status === 'verified') await env.CONTROL.prepare('UPDATE billing SET verified = 1 WHERE user_id = ?').bind(user).run();
+  return { active: e.active === true, status: String(e.status ?? 'none'), plan: e.plan ?? null, until: e.expires_at ?? null, renews: e.auto_renew === true, identity };
+}
+
+export async function startIdentity(env, user, returnUrl, now, fetch) {
+  const account = await accountFor(env, user, now, fetch);
+  const out = await call(env, 'POST', '/v1/identity', { account_id: account, return_url: returnUrl }, fetch);
+  return { url: out.url, status: out.status, attempts: out.attempts };
+}
+
+/**
+ * May this site's owner publish? A site that has an owner goes live only after the owner's identity is
+ * verified (IDENTITY_REQUIRED=off lifts this, for testing). Asked fresh once, then remembered.
+ */
+export async function mayPublish(env, siteId, now, fetch) {
+  if (env.IDENTITY_REQUIRED === 'off' || !configured(env)) return true;
+  const owner = await env.CONTROL.prepare('SELECT o.user_id, b.verified FROM site_owners o LEFT JOIN billing b ON b.user_id = o.user_id WHERE o.site_id = ?').bind(siteId).first();
+  if (!owner) return true; // a platform-made site has no account to verify
+  if (owner.verified === 1) return true;
+  try { return (await entitlement(env, owner.user_id, now, fetch)).identity.status === 'verified'; } catch { return false; }
 }
 
 export async function checkout(env, user, plan, urls, now, fetch) {

@@ -86,7 +86,9 @@ Built (`edge/licensing.js`, routes in `edge/accounts.js`): billing goes through 
 - When the subscription lapses, the account's sites go offline (`lapsed`, nothing deleted) and publishing and saving stop; a renewal brings back only the sites billing took offline, never one a moderator suspended. This runs when the editor asks for billing and in the daily pass. If the service can't be reached nothing changes: an outage is never read as "not paid".
 - The owner publishes while signed in with their passkey (no site key is handed out).
 
-Still to do: **identity verification** before a site can go live (needs a Stripe Identity endpoint added to the Licensing service, which owns the Stripe key), the verification fee and its credit, per-site quotas (5 GB storage, 100 GB traffic a month) and the yearly plan in the Licensing catalog (`hosted-yearly`). Card authorise-then-capture is not possible with Managed Payments subscriptions, so the planned equivalent is a short trial with the card on file and the verification fee charged up front, credited against the first payment.
+Identity: `POST /account/billing/identity` sends the owner to Stripe Identity through the Licensing service (no document or photo reaches us, only the outcome). A site with an owner can be saved to but cannot publish or go live until its owner is verified (`identity_required`); the answer is remembered once verified, and an outage never lets an unverified site through. `IDENTITY_REQUIRED=off` lifts the gate for testing.
+
+Still to do: the verification fee and its credit, per-site quotas (5 GB storage, 100 GB traffic a month) and the yearly plan in the Licensing catalog (`hosted-yearly`). Card authorise-then-capture is not possible with Managed Payments subscriptions, so the planned equivalent is a short trial with the card on file and the verification fee charged up front, credited against the first payment.
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and

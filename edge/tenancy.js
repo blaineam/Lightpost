@@ -57,4 +57,10 @@ export const CONTROL_MIGRATIONS = [
       'CREATE TABLE billing (user_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, created INTEGER NOT NULL)',
     ],
   },
+  {
+    // Identity verification is Stripe Identity through the Licensing service; once verified it is final,
+    // so the outcome is remembered here (the document itself never reaches us).
+    name: '0104_identity',
+    statements: ['ALTER TABLE billing ADD COLUMN verified INTEGER NOT NULL DEFAULT 0'],
+  },
 ];

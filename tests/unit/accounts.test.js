@@ -55,7 +55,7 @@ async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}
 async function world() {
   const files = new Map();
   let fail = false;
-  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), down: false };
+  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), attempts: 0, down: false };
   const fakeFetch = async (url, init) => {
     if (String(url).startsWith('https://licensing.example')) {
       const u = new URL(url);
@@ -66,8 +66,10 @@ async function world() {
       if (u.pathname === '/v1/accounts') { const id = `acct_${licensing.accounts.size + 1}`; licensing.accounts.set(id, body.external_ref); return reply(200, { account_id: id }); }
       if (u.pathname === '/v1/checkout') return body.plan === 'hosted-monthly' || body.plan === 'hosted-yearly' ? reply(200, { url: `https://checkout.example/${body.account_id}/${body.plan}`, session_id: 's1', account_id: body.account_id }) : reply(409, { error: 'unknown_plan' });
       if (u.pathname === '/v1/portal') return licensing.entitled.has(body.account_id) ? reply(200, { url: 'https://portal.example/p' }) : reply(409, { error: 'no_stripe_customer' });
+      if (u.pathname === '/v1/identity') { if (licensing.verified.has(body.account_id)) return reply(409, { error: 'already_verified' }); licensing.attempts += 1; return reply(200, { url: `https://verify.example/${body.account_id}`, status: 'pending', attempts: licensing.attempts }); }
       const m = /^\/v1\/accounts\/([^/]+)\/entitlement$/.exec(u.pathname);
-      if (m) return licensing.entitled.has(m[1]) ? reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 99, auto_renew: true }) : reply(200, { active: false, status: 'none', plan: null, expires_at: null, auto_renew: false });
+      const identity = (id) => (licensing.verified.has(id) ? { status: 'verified', error_code: null, verified_at: 1, attempts: 1 } : { status: 'none', error_code: null, attempts: 0 });
+      if (m) return licensing.entitled.has(m[1]) ? reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 99, auto_renew: true, identity: identity(m[1]) }) : reply(200, { active: false, status: 'none', plan: null, expires_at: null, auto_renew: false, identity: identity(m[1]) });
     }
     const key = decodeURIComponent(new URL(url).pathname.replace(/^\/lp\//, ''));
     if (init.method === 'PUT') { if (fail) return new Response('', { status: 500 }); files.set(key, init.body); return new Response('', { status: 200 }); }
@@ -380,7 +382,7 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     const other = await w.signUp(await authenticator(), '14.0.0.2');
     const billing = (token, path = '', method = 'GET', body) => w.call(`/account/billing${path}`, { method, token, body });
     // Signing up is free and creates nothing else; with no payment there is no site.
-    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, can_create_site: false });
+    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, identity: { status: 'none', error: null, attempts: 0 }, can_create_site: false, can_publish: false });
     assert.equal((await w.call('/account/sites', { token: t, body: { name: 'x' } })).status, 402);
     assert.equal((await w.CONTROL.prepare('SELECT count(*) AS n FROM sites').first()).n, 0);
     // Checkout is the Licensing service's hosted page, for this user's own account, returning to the editor.
@@ -417,7 +419,21 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     assert.deepEqual((await (await w.call('/account/me', { method: 'GET', token: other.body.session })).json()).sites, []);
     // Publishing works with the signed-in account, and only for its owner.
     const put = (token, path = 'index.html') => w.call(`/publish/${id}/r1/${path}`, { method: 'PUT', token, bytes: '<h1>hi</h1>', origin: null });
+    // A paid site still cannot go live until the owner's identity is verified (Stripe Identity, via the service).
+    const blocked = await put(t);
+    assert.equal(blocked.status, 403);
+    assert.deepEqual(await blocked.json(), { error: 'identity_required' });
+    assert.equal((await w.call(`/publish/${id}/r1/live`, { token: t, body: { host: 'x.example' }, origin: null })).status, 403);
+    const started = await w.call('/account/billing/identity', { token: t, body: { return_url: `${ORIGIN}/verified` } });
+    assert.deepEqual(await started.json(), { url: 'https://verify.example/acct_1', status: 'pending', attempts: 1 });
+    assert.equal((await (await billing(t)).json()).can_publish, false);
+    assert.equal((await put(t)).status, 403); // still pending
+    w.licensing.verified.add('acct_1');
     assert.equal((await put(t)).status, 201);
+    assert.equal((await put(t, 'two.html')).status, 201); // remembered, not asked again
+    assert.equal((await w.CONTROL.prepare('SELECT verified FROM billing').first()).verified, 1);
+    assert.equal((await w.call('/account/billing/identity', { token: t, body: { return_url: `${ORIGIN}/verified` } })).status, 409);
+    assert.equal((await (await billing(t)).json()).can_publish, true);
     assert.equal((await put(other.body.session)).status, 401);
     // The limit on sites per account.
     for (let i = 0; i < 2; i += 1) assert.equal((await w.call('/account/sites', { token: t, body: {} })).status, 201);
@@ -474,5 +490,27 @@ test('the Licensing service being away never reads as not paid', async () => {
     assert.equal((await w.call('/account/billing', { method: 'GET', token: t })).status, 503);
     assert.deepEqual(await (async () => { const { syncAll } = await import('../../edge/licensing.js'); return syncAll(w.env, 1); })(), []);
     assert.equal((await w.call('/account/billing/nothing', { method: 'GET', token: t, origin: null })).status, 503);
+  } finally { w.restore(); }
+});
+
+test('the identity gate: off switch, service outage, and sites with no owner', async () => {
+  const w = await world();
+  try {
+    const { mayPublish } = await import('../../edge/licensing.js');
+    const me = await w.signUp(await authenticator(), '16.0.0.1');
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: me.body.session, body: {} })).json()).site_id;
+    assert.equal(await mayPublish(w.env, id, NOW), false);
+    w.licensing.down = true;
+    assert.equal(await mayPublish(w.env, id, NOW), false); // an outage never lets an unverified site through
+    w.licensing.down = false;
+    assert.equal(await mayPublish({ ...w.env, IDENTITY_REQUIRED: 'off' }, id, NOW), true);
+    assert.equal(await mayPublish({ ...w.env, LICENSING_URL: '' }, id, NOW), true);
+    assert.equal(await mayPublish(w.env, 'platform-made', NOW), true);
+    w.licensing.verified.add('acct_1');
+    assert.equal(await mayPublish(w.env, id, NOW), true);
+    // A verification the person has not finished shows its status and Stripe's reason.
+    const entitlement = (await import('../../edge/licensing.js')).entitlement;
+    assert.equal((await entitlement(w.env, me.body.user_id, NOW)).identity.status, 'verified');
   } finally { w.restore(); }
 });
