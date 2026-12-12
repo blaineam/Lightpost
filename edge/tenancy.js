@@ -49,4 +49,12 @@ export const CONTROL_MIGRATIONS = [
       'CREATE TABLE rate (key TEXT PRIMARY KEY, window INTEGER NOT NULL, n INTEGER NOT NULL)',
     ],
   },
+  {
+    // Billing is the shared Licensing service's job (Stripe Managed Payments lives there). Here we only
+    // remember which Licensing account is this user's; no card, plan or price is stored.
+    name: '0103_billing',
+    statements: [
+      'CREATE TABLE billing (user_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, created INTEGER NOT NULL)',
+    ],
+  },
 ];

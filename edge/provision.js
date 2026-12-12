@@ -6,6 +6,7 @@
 // their hosts. A site's key opens that site only: the site is named in the path and checked against its
 // own key hash, and every file lands under `pub/<site>/`, so there is no way to write into another site.
 
+import { currentUser } from './accounts.js';
 import { base64url, sha256 } from './worker.js';
 import { allowedFile, claimHost, goLive, writeFile, readFile } from './serve.js';
 
@@ -89,9 +90,11 @@ export async function publish(request, env, url, { now = Date.now(), fetch = glo
   if (!live && request.method !== 'PUT') return json(405, { error: 'method_not_allowed' });
   const site = SITE.test(id) ? await env.CONTROL.prepare('SELECT status, admin_key_hash FROM sites WHERE site_id = ?').bind(id).first() : null;
   const given = bearer(request);
-  // An unknown site and a wrong key look the same.
-  if (!site || !given || !same(await sha256(given), site.admin_key_hash)) return json(401, { error: 'unauthorized' });
-  if (site.status !== 'active') return json(403, { error: 'suspended' });
+  // The site's owner signed in with their passkey, or the site's own key. An unknown site and a wrong key look the same.
+  const owner = given.startsWith('ls_') && site ? await currentUser(request, env, now) : null;
+  const ownsIt = owner && await env.CONTROL.prepare('SELECT 1 AS x FROM site_owners WHERE site_id = ? AND user_id = ?').bind(id, owner).first();
+  if (!site || !given || !(ownsIt || same(await sha256(given), site.admin_key_hash))) return json(401, { error: 'unauthorized' });
+  if (site.status !== 'active') return json(403, { error: site.status === 'lapsed' ? 'billing_lapsed' : 'suspended' });
   if (!REV.test(rev)) return json(400, { error: 'invalid_rev' });
   if (live) {
     const host = String((await readJson(request)).host ?? '').toLowerCase();

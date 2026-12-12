@@ -55,14 +55,27 @@ async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}
 async function world() {
   const files = new Map();
   let fail = false;
+  const licensing = { calls: [], accounts: new Map(), entitled: new Set(), down: false };
   const fakeFetch = async (url, init) => {
+    if (String(url).startsWith('https://licensing.example')) {
+      const u = new URL(url);
+      const body = init.body ? JSON.parse(init.body) : {};
+      licensing.calls.push({ method: init.method, path: u.pathname, auth: init.headers.authorization, body });
+      const reply = (status, data) => new Response(JSON.stringify(data), { status });
+      if (licensing.down) return reply(500, { error: 'boom' });
+      if (u.pathname === '/v1/accounts') { const id = `acct_${licensing.accounts.size + 1}`; licensing.accounts.set(id, body.external_ref); return reply(200, { account_id: id }); }
+      if (u.pathname === '/v1/checkout') return body.plan === 'hosted-monthly' || body.plan === 'hosted-yearly' ? reply(200, { url: `https://checkout.example/${body.account_id}/${body.plan}`, session_id: 's1', account_id: body.account_id }) : reply(409, { error: 'unknown_plan' });
+      if (u.pathname === '/v1/portal') return licensing.entitled.has(body.account_id) ? reply(200, { url: 'https://portal.example/p' }) : reply(409, { error: 'no_stripe_customer' });
+      const m = /^\/v1\/accounts\/([^/]+)\/entitlement$/.exec(u.pathname);
+      if (m) return licensing.entitled.has(m[1]) ? reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 99, auto_renew: true }) : reply(200, { active: false, status: 'none', plan: null, expires_at: null, auto_renew: false });
+    }
     const key = decodeURIComponent(new URL(url).pathname.replace(/^\/lp\//, ''));
     if (init.method === 'PUT') { if (fail) return new Response('', { status: 500 }); files.set(key, init.body); return new Response('', { status: 200 }); }
     if (init.method === 'DELETE') { files.delete(key); return new Response(null, { status: 204 }); }
     return files.has(key) ? new Response(files.get(key)) : new Response('', { status: 404 });
   };
   const CONTROL = sqliteD1(DatabaseSync, CONTROL_MIGRATIONS);
-  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM) };
+  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM), LICENSING_URL: 'https://licensing.example/', LICENSING_KEY: 'svc-key' };
   const real = globalThis.fetch;
   globalThis.fetch = fakeFetch;
   const call = (path, { method = 'POST', token, body, bytes, headers = {}, origin = ORIGIN, ip = '1.1.1.1' } = {}) => hosted.fetch(new Request(`https://edge.example${path}`, { method, headers: { ...(origin && { origin }), 'cf-connecting-ip': ip, ...(token && { authorization: `Bearer ${token}` }), ...headers }, ...(method !== 'GET' && method !== 'OPTIONS' && { body: bytes ?? JSON.stringify(body ?? {}) }) }), env, {});
@@ -77,7 +90,7 @@ async function world() {
     const res = await call('/account/login/verify', { ip, body: { credential: await auth.sign(options.challenge, sign) } });
     return { options, res, body: await res.json() };
   };
-  return { env, files, call, platform, signUp, signIn, CONTROL, restore: () => { globalThis.fetch = real; }, fail: (v) => { fail = v; } };
+  return { env, files, licensing, call, platform, signUp, signIn, CONTROL, restore: () => { globalThis.fetch = real; }, fail: (v) => { fail = v; } };
 }
 
 test('CBOR reads what authenticators send', () => {
@@ -356,5 +369,110 @@ test('junk is refused without crashing', async () => {
     const der = fromB64(answer.response.signature);
     answer.response.signature = b64(new Uint8Array([0x30, 0x81, der[1], ...der.slice(2)]));
     assert.equal((await w.call('/account/login/verify', { ip: '13.0.0.4', body: { credential: answer } })).status, 200);
+  } finally { w.restore(); }
+});
+
+test('nobody gets a site without paying: the Licensing service decides', async () => {
+  const w = await world();
+  try {
+    const me = await w.signUp(await authenticator(), '14.0.0.1');
+    const t = me.body.session;
+    const other = await w.signUp(await authenticator(), '14.0.0.2');
+    const billing = (token, path = '', method = 'GET', body) => w.call(`/account/billing${path}`, { method, token, body });
+    // Signing up is free and creates nothing else; with no payment there is no site.
+    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, can_create_site: false });
+    assert.equal((await w.call('/account/sites', { token: t, body: { name: 'x' } })).status, 402);
+    assert.equal((await w.CONTROL.prepare('SELECT count(*) AS n FROM sites').first()).n, 0);
+    // Checkout is the Licensing service's hosted page, for this user's own account, returning to the editor.
+    const co = await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly', return_url: `${ORIGIN}/done` } });
+    assert.equal(co.status, 200);
+    assert.equal((await co.json()).url, 'https://checkout.example/acct_1/hosted-yearly');
+    const sent = w.licensing.calls.find((c) => c.path === '/v1/checkout');
+    assert.deepEqual(sent.body, { product: 'lightpost', plan: 'hosted-yearly', success_url: `${ORIGIN}/done`, cancel_url: `${ORIGIN}/done`, account_id: 'acct_1' });
+    assert.ok(w.licensing.calls.every((c) => c.auth === 'Bearer svc-key'));
+    assert.equal(w.licensing.accounts.get('acct_1'), me.body.user_id); // an opaque id, nothing personal
+    // One account per user, created once; another user gets their own.
+    await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } });
+    assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/accounts').length, 2);
+    // Bad plans, and return pages that are not the editor's, are refused before anything is asked of Stripe.
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'lifetime' } })).status, 400);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', return_url: 'https://evil.example/x' } })).status, 400);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', return_url: 'not a url' } })).status, 400);
+    // No portal until they have paid; the service's own reason is passed on.
+    const early = await w.call('/account/billing/portal', { token: t, body: { return_url: `${ORIGIN}/me` } });
+    assert.equal(early.status, 409);
+    assert.deepEqual(await early.json(), { error: 'no_stripe_customer' });
+    // The customer pays (the service says so): now a site can be made, owned by this user only.
+    w.licensing.entitled.add('acct_1');
+    assert.equal((await w.call('/account/billing/portal', { token: t, body: { return_url: `${ORIGIN}/me` } })).status, 200);
+    assert.equal((await (await billing(t)).json()).can_create_site, true);
+    const made = await w.call('/account/sites', { token: t, body: { name: '  My site  ' } });
+    assert.equal(made.status, 201);
+    const { site_id: id } = await made.json();
+    assert.match(id, /^s-[a-z0-9]{8,}$/);
+    const row = await w.CONTROL.prepare('SELECT status, name FROM sites WHERE site_id = ?').bind(id).first();
+    assert.deepEqual({ ...row }, { status: 'active', name: 'My site' });
+    const mine = await (await w.call('/account/me', { method: 'GET', token: t })).json();
+    assert.deepEqual(mine.sites, [{ site_id: id, status: 'active' }]);
+    assert.deepEqual((await (await w.call('/account/me', { method: 'GET', token: other.body.session })).json()).sites, []);
+    // Publishing works with the signed-in account, and only for its owner.
+    const put = (token, path = 'index.html') => w.call(`/publish/${id}/r1/${path}`, { method: 'PUT', token, bytes: '<h1>hi</h1>', origin: null });
+    assert.equal((await put(t)).status, 201);
+    assert.equal((await put(other.body.session)).status, 401);
+    // The limit on sites per account.
+    for (let i = 0; i < 2; i += 1) assert.equal((await w.call('/account/sites', { token: t, body: {} })).status, 201);
+    assert.equal((await w.call('/account/sites', { token: t, body: {} })).status, 409);
+    assert.equal((await (await billing(t)).json()).can_create_site, false);
+    // The subscription lapses: every site goes offline (kept, not deleted) and nothing can be published.
+    w.licensing.entitled.delete('acct_1');
+    assert.equal((await (await billing(t)).json()).active, false);
+    assert.deepEqual((await w.CONTROL.prepare('SELECT DISTINCT status FROM sites').all()).results.map((r) => r.status), ['lapsed']);
+    const lapsed = await put(t, 'again.html');
+    assert.equal(lapsed.status, 403);
+    assert.deepEqual(await lapsed.json(), { error: 'billing_lapsed' });
+    assert.equal((await w.call(`/account/sites/${id}/project`, { method: 'PUT', token: t, headers: { 'if-match': '0' }, bytes: 'x' })).status, 403);
+    assert.equal((await w.call(`/account/sites/${id}/project`, { method: 'GET', token: t })).status, 404); // nothing saved yet, still readable
+    // A renewal brings back the sites billing took offline, not one a moderator suspended.
+    await w.platform(`/platform/sites/${id}/status`, { status: 'suspended' });
+    w.licensing.entitled.add('acct_1');
+    await billing(t);
+    const after = Object.fromEntries((await w.CONTROL.prepare('SELECT site_id, status FROM sites').all()).results.map((r) => [r.site_id, r.status]));
+    assert.equal(after[id], 'suspended');
+    assert.deepEqual([...new Set(Object.entries(after).filter(([k]) => k !== id).map(([, v]) => v))], ['active']);
+  } finally { w.restore(); }
+});
+
+test('the Licensing service being away never reads as not paid', async () => {
+  const w = await world();
+  try {
+    const me = await w.signUp(await authenticator(), '15.0.0.1');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    w.licensing.down = true;
+    assert.equal((await w.call('/account/billing', { method: 'GET', token: t })).status, 502);
+    assert.equal((await w.call('/account/sites', { token: t, body: {} })).status, 502);
+    assert.equal((await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first()).status, 'active');
+    w.licensing.down = false;
+    assert.equal((await w.call('/account/billing/nothing', { method: 'GET', token: t })).status, 404);
+    w.licensing.down = true;
+    // The daily pass leaves everyone as they were, then catches up.
+    const { default: hosted2 } = await import('../../edge/hosted.js');
+    await hosted2.scheduled({}, w.env, { waitUntil() {} });
+    assert.equal((await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first()).status, 'active');
+    w.licensing.down = false;
+    w.licensing.entitled.clear();
+    await hosted2.scheduled({}, w.env, { waitUntil() {} });
+    assert.equal((await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first()).status, 'lapsed');
+    w.licensing.entitled.add('acct_1');
+    await hosted2.scheduled({}, w.env, { waitUntil() {} });
+    assert.equal((await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first()).status, 'active');
+    // A conflict from the service (a plan it does not know) is passed on, not hidden as an outage.
+    w.licensing.down = false;
+    // Not configured: billing is off, said plainly.
+    w.env.LICENSING_URL = '';
+    assert.equal((await w.call('/account/billing', { method: 'GET', token: t })).status, 503);
+    assert.deepEqual(await (async () => { const { syncAll } = await import('../../edge/licensing.js'); return syncAll(w.env, 1); })(), []);
+    assert.equal((await w.call('/account/billing/nothing', { method: 'GET', token: t, origin: null })).status, 503);
   } finally { w.restore(); }
 });

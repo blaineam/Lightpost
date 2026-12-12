@@ -78,12 +78,15 @@ Renewals are new purchases prompted by email; nothing auto-charges. No premium d
 rejects them).
 
 ## 4. Billing, identity and quotas
-Stripe Checkout + webhooks (signature verified, idempotent by event id) set `plan` and `status`.
-Hosted has no lifetime. Domain-years are separate one-time payments. Quotas are counters per site per
-day; exceeding one never deletes or unpublishes. Cancelling leaves the site up read-only 30 days with
-a zip export. Identity: Stripe Identity runs once before the first public publish; we store only
-`identity_verified`, its date and the Stripe session id, never documents. Abuse and takedown follow
-`HOSTED.md`: unpublish removes the KV pointer and keeps the data; every action is an audit row.
+
+Built (`edge/licensing.js`, routes in `edge/accounts.js`): billing goes through the shared Licensing service, the same one Shoutfetti uses. That service holds the Stripe keys, takes the webhooks, and Stripe Managed Payments there makes Stripe the seller of record for tax. This Worker holds no payment key and no webhook (`LICENSING_URL`, `LICENSING_KEY`).
+
+- `GET /account/billing`: what the account is entitled to (active, plan, until, renews). `POST /account/billing/checkout` (`plan`: monthly or yearly) returns the Licensing service's checkout page; `POST /account/billing/portal` its customer portal. Return pages must be the editor's own origins.
+- A site exists only for an account that has paid: `POST /account/sites` asks the service fresh, then creates the site (up to 3 per account). Signing up with a passkey is free and creates nothing else.
+- When the subscription lapses, the account's sites go offline (`lapsed`, nothing deleted) and publishing and saving stop; a renewal brings back only the sites billing took offline, never one a moderator suspended. This runs when the editor asks for billing and in the daily pass. If the service can't be reached nothing changes: an outage is never read as "not paid".
+- The owner publishes while signed in with their passkey (no site key is handed out).
+
+Still to do: **identity verification** before a site can go live (needs a Stripe Identity endpoint added to the Licensing service, which owns the Stripe key), the verification fee and its credit, per-site quotas (5 GB storage, 100 GB traffic a month) and the yearly plan in the Licensing catalog (`hosted-yearly`). Card authorise-then-capture is not possible with Managed Payments subscriptions, so the planned equivalent is a short trial with the card on file and the verification fee charged up front, credited against the first payment.
 
 ## 5. Security bar
 - **Tenant isolation tests:** a fixture with two sites asserts every endpoint, for each admin and

@@ -9,12 +9,13 @@
 // PLATFORM_KEY_HASH (secret, sha-256 hex of the key the backup job uses), PLATFORM_HOST (the platform's
 // own host name; any other host is a customer's website), and the storage that holds published sites:
 // S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_KEY_ID, S3_SECRET (IDrive e2, Backblaze B2 or any S3-compatible
-// service). Not R2. Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /account/* (passkey sign-in, project storage; accounts.js, needs RP_ID and ACCOUNT_ORIGINS), /platform/* with the
+// service). Not R2. LICENSING_URL and LICENSING_KEY (the shared Licensing service: billing and who has paid; this Worker holds no payment key). Optional: CRYPT_KEY (rclone-crypt key, scripts/crypt-key.mjs). Routes: /account/* (passkey sign-in, project storage; accounts.js, needs RP_ID and ACCOUNT_ORIGINS), /platform/* with the
 // platform key (sites, backups; see provision.js) and /publish/* with a site's own key.
 
 import worker, { handle, forEachSite, sha256 } from './worker.js';
 import { serveSite } from './serve.js';
 import { account } from './accounts.js';
+import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
 
@@ -113,7 +114,7 @@ export default {
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));
     return handle(request, withTenants(env), ctx);
   },
-  scheduled: (event, env, ctx) => worker.scheduled(event, withTenants(env), ctx),
+  scheduled: async (event, env, ctx) => { await worker.scheduled(event, withTenants(env), ctx); await syncAll(env, Date.now()); },
 };
 
 export { forEachSite };

@@ -9,6 +9,7 @@
 // Bindings (besides CONTROL and the storage in serve.js): RP_ID (the host passkeys belong to, for example
 // lightpost.wemiller.com) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
 
+import { PLANS, MAX_SITES, checkout, configured, entitlement, portal, syncSites } from './licensing.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
 
@@ -142,7 +143,7 @@ async function startSession(env, userId, now) {
 
 const recoveryCode = () => random(15).replace(/[-_]/g, 'x').match(/.{1,5}/g).join('-');
 
-async function currentUser(request, env, now) {
+export async function currentUser(request, env, now) {
   const given = /^Bearer (ls_[A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!given) return null;
   const row = await env.CONTROL.prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires > ?').bind(await sha256(given), now).first();
@@ -238,7 +239,7 @@ async function project(request, env, user, id, now, options) {
     const found = await readFile(env, row.blob_key, { now, ...options });
     return found.ok ? new Response(found.body, { status: 200, headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', etag: `"${row.rev}"` } }) : json(502, { error: 'storage' });
   }
-  if (site.status !== 'active') return json(403, { error: 'suspended' });
+  if (site.status !== 'active') return json(403, { error: site.status === 'lapsed' ? 'billing_lapsed' : 'suspended' });
   const expected = /^"?(\d{1,9})"?$/.exec(request.headers.get('if-match') ?? '')?.[1];
   if (expected === undefined) return json(428, { error: 'if_match_required' });
   const have = row?.rev ?? 0;
@@ -259,6 +260,55 @@ async function project(request, env, user, id, now, options) {
   }
   if (row) await deleteFile(env, row.blob_key, { now, ...options });
   return json(200, { rev: have + 1 });
+}
+
+// ---- Billing (through the Licensing service) and site creation ----
+const siteId = () => `s-${random(8).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
+
+async function billingRoutes(request, env, path, user, now, options, origin) {
+  if (!configured(env)) return json(503, { error: 'billing_off' });
+  const post = request.method === 'POST';
+  try {
+    if (request.method === 'GET' && path === '/account/billing') {
+      const ent = await entitlement(env, user, now, options.fetch);
+      await syncSites(env, user, ent);
+      const owned = (await env.CONTROL.prepare('SELECT count(*) AS n FROM site_owners WHERE user_id = ?').bind(user).first()).n;
+      return json(200, { ...ent, can_create_site: ent.active && owned < MAX_SITES });
+    }
+    if (post && /^\/account\/billing\/(checkout|portal)$/.test(path)) {
+      if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
+      const body = await readJson(request);
+      // Pages Stripe sends people back to must be this editor's own origins.
+      const back = String(body.return_url ?? origin ?? '');
+      let backOrigin = '';
+      try { backOrigin = new URL(back).origin; } catch { /* refused below */ }
+      if (!String(env.ACCOUNT_ORIGINS).split(',').includes(backOrigin)) return json(400, { error: 'invalid_return_url' });
+      if (path.endsWith('/portal')) return json(200, await portal(env, user, back, now, options.fetch));
+      if (!Object.hasOwn(PLANS, body.plan)) return json(400, { error: 'invalid_plan' });
+      const cancel = body.cancel_url ? String(body.cancel_url) : back;
+      return json(200, await checkout(env, user, body.plan, { success: back, cancel }, now, options.fetch));
+    }
+    if (post && path === '/account/sites') {
+      if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
+      // A site exists only for an account that has paid; the answer is asked fresh, never trusted from earlier.
+      const ent = await entitlement(env, user, now, options.fetch);
+      if (!ent.active) return json(402, { error: 'payment_required' });
+      if ((await env.CONTROL.prepare('SELECT count(*) AS n FROM site_owners WHERE user_id = ?').bind(user).first()).n >= MAX_SITES) return json(409, { error: 'site_limit' });
+      const id = siteId();
+      const name = String((await readJson(request)).name ?? '').trim().slice(0, 80);
+      // Nobody is given this admin key: the owner works through their signed-in account.
+      const unused = await sha256(random(32));
+      await env.CONTROL.batch([
+        env.CONTROL.prepare("INSERT INTO sites (site_id, name, status, salt, admin_key_hash, settings, created) VALUES (?, ?, 'active', ?, ?, '{}', ?)").bind(id, name, random(24), unused, now),
+        env.CONTROL.prepare('INSERT INTO site_owners (site_id, user_id) VALUES (?, ?)').bind(id, user),
+      ]);
+      return json(201, { site_id: id });
+    }
+  } catch (error) {
+    // The service being away is not the customer's fault, and is never read as "not paid".
+    return error.status === 409 ? json(409, { error: error.code || 'conflict' }) : json(502, { error: 'billing_unavailable' });
+  }
+  return json(404, { error: 'not_found' });
 }
 
 /** Everything under /account/. Returns null for other paths. */
@@ -296,6 +346,7 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
     const sites = (await env.CONTROL.prepare('SELECT o.site_id, s.status FROM site_owners o JOIN sites s ON s.site_id = o.site_id WHERE o.user_id = ? ORDER BY o.site_id').bind(user).all()).results;
     return finish(json(200, { user_id: user, passkeys, sites }));
   }
+  if (path.startsWith('/account/billing') || (post && path === '/account/sites')) return finish(await billingRoutes(request, env, path, user, now, options, origin));
   const match = /^\/account\/sites\/([^/]+)\/project$/.exec(path);
   if (match && (request.method === 'GET' || request.method === 'PUT')) return finish(await project(request, env, user, match[1], now, options));
   return finish(json(404, { error: 'not_found' }));

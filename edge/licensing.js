@@ -1,0 +1,71 @@
+// Lightpost Hosted billing, through the shared Licensing service (the same one Shoutfetti uses).
+//
+// The Licensing service holds the Stripe keys, takes the webhooks and is the one place that knows who
+// has paid (Stripe Managed Payments there makes Stripe the seller of record for tax). This Worker holds
+// no payment key and no webhook: it asks the service for a checkout page, and later asks whether the
+// account is entitled. Bindings: LICENSING_URL, LICENSING_KEY (a service key; the service stores only its hash).
+
+export const PRODUCT = 'lightpost';
+export const PLANS = { monthly: 'hosted-monthly', yearly: 'hosted-yearly' };
+export const MAX_SITES = 3;
+
+async function call(env, method, path, body, fetch = globalThis.fetch) {
+  const res = await fetch(`${String(env.LICENSING_URL).replace(/\/+$/, '')}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${env.LICENSING_KEY}`, ...(body && { 'content-type': 'application/json' }) },
+    ...(body && { body: JSON.stringify(body) }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error('licensing_error'), { status: res.status, code: data?.error ?? '' });
+  return data;
+}
+
+export const configured = (env) => Boolean(env.LICENSING_URL && env.LICENSING_KEY);
+
+/** This user's Licensing account, made on first use (the service keeps one per external reference). */
+export async function accountFor(env, user, now, fetch) {
+  const have = await env.CONTROL.prepare('SELECT account_id FROM billing WHERE user_id = ?').bind(user).first();
+  if (have) return have.account_id;
+  const made = await call(env, 'POST', '/v1/accounts', { external_ref: user }, fetch);
+  await env.CONTROL.prepare('INSERT INTO billing (user_id, account_id, created) VALUES (?, ?, ?) ON CONFLICT(user_id) DO NOTHING').bind(user, made.account_id, now).run();
+  return (await env.CONTROL.prepare('SELECT account_id FROM billing WHERE user_id = ?').bind(user).first()).account_id;
+}
+
+/** What the account is entitled to now. Only the answers the editor needs. */
+export async function entitlement(env, user, now, fetch) {
+  const account = await accountFor(env, user, now, fetch);
+  const e = await call(env, 'GET', `/v1/accounts/${encodeURIComponent(account)}/entitlement?product=${PRODUCT}`, undefined, fetch);
+  return { active: e.active === true, status: String(e.status ?? 'none'), plan: e.plan ?? null, until: e.expires_at ?? null, renews: e.auto_renew === true };
+}
+
+export async function checkout(env, user, plan, urls, now, fetch) {
+  const account = await accountFor(env, user, now, fetch);
+  const out = await call(env, 'POST', '/v1/checkout', { product: PRODUCT, plan: PLANS[plan], success_url: urls.success, cancel_url: urls.cancel, account_id: account }, fetch);
+  return { url: out.url };
+}
+
+export async function portal(env, user, returnUrl, now, fetch) {
+  const account = await accountFor(env, user, now, fetch);
+  return { url: (await call(env, 'POST', '/v1/portal', { account_id: account, return_url: returnUrl }, fetch)).url };
+}
+
+/**
+ * Keep a user's sites in step with what they pay for: a lapsed entitlement takes their sites offline
+ * (status `lapsed`: nothing deleted), a renewed one brings back only the sites that billing took offline.
+ * A site a moderator suspended stays suspended. Never changes anything unless the service answered.
+ */
+export async function syncSites(env, user, ent) {
+  if (ent.active) await env.CONTROL.prepare("UPDATE sites SET status = 'active' WHERE status = 'lapsed' AND site_id IN (SELECT site_id FROM site_owners WHERE user_id = ?)").bind(user).run();
+  else await env.CONTROL.prepare("UPDATE sites SET status = 'lapsed' WHERE status = 'active' AND site_id IN (SELECT site_id FROM site_owners WHERE user_id = ?)").bind(user).run();
+}
+
+/** The daily pass: every account with sites. One account failing never stops the rest. */
+export async function syncAll(env, now, fetch) {
+  if (!configured(env)) return [];
+  const users = (await env.CONTROL.prepare('SELECT DISTINCT user_id FROM site_owners ORDER BY user_id').all()).results;
+  const done = [];
+  for (const { user_id: user } of users) {
+    try { await syncSites(env, user, await entitlement(env, user, now, fetch)); done.push(user); } catch { /* try again tomorrow */ }
+  }
+  return done;
+}
