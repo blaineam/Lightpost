@@ -80,4 +80,12 @@ export const CONTROL_MIGRATIONS = [
       'CREATE INDEX domain_claims_by_site ON domain_claims (site_id)',
     ],
   },
+  {
+    // The daily recheck of verified domains: when each was last looked at and how many looks in a row missed the proof.
+    name: '0107_domain_recheck',
+    statements: [
+      'ALTER TABLE domain_claims ADD COLUMN checked INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE domain_claims ADD COLUMN misses INTEGER NOT NULL DEFAULT 0',
+    ],
+  },
 ];

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { cbor, checkAssertion, checkRegistration } from '../../edge/accounts.js';
+import { recheckDomains } from '../../edge/domains.js';
 import hosted from '../../edge/hosted.js';
 import { CONTROL_MIGRATIONS } from '../../edge/tenancy.js';
 import { base64url, sha256 } from '../../edge/worker.js';
@@ -781,5 +782,54 @@ test('with Cloudflare for SaaS configured, a verified host gets a custom hostnam
     assert.equal((await w.call(`${base}/www.shop.example.com`, { method: 'DELETE', token: t })).status, 200);
     assert.equal(w.licensing.cf.hosts.size, 0);
     assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM domains').first()).n, 0);
+  } finally { w.restore(); }
+});
+
+test('the daily recheck releases a verified domain only after its proof has been missing three looks in a row', async () => {
+  const w = await world();
+  try {
+    Object.assign(w.env, { CF_API_TOKEN: 'cf-token', CF_ZONE_ID: 'zone1', DOMAIN_RATE_PER_MINUTE: '1000' });
+    const me = await w.signUp(await authenticator(), '19.0.0.4');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    const base = `/account/sites/${id}/domains`;
+    const verified = async (host) => {
+      const claim = await (await w.call(base, { token: t, body: { host } })).json();
+      w.licensing.dns.set(`_lightpost-challenge.${host}`, [claim.dns[0].value]);
+      await w.call(`${base}/${host}/verify`, { token: t });
+      return claim.dns[0].value;
+    };
+    await verified('keep.shop.example.com');
+    const lose = await verified('lose.shop.example.com');
+    await w.call(base, { token: t, body: { host: 'pending.shop.example.com' } }); // never verified: not looked at
+    const DAY = 24 * 60 * 60 * 1000;
+    const t0 = Date.now();
+    // Both proofs are there: nothing changes, and a look is not repeated before a day has passed.
+    assert.deepEqual(await recheckDomains(w.env, t0, fetch), { checked: 2, dropped: [] });
+    assert.deepEqual(await recheckDomains(w.env, t0 + 1000, fetch), { checked: 0, dropped: [] });
+    // The proof for one host vanishes. An unreachable resolver changes nothing at all.
+    w.licensing.dns.delete('_lightpost-challenge.lose.shop.example.com');
+    w.licensing.dnsStatus = 500;
+    assert.deepEqual(await recheckDomains(w.env, t0 + DAY, fetch), { checked: 0, dropped: [] });
+    w.licensing.dnsStatus = 200;
+    assert.deepEqual(await recheckDomains(w.env, t0 + DAY, fetch), { checked: 2, dropped: [] });
+    // The owner is told, and putting the record back clears it.
+    const warned = (await (await w.call(base, { method: 'GET', token: t })).json()).domains.find((d) => d.host === 'lose.shop.example.com');
+    assert.equal(warned.proof_missing, true);
+    assert.match(warned.proof_note, /released/);
+    w.licensing.dns.set('_lightpost-challenge.lose.shop.example.com', [lose]);
+    await recheckDomains(w.env, t0 + 2 * DAY, fetch);
+    assert.equal((await (await w.call(base, { method: 'GET', token: t })).json()).domains.find((d) => d.host === 'lose.shop.example.com').proof_missing, undefined);
+    // Missing three days running: released, with its Cloudflare hostname; the other domain and the unverified claim stay.
+    w.licensing.dns.delete('_lightpost-challenge.lose.shop.example.com');
+    assert.deepEqual(await recheckDomains(w.env, t0 + 3 * DAY, fetch), { checked: 2, dropped: [] });
+    assert.deepEqual(await recheckDomains(w.env, t0 + 4 * DAY, fetch), { checked: 2, dropped: [] });
+    assert.deepEqual(await recheckDomains(w.env, t0 + 5 * DAY, fetch), { checked: 2, dropped: ['lose.shop.example.com'] });
+    assert.deepEqual((await w.CONTROL.prepare('SELECT host FROM domains ORDER BY host').all()).results.map((r) => r.host), ['keep.shop.example.com']);
+    assert.deepEqual((await (await w.call(base, { method: 'GET', token: t })).json()).domains.map((d) => d.host), ['keep.shop.example.com', 'pending.shop.example.com']);
+    assert.equal(w.licensing.cf.hosts.size, 1);
+    // The platform's own fetch is used when none is given.
+    assert.deepEqual(await recheckDomains(w.env, t0 + 6 * DAY), { checked: 1, dropped: [] });
   } finally { w.restore(); }
 });

@@ -96,7 +96,8 @@ Verification-fee trial (Lightpost's side built; the checkout and Stripe objects 
 - Only real names are accepted: no IP addresses, reserved endings (`.local`, `.test`, ...), or the platform's own names (`PLATFORM_HOST`, `CNAME_TARGET`, `RESERVED_DOMAINS`). A site holds up to 5 (`MAX_DOMAINS`), changes are paced per account, and a site that is not active cannot add or verify.
 - A host belongs to one site. A host another customer claimed this way moves only when the new claimant proves control and the old proof is gone from DNS as well; a host the platform assigned never moves this way.
 - With `CF_API_TOKEN` and `CF_ZONE_ID`, a verified host also gets a Cloudflare for SaaS custom hostname (HTTP validation, DV certificate), created once and retried on the next verify if it failed; `GET .../domains` reports `ready` only when both the hostname and its certificate are active. Removing the domain removes the hostname.
-- Not covered yet: apex domains need CNAME flattening at the customer's DNS provider (the response says so); a periodic recheck that drops a host whose proof vanished.
+- **Daily recheck** (`recheckDomains`, in the scheduled job): each verified host's TXT proof is looked up about daily. Missing once or twice only shows the owner a warning (`proof_missing`); missing three looks in a row releases the host (the site stops answering for it and its Cloudflare hostname is removed), so a sold or moved domain cannot keep serving. A resolver that cannot be asked changes nothing. At most 100 hosts are looked at per run, oldest first.
+- Not covered yet: apex domains need CNAME flattening at the customer's DNS provider (the response says so); no email is sent when a host is released (the warning shows in the editor).
 
 ### Fair-use limits (built: `edge/quota.js`)
 

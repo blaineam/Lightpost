@@ -13,6 +13,9 @@ import { HOST, claimHost } from './serve.js';
 import { base64url, sha256 } from './worker.js';
 
 export const MAX_DOMAINS = 5;
+export const RECHECK_AFTER_MS = 20 * 60 * 60 * 1000; // about daily
+export const MISSES_BEFORE_DROP = 3; // three looks in a row on three days: a DNS hiccup or a move in progress is forgiven
+export const RECHECK_BATCH = 100;
 const RESERVED_TLDS = /\.(local|localhost|internal|test|example|invalid|onion|arpa|lan|home|corp)$/;
 const PREFIX = 'lightpost-site-verification=';
 const challengeName = (host) => `_lightpost-challenge.${host}`;
@@ -64,10 +67,34 @@ async function describe(env, claim, fetch, refresh) {
     if (got.ok) hostname = { status: got.result.status, certificate: got.result.ssl?.status ?? 'pending', errors: got.result.verification_errors ?? [] };
   }
   const ready = Boolean(claim.verified && (!cfConfigured(env) || (hostname?.status === 'active' && hostname.certificate === 'active')));
-  return { ...instructions(env, claim.host, claim), verified: Boolean(claim.verified), live_rev: live?.rev || null, hostname, ready };
+  return { ...instructions(env, claim.host, claim), verified: Boolean(claim.verified), live_rev: live?.rev || null, hostname, ready, ...(claim.misses > 0 && { proof_missing: true, proof_note: 'The verification record was not found at the last check. Put it back, or this domain will be released.' }) };
 }
 
-const claimOf = (env, id, host) => env.CONTROL.prepare('SELECT host, site_id, token, verified, cf_id FROM domain_claims WHERE host = ? AND site_id = ?').bind(host, id).first();
+/**
+ * The daily look at every verified domain: is the proof still in DNS? A host that misses three looks in a
+ * row is released (its site stops answering for it, its Cloudflare hostname goes), so a domain that has been
+ * sold or moved cannot keep serving. A resolver that cannot be asked changes nothing, ever. Bounded per run.
+ */
+export async function recheckDomains(env, now, fetch = globalThis.fetch) {
+  const due = (await env.CONTROL.prepare('SELECT host, site_id, token, verified, cf_id, misses FROM domain_claims WHERE verified = 1 AND checked <= ? ORDER BY checked LIMIT ?').bind(now - RECHECK_AFTER_MS, RECHECK_BATCH).all()).results;
+  const out = { checked: 0, dropped: [] };
+  for (const claim of due) {
+    const found = await lookupTxt(env, challengeName(claim.host), fetch);
+    if (found === null) continue;
+    out.checked += 1;
+    if (found.includes(`${PREFIX}${claim.token}`)) {
+      await env.CONTROL.prepare('UPDATE domain_claims SET checked = ?, misses = 0 WHERE host = ? AND site_id = ?').bind(now, claim.host, claim.site_id).run();
+    } else if (claim.misses + 1 >= MISSES_BEFORE_DROP) {
+      await release(env, claim, fetch);
+      out.dropped.push(claim.host);
+    } else {
+      await env.CONTROL.prepare('UPDATE domain_claims SET checked = ?, misses = misses + 1 WHERE host = ? AND site_id = ?').bind(now, claim.host, claim.site_id).run();
+    }
+  }
+  return out;
+}
+
+const claimOf = (env, id, host) => env.CONTROL.prepare('SELECT host, site_id, token, verified, cf_id, misses FROM domain_claims WHERE host = ? AND site_id = ?').bind(host, id).first();
 
 /** Create the Cloudflare hostname for a verified claim, once. A failure is kept for the next try, never fatal. */
 async function provision(env, claim, fetch) {
@@ -93,7 +120,7 @@ export async function domainRoutes(request, env, id, site, rest, now, fetch) {
   const method = request.method;
   if (!rawHost) {
     if (method === 'GET') {
-      const claims = (await env.CONTROL.prepare('SELECT host, site_id, token, verified, cf_id FROM domain_claims WHERE site_id = ? ORDER BY host').bind(id).all()).results;
+      const claims = (await env.CONTROL.prepare('SELECT host, site_id, token, verified, cf_id, misses FROM domain_claims WHERE site_id = ? ORDER BY host').bind(id).all()).results;
       return json(200, { domains: await Promise.all(claims.map((c) => describe(env, c, fetch, true))), max: MAX_DOMAINS });
     }
     if (method !== 'POST') return json(404, { error: 'not_found' });

@@ -15,6 +15,7 @@
 import worker, { handle, forEachSite, sha256 } from './worker.js';
 import { serveSite } from './serve.js';
 import { account } from './accounts.js';
+import { recheckDomains } from './domains.js';
 import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
@@ -114,7 +115,7 @@ export default {
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));
     return handle(request, withTenants(env), ctx);
   },
-  scheduled: async (event, env, ctx) => { await worker.scheduled(event, withTenants(env), ctx); await syncAll(env, Date.now()); },
+  scheduled: async (event, env, ctx) => { await worker.scheduled(event, withTenants(env), ctx); const now = Date.now(); await syncAll(env, now); await recheckDomains(env, now); },
 };
 
 export { forEachSite };
