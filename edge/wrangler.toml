@@ -25,7 +25,7 @@ new_sqlite_classes = ["SiteDb"]
 [[d1_databases]]
 binding = "CONTROL"
 database_name = "lightpost-control"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "14423ee4-e64c-4fe0-877f-3b04643fb728"
 migrations_dir = "d1"
 
 # Daily job: license sync, domain proof recheck, retry of waiting notices, backups' source of truth stays pull-based.

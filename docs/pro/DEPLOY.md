@@ -13,7 +13,8 @@ Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with ev
 ## 1. Create the resources
 
 - [ ] Cloudflare account on a plan that includes Durable Objects with SQLite (check current plan limits).
-- [ ] `wrangler d1 create lightpost-control` (and `lightpost-control-staging`); put the ids in `edge/wrangler.toml`.
+- [x] Production D1 `lightpost-control` exists (id in `edge/wrangler.toml`, region WNAM). Its migrations are **not applied yet**: `wrangler d1 migrations apply lightpost-control -c edge/wrangler.toml --remote` is still to run, at deploy time.
+- [ ] `wrangler d1 create lightpost-control-staging`; put its id in `edge/wrangler.toml` under `[env.staging]` (not created yet).
 - [ ] The storage bucket; an rclone crypt remote over it (the Worker encrypts what it stores; see `hosted-storage-encryption-pattern`).
 - [ ] Cloudflare for SaaS on the dedicated zone: a proxied fallback origin record, the proxied CNAME target, and the fallback origin set (see Cloudflare's "Getting started" for SaaS).
 - [ ] An API token for that zone only: SSL and Certificates, edit.
@@ -21,7 +22,9 @@ Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with ev
 
 ## 2. Fill in the config
 
-- [ ] Replace every `REPLACE_` in `edge/wrangler.toml` (platform host, CNAME target, SaaS zone id, S3 endpoint, bucket and region, D1 ids). Uncomment the two `routes` once the zones exist.
+Still waiting on owner decisions: the dedicated SaaS zone and domain, the platform host, the CNAME target, and the S3 bucket (Backblaze B2 or IDrive e2).
+
+- [ ] Replace every `REPLACE_` in `edge/wrangler.toml` (platform host, CNAME target, SaaS zone id, S3 endpoint, bucket and region, staging D1 id). Uncomment the two `routes` once the zones exist.
 - [ ] `RP_ID` is `wemiller.com` and `ACCOUNT_ORIGINS` is `https://wemiller.com` because the editor is served at `https://wemiller.com/tools/lightpost/`. Passkeys made against another RP ID will not work later, so do not change it casually.
 - [ ] Check it parses and bundles without deploying: `wrangler deploy --dry-run --outdir /tmp/lp -c edge/wrangler.toml` (and `--env staging`).
 
