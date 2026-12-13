@@ -9,6 +9,6 @@ COPYFILE_DISABLE=1 tar czf - --exclude=node_modules --exclude=.git --exclude=dis
     set -e
     mkdir /w && cd /w && tar xzf - 2>/dev/null
     npm ci --no-audit --no-fund >/dev/null 2>&1
-    npx playwright install --with-deps chromium >/dev/null 2>&1
+    npx playwright install --with-deps chromium firefox webkit >/dev/null 2>&1
     CI=1 npx playwright test $0 2>&1
   ' "$1"

@@ -278,3 +278,34 @@ test('an invite code is sent with the first sign-up call, and the invite problem
   for (const code of ['email_required', 'invalid_email', 'not_available', 'already_requested', 'slow_down', 'busy', 'approval_required']) assert.doesNotMatch(hostedProblem({ code }), /Something went wrong/, code);
   for (const code of ['email_required', 'invalid_email', 'not_available', 'already_requested', 'slow_down', 'busy', 'approval_required']) assert.doesNotMatch(hostedProblem({ code }), /Something went wrong/, code);
 });
+
+test('a reply that is not JSON is treated as an empty answer, not a crash', async () => {
+  const w = world({ signedIn: true });
+  const plain = (status) => async () => new Response('<html>oops</html>', { status });
+  assert.deepEqual(await createHosted({ fetch: plain(200), db: w.db, window: w.window }).billing(), {});
+  await assert.rejects(createHosted({ fetch: plain(502), db: w.db, window: w.window }).billing(), (e) => e.code === 'failed' && e.status === 502);
+});
+
+test('pending, rejected and unavailable accounts are told so plainly, with no plans offered', async () => {
+  for (const [access, text] of [['pending', 'waiting for approval'], ['rejected', 'was not approved'], ['none', 'Access for this account is not available']]) {
+    const w = world({ signedIn: true });
+    w.state.billing = { active: false, trial: null, access };
+    const b = box(w);
+    await until(() => b.text().includes(text), `the ${access} message`);
+    assert.equal(b.has('Continue to payment'), false);
+    assert.ok(b.has('Sign out'));
+  }
+});
+
+test('typing an email and invite code in the signed-out box sends them with Create account', async () => {
+  const w = world();
+  const b = box(w);
+  await until(() => b.has('Create account'), 'the buttons');
+  const fields = [...b.el.querySelectorAll('input')];
+  const type = (el, value) => { el.value = value; el.dispatchEvent(new w.dom.window.Event('input')); };
+  type(fields.find((el) => el.type === 'email'), '  rosa@example.org ');
+  type(fields.find((el) => el.type !== 'email'), ' LP-AAAA-BBBB-CCCC ');
+  b.press('Create account');
+  await until(() => b.has('I saved it'), 'the recovery code');
+  assert.deepEqual(w.calls.find((c) => c.path === '/account/register/options').body, { invite: 'LP-AAAA-BBBB-CCCC', email: 'rosa@example.org', lang: 'en' });
+});

@@ -196,3 +196,16 @@ test('the mail test reports the phase and a sanitized detail for an exception, a
   const bare = await (await mailTest(post({ to: 'me@example.com' }), env, async () => { throw 'string'; })).json();
   assert.equal(bare.phase, 'unknown');
 });
+
+test('a QUIT that cannot be written and a socket that will not close do not undo a mail that was accepted', async () => {
+  const inner = tlsServer();
+  const wrap = (socket) => ({
+    ...socket,
+    writable: { getWriter() { const w = socket.writable.getWriter(); return { releaseLock: () => w.releaseLock(), write: (chunk) => (dec.decode(chunk).startsWith('QUIT') ? Promise.reject(new Error('reset')) : w.write(chunk)) }; } },
+    close: () => Promise.reject(new Error('already closed')),
+    startTls: () => wrap(socket.startTls()),
+  });
+  await sendSmtp(CONFIG, MAIL, { connect: async (...args) => wrap(await inner.connect(...args)) });
+  assert.match(inner.log.data, /^From: /);
+  assert.ok(!inner.log.commands.includes('tls:QUIT'));
+});

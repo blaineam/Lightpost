@@ -258,6 +258,14 @@ test('registrations are checked: relying party, flags, key type, origin, challen
     att[at] = 0x27;
     wrong.response.attestationObject = b64(att);
     assert.equal(await check(wrong), null);
+    // A key whose coordinates are not a point on P-256 is refused by the platform crypto, and that is a plain refusal.
+    const offCurve = ok.create('c1');
+    const bytes = fromB64(offCurve.response.attestationObject);
+    const xAt = bytes.findIndex((v, i) => v === 0x21 && bytes[i + 1] === 0x58 && bytes[i + 2] === 0x20) + 3;
+    bytes[xAt] ^= 0xff;
+    bytes[xAt + 31] ^= 0xff;
+    offCurve.response.attestationObject = b64(bytes);
+    assert.equal(await check(offCurve), null);
     assert.equal(await checkAssertion({ response: {} }, 'c', { x: '', y: '', counter: 0 }, env), null);
     // A counter-less authenticator (always 0) is fine.
     const flat = await authenticator();
@@ -1242,6 +1250,14 @@ test('approval-only sign-up: anyone may ask, nothing is usable until the owner a
     assert.equal((await hosted.fetch(new Request('https://edge.example/approve/short'), w.env)).status, 404);
     const post = (action, token = link, method = 'POST') => hosted.fetch(new Request(`https://edge.example/approve/${token}`, { method, ...(method === 'POST' && { body: new URLSearchParams(action ? { action } : {}) }) }), w.env);
     assert.equal((await post('')).status, 400);
+    // A body that cannot be read as a form decides nothing.
+    const garbage = await hosted.fetch(new Request(`https://edge.example/approve/${link}`, { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=x' }, body: 'not a form' }), w.env);
+    assert.equal(garbage.status, 400);
+    assert.match(await garbage.text(), /Nothing done/);
+    // Whatever is in the address is escaped on the page.
+    await w.CONTROL.prepare('UPDATE signup_requests SET email = ? WHERE token_hash IS NOT NULL').bind(`o'b&"<x>@example.org`).run();
+    assert.match(await (await hosted.fetch(new Request(`https://edge.example/approve/${link}`), w.env)).text(), /o&#39;b&amp;&quot;&lt;x&gt;@example\.org/);
+    await w.CONTROL.prepare('UPDATE signup_requests SET email = ? WHERE token_hash IS NOT NULL').bind('rosa@example.org').run();
     assert.equal((await post('approve', link, 'PUT')).status, 405);
     // Approving: allowed, the person is emailed (in their language) with where to sign in, and the account works.
     assert.match(await (await post('approve')).text(), /rosa@example\.org: approved/);

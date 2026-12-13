@@ -74,13 +74,17 @@ test('on a phone-sized screen the comparison table scrolls inside its own box an
 test('the gallery, the editor pictures and the font load from the platform host itself, and a phone gets no sideways scroll', async ({ page, context, baseURL }) => {
   await standInHosted(context, baseURL);
   const hosts = new Set();
+  const assets = [];
   page.on('request', (r) => hosts.add(new URL(r.url()).host));
+  page.on('response', (r) => { if (new URL(r.url()).pathname.startsWith('/assets/')) assets.push({ path: new URL(r.url()).pathname, status: r.status(), type: r.headers()['content-type'] }); });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(HOSTED);
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } });
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } });
   await page.waitForLoadState('networkidle');
   expect([...hosts]).toEqual([new URL(HOSTED).host]);
-  expect(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
-  expect(await page.evaluate(() => document.fonts.check('700 1em "Lightpost Display"'))).toBe(true);
+  // Every picture and the font came from /assets/ with a 200 and the right type (the browsers differ in when they say a font is "ready", so the answers are what is checked).
+  expect(assets.length).toBeGreaterThan(8);
+  expect(assets.every((a) => a.status === 200 && /^(image\/webp|font\/woff2)$/.test(a.type))).toBe(true);
+  expect(assets.some((a) => a.type === 'font/woff2')).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

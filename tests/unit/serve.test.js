@@ -149,3 +149,29 @@ test('paths and types', () => {
   assert.equal(contentType('x.unknown'), 'application/octet-stream');
   assert.equal(contentType('noext'), 'application/octet-stream');
 });
+
+test('a visitor still gets the file when the traffic count cannot be saved', async () => {
+  const w = await world();
+  await claimHost(w.CONTROL, 'alpha', 'alpha.example', NOW);
+  await goLive(w.CONTROL, 'alpha', 'alpha.example', 'r1', NOW);
+  const counting = [];
+  const control = { prepare: (sql) => (sql.includes('INTO traffic') ? { bind: () => ({ run: () => { counting.push(sql); return Promise.reject(new Error('database is busy')); } }) } : w.CONTROL.prepare(sql)) };
+  const env = { ...w.env, CONTROL: control };
+  const fetch = async () => new Response('<h1>alpha</h1>', { status: 200, headers: { 'content-length': '14' } });
+  const res = await serveSite(new Request('https://alpha.example/'), env, { now: NOW, fetch });
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), '<h1>alpha</h1>');
+  assert.equal(counting.length, 1);
+  // The same when the platform lets the count finish in the background.
+  const background = [];
+  const again = await serveSite(new Request('https://alpha.example/'), env, { now: NOW, fetch, waitUntil: (p) => background.push(p) });
+  assert.equal(again.status, 200);
+  assert.deepEqual(await Promise.all(background), [undefined]);
+});
+
+test('object keys with ! \' ( ) * are written the way S3 signs them', async () => {
+  const b = bucket();
+  const config = { endpoint: S3.S3_ENDPOINT, bucket: 'lp', region: 'us-east-1', accessKey: 'AKID', secretKey: 'secret' };
+  await s3Request(config, 'PUT', "pub/a/r1/it's (new)! *.txt", { body: 'x', fetch: b.fetch, now: NOW });
+  assert.equal(b.seen[0].path, '/lp/pub/a/r1/it%27s%20%28new%29%21%20%2A.txt');
+});

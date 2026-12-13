@@ -206,3 +206,31 @@ test('while sign-up is gated the request button opens the editor at its account 
   }
   assert.ok(!funnelPage('home', 'en', { ...OPTIONS, gate: '' }).includes('#hosted'));
 });
+
+test('the asset packer writes the module, and --check says so and exits 1 when the module is out of date', async () => {
+  const { mkdtemp, mkdir, writeFile, readFile, cp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { run, check, pack } = await import('../../scripts/funnel-assets.mjs');
+  const root = await mkdtemp(join(tmpdir(), 'funnel-assets-'));
+  try {
+    await mkdir(join(root, 'engine'), { recursive: true });
+    await cp('engine/funnel-assets', join(root, 'engine/funnel-assets'), { recursive: true });
+    const said = [];
+    const io = { root, log: (m) => said.push(m), error: (m) => said.push(`error: ${m}`), exit: (code) => said.push(`exit ${code}`) };
+    // Nothing written yet: out of date.
+    await run(['--check'], io);
+    assert.match(said.at(-2), /^error: engine\/funnel-assets\.generated\.js is out of date: run node scripts\/funnel-assets\.mjs$/);
+    assert.equal(said.at(-1), 'exit 1');
+    // Writing fixes it; checking again is silent.
+    await run([], io);
+    assert.match(said.at(-1), /^Wrote \d+ assets$/);
+    assert.equal(await readFile(join(root, 'engine/funnel-assets.generated.js'), 'utf8'), await pack(root));
+    const before = said.length;
+    await run(['--check'], io);
+    assert.equal(said.length, before);
+    assert.equal(await check(join(root, 'engine/funnel-assets.generated.js'), 'something else'), 'engine/funnel-assets.generated.js is out of date: run node scripts/funnel-assets.mjs');
+    await writeFile(join(root, 'engine/funnel-assets.generated.js'), 'stale');
+    assert.notEqual(await check(join(root, 'engine/funnel-assets.generated.js'), await pack(root)), null);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
