@@ -6,8 +6,8 @@
 // are single use and expire in five minutes. Sign-in and recovery are rate limited per caller, under a
 // salted hash that is dropped a minute later.
 //
-// Bindings (besides CONTROL and the storage in serve.js): RP_ID (the host passkeys belong to, for example
-// lightpost.wemiller.com) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
+// Bindings (besides CONTROL and the storage in serve.js): RP_ID (the domain passkeys belong to: wemiller.com, the
+// editor's own site) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
 
 import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
 import { domainNote } from '../engine/domain-note.js';

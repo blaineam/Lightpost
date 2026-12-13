@@ -6,6 +6,7 @@ import { canPublish, checkSite } from '../../../engine/health.js';
 import { button, check, field, h, input, select } from '../dom.js';
 import { guessRepo, tokenUrl } from '../github.js';
 import { helperCard } from './helper.js';
+import { hostedBox } from './hosted.js';
 import { onlineBox } from './online.js';
 import { updateNote } from '../update-note.js';
 
@@ -233,6 +234,8 @@ export function publishPanel(app) {
     ready ? button('Download for offline viewing (no web server needed)', () => app.downloadWebsite({ offline: true }), { class: 'wide' }) : null,
     h('p', { class: 'help' }, 'The offline copy opens straight from a folder or USB stick, so a site never has to be public. Password pages and locked downloads need a web address.'),
     h('ul', {}, h('li', {}, guide('03-publish-with-cloudflare.md', 'Cloudflare guide')), h('li', {}, guide('04-publish-with-s3.md', 'Amazon S3 guide')), h('li', {}, guide('05-your-own-domain.md', 'Use your own domain'))),
+    // Optional paid hosting is offered only where the editor is on the web, since payment and sign-in come back to its address.
+    app.project.localMode ? null : hostedBox(app),
     h('h3', {}, 'History and backup'),
     h('p', { class: 'help' }, app.project.persistent ? 'Your work saves automatically in this browser. A backup keeps it safe if the browser is cleared.' : 'This browser is not letting us save. Download a backup before you close this page.'),
     h('p', {}, button('See earlier versions and drafts', () => app.openHistory())),

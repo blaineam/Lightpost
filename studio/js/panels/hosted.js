@@ -1,0 +1,90 @@
+// "Lightpost Hosted (optional)": sign in with a passkey, read what the plan costs and what the verification
+// fee means, and only then go to pay. The editor and publishing to GitHub or your own server stay free.
+
+import { button, check, h } from '../dom.js';
+import { tr, uiLanguage } from '../i18n.js';
+import { PRICES, createHosted } from '../hosted.js';
+
+const say = (text, bad = false) => h('p', { class: bad ? 'problem' : 'help', role: bad ? 'alert' : 'status' }, text);
+
+/** What went wrong, in words an owner can act on. */
+export function hostedProblem(error) {
+  if (error.code === 'passkey_cancelled') return 'Sign-in was cancelled, or this device could not do it.';
+  if (error.code === 'unreachable') return 'Lightpost Hosted cannot be reached right now. Try again in a moment.';
+  if (error.code === 'already_subscribed') return 'You already have a plan.';
+  return 'Something went wrong. Try again in a moment.';
+}
+
+export function hostedBox(app) {
+  const { env } = app;
+  const hosted = env.hosted ?? (env.hosted = createHosted({ fetch: env.fetch, db: env.db, window: env.window, language: uiLanguage }));
+  const box = h('div', { class: 'hosted' });
+  const go = (url) => env.window.location.assign(url);
+  let notice = null;
+  let plan = 'yearly';
+  let read = false;
+  let recovery = null;
+
+  const run = async (work) => {
+    notice = null;
+    try { await work(); } catch (error) { notice = say(hostedProblem(error), true); }
+    await draw();
+  };
+
+  async function offer() {
+    const terms = await hosted.terms(plan);
+    return [
+      h('h4', {}, 'Choose a plan'),
+      h('div', { class: 'row', role: 'radiogroup', 'aria-label': tr('Plan') }, ['yearly', 'monthly'].map((id) => h('label', {}, h('input', { type: 'radio', name: 'hosted-plan', value: id, checked: id === plan, onchange: () => { plan = id; read = false; draw(); } }), ' ', tr(id === 'yearly' ? 'Yearly: {0} a year' : 'Monthly: {0} a month', PRICES[id])))),
+      // The words the owner must read before paying, as the service gives them in this language.
+      terms.fee ? h('p', { class: 'note' }, terms.note) : null,
+      h('p', { class: 'note' }, terms.domain),
+      h('p', { class: 'note' }, terms.support),
+      check('I have read the notes above', read, (value) => { read = value; draw(); }),
+      button('Continue to payment', () => run(async () => go(await hosted.checkout(plan, read))), { class: 'primary wide', disabled: !read }),
+    ];
+  }
+
+  async function account() {
+    const status = await hosted.billing();
+    const parts = [];
+    if (status.active && status.trial) {
+      parts.push(h('p', {}, tr('Your plan starts when you verify your identity. The trial ends {0}.', new Date(status.trial.ends * 1000).toLocaleDateString(uiLanguage()))));
+      parts.push(button('Verify my identity', () => run(async () => go(await hosted.identity())), { class: 'primary wide' }));
+    } else if (status.active) {
+      parts.push(h('p', {}, 'Your plan is active.'));
+      parts.push(button('Manage billing', () => run(async () => go(await hosted.portal()))));
+    } else {
+      parts.push(...(await offer()));
+    }
+    parts.push(button('Sign out', () => run(() => hosted.signOut()), { class: 'quiet' }));
+    return parts;
+  }
+
+  async function draw() {
+    const parts = [h('h3', {}, 'Lightpost Hosted (optional)'), h('p', { class: 'help' }, 'We host your website on your own domain. Everything else in Lightpost stays free, and so does publishing to GitHub or your own server.')];
+    try {
+      if (recovery) {
+        parts.push(
+          h('h4', {}, 'Your recovery code'),
+          h('p', { class: 'help' }, 'Save this code somewhere safe. If you lose your passkey it is the only way back in. It is shown once.'),
+          h('p', {}, h('code', {}, recovery)),
+          button('I saved it', () => { recovery = null; draw(); }, { class: 'primary' }),
+        );
+      } else if (await hosted.signedIn()) {
+        parts.push(...(await account()));
+      } else {
+        parts.push(
+          h('div', { class: 'row' }, button('Create account', () => run(async () => { recovery = await hosted.signUp(); }), { class: 'primary' }), button('Sign in', () => run(() => hosted.signIn()))),
+        );
+      }
+    } catch (error) {
+      if (!notice) parts.push(say(hostedProblem(error), true));
+    }
+    if (notice) parts.push(notice);
+    box.replaceChildren(...parts);
+  }
+
+  draw();
+  return box;
+}

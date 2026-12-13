@@ -59,7 +59,7 @@ A customer who deletes a site has it removed from the bucket.
 
 ### Accounts and projects (built: `edge/accounts.js`)
 
-- Passkeys only: `/account/register/{options,verify}`, `/account/login/{options,verify}`, `/account/recover` (a recovery code works once and issues the next), `/account/logout`, `/account/me`. ES256 only, user verification required, attestation not requested. A counter that goes backwards is refused. Needs `RP_ID` and `ACCOUNT_ORIGINS`.
+- Passkeys only: `/account/register/{options,verify}`, `/account/login/{options,verify}`, `/account/recover` (a recovery code works once and issues the next), `/account/logout`, `/account/me`. ES256 only, user verification required, attestation not requested. A counter that goes backwards is refused. Needs `RP_ID` (`wemiller.com`) and `ACCOUNT_ORIGINS` (`https://wemiller.com`), because the editor is served at `https://wemiller.com/tools/lightpost/`.
 - A site's owner is set by the platform (`/platform/sites/<id>/owner`), which is how billing will connect an account to a site.
 - Project: `GET|PUT /account/sites/<site>/project`. A save sends `If-Match: <rev>` (0 the first time); a stale one gets 409 with the current revision. Each save is a new file and the revision decides which is current, so a lost race leaves nothing wrong. Owner only; others get 404. Suspended sites can read but not save.
 - Not yet: sign-up is open (nothing is billed or gated), so account creation must be tied to the card-and-identity step before launch.
@@ -131,3 +131,7 @@ Verification-fee trial (Lightpost's side built; the checkout and Stripe objects 
 1. Support note (done). 2. Tenancy: control migration, per-site environment, isolation tests (done).
 3. Passkeys + project storage. 4. Publish pointer + serving Worker. 5. Stripe + quotas.
 6. Domains and registrar drivers. 7. Audit chain. 8. Identity and takedown. Nothing is deployed and no accounts are opened by this repo's code.
+
+## The editor's Hosted box (built: `studio/js/hosted.js`, `studio/js/panels/hosted.js`)
+
+In the Publish tab, below the other ways to publish (hidden when the editor runs on the owner's own computer): create an account or sign in with a passkey, see the one-time recovery code, choose monthly or yearly, and read the notes. The prices are stated on the page. The fee-and-trial note, the domain sentence and the optional-support note come from `GET /account/billing/terms` in the editor's language. "Continue to payment" stays disabled until the owner ticks that they read the notes, and only then does the editor call checkout with `accepted: true` (the service refuses without it). A trial shows the trial end and a "Verify my identity" button; an active plan shows "Manage billing". Only the session token is kept, on the device, and "Sign out" removes it. The eight non-English translations of the box's wording are machine-written and want a native-speaker review.

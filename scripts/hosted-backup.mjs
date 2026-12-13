@@ -6,7 +6,7 @@
 // then encrypted with a key only you hold, and the storage company sees nothing readable. Run it on
 // your own computer or NAS, never on the Worker.
 //
-//   LIGHTPOST_PLATFORM=https://lightpost.wemiller.com LIGHTPOST_PLATFORM_KEY=... \
+//   LIGHTPOST_PLATFORM=https://<the Hosted service's address> LIGHTPOST_PLATFORM_KEY=... \
 //   LIGHTPOST_BACKUP_REMOTE=e2crypt:lightpost node scripts/hosted-backup.mjs
 
 import { mkdir, writeFile } from 'node:fs/promises';
