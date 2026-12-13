@@ -70,7 +70,7 @@ export async function decide(env, userId, action, now, fetch = globalThis.fetch,
   }
   await env.CONTROL.batch(batch);
   if (action === 'approve') {
-    const mail = approvalMail('approved', row.lang, { editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/' });
+    const mail = approvalMail('approved', row.lang, { editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/studio/' });
     await sendMail(env, row.email, mail.subject, mail.text, fetch, smtp);
   }
   return status;

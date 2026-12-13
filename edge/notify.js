@@ -17,7 +17,7 @@ const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.
 const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const smtpReady = (env) => Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.NOTICE_MAIL_FROM);
 const mailReady = (env) => smtpReady(env) || Boolean(env.NOTICE_MAIL_URL && env.NOTICE_MAIL_KEY && env.NOTICE_MAIL_FROM);
-const editorUrl = (env) => env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/';
+const editorUrl = (env) => env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/studio/';
 
 /** 'ok', 'unconfigured' or 'failed'. */
 export async function sendMail(env, to, subject, text, fetch = globalThis.fetch, smtp = sendSmtp) {

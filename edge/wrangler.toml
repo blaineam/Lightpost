@@ -49,7 +49,7 @@ OWN_ZONE = "wemiller.com"
 # The editor lives at https://wemiller.com/tools/lightpost/, so sign-in is for that origin and passkeys belong to wemiller.com.
 RP_ID = "wemiller.com"
 ACCOUNT_ORIGINS = "https://wemiller.com"
-EDITOR_URL = "https://wemiller.com/tools/lightpost/"
+EDITOR_URL = "https://wemiller.com/tools/lightpost/studio/"
 # The shared licensing service (billing, trial, identity). The key is a secret below.
 LICENSING_URL = "https://licensed.wemiller.com"
 # The proxied name customers point their domain at (Cloudflare for SaaS), and the SaaS zone id.

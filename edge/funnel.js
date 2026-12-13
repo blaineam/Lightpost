@@ -43,7 +43,7 @@ export async function funnelRoute(request, env, url, now = Date.now(), fetch = g
   const lang = funnelLanguage(queryLang, request.headers.get('accept-language'));
   const limits = limitsFor(env, '');
   const facts = { monthly: env.PRICE_MONTHLY ?? '$5.99', yearly: env.PRICE_YEARLY ?? '$49.99', storage: gb(limits.storage), traffic: gb(limits.traffic), ...(await trialFacts(env, lang, now, fetch)) };
-  const html = funnelPage(page, lang, { facts, editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/', origin: url.origin, gate: signupMode(env) === 'open' ? '' : signupMode(env), explicitLang: Boolean(queryLang), contact: env.CONTACT_EMAIL ?? '' });
+  const html = funnelPage(page, lang, { facts, editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/studio/', origin: url.origin, gate: signupMode(env) === 'open' ? '' : signupMode(env), explicitLang: Boolean(queryLang), contact: env.CONTACT_EMAIL ?? '' });
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: { ...HEADERS, 'content-language': lang, vary: 'accept-language' } });
 }
 

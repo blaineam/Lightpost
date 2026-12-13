@@ -100,7 +100,7 @@ common sense requires. The terms say all this plainly and the sign-up shows it.
 
 ## Where it lives
 
-The editor lives at **`https://wemiller.com/tools/lightpost/`**, so the page origin is `https://wemiller.com`:
+The editor lives at **`https://wemiller.com/tools/lightpost/studio/`** (the page at `/tools/lightpost/` is the marketing page), so the page origin is `https://wemiller.com`:
 sign-in and the account API accept that origin (`ACCOUNT_ORIGINS=https://wemiller.com`), passkeys belong to
 `wemiller.com` (`RP_ID=wemiller.com`), and payment, identity-check and billing-portal return addresses are
 paths under `/tools/lightpost/`. The Hosted service itself (the Worker: account API, report page, fallback
