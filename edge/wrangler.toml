@@ -58,10 +58,13 @@ S3_REGION = "us-west-2"
 # Optional tuning (defaults are in the code): DOH_URL, RESERVED_DOMAINS, MAX_DOMAINS, STORAGE_LIMIT_BYTES,
 # TRAFFIC_LIMIT_BYTES, PUBLISH_RATE_PER_MINUTE, PROJECT_RATE_PER_MINUTE, DOMAIN_RATE_PER_MINUTE,
 # REPORT_RATE_PER_MINUTE, REPORT_RATE_PER_DAY, REPORT_HOST_PER_DAY, REPORT_GLOBAL_PER_HOUR (the report form's pacing), IDENTITY_REQUIRED (leave unset: sites cannot go live before identity is verified).
-# Mail for notices. Amazon SES (preferred): SES_REGION and NOTICE_MAIL_FROM here, SES_ACCESS_KEY_ID and
-# SES_SECRET_ACCESS_KEY as secrets. Or any provider that accepts one JSON request: NOTICE_MAIL_URL and NOTICE_MAIL_FROM
-# here, NOTICE_MAIL_KEY as a secret. SES wins when both are set. Without either, no email is sent.
-SES_REGION = "us-west-2"
+# Mail for notices, through an SMTP relay (the same Amazon SES SMTP login Shoutfetti uses): SMTP_HOST, SMTP_PORT (587 with
+# STARTTLS, or 465 with SMTP_SECURITY = "tls") and NOTICE_MAIL_FROM here; SMTP_USER and SMTP_PASSWORD as secrets. Or any provider
+# that accepts one JSON request: NOTICE_MAIL_URL and NOTICE_MAIL_FROM here, NOTICE_MAIL_KEY as a secret. SMTP wins when both are
+# set. Without either, no email is sent.
+SMTP_HOST = "REPLACE_SMTP_HOST"
+SMTP_PORT = "587"
+# SMTP_SECURITY = "starttls"
 # Shown on the terms page (each line is left out when empty). Fill these in before launch:
 # OPERATOR_NAME = "REPLACE_WHO_RUNS_THE_SERVICE"
 # CONTACT_EMAIL = "REPLACE_CONTACT_EMAIL"
@@ -78,8 +81,8 @@ NOTICE_MAIL_FROM = "Lightpost <notices@wemiller.com>"
 #   S3_KEY_ID, S3_SECRET  the storage access key pair
 #   CRYPT_KEY           from node scripts/crypt-key.mjs (rclone crypt key)
 #   CF_API_TOKEN        SSL and Certificates: edit, scoped to the SaaS zone only
-#   SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY  a least-privilege SES key (ses:SendEmail on the Lightpost sending identity only)
-#   NOTICE_MAIL_KEY     the key of a non-SES mail provider (only if used instead of SES)
+#   SMTP_USER, SMTP_PASSWORD  the SMTP login for the mail relay
+#   NOTICE_MAIL_KEY     the key of a JSON mail provider (only if used instead of SMTP)
 #   TURNSTILE_SECRET    the Turnstile widget's secret (only with TURNSTILE_SITE_KEY)
 
 # ---------------------------------------------------------------------------------------------------------

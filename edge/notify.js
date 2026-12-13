@@ -1,13 +1,13 @@
 // Email notices: an owner may add an address for notices, confirm it, and then hear by email about takedowns,
 // restores and domain problems. It is optional, used for nothing else, and removed whenever they ask.
 //
-// Mail goes out through Amazon SES (SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY, SES_REGION, NOTICE_MAIL_FROM: the SES v2 API,
-// signed in the Worker) or, without SES settings, any provider that accepts one JSON request: NOTICE_MAIL_URL,
+// Mail goes out through an SMTP relay such as Amazon SES (SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD,
+// NOTICE_MAIL_FROM; edge/smtp.js) or, without SMTP settings, any provider that accepts one JSON request: NOTICE_MAIL_URL,
 // NOTICE_MAIL_KEY (a bearer key) and NOTICE_MAIL_FROM. Nothing is sent without those, and a notice that cannot be sent is kept and tried again each day
 // for two weeks. A notice says what happened and where to look; it never carries a report's contents or who made it.
 
 import { limited } from './accounts.js';
-import { signV4 } from './s3.js';
+import { sendSmtp } from './smtp.js';
 import { noticeMail } from '../engine/notice-mail.js';
 import { base64url, sha256 } from './worker.js';
 
@@ -15,26 +15,19 @@ const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const BATCH = 50;
 const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.]{2,63}$/;
 const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const sesReady = (env) => Boolean(env.SES_ACCESS_KEY_ID && env.SES_SECRET_ACCESS_KEY && /^[a-z]{2}(-[a-z]+)+-\d$/.test(env.SES_REGION ?? '') && env.NOTICE_MAIL_FROM);
-const mailReady = (env) => sesReady(env) || Boolean(env.NOTICE_MAIL_URL && env.NOTICE_MAIL_KEY && env.NOTICE_MAIL_FROM);
-
-/** One message through the SES v2 API, signed with the Worker's own SigV4. */
-async function sesSend(env, to, subject, text, fetch) {
-  const url = `https://email.${env.SES_REGION}.amazonaws.com/v2/email/outbound-emails`;
-  const body = JSON.stringify({ FromEmailAddress: env.NOTICE_MAIL_FROM, Destination: { ToAddresses: [to] }, Content: { Simple: { Subject: { Data: subject, Charset: 'UTF-8' }, Body: { Text: { Data: text, Charset: 'UTF-8' } } } } });
-  const payloadHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const amzDate = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const headers = { host: new URL(url).host, 'content-type': 'application/json', 'x-amz-date': amzDate };
-  const authorization = await signV4({ method: 'POST', url, headers, payloadHash, accessKey: env.SES_ACCESS_KEY_ID, secretKey: env.SES_SECRET_ACCESS_KEY, region: env.SES_REGION, service: 'ses', amzDate });
-  return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-amz-date': amzDate, authorization }, body });
-}
+const smtpReady = (env) => Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.NOTICE_MAIL_FROM);
+const mailReady = (env) => smtpReady(env) || Boolean(env.NOTICE_MAIL_URL && env.NOTICE_MAIL_KEY && env.NOTICE_MAIL_FROM);
 const editorUrl = (env) => env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/';
 
 /** 'ok', 'unconfigured' or 'failed'. */
-export async function sendMail(env, to, subject, text, fetch = globalThis.fetch) {
+export async function sendMail(env, to, subject, text, fetch = globalThis.fetch, smtp = sendSmtp) {
   if (!mailReady(env)) return 'unconfigured';
   try {
-    const res = sesReady(env) ? await sesSend(env, to, subject, text, fetch) : await fetch(env.NOTICE_MAIL_URL, { method: 'POST', headers: { authorization: `Bearer ${env.NOTICE_MAIL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.NOTICE_MAIL_FROM, to, subject, text }) });
+    if (smtpReady(env)) {
+      await smtp({ host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, security: env.SMTP_SECURITY === 'tls' ? 'tls' : 'starttls', user: env.SMTP_USER, password: env.SMTP_PASSWORD }, { from: env.NOTICE_MAIL_FROM, to, subject, text });
+      return 'ok';
+    }
+    const res = await fetch(env.NOTICE_MAIL_URL, { method: 'POST', headers: { authorization: `Bearer ${env.NOTICE_MAIL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.NOTICE_MAIL_FROM, to, subject, text }) });
     return res.ok ? 'ok' : 'failed';
   } catch { return 'failed'; }
 }
