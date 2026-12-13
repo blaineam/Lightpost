@@ -2,6 +2,7 @@
 
 ## Paid options: proposal, hosted design, and the optional-support note
 
+- Notice mail can go through Amazon SES: `edge/notify.js` signs the SES v2 send request itself (`SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `SES_REGION`, `NOTICE_MAIL_FROM`) and falls back to the generic bearer-key provider when SES is not set. `tests/unit/ses-mail.test.js` pins the endpoint, signature scope and request shape.
 - `scripts/hosted-secrets.mjs` makes the platform key and the storage-encryption key as 0600 files and sets `PLATFORM_KEY_HASH` and `CRYPT_KEY` on the Worker without printing them (`--dry-run` shows names and sizes only; existing files are never replaced). `docs/pro/DEPLOY.md` now spells out the Cloudflare token, the platform domain and Cloudflare for SaaS records, notice mail options, and the go-live path without a separate staging copy.
 - The production control database `lightpost-control` now exists in the account and its id is in `edge/wrangler.toml`; its migrations are not applied and nothing is deployed. `docs/pro/DEPLOY.md` lists what is still open.
 - `docs/pro/HOSTED.md` settles that the only paid offering is Lightpost Hosted (the whole Helper stays free), with domains sold separately by the year, sign-up and identity verification, allowed content and takedown; nothing is billed yet. `docs/pro/ARCHITECTURE.md` designs the hosted edition (tenants, passkeys, multi-tenant edge, publish, domains, quotas, isolation tests, signed audit trail).

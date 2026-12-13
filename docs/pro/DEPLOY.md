@@ -81,9 +81,6 @@ One new domain is enough for both the platform and the SaaS zone (call it `examp
 
 ## Notice mail
 
-Any provider that takes one authenticated JSON POST works (`NOTICE_MAIL_URL`, `NOTICE_MAIL_KEY` as a bearer key, `NOTICE_MAIL_FROM`); the Worker only checks that the answer is a success. Two that fit exactly:
+Amazon SES, signed by the Worker itself (SES v2 `outbound-emails`, no library). Settings: `SES_REGION` and `NOTICE_MAIL_FROM` in `wrangler.toml`; `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY` as secrets. Make the key its own IAM user whose only permission is `ses:SendEmail` on the Lightpost sending identity (not account-wide, not shared with another app), so a leak can send as Lightpost only. Verify the sending domain in SES with Easy DKIM (three CNAME records at the DNS host), plus a custom MAIL FROM subdomain if you want SPF to align, and a DMARC TXT record. The account must be out of the SES sandbox to mail unverified addresses. `NOTICE_MAIL_FROM` looks like `Lightpost <notices@example-sites.com>` and must be on the verified identity.
 
-- **Cloudflare Email Service** (already your DNS and account; check current terms before relying on this): `NOTICE_MAIL_URL = https://api.cloudflare.com/client/v4/accounts/<account id>/email/sending/send`, key = an API token with **Email Sending: Edit**, scoped to the account. Sending to anyone needs Workers Paid; 3,000 emails a month are included at the time of writing. Onboard the sending domain under Compute, Email Service, Email Sending (it adds the SPF, DKIM and DMARC records on a `cf-bounce` subdomain for you).
-- **Resend** (works on any plan): `NOTICE_MAIL_URL = https://api.resend.com/emails`, key = a Resend API key with sending access to one domain; the free tier is a few thousand emails a month. Add its SPF and DKIM records at the DNS host.
-
-Notices are rare (a report, a takedown, a counter-notice), so either is far below any limit. `NOTICE_MAIL_FROM` looks like `Lightpost <notices@example-sites.com>` and must be on the onboarded domain.
+Without SES settings the Worker falls back to any provider that takes one bearer-authenticated JSON POST (`NOTICE_MAIL_URL`, `NOTICE_MAIL_KEY`, `NOTICE_MAIL_FROM`; Cloudflare Email Service and Resend both fit). SES wins when both are set. Notices are rare (a report, a takedown, a counter-notice).
