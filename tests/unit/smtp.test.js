@@ -51,7 +51,7 @@ function tlsServer(rules = {}) {
   const connect = async (options, settings) => {
     log.connects.push({ options, settings });
     first.say('220 hello\r\n');
-    return { readable: first.readable, writable: first.writable, close: async () => { log.closed = true; }, startTls: () => { log.startTls++; tls = true; return pair(); } };
+    return { readable: first.readable, writable: first.writable, close: async () => { log.closed = true; }, startTls: () => { log.startTls++; tls = true; return { ...pair(), close: async () => { log.closed = true; } }; } };
   };
   return { connect, log };
 }
@@ -164,4 +164,35 @@ test('the mail test route needs the platform key', async () => {
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const res = await hosted.fetch(new Request('https://p.example/platform/mail-test', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: '{"to":"me@example.com"}' }), { PLATFORM_HOST: 'p.example', PLATFORM_KEY_HASH: hash, CONTROL: { prepare: () => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }), run: async () => ({}) }), first: async () => null, all: async () => ({ results: [] }) }) } }, {});
   assert.deepEqual(await res.json(), { result: 'unconfigured' });
+});
+
+import { safeError } from '../../edge/smtp.js';
+
+test('a failure that is not a server reply says where it happened, and the detail never holds the login', async () => {
+  const creds = { user: 'AKIAUSER', password: 'p@ss/word+1' };
+  const config = { ...CONFIG, ...creds };
+  // The connection cannot even be made.
+  await assert.rejects(sendSmtp(config, MAIL, { connect: async () => { throw Object.assign(new Error('Network connection lost'), { name: 'TypeError' }); } }), (e) => e.phase === 'connect' && e.message === 'Network connection lost');
+  // The upgrade to TLS fails.
+  const server = tlsServer();
+  const failTls = async (...args) => { const socket = await server.connect(...args); return { ...socket, startTls: () => { throw new Error('startTls refused: AKIAUSER'); } }; };
+  await assert.rejects(sendSmtp(config, MAIL, { connect: failTls }), (e) => e.phase === 'tls' && /startTls refused/.test(e.message));
+  const text = safeError(new Error(`bad login ${creds.user} ${creds.password} ${Buffer.from(creds.password).toString('base64')}\r\nnext`), [creds.user, creds.password]);
+  assert.ok(!/AKIAUSER|p@ss|cEBzcy93b3JkKzE/.test(text));
+  assert.match(text, /^Error: bad login \*\*\* \*\*\* \*\*\* next$/);
+  assert.equal(safeError('plain string').startsWith('Error: plain string'), true);
+  assert.equal(safeError(new Error('x'.repeat(500))).length, 200);
+  assert.equal(safeError(undefined).startsWith('Error:'), true);
+});
+
+test('the mail test reports the phase and a sanitized detail for an exception, and only the reply code for a refusal', async () => {
+  const env = { ...SMTP_ENV, SMTP_USER: 'AKIAUSER', SMTP_PASSWORD: 'secret-pass' };
+  const boom = Object.assign(new Error('Connection failed for AKIAUSER secret-pass'), { name: 'TypeError', phase: 'tls' });
+  const out = await (await mailTest(post({ to: 'me@example.com' }), env, async () => { throw boom; })).json();
+  assert.deepEqual([out.reason, out.phase], ['smtp_error', 'tls']);
+  assert.equal(out.detail, 'TypeError: Connection failed for *** ***');
+  const refused = await (await mailTest(post({ to: 'me@example.com' }), env, async () => { throw Object.assign(new Error('smtp_535'), { phase: 'auth' }); })).json();
+  assert.deepEqual([refused.reason, refused.phase, refused.detail], ['smtp_535', 'auth', undefined]);
+  const bare = await (await mailTest(post({ to: 'me@example.com' }), env, async () => { throw 'string'; })).json();
+  assert.equal(bare.phase, 'unknown');
 });

@@ -27,6 +27,14 @@ export function buildMessage({ from, to, subject, text, date = new Date(), id = 
     'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', body, ''].join('\r\n');
 }
 
+/** What went wrong, safe to show: name and message, shortened, with the login and anything derived from it blanked out. */
+export function safeError(error, secrets = []) {
+  const hidden = secrets.flatMap((v) => (v ? [String(v), b64(String(v))] : []));
+  let text = `${error?.name ?? 'Error'}: ${error?.message ?? error}`.replace(/[\r\n]+/g, ' ');
+  for (const secret of hidden) text = text.split(secret).join('***');
+  return text.slice(0, 200);
+}
+
 export async function defaultConnect(options, settings) {
   return (await import('cloudflare:sockets')).connect(options, settings);
 }
@@ -36,9 +44,10 @@ export async function defaultConnect(options, settings) {
  * Resolves on acceptance; throws with the server's reply code (never the credentials) otherwise.
  */
 export async function sendSmtp(config, { from, to, subject, text }, { connect = defaultConnect, timeoutMs = 20000, now } = {}) {
-  const socket = await connect({ hostname: config.host, port: Number(config.port) }, { secureTransport: config.security === 'tls' ? 'on' : 'starttls', allowHalfOpen: false });
-  let reader = socket.readable.getReader();
-  let writer = socket.writable.getWriter();
+  let phase = 'connect';
+  let socket;
+  let reader;
+  let writer;
   let buffer = '';
   let timer;
   const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('smtp_timeout')), timeoutMs); });
@@ -56,7 +65,8 @@ export async function sendSmtp(config, { from, to, subject, text }, { connect = 
       buffer += decoder.decode(value, { stream: true });
     }
   }
-  async function step(command, expect) {
+  async function step(command, expect, at) {
+    phase = at;
     if (command !== null) await writer.write(encoder.encode(`${command}\r\n`));
     const got = await reply();
     if (!expect.includes(got.code)) throw new Error(`smtp_${got.code}`);
@@ -64,29 +74,39 @@ export async function sendSmtp(config, { from, to, subject, text }, { connect = 
   }
 
   const run = async () => {
-    await step(null, [220]);
-    await step('EHLO lightpost.local', [250]);
+    socket = await connect({ hostname: config.host, port: Number(config.port) }, { secureTransport: config.security === 'tls' ? 'on' : 'starttls', allowHalfOpen: false });
+    phase = 'streams';
+    reader = socket.readable.getReader();
+    writer = socket.writable.getWriter();
+    await step(null, [220], 'greeting');
+    await step('EHLO lightpost.local', [250], 'ehlo');
     if (config.security !== 'tls') {
-      await step('STARTTLS', [220]);
-      const secure = socket.startTls();
+      await step('STARTTLS', [220], 'starttls');
+      phase = 'tls';
+      // The plain streams must be unlocked before the connection is upgraded; the upgraded socket has fresh ones.
       writer.releaseLock();
       reader.releaseLock();
-      reader = secure.readable.getReader();
-      writer = secure.writable.getWriter();
+      socket = socket.startTls();
+      reader = socket.readable.getReader();
+      writer = socket.writable.getWriter();
       buffer = '';
-      await step('EHLO lightpost.local', [250]);
+      await step('EHLO lightpost.local', [250], 'ehlo_tls');
     }
-    await step(`AUTH PLAIN ${b64(`\0${config.user}\0${config.password}`)}`, [235]);
-    await step(`MAIL FROM:<${bareAddress(from)}>`, [250]);
-    await step(`RCPT TO:<${clean(to)}>`, [250, 251]);
-    await step('DATA', [354]);
-    await step(buildMessage({ from, to, subject, text, date: now }) + '.', [250]);
+    await step(`AUTH PLAIN ${b64(`\0${config.user}\0${config.password}`)}`, [235], 'auth');
+    await step(`MAIL FROM:<${bareAddress(from)}>`, [250], 'mail_from');
+    await step(`RCPT TO:<${clean(to)}>`, [250, 251], 'rcpt');
+    await step('DATA', [354], 'data');
+    await step(buildMessage({ from, to, subject, text, date: now }) + '.', [250], 'data_end');
     await writer.write(encoder.encode('QUIT\r\n')).catch(() => {});
   };
   try {
     await Promise.race([run(), deadline]);
+  } catch (error) {
+    // A failure that is not the server's reply says where in the conversation it happened.
+    if (error && typeof error === 'object') error.phase = phase;
+    throw error;
   } finally {
     clearTimeout(timer);
-    await socket.close?.().catch(() => {});
+    await socket?.close?.().catch(() => {});
   }
 }

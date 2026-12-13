@@ -7,7 +7,7 @@
 // for two weeks. A notice says what happened and where to look; it never carries a report's contents or who made it.
 
 import { limited } from './accounts.js';
-import { sendSmtp } from './smtp.js';
+import { safeError, sendSmtp } from './smtp.js';
 import { noticeMail } from '../engine/notice-mail.js';
 import { base64url, sha256 } from './worker.js';
 
@@ -114,6 +114,7 @@ export async function mailTest(request, env, smtp = sendSmtp, fetch = globalThis
     await smtp({ host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, security: env.SMTP_SECURITY === 'tls' ? 'tls' : 'starttls', user: env.SMTP_USER, password: env.SMTP_PASSWORD }, { from: env.NOTICE_MAIL_FROM, to, subject, text });
     return json(200, { via: 'smtp', result: 'ok', from: env.NOTICE_MAIL_FROM });
   } catch (error) {
-    return json(200, { via: 'smtp', result: 'failed', reason: /^smtp_[a-z0-9]+$/.test(error.message) ? error.message : 'smtp_error', from: env.NOTICE_MAIL_FROM });
+    const reply = /^smtp_[a-z0-9]+$/.test(error?.message);
+    return json(200, { via: 'smtp', result: 'failed', reason: reply ? error.message : 'smtp_error', phase: error?.phase ?? 'unknown', ...(!reply && { detail: safeError(error, [env.SMTP_USER, env.SMTP_PASSWORD]) }), from: env.NOTICE_MAIL_FROM });
   }
 }
