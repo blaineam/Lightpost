@@ -309,9 +309,12 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.
       if ((await entitlement(env, user, now, options.fetch)).active) return json(409, { error: 'already_subscribed' });
       const cancel = body.cancel_url ? String(body.cancel_url) : back;
-      // A plan with a verification fee is shown to the customer in plain words on the checkout page itself.
+      // A plan with a verification fee is shown to the customer in plain words on Lightpost's own page before
+      // they are sent to pay (Stripe's page cannot carry it under Managed Payments): checkout waits until the
+      // page says it showed the note, and the note is handed back so it can.
       const trial = await planTrial(env, body.plan, options.fetch);
       const disclosure = trial ? verificationNote(body.lang, trial) : undefined;
+      if (trial && body.accepted !== true) return json(400, { error: 'terms_required', fee: trial, note: disclosure, domain: domainNote(body.lang), support: supportNote(body.lang) });
       return json(200, await checkout(env, user, body.plan, { success: back, cancel }, now, options.fetch, disclosure));
     }
     if (post && path === '/account/sites') {

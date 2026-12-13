@@ -407,7 +407,7 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     assert.equal((await w.call('/account/sites', { token: t, body: { name: 'x' } })).status, 402);
     assert.equal((await w.CONTROL.prepare('SELECT count(*) AS n FROM sites').first()).n, 0);
     // Checkout is the Licensing service's hosted page, for this user's own account, returning to the editor.
-    const co = await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly', return_url: `${ORIGIN}/done` } });
+    const co = await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly', accepted: true, return_url: `${ORIGIN}/done` } });
     assert.equal(co.status, 200);
     assert.equal((await co.json()).url, 'https://checkout.example/acct_1/hosted-yearly');
     const sent = w.licensing.calls.find((c) => c.path === '/v1/checkout');
@@ -417,12 +417,12 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     assert.ok(w.licensing.calls.every((c) => c.auth === 'Bearer svc-key'));
     assert.equal(w.licensing.accounts.get('acct_1'), me.body.user_id); // an opaque id, nothing personal
     // One account per user, created once; another user gets their own.
-    await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } });
+    await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly', accepted: true } });
     assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/accounts').length, 2);
     // Bad plans, and return pages that are not the editor's, are refused before anything is asked of Stripe.
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'lifetime' } })).status, 400);
-    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', return_url: 'https://evil.example/x' } })).status, 400);
-    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', return_url: 'not a url' } })).status, 400);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, return_url: 'https://evil.example/x' } })).status, 400);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, return_url: 'not a url' } })).status, 400);
     // No portal until they have paid; the service's own reason is passed on.
     const early = await w.call('/account/billing/portal', { token: t, body: { return_url: `${ORIGIN}/me` } });
     assert.equal(early.status, 409);
@@ -551,6 +551,13 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.match(terms.note, /7 Tagen/);
     assert.match(terms.support, /24/);
     assert.match(terms.domain, /Domain/);
+    // Checkout is refused until the page has shown the fee and trial note and says so: the note is returned to be shown.
+    const unshown = await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', lang: 'de' } });
+    assert.equal(unshown.status, 400);
+    const unshownBody = await unshown.json();
+    assert.equal(unshownBody.error, 'terms_required');
+    assert.match(unshownBody.note, /2,00/);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: 'yes' } })).status, 400);
     assert.match((await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json()).note, /\$2\.00 verification fee/);
     assert.equal((await w.call('/account/billing/terms?plan=lifetime', { method: 'GET', token: t })).status, 400);
     // A plan with no fee in the catalog claims none, and its checkout carries no disclosure.
@@ -558,11 +565,11 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     const none = await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json();
     assert.equal(none.fee, null);
     assert.equal(none.note, undefined);
-    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly' } })).status, 200);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true } })).status, 200);
     assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').at(-1).body.disclosure, undefined);
     w.licensing.trial = { days: 7, fee_cents: 200, currency: 'USD' };
     // Checkout starts once. The service puts the card on file and charges the fee; the trial then shows here.
-    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', lang: 'de' } })).status, 200);
+    assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, lang: 'de' } })).status, 200);
     assert.match(w.licensing.calls.filter((c) => c.path === '/v1/checkout').at(-1).body.disclosure, /2,00/);
     w.licensing.trialing.add('acct_1');
     let state = await billing();
@@ -570,7 +577,7 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.equal(state.active, true);
     assert.equal(state.can_publish, false); // card and fee are not identity
     // A second checkout (a double click, a retry, another tab) is refused, so the fee is never charged twice.
-    for (let i = 0; i < 3; i += 1) assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly' } })).status, 409);
+    for (let i = 0; i < 3; i += 1) assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'yearly', accepted: true } })).status, 409);
     assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').length, 2); // none, then the one real checkout
     // During the window the owner can build and save, but not publish.
     const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
@@ -594,7 +601,7 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.equal((await put()).status, 201);
     // Cancelled during the window instead (a second person): nothing goes live and the sites go offline.
     const other = await w.signUp(await authenticator(), '17.0.0.2');
-    await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } });
+    await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly', accepted: true } });
     w.licensing.trialing.add('acct_2');
     const id2 = (await (await w.call('/account/sites', { token: other.body.session, body: {} })).json()).site_id;
     w.licensing.trialing.delete('acct_2'); // cancelled, or the window ended unverified: the service ends the entitlement
@@ -602,7 +609,7 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.equal(after.active, false);
     assert.equal((await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id2).first()).status, 'lapsed');
     // And they may start again: a fresh checkout is allowed once the entitlement is over.
-    assert.equal((await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly' } })).status, 200);
+    assert.equal((await w.call('/account/billing/checkout', { token: other.body.session, body: { plan: 'monthly', accepted: true } })).status, 200);
   } finally { w.restore(); }
 });
 
