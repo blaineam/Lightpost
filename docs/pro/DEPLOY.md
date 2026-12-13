@@ -83,4 +83,6 @@ One new domain is enough for both the platform and the SaaS zone (call it `examp
 
 An SMTP relay, spoken by the Worker itself (`edge/smtp.js`, over `cloudflare:sockets`; STARTTLS on 587 or implicit TLS on 465, AUTH PLAIN). No IAM user or API key is involved: it uses an ordinary SMTP login, the same kind Amazon SES gives for SMTP. Settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` (only for implicit TLS: `tls`) and `NOTICE_MAIL_FROM` in `wrangler.toml`; `SMTP_USER` and `SMTP_PASSWORD` as secrets. Notices are sent from `notices@wemiller.com`, a domain SES already sends from. Outbound port 25 is blocked on Workers; 587 and 465 work.
 
+After the secrets are set and the Worker is deployed, check the sender with one message: `curl -sS -X POST https://<PLATFORM_HOST>/platform/mail-test -H "authorization: Bearer $(cat ~/.licensing-live/lightpost-platform-key)" -d '{"to":"you@example.com"}'`. It answers `ok`, or `failed` with the server's reply code (for example `smtp_554` when the relay refuses that sender address); it never returns a credential.
+
 Without SMTP settings the Worker falls back to any provider that takes one bearer-authenticated JSON POST (`NOTICE_MAIL_URL`, `NOTICE_MAIL_KEY`, `NOTICE_MAIL_FROM`). SMTP wins when both are set. Notices are rare (a report, a takedown, a counter-notice).

@@ -130,3 +130,38 @@ test('without SMTP settings the JSON provider still works', async () => {
 test('the real connector is the Workers socket module (not present under Node, so it fails here rather than silently)', async () => {
   await assert.rejects(defaultConnect({ hostname: 'h', port: 587 }, {}), /cloudflare:/);
 });
+
+import { mailTest } from '../../edge/notify.js';
+import hosted from '../../edge/hosted.js';
+
+const post = (body) => new Request('https://p.example/platform/mail-test', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
+const SMTP_ENV = { SMTP_HOST: 'h.example', SMTP_USER: 'u', SMTP_PASSWORD: 'secret-pass', NOTICE_MAIL_FROM: 'Lightpost <notices@example.org>' };
+
+test('the mail test sends one message, names the sender, and reports a refusal by its code without any credential', async () => {
+  const sent = [];
+  const ok = await (await mailTest(post({ to: 'me@example.com' }), SMTP_ENV, async (c, m) => { sent.push(m); })).json();
+  assert.deepEqual(ok, { via: 'smtp', result: 'ok', from: 'Lightpost <notices@example.org>' });
+  assert.equal(sent.length, 1);
+  const refused = await (await mailTest(post({ to: 'me@example.com' }), SMTP_ENV, async () => { throw new Error('smtp_554'); })).json();
+  assert.deepEqual([refused.result, refused.reason], ['failed', 'smtp_554']);
+  const odd = await (await mailTest(post({ to: 'me@example.com' }), SMTP_ENV, async () => { throw new Error('connect to h.example failed secret-pass'); })).json();
+  assert.equal(odd.reason, 'smtp_error');
+  assert.ok(!JSON.stringify([ok, refused, odd]).includes('secret-pass'));
+});
+
+test('the mail test checks the address, says when mail is off, and also covers the JSON provider', async () => {
+  assert.equal((await mailTest(post({ to: 'nope' }), SMTP_ENV)).status, 400);
+  assert.equal((await mailTest(post('not json'), SMTP_ENV)).status, 400);
+  assert.deepEqual(await (await mailTest(post({ to: 'me@example.com' }), {})).json(), { result: 'unconfigured' });
+  const env = { NOTICE_MAIL_URL: 'https://mail.example/send', NOTICE_MAIL_KEY: 'k', NOTICE_MAIL_FROM: 'f@example.org' };
+  assert.deepEqual(await (await mailTest(post({ to: 'me@example.com' }), env, undefined, async () => new Response('{}'))).json(), { via: 'json', result: 'ok' });
+});
+
+test('the mail test route needs the platform key', async () => {
+  const noKey = await hosted.fetch(new Request('https://p.example/platform/mail-test', { method: 'POST', body: '{"to":"me@example.com"}' }), { PLATFORM_HOST: 'p.example', PLATFORM_KEY_HASH: 'x'.repeat(64) }, {});
+  assert.equal(noKey.status, 401);
+  const key = 'k'.repeat(30);
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const res = await hosted.fetch(new Request('https://p.example/platform/mail-test', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: '{"to":"me@example.com"}' }), { PLATFORM_HOST: 'p.example', PLATFORM_KEY_HASH: hash, CONTROL: { prepare: () => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }), run: async () => ({}) }), first: async () => null, all: async () => ({ results: [] }) }) } }, {});
+  assert.deepEqual(await res.json(), { result: 'unconfigured' });
+});

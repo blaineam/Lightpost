@@ -96,3 +96,24 @@ export async function emailRoutes(request, env, user, now, fetch = globalThis.fe
   if ((await sendMail(env, email, subject, text, fetch)) !== 'ok') return json(502, { error: 'mail_failed' });
   return json(202, { email: masked(email), verified: false });
 }
+
+/**
+ * POST /platform/mail-test { to } (platform key only): sends ONE test message with the Worker's own mail settings and says
+ * how it went, with the server's reply code on a refusal (never a credential). For checking the sender address after setup.
+ */
+export async function mailTest(request, env, smtp = sendSmtp, fetch = globalThis.fetch) {
+  let body = {};
+  try { body = await request.json(); } catch { /* empty */ }
+  const to = String(body?.to ?? '').trim();
+  if (!EMAIL.test(to)) return json(400, { error: 'invalid_address' });
+  if (!mailReady(env)) return json(200, { result: 'unconfigured' });
+  const subject = 'Lightpost mail test';
+  const text = 'This is a test message from the Lightpost Hosted service. Nothing to do.';
+  if (!smtpReady(env)) return json(200, { via: 'json', result: await sendMail(env, to, subject, text, fetch) });
+  try {
+    await smtp({ host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, security: env.SMTP_SECURITY === 'tls' ? 'tls' : 'starttls', user: env.SMTP_USER, password: env.SMTP_PASSWORD }, { from: env.NOTICE_MAIL_FROM, to, subject, text });
+    return json(200, { via: 'smtp', result: 'ok', from: env.NOTICE_MAIL_FROM });
+  } catch (error) {
+    return json(200, { via: 'smtp', result: 'failed', reason: /^smtp_[a-z0-9]+$/.test(error.message) ? error.message : 'smtp_error', from: env.NOTICE_MAIL_FROM });
+  }
+}

@@ -2,6 +2,7 @@
 
 ## Paid options: proposal, hosted design, and the optional-support note
 
+- `POST /platform/mail-test` (platform key only) sends one test message with the Worker's own mail settings and reports ok or the relay's reply code, so a refused sender address shows up at setup, not at the first takedown.
 - Notice mail goes out over SMTP (`edge/smtp.js`, a small client on `cloudflare:sockets`: STARTTLS or TLS, AUTH PLAIN, UTF-8 safe headers and body), so the same SES SMTP login another app uses works with no IAM setup; the bearer-key JSON provider remains the fallback. `tests/unit/smtp.test.js` runs the whole conversation against a scripted fake server.
 - `scripts/hosted-secrets.mjs` makes the platform key and the storage-encryption key as 0600 files and sets `PLATFORM_KEY_HASH` and `CRYPT_KEY` on the Worker without printing them (`--dry-run` shows names and sizes only; existing files are never replaced). `docs/pro/DEPLOY.md` now spells out the Cloudflare token, the platform domain and Cloudflare for SaaS records, notice mail options, and the go-live path without a separate staging copy.
 - The production control database `lightpost-control` now exists in the account and its id is in `edge/wrangler.toml`; its migrations are not applied and nothing is deployed. `docs/pro/DEPLOY.md` lists what is still open.

@@ -62,7 +62,7 @@ S3_REGION = "us-west-2"
 # STARTTLS, or 465 with SMTP_SECURITY = "tls") and NOTICE_MAIL_FROM here; SMTP_USER and SMTP_PASSWORD as secrets. Or any provider
 # that accepts one JSON request: NOTICE_MAIL_URL and NOTICE_MAIL_FROM here, NOTICE_MAIL_KEY as a secret. SMTP wins when both are
 # set. Without either, no email is sent.
-SMTP_HOST = "REPLACE_SMTP_HOST"
+SMTP_HOST = "evanxcdm4t8q.fips.qbns.mail-manager-smtp.amazonaws.com"
 SMTP_PORT = "587"
 # SMTP_SECURITY = "starttls"
 # Shown on the terms page (each line is left out when empty). Fill these in before launch:

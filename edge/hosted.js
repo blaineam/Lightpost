@@ -18,7 +18,7 @@ import { account } from './accounts.js';
 import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
 import { termsRoute } from './legal.js';
-import { confirmEmail, deliverNotices } from './notify.js';
+import { confirmEmail, deliverNotices, mailTest } from './notify.js';
 import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
@@ -93,6 +93,7 @@ async function platform(request, env, url) {
   const key = /^Bearer (\S{20,200})$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
   const good = Boolean(env.PLATFORM_KEY_HASH) && (await sha256(key)) === env.PLATFORM_KEY_HASH;
   if (!good) return json(401, { error: 'unauthorized' });
+  if (url.pathname === '/platform/mail-test' && request.method === 'POST') return mailTest(request, env);
   const made = await provision(request, env, url);
   if (made) return made;
   const moderated = await moderation(request, env, url);
