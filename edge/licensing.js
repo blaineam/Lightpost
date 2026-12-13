@@ -1,4 +1,4 @@
-// Lightpost Hosted billing, through the shared Licensing service (the same one Shoutfetti uses).
+// Lightpost Hosted billing, through the shared Licensing service (a shared service).
 //
 // The Licensing service holds the Stripe keys, takes the webhooks and is the one place that knows who
 // has paid (Stripe Managed Payments there makes Stripe the seller of record for tax). This Worker holds

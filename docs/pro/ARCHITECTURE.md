@@ -79,7 +79,7 @@ rejects them).
 
 ## 4. Billing, identity and quotas
 
-Built (`edge/licensing.js`, routes in `edge/accounts.js`): billing goes through the shared Licensing service, the same one Shoutfetti uses. That service holds the Stripe keys, takes the webhooks, and Stripe Managed Payments there makes Stripe the seller of record for tax. This Worker holds no payment key and no webhook (`LICENSING_URL`, `LICENSING_KEY`).
+Built (`edge/licensing.js`, routes in `edge/accounts.js`): billing goes through the shared Licensing service, which other apps share. That service holds the Stripe keys, takes the webhooks, and Stripe Managed Payments there makes Stripe the seller of record for tax. This Worker holds no payment key and no webhook (`LICENSING_URL`, `LICENSING_KEY`).
 
 - `GET /account/billing`: what the account is entitled to (active, plan, until, renews). `POST /account/billing/checkout` (`plan`: monthly or yearly) returns the Licensing service's checkout page; `POST /account/billing/portal` its customer portal. Return pages must be the editor's own origins.
 - A site exists only for an account that has paid: `POST /account/sites` asks the service fresh, then creates the site (up to 3 per account). Signing up with a passkey is free and creates nothing else.
