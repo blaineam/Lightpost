@@ -10,6 +10,7 @@
 // lightpost.wemiller.com) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
 
 import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
+import { domainNote } from '../engine/domain-note.js';
 import { supportNote } from '../engine/support-note.js';
 import { verificationNote } from '../engine/verification-note.js';
 import { domainRoutes } from './domains.js';
@@ -291,7 +292,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       const plan = params.get('plan') ?? 'monthly';
       if (!Object.hasOwn(PLANS, plan)) return json(400, { error: 'invalid_plan' });
       const trial = await planTrial(env, plan, options.fetch);
-      return json(200, { fee: trial, ...(trial && { note: verificationNote(params.get('lang'), trial) }), support: supportNote(params.get('lang')) });
+      return json(200, { fee: trial, ...(trial && { note: verificationNote(params.get('lang'), trial) }), domain: domainNote(params.get('lang')), support: supportNote(params.get('lang')) });
     }
     if (post && /^\/account\/billing\/(checkout|portal|identity)$/.test(path)) {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
