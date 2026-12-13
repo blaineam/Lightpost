@@ -67,17 +67,32 @@ A staging Worker would need its own zone for customers' hostnames, its own datab
 
 ## The Cloudflare token
 
-The Worker only calls the custom hostnames API on the SaaS zone. Make one token: Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. Permission: Zone, **SSL and Certificates**, **Edit**. Zone Resources: Include, Specific zone, the SaaS zone only. No DNS permission is needed by the Worker (the fallback origin record and the route are made once, by hand). Optionally set a client IP filter and a TTL. Keep it in `~/.licensing-live/lightpost-cf-api-token`, then `tr -d '\r\n' < ~/.licensing-live/lightpost-cf-api-token | CLOUDFLARE_ACCOUNT_ID=<id> wrangler secret put CF_API_TOKEN -c edge/wrangler.toml --env=""`.
+The Worker only calls the custom hostnames API on the SaaS zone. Make one token: Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. Permission: Zone, **SSL and Certificates**, **Edit**. Zone Resources: Include, Specific zone, `wemiller.com` only. No DNS permission is needed by the Worker (the fallback origin record and the route are made once, by hand). Optionally set a client IP filter and a TTL. Keep it in `~/.licensing-live/lightpost-cf-api-token`, then `tr -d '\r\n' < ~/.licensing-live/lightpost-cf-api-token | CLOUDFLARE_ACCOUNT_ID=<id> wrangler secret put CF_API_TOKEN -c edge/wrangler.toml --env=""`.
 
 ## The platform domain and Cloudflare for SaaS
 
-One new domain is enough for both the platform and the SaaS zone (call it `example-sites.com` here). Pick something short and neutral, on a TLD Cloudflare Registrar sells at cost; it is never shown as a customer's address, only as the CNAME target and the platform host. Then, on that zone:
+Cloudflare for SaaS is enabled on the `wemiller.com` zone itself. That is safe only with the exclusion routes below, and the Worker also passes any other `wemiller.com` name straight to its normal origin (`OWN_ZONE`), so a mistaken route cannot take the main website down.
 
-1. Add the zone to Cloudflare (Free plan) and turn on Cloudflare for SaaS (SSL/TLS, Custom Hostnames, Enable; it needs a payment method on the account).
-2. DNS: `AAAA fallback 100::` (Proxied; an originless record, because the Worker is the origin) and `CNAME sites fallback` (Proxied). `sites.example-sites.com` is `CNAME_TARGET`.
-3. SSL/TLS, Custom Hostnames: set the **Fallback Origin** to `fallback.example-sites.com` and wait for Active.
-4. Workers Routes: `*/*` to `lightpost-hosted` (this zone only; the Worker serves its own platform host and everything else by hostname). The `routes` block in `wrangler.toml` states the same.
-5. The platform host (`PLATFORM_HOST`) is a name on the same zone, such as `api.example-sites.com` (proxied, any record, it is caught by the route). Copy the zone id (zone Overview, right side) into `CF_ZONE_ID`.
+**DNS records** (zone `wemiller.com`, all Proxied):
+1. `AAAA  fallback  100::` (an originless record: the Worker is the origin)
+2. `CNAME sites  fallback.wemiller.com`
+3. `AAAA  lightpost  100::` (the platform host and the public pages)
+
+**SSL/TLS, Custom Hostnames:** Fallback Origin = `fallback.wemiller.com`, wait for Active. Customers point their domain at `sites.wemiller.com` (`CNAME_TARGET`). `PLATFORM_HOST` is `lightpost.wemiller.com`. Copy the zone id (zone Overview) into `CF_ZONE_ID`.
+
+**Workers Routes** (zone `wemiller.com`; create them in the dashboard in this order and check the main website still loads after each one; the most specific route wins):
+
+| Order | Route | Worker |
+|---|---|---|
+| 1 | `wemiller.com/*` | None |
+| 2 | `*.wemiller.com/*` | None |
+| 3 | `lightpost.wemiller.com/*` | `lightpost-hosted` |
+| 4 | `sites.wemiller.com/*` | `lightpost-hosted` |
+| 5 | `*/*` | `lightpost-hosted` |
+
+Rows 1 and 2 cover every name in the zone, so the `*/*` route reaches only customers' own domains. Row 4 is for customers whose own domain is on Cloudflare with the orange cloud, where Cloudflare matches the target name instead of theirs. A `*/*` route is what Cloudflare documents for a Worker as the fallback origin; a route per customer domain would also work for customers on other DNS hosts but not for orange-cloud ones, and needs a route created for each domain, so it is not used.
+
+Do not set a custom origin per hostname: Cloudflare ignores it when a Worker route matches. Do not make a custom hostname equal to `wemiller.com`.
 
 ## Notice mail
 

@@ -116,6 +116,11 @@ const withTenants = (env) => ({ ...env, TENANT_DB: (id) => siteDatabase(env.SITE
 export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // A safety net for routes: a name in our own zone (say the main website) that is not this service's own host goes straight
+    // on to its normal origin, so a mistaken catch-all route can never take that site down.
+    const host = url.hostname.toLowerCase();
+    const zone = String(env.OWN_ZONE ?? '').toLowerCase();
+    if (zone && (host === zone || host.endsWith(`.${zone}`)) && host !== env.PLATFORM_HOST && host !== env.CNAME_TARGET) return fetch(request);
     // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env, { waitUntil: ctx?.waitUntil?.bind(ctx) });
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);

@@ -124,3 +124,19 @@ test('the configured prices are the editor prices, and the platform host serves 
   assert.equal((await hosted.fetch(get('/terms'), env, {})).status, 200);
   assert.equal((await hosted.fetch(get('/compare/'), env, {})).status, 200);
 });
+
+test('a name in our own zone that is not this service goes straight to its normal origin; the service hosts and customers are served', async () => {
+  const real = globalThis.fetch;
+  const passed = [];
+  globalThis.fetch = async (request) => { passed.push(new URL(request.url).hostname); return new Response('main site'); };
+  try {
+    const env = { OWN_ZONE: 'Example.org', PLATFORM_HOST: 'lightpost.example.org', CNAME_TARGET: 'sites.example.org' };
+    for (const host of ['example.org', 'www.example.org', 'blog.example.org']) assert.equal(await (await hosted.fetch(new Request(`https://${host}/`), env, {})).text(), 'main site');
+    assert.deepEqual(passed, ['example.org', 'www.example.org', 'blog.example.org']);
+    assert.match(await (await hosted.fetch(new Request('https://lightpost.example.org/'), env, {})).text(), /Lightpost Hosted/);
+    const before = passed.length;
+    await hosted.fetch(new Request('https://sites.example.org/'), env, {}).catch(() => {});
+    await hosted.fetch(new Request('https://notexample.org/'), { ...env, CONTROL: { prepare: () => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }) }) }) } }, {}).catch(() => {});
+    assert.equal(passed.length, before, 'sites.* and a lookalike name are not passed through');
+  } finally { globalThis.fetch = real; }
+});

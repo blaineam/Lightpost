@@ -32,16 +32,20 @@ migrations_dir = "d1"
 [triggers]
 crons = ["17 3 * * *"]
 
-# Customers' own domains reach this Worker through Cloudflare for SaaS (a fallback origin plus a route on a
-# DEDICATED zone). Never put a */* route on wemiller.com: it would capture the whole site.
-# routes = [
-#   { pattern = "api.REPLACE_PLATFORM_DOMAIN/*", zone_name = "REPLACE_PLATFORM_DOMAIN" },
-#   { pattern = "*/*", zone_name = "REPLACE_SAAS_ZONE" },
-# ]
+# Routes are made by hand in the dashboard (Workers Routes on the wemiller.com zone), in this order, and are NOT listed here
+# so that a deploy can never change them. See docs/pro/DEPLOY.md, "Cloudflare for SaaS on wemiller.com". In short:
+#   wemiller.com/*            no Worker   (keeps the main website out)
+#   *.wemiller.com/*          no Worker
+#   lightpost.wemiller.com/*  lightpost-hosted
+#   sites.wemiller.com/*      lightpost-hosted
+#   */*                       lightpost-hosted   (customers' own domains)
+# Do not add the */* route before the first two exist.
 
 [vars]
 # The platform's own host: the account API, report page and confirmation links answer here; any other host is a customer's site.
-PLATFORM_HOST = "REPLACE_PLATFORM_HOST"
+PLATFORM_HOST = "lightpost.wemiller.com"
+# The zone the routes live on. A request for any other name in it (the main website) is passed straight to its normal origin.
+OWN_ZONE = "wemiller.com"
 # The editor lives at https://wemiller.com/tools/lightpost/, so sign-in is for that origin and passkeys belong to wemiller.com.
 RP_ID = "wemiller.com"
 ACCOUNT_ORIGINS = "https://wemiller.com"
@@ -49,7 +53,7 @@ EDITOR_URL = "https://wemiller.com/tools/lightpost/"
 # The shared licensing service (billing, trial, identity). The key is a secret below.
 LICENSING_URL = "https://licensed.wemiller.com"
 # The proxied name customers point their domain at (Cloudflare for SaaS), and the SaaS zone id.
-CNAME_TARGET = "REPLACE_CNAME_TARGET"
+CNAME_TARGET = "sites.wemiller.com"
 CF_ZONE_ID = "REPLACE_SAAS_ZONE_ID"
 # S3-compatible storage (IDrive e2 or Backblaze B2), not R2.
 S3_ENDPOINT = "https://s3.us-west-2.idrivee2.com"
