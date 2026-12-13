@@ -197,3 +197,12 @@ test('the packed pictures and font match the files in engine/funnel-assets, and 
   assert.equal(assetRoute(new Request('https://lightpost.example/assets/x', { method: 'POST' }), new URL('https://lightpost.example/assets/x')).status, 405);
   void env;
 });
+
+test('while sign-up is gated the request button opens the editor at its account request; when open it opens the start screen', () => {
+  for (const gate of ['approval', 'invite']) {
+    const html = funnelPage('home', 'en', { ...OPTIONS, gate });
+    assert.ok(html.includes('class="btn primary" href="https://wemiller.com/tools/lightpost/#hosted"'), gate);
+    assert.ok(html.includes('href="https://wemiller.com/tools/lightpost/"'), `${gate} footer link keeps the plain editor`);
+  }
+  assert.ok(!funnelPage('home', 'en', { ...OPTIONS, gate: '' }).includes('#hosted'));
+});

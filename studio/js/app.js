@@ -823,15 +823,21 @@ export function createApp({ root, env }) {
       } catch (error) {
         app.toast(error.message, { tone: 'bad' });
       }
+      // The Lightpost Hosted site links here with #hosted: take the visitor straight to the account request.
+      const wantsHosted = env.window.location.hash === '#hosted' && !project.localMode;
       if (saved) {
         await app.mount(saved, await project.history());
+        if (wantsHosted) {
+          app.showTab('publish');
+          env.schedule(() => root.querySelector('.hosted')?.scrollIntoView?.({ block: 'start' }), 0);
+        }
         await app.syncOnStart();
         await app.remindBackup();
         return;
       }
       // A brand-new copy of the template still has its placeholder site.
       const real = published.site && published.site.meta.name !== 'My website' ? published.site : null;
-      root.replaceChildren(welcomeScreen(app, { published: real }), toasts);
+      root.replaceChildren(welcomeScreen(app, { published: real, hosted: wantsHosted }), toasts);
     },
     /** A gentle nudge when the backup the person asked to be reminded about is overdue. */
     async remindBackup() {

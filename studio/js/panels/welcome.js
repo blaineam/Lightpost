@@ -8,6 +8,7 @@ import { button, field, h, input, svg } from '../dom.js';
 import { raw } from '../i18n.js';
 import { interviewBlock } from './interview.js';
 import { thumbnail, thumbnailHtml } from '../thumbnail.js';
+import { hostedBox } from './hosted.js';
 import { connectSteps } from './publish.js';
 
 function starterCard(app, id, starter, name) {
@@ -80,7 +81,8 @@ function goalPicker(app, name) {
   return h('section', { class: 'welcome__block' }, h('h2', {}, 'What should your website do for you?'), grid, results);
 }
 
-export function welcomeScreen(app, { published }) {
+/** `hosted`: the visitor followed the "Request an account" link from the Lightpost Hosted site, so its account box leads the page. */
+export function welcomeScreen(app, { published, hosted = false }) {
   const name = input('', () => {}, { placeholder: 'For example: Rosa’s Bakery', autocomplete: 'organization' });
   const otherName = input('', () => {}, { placeholder: 'For example: Rosa’s Bakery', autocomplete: 'organization' });
   const existing = published
@@ -112,6 +114,7 @@ export function welcomeScreen(app, { published }) {
     h('div', { class: 'welcome__language' }, app.languagePicker()),
     h('h1', {}, 'Let’s get your website online'),
     h('p', { class: 'lead' }, 'No code. No monthly fee. Choose your goal, pick a design, make it yours. You can change every choice later.'),
+    hosted ? hostedBox(app) : null,
     existing,
     interviewBlock(app),
     goalPicker(app, name),

@@ -18,12 +18,12 @@ export const SUMMARY = {
     'Each site has fair-use limits on storage and traffic, and you bring your own domain.',
     'Applying for an account is free and needs no identity check. We approve accounts by hand, and nothing is available until yours is approved. You verify your identity when you publish: a site cannot go live without it.'] },
   de: { title: 'Kurz gesagt', note: 'Maßgeblich ist der englische Text unten.', points: [
-    'Lightpost Hosted speichert und liefert Ihre Website aus. Der kostenlose Editor, die Helper-App und das Veröffentlichen in Ihrem eigenen Konto gehören nicht dazu.',
-    'Ihre Inhalte bleiben Ihre. Sie erlauben uns, sie zu speichern und Besuchern zu zeigen, und versichern, dass Sie dazu berechtigt sind.',
-    'Nicht erlaubt: Darstellungen sexuellen Kindesmissbrauchs, Pornografie, hasserfüllte oder drohende Inhalte, Terrorismus, Glücksspiel, illegale Waren und Dienste (auch Drogen), Phishing und Schadsoftware sowie kopierte Werke. Eine Person liest jede Meldung; es wird nichts automatisch durchsucht. Inhalte können entfernt werden, und Sie können auf eine Mitteilung antworten.',
-    'Der Preis wird vor der Zahlung angezeigt. Fällt eine Prüfgebühr an, wird sie bei der ersten Zahlung abgezogen, sobald Sie Ihre Identität bestätigt haben; sie wird nicht erstattet, wenn Sie kündigen oder nicht bestätigen. Sie können jederzeit kündigen; Ihre Website bleibt danach 30 Tage schreibgeschützt online, damit Sie sie exportieren können.',
-    'Für jede Website gelten angemessene Grenzen für Speicher und Datenverkehr, und Sie bringen Ihre eigene Domain mit.',
-    'Ein Konto zu beantragen ist kostenlos und braucht keine Identitätsprüfung. Wir geben Konten von Hand frei, und bis dahin ist nichts verfügbar. Ihre Identität bestätigen Sie beim Veröffentlichen: Ohne sie geht keine Website online.'] },
+    'Lightpost Hosted speichert und liefert deine Website aus. Der kostenlose Editor, die Helper-App und das Veröffentlichen in deinem eigenen Konto gehören nicht dazu.',
+    'Deine Inhalte bleiben deine. Du erlaubst uns, sie zu speichern und Besuchern zu zeigen, und versicherst, dass du dazu berechtigt bist.',
+    'Nicht erlaubt: Darstellungen sexuellen Kindesmissbrauchs, Pornografie, hasserfüllte oder drohende Inhalte, Terrorismus, Glücksspiel, illegale Waren und Dienste (auch Drogen), Phishing und Schadsoftware sowie kopierte Werke. Eine Person liest jede Meldung; es wird nichts automatisch durchsucht. Inhalte können entfernt werden, und du kannst auf eine Mitteilung antworten.',
+    'Der Preis wird vor der Zahlung angezeigt. Fällt eine Prüfgebühr an, wird sie bei der ersten Zahlung abgezogen, sobald du deine Identität bestätigt hast; sie wird nicht erstattet, wenn du kündigst oder nicht bestätigst. Du kannst jederzeit kündigen; deine Website bleibt danach 30 Tage schreibgeschützt online, damit du sie exportieren kannst.',
+    'Für jede Website gelten angemessene Grenzen für Speicher und Datenverkehr, und du bringst deine eigene Domain mit.',
+    'Ein Konto zu beantragen ist kostenlos und braucht keine Identitätsprüfung. Wir geben Konten von Hand frei, und bis dahin ist nichts verfügbar. Deine Identität bestätigst du beim Veröffentlichen: Ohne sie geht keine Website online.'] },
   es: { title: 'En resumen', note: 'Se aplica el texto en inglés de abajo.', points: [
     'Lightpost Hosted almacena y sirve tu sitio web. El editor gratuito, la app Helper y publicar en tu propia cuenta no están incluidos aquí.',
     'Tu contenido sigue siendo tuyo. Nos permites almacenarlo y mostrarlo a los visitantes, y aseguras que tienes derecho a usarlo.',

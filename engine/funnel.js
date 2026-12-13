@@ -63,7 +63,9 @@ export function funnelPage(page, lang, { facts, editorUrl, reportUrl = '/report'
     .map(([path, k]) => `<a href="${link(path)}"${FUNNEL_PAGES[path] === page ? ' aria-current="page"' : ''}>${t(k)}</a>`).join('');
   const startLabel = t(gate === 'invite' ? 'invite_have' : gate === 'approval' ? 'approve_have' : 'nav_start');
   const arrow = icon('arrow');
-  const start = (extra = '') => `<a class="btn primary${extra}" href="${escape(editorUrl)}">${startLabel}${arrow}</a>`;
+  // While sign-up is gated, the button opens the editor at its account request (#hosted), not at the start screen.
+  const startUrl = gate ? `${editorUrl}#hosted` : editorUrl;
+  const start = (extra = '') => `<a class="btn primary${extra}" href="${escape(startUrl)}">${startLabel}${arrow}</a>`;
   const pill = gate ? `<p class="eyebrow reveal"><i></i>${t(`${gate === 'invite' ? 'invite' : 'approve'}_badge`)}</p>` : `<p class="eyebrow reveal"><i></i>Lightpost Hosted</p>`;
   const gateNote = gate ? `<p class="fine reveal d3"><strong>${t(`${gate === 'invite' ? 'invite' : 'approve'}_short`)}</strong></p><details class="why reveal d3"><summary>${t('approve_more')}</summary><p>${t(`${gate === 'invite' ? 'invite' : 'approve'}_text`)}</p></details>` : '';
 

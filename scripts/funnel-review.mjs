@@ -22,7 +22,8 @@ const server = createServer(async (req, res) => {
   res.end(Buffer.from(await response.arrayBuffer()));
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const base = `http://127.0.0.1:${server.address().port}`;
+// FUNNEL_BASE=https://lightpost.wemiller.com renders the live site instead of the local code.
+const base = process.env.FUNNEL_BASE || `http://127.0.0.1:${server.address().port}`;
 await mkdir(OUT, { recursive: true });
 
 const browser = await chromium.launch();
