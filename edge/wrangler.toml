@@ -76,9 +76,12 @@ SMTP_HOST = "email-smtp.us-west-2.amazonaws.com"
 SMTP_PORT = "587"
 # SMTP_SECURITY = "starttls"
 # Shown on the terms page (each line is left out when empty). Fill these in before launch:
-# OPERATOR_NAME = "REPLACE_WHO_RUNS_THE_SERVICE"
-# CONTACT_EMAIL = "REPLACE_CONTACT_EMAIL"
-# DMCA_AGENT = "REPLACE_DESIGNATED_COPYRIGHT_AGENT"
+OPERATOR_NAME = "Blaine Miller"
+CONTACT_EMAIL = "policies@wemiller.com"
+DMCA_AGENT = "Blaine Miller, policies@wemiller.com"
+# The designated agent's postal address (a mailbox or PO box is better than a home address: it becomes public record
+# when the agent is registered with the US Copyright Office). Shown on the terms page only when set.
+# DMCA_ADDRESS = "REPLACE_AGENT_POSTAL_ADDRESS"
 # The report form's bot check (Cloudflare Turnstile; free): the widget's site key here, its secret below. Without both the
 # form still has its token, hidden field and pacing, just not the visible check.
 # TURNSTILE_SITE_KEY = "REPLACE_TURNSTILE_SITE_KEY"

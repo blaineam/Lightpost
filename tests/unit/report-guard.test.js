@@ -24,6 +24,9 @@ test('the form is served fresh with a token, a hidden field and security headers
   assert.match(html, /name="t" value="\d{13}\.[\w-]+"/);
   assert.match(html, /name="website"[^>]*tabindex="-1"/);
   assert.doesNotMatch(html, /challenges\.cloudflare\.com|cf-turnstile/);
+  assert.doesNotMatch(html, /legal questions/);
+  const withContact = await (await report(new Request('https://edge.example/report'), await base({ CONTACT_EMAIL: 'policies@example.org"><b>' }), T0)).text();
+  assert.match(withContact, /Copyright notices and other legal questions can also be sent to <a href="mailto:policies@example\.org&quot;&gt;&lt;b&gt;">/);
   const withChallenge = await (await report(new Request('https://edge.example/report'), await base({ TURNSTILE_SECRET: 's', TURNSTILE_SITE_KEY: 'key"><script>1</script>' }), T0)).text();
   assert.match(withChallenge, /challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/);
   assert.match(withChallenge, /data-sitekey="keyscript1script"/);

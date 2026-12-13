@@ -105,3 +105,7 @@ Without SMTP settings the Worker falls back to any provider that takes one beare
 ## The public pages
 
 The platform host (`lightpost.wemiller.com`) serves the sales pages itself: `/` (a short landing page), `/features`, `/pricing`, `/compare` and `/faq`, in nine languages (`?lang=` or the browser's language), next to `/terms` and `/report`. No scripts, a strict content policy. The text lives in `engine/funnel-text/<lang>.json` (English is the source; a test fails if a language is missing a text or changes a placeholder). Prices come from `PRICE_MONTHLY` and `PRICE_YEARLY` in `wrangler.toml` (a test fails if they differ from the editor's); the trial length and verification fee are read from the licensing catalog, with `TRIAL_DAYS` and `VERIFY_FEE` only as the fallback; the storage and traffic limits come from the quota settings. The Start links go to `EDITOR_URL`, where sign-up and sign-in stay. The comparison names other kinds of service in general terms and says where they are stronger; check it again before launch, since other companies change their plans.
+
+## Who is named on the terms page and the report form
+
+`OPERATOR_NAME`, `CONTACT_EMAIL` and `DMCA_AGENT` are in `edge/wrangler.toml`. The report form repeats the contact address for copyright notices and other legal questions. A US copyright agent must be registered with the US Copyright Office, and the agent's address becomes public record, so use a mailbox or PO box rather than a home address. When there is one, set `DMCA_ADDRESS` (shown on the terms page only together with an agent).

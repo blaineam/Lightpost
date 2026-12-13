@@ -130,7 +130,7 @@ export function termsLanguage(queryLang, acceptLanguage) {
 }
 
 /** The whole page. `contact`, `operator` and `copyrightAgent` are optional text from configuration. */
-export function termsPage(lang, { operator = '', contact = '', copyrightAgent = '', reportUrl = '/report' } = {}) {
+export function termsPage(lang, { operator = '', contact = '', copyrightAgent = '', copyrightAddress = '', reportUrl = '/report' } = {}) {
   const key = pick(lang);
   const summary = SUMMARY[key];
   const block = (item) => (typeof item === 'string' ? `<p>${escape(item)}</p>` : `<ul>${item.list.map((li) => `<li>${escape(li)}</li>`).join('')}</ul>`);
@@ -140,6 +140,7 @@ export function termsPage(lang, { operator = '', contact = '', copyrightAgent = 
     `<p>To report a page, use <a href="${escape(reportUrl)}">the report form</a>.</p>`,
     contact && `<p>${escape(`Questions about these terms or your account: ${contact}.`)}</p>`,
     copyrightAgent && `<p>${escape(`Copyright notices go to our designated agent: ${copyrightAgent}.`)}</p>`,
+    copyrightAgent && copyrightAddress && `<p>${escape(`Postal address for copyright notices: ${copyrightAddress}.`)}</p>`,
   ].filter(Boolean);
   return `<!doctype html><html lang="${escape(key)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lightpost Hosted: terms of service and acceptable use</title>
 <style>body{font:16px/1.55 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#1b1b1b}h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:2rem}nav a{margin-right:.75rem}aside{background:#f3f5f7;padding:.25rem 1rem;border-radius:.5rem}small{color:#555}</style>

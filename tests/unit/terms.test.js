@@ -46,6 +46,10 @@ test('the page picks a language from the request, falls back to English, escapes
   assert.match(full, /Questions about these terms or your account: help@example\.org\./);
   assert.match(full, /Copyright notices go to our designated agent: Agent &quot;X&quot;/);
   assert.match(full, /<a href="\/report">the report form<\/a>/);
+  assert.doesNotMatch(full, /Postal address/);
+  const withAddress = termsPage('en', { copyrightAgent: 'Agent', copyrightAddress: 'PO Box 1 <b>' });
+  assert.match(withAddress, /Postal address for copyright notices: PO Box 1 &lt;b&gt;\./);
+  assert.doesNotMatch(termsPage('en', { copyrightAddress: 'PO Box 1' }), /Postal address/);
 });
 
 test('GET /terms serves the page on the platform host; /acceptable-use goes to its section; other methods are refused', async () => {

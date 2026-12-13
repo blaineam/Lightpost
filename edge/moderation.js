@@ -49,10 +49,11 @@ export async function takedownFor(env, siteId, paths) {
 
 export const removedPage = (kind) => new Response('This page was removed after a report.', { status: LEGAL.has(kind) ? 451 : 410, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
-const page = (token, siteKey) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report a page</title>
+const htmlText = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const page = (token, siteKey, contact = '') => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report a page</title>
 <style>body{font:16px system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}label{display:block;margin:1rem 0 .25rem}input,select,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}</style>
 ${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
-<h1>Report a page</h1><p>Tell us about a page on a Lightpost site that is illegal, abusive or misleading. A person reads every report. If you are reporting child sexual abuse material, say so below: it is handled first.</p>
+<h1>Report a page</h1><p>Tell us about a page on a Lightpost site that is illegal, abusive or misleading. A person reads every report. If you are reporting child sexual abuse material, say so below: it is handled first.</p>${contact ? `<p>Copyright notices and other legal questions can also be sent to <a href="mailto:${htmlText(contact)}">${htmlText(contact)}</a>.</p>` : ''}
 <form id="f"><input type="hidden" name="t" value="${token}"><div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <label>Address of the page<input name="url" required placeholder="https://"></label>
 <label>What is wrong<select name="kind"><option value="csam">Child sexual abuse material</option><option value="dmca">My work was copied (copyright)</option><option value="illegal">Illegal content</option><option value="phishing">Phishing or malware</option><option value="abuse">Hateful, abusive or threatening</option><option value="other">Something else</option></select></label>
@@ -70,7 +71,7 @@ const escapeAttr = (v) => String(v).replace(/[^\w.-]/g, '');
 
 /** Public: GET /report is the form, POST /report files a report. */
 export async function report(request, env, now) {
-  if (request.method === 'GET') return new Response(page(await formToken(env, now), challengeOn(env) ? escapeAttr(env.TURNSTILE_SITE_KEY) : ''), { status: 200, headers: FORM_HEADERS });
+  if (request.method === 'GET') return new Response(page(await formToken(env, now), challengeOn(env) ? escapeAttr(env.TURNSTILE_SITE_KEY) : '', env.CONTACT_EMAIL ?? ''), { status: 200, headers: FORM_HEADERS });
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });
   if (await limited(env, request, 'report', Number(env.REPORT_RATE_PER_MINUTE) || 5, now)) return json(429, { error: 'slow_down' });
   const text = await readCapped(request);
