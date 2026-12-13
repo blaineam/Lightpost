@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { cbor, checkAssertion, checkRegistration } from '../../edge/accounts.js';
 import { recheckDomains } from '../../edge/domains.js';
 import { deliverNotices } from '../../edge/notify.js';
+import { formToken } from '../../edge/report-guard.js';
 import hosted from '../../edge/hosted.js';
 import { CONTROL_MIGRATIONS } from '../../edge/tenancy.js';
 import { base64url, sha256 } from '../../edge/worker.js';
@@ -872,7 +873,8 @@ test('reports, takedowns, notices and the audit trail: a person decides, a taken
     assert.equal(form.status, 200);
     assert.match(await form.text(), /Report a page/);
     assert.equal((await w.call('/report', { method: 'PUT', origin: null })).status, 405);
-    const send = (body, ip = '30.0.0.1') => w.call('/report', { body, origin: null, ip });
+    const stamp = await formToken(w.env, Date.now() - 10000);
+    const send = (body, ip = '30.0.0.1') => w.call('/report', { body: typeof body === 'object' ? { t: stamp, ...body } : body, origin: null, ip });
     assert.equal((await send({ url: 'not a url', kind: 'dmca', details: 'x' })).status, 400);
     assert.equal((await send({ url: 'ftp://shop.example.org/', kind: 'dmca', details: 'x' })).status, 400);
     assert.equal((await send({ url: 'https://shop.example.org/', kind: 'nope', details: 'x' })).status, 400);

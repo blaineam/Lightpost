@@ -13,6 +13,19 @@ Pornography, hateful or abusive content, terrorism, gambling, illegal goods and 
 3. If the report is right, one file or the whole site is taken down. A file taken down stays down even if the same path is uploaded again; the visitor sees "This page was removed after a report." (status 451 for copyright, illegal and child-safety reports, 410 for others). A whole-site takedown switches the site off.
 4. Every decision is written to a tamper-evident record: each entry includes a fingerprint of the one before it, so an edited or deleted entry can be detected.
 
+
+## Keeping the report form usable
+
+Anyone can report, so the form defends itself and nobody has to wade through junk to reach a real report:
+
+- A page-sized limit on what can be sent, and a pace per visitor per minute.
+- A hidden field that people never see. A script that fills it is told its report worked and nothing is kept.
+- A signed token the page carries: a report sent within three seconds of loading the form, or from a page more than two hours old, is asked to try again.
+- An optional Cloudflare Turnstile check, when it is set up. If Cloudflare cannot be reached, the report is let through rather than lost.
+- A daily limit per visitor, an hourly limit for the whole form, and a daily limit per reported site (extra reports about a site already full of them are acknowledged but not added). The same report sent twice in a day is the one already on the list.
+
+Reports about children's safety are never held up by the token, the hidden field, the check or the per-site limit, so a real reporter always gets through; they keep the pace and a larger daily limit per visitor. A visitor's address is used only as a hashed counter that expires within a day; it is never stored with a report.
+
 ## What an owner sees and can do
 
 - The editor lists notices about the site: what was taken down, when and why. For a copyright claim it shows the claim and how to reach the claimant.

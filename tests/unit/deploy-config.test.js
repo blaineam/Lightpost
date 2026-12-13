@@ -13,7 +13,7 @@ import { ENGINE_ROOT } from '../../scripts/build.mjs';
 
 const read = (path) => readFile(join(ENGINE_ROOT, path), 'utf8');
 // Settings that only the single-file edge Worker reads, or that the runtime itself provides.
-const HOSTED_FILES = ['accounts', 'domains', 'hosted', 'licensing', 'moderation', 'notify', 'provision', 'quota', 'serve', 's3', 'crypt'];
+const HOSTED_FILES = ['accounts', 'domains', 'hosted', 'licensing', 'moderation', 'notify', 'provision', 'report-guard', 'quota', 'serve', 's3', 'crypt'];
 const INTERNAL = new Set(['TENANT_DB']);
 
 test('every setting the hosted Worker reads is named in the config', async () => {

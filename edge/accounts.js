@@ -133,12 +133,14 @@ export async function checkAssertion(credential, challenge, stored, env) {
 }
 
 // ---- Accounts ----
-export async function limited(env, request, name, limit, now, who) {
-  const window = Math.floor(now / 60000);
+export async function limited(env, request, name, limit, now, who, minutes = 1) {
+  const bucket = Math.floor(now / (minutes * 60000));
   const caller = who ?? request.headers.get('cf-connecting-ip') ?? 'unknown';
-  const key = await sha256(`${name}|${caller}|${env.PLATFORM_KEY_HASH}|${window}`);
-  await env.CONTROL.prepare('DELETE FROM rate WHERE window < ?').bind(window).run();
-  const row = await env.CONTROL.prepare('INSERT INTO rate (key, window, n) VALUES (?, ?, 1) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n').bind(key, window).first();
+  const key = await sha256(`${name}|${caller}|${env.PLATFORM_KEY_HASH}|${minutes}|${bucket}`);
+  // The stored window is the last minute of the bucket, so a row is cleared as soon as its bucket is over (hours and days too).
+  const lastMinute = (bucket + 1) * minutes - 1;
+  await env.CONTROL.prepare('DELETE FROM rate WHERE window < ?').bind(Math.floor(now / 60000)).run();
+  const row = await env.CONTROL.prepare('INSERT INTO rate (key, window, n) VALUES (?, ?, 1) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n').bind(key, lastMinute).first();
   return row.n > limit;
 }
 

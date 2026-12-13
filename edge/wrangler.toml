@@ -57,9 +57,12 @@ S3_BUCKET = "REPLACE_S3_BUCKET"
 S3_REGION = "REPLACE_S3_REGION"
 # Optional tuning (defaults are in the code): DOH_URL, RESERVED_DOMAINS, MAX_DOMAINS, STORAGE_LIMIT_BYTES,
 # TRAFFIC_LIMIT_BYTES, PUBLISH_RATE_PER_MINUTE, PROJECT_RATE_PER_MINUTE, DOMAIN_RATE_PER_MINUTE,
-# REPORT_RATE_PER_MINUTE, IDENTITY_REQUIRED (leave unset: sites cannot go live before identity is verified).
+# REPORT_RATE_PER_MINUTE, REPORT_RATE_PER_DAY, REPORT_HOST_PER_DAY, REPORT_GLOBAL_PER_HOUR (the report form's pacing), IDENTITY_REQUIRED (leave unset: sites cannot go live before identity is verified).
 # Mail for notices (any provider that accepts one JSON request): NOTICE_MAIL_URL and NOTICE_MAIL_FROM here,
 # NOTICE_MAIL_KEY as a secret. Without them no email is sent.
+# The report form's bot check (Cloudflare Turnstile; free): the widget's site key here, its secret below. Without both the
+# form still has its token, hidden field and pacing, just not the visible check.
+# TURNSTILE_SITE_KEY = "REPLACE_TURNSTILE_SITE_KEY"
 # NOTICE_MAIL_URL = "REPLACE_MAIL_ENDPOINT"
 # NOTICE_MAIL_FROM = "Lightpost <notices@REPLACE_SENDING_DOMAIN>"
 
@@ -70,6 +73,7 @@ S3_REGION = "REPLACE_S3_REGION"
 #   CRYPT_KEY           from node scripts/crypt-key.mjs (rclone crypt key)
 #   CF_API_TOKEN        SSL and Certificates: edit, scoped to the SaaS zone only
 #   NOTICE_MAIL_KEY     the mail provider's key (only if mail is turned on)
+#   TURNSTILE_SECRET    the Turnstile widget's secret (only with TURNSTILE_SITE_KEY)
 
 # ---------------------------------------------------------------------------------------------------------
 # Staging: same Worker, its own database, Durable Object and bucket, and the licensing TEST service.

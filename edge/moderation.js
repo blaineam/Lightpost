@@ -10,6 +10,7 @@
 
 import { limited } from './accounts.js';
 import { notify } from './notify.js';
+import { challengeOn, challengePassed, checkFormToken, formToken, overLimits, readCapped } from './report-guard.js';
 import { base64url, sha256 } from './worker.js';
 
 export const KINDS = ['csam', 'dmca', 'illegal', 'abuse', 'phishing', 'other'];
@@ -48,32 +49,60 @@ export async function takedownFor(env, siteId, paths) {
 
 export const removedPage = (kind) => new Response('This page was removed after a report.', { status: LEGAL.has(kind) ? 451 : 410, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
-const FORM = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report a page</title>
-<style>body{font:16px system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}label{display:block;margin:1rem 0 .25rem}input,select,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem}</style>
+const page = (token, siteKey) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report a page</title>
+<style>body{font:16px system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}label{display:block;margin:1rem 0 .25rem}input,select,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}</style>
+${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
 <h1>Report a page</h1><p>Tell us about a page on a Lightpost site that is illegal, abusive or misleading. A person reads every report. If you are reporting child sexual abuse material, say so below: it is handled first.</p>
-<form id="f"><label>Address of the page<input name="url" required placeholder="https://"></label>
+<form id="f"><input type="hidden" name="t" value="${token}"><div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label>Address of the page<input name="url" required placeholder="https://"></label>
 <label>What is wrong<select name="kind"><option value="csam">Child sexual abuse material</option><option value="dmca">My work was copied (copyright)</option><option value="illegal">Illegal content</option><option value="phishing">Phishing or malware</option><option value="abuse">Hateful, abusive or threatening</option><option value="other">Something else</option></select></label>
 <label>Details<textarea name="details" rows="5" required maxlength="4000"></textarea></label>
 <label>Your email (optional; needed for a copyright report)<input name="contact" type="email" maxlength="200"></label>
+${siteKey ? `<div class="cf-turnstile" data-sitekey="${siteKey}" data-action="report"></div>` : ''}
 <p><button>Send report</button></p><p id="m" role="status"></p></form>
-<script>f.onsubmit=async e=>{e.preventDefault();m.textContent='Sending…';const r=await fetch('/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});m.textContent=r.ok?'Thank you. Your report was received.':'Could not send the report. Check the address and try again.'}</script>`;
+<script>const say={form_expired:'This form is too old. Reload the page and try again.',try_again:'That was sent too fast. Wait a moment and try again.',challenge_failed:'The check did not pass. Try again.',slow_down:'Too many reports from here. Try again later.',busy:'We are receiving many reports. Try again in a little while.'};
+f.onsubmit=async e=>{e.preventDefault();m.textContent='Sending…';const r=await fetch('/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});const d=await r.json().catch(()=>({}));m.textContent=r.ok?'Thank you. Your report was received.':say[d.error]||'Could not send the report. Check the address and try again.';if(!r.ok&&window.turnstile)turnstile.reset()}</script>`;
+
+const FORM_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
+const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.]{2,63}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const escapeAttr = (v) => String(v).replace(/[^\w.-]/g, '');
 
 /** Public: GET /report is the form, POST /report files a report. */
 export async function report(request, env, now) {
-  if (request.method === 'GET') return new Response(FORM, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  if (request.method === 'GET') return new Response(page(await formToken(env, now), challengeOn(env) ? escapeAttr(env.TURNSTILE_SITE_KEY) : ''), { status: 200, headers: FORM_HEADERS });
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });
   if (await limited(env, request, 'report', Number(env.REPORT_RATE_PER_MINUTE) || 5, now)) return json(429, { error: 'slow_down' });
-  const body = await readJson(request);
+  const text = await readCapped(request);
+  if (text === null) return json(413, { error: 'too_large' });
+  let body = {};
+  try { const v = JSON.parse(text); if (v && typeof v === 'object' && !Array.isArray(v)) body = v; } catch { /* the checks below refuse it */ }
   let where;
   try { where = new URL(String(body.url ?? '').trim()); } catch { return json(400, { error: 'invalid_url' }); }
   if (where.protocol !== 'https:' && where.protocol !== 'http:') return json(400, { error: 'invalid_url' });
   const kind = String(body.kind ?? '');
   const details = clip(body.details, 4000);
   if (!KINDS.includes(kind) || !details) return json(400, { error: 'invalid_report' });
+  const contact = clip(body.contact, 200);
+  if (contact && !EMAIL.test(contact)) return json(400, { error: 'invalid_contact' });
+  const child = kind === 'csam';
+  if (!child) {
+    // A hidden field only a script fills in: answer as if it worked and keep nothing.
+    if (clip(body.website, 200)) return json(201, { report_id: id('r') });
+    const token = await checkFormToken(env, body.t, now);
+    if (token !== 'ok') return json(400, { error: token === 'early' ? 'try_again' : 'form_expired' });
+    if (!(await challengePassed(env, body['cf-turnstile-response'], request.headers.get('cf-connecting-ip')))) return json(400, { error: 'challenge_failed' });
+  }
   const host = where.hostname.toLowerCase();
+  const over = await overLimits(env, request, now, { host, child });
+  if (over) return over.error ? json(over.status, { error: over.error }) : json(over.status, { received: true });
+  const path = cleanPath(where.pathname);
+  // The same report again within a day is the one already on the list, not a new one.
+  const same = await env.CONTROL.prepare('SELECT report_id FROM reports WHERE host = ? AND path = ? AND kind = ? AND details = ? AND created > ? LIMIT 1').bind(host, path, kind, details, now - DAY_MS).first();
+  if (same) return json(200, { report_id: same.report_id });
   const site = await env.CONTROL.prepare('SELECT site_id FROM domains WHERE host = ?').bind(host).first();
   const reportId = id('r');
-  await env.CONTROL.prepare('INSERT INTO reports (report_id, site_id, host, path, kind, details, contact, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(reportId, site?.site_id ?? null, host, cleanPath(where.pathname), kind, details, clip(body.contact, 200), now).run();
+  await env.CONTROL.prepare('INSERT INTO reports (report_id, site_id, host, path, kind, details, contact, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(reportId, site?.site_id ?? null, host, path, kind, details, contact, now).run();
   return json(201, { report_id: reportId });
 }
 

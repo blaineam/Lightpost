@@ -17,6 +17,7 @@ Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with ev
 - [ ] The storage bucket; an rclone crypt remote over it (the Worker encrypts what it stores; see `hosted-storage-encryption-pattern`).
 - [ ] Cloudflare for SaaS on the dedicated zone: a proxied fallback origin record, the proxied CNAME target, and the fallback origin set (see Cloudflare's "Getting started" for SaaS).
 - [ ] An API token for that zone only: SSL and Certificates, edit.
+- [ ] A Turnstile widget (free) for the report form, allowed on the platform host only: keep its site key and secret. Optional but recommended; without it the form relies on its token, hidden field and pacing.
 
 ## 2. Fill in the config
 
@@ -33,6 +34,7 @@ Each with `wrangler secret put NAME -c edge/wrangler.toml` (add `--env staging` 
 - [ ] `S3_KEY_ID`, `S3_SECRET`: the storage key pair.
 - [ ] `CRYPT_KEY`: `LIGHTPOST_CRYPT_PASSWORD=… node scripts/crypt-key.mjs`.
 - [ ] `CF_API_TOKEN`: the zone-scoped token.
+- [ ] `TURNSTILE_SECRET` (only with `TURNSTILE_SITE_KEY` in the config).
 - [ ] `NOTICE_MAIL_KEY` (only with mail) and the matching `NOTICE_MAIL_URL` and `NOTICE_MAIL_FROM` in the config.
 
 ## 4. Staging run (licensing TEST service, Stripe test mode)
@@ -42,7 +44,7 @@ Each with `wrangler secret put NAME -c edge/wrangler.toml` (add `--env staging` 
 - [ ] Checkout with Stripe's test cards: the fee and trial note shown first, one fee charged, the trial starting. These are the four things not yet verified against real Stripe: the fee as a line item with a trial under Managed Payments, the fee's tax code, the coupon applied when the trial ends early, and the 3-D Secure case when the trial ends.
 - [ ] A Stripe Identity test pass and fail; a cancelled trial; a lapsed plan.
 - [ ] Create a site, publish, go live on a test host; claim a domain with the TXT record; see the hostname and certificate become active; remove it.
-- [ ] A report, a takedown, a restore, a counter-notice, and the audit verify call. A notice email, if mail is on.
+- [ ] The report form: with Turnstile's published test keys (a test secret accepts only the dummy token), a report goes through; a too-quick or token-less post, a filled hidden field, a failed check and the caps are each refused or absorbed as described in `MODERATION.md`. Then a report, a takedown, a restore, a counter-notice, and the audit verify call. A notice email, if mail is on.
 - [ ] The backup job against staging (`scripts/hosted-backup.mjs`).
 - [ ] Storage and traffic limits at small test values.
 
