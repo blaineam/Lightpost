@@ -52,9 +52,9 @@ LICENSING_URL = "https://licensed.wemiller.com"
 CNAME_TARGET = "REPLACE_CNAME_TARGET"
 CF_ZONE_ID = "REPLACE_SAAS_ZONE_ID"
 # S3-compatible storage (IDrive e2 or Backblaze B2), not R2.
-S3_ENDPOINT = "REPLACE_S3_ENDPOINT"
-S3_BUCKET = "REPLACE_S3_BUCKET"
-S3_REGION = "REPLACE_S3_REGION"
+S3_ENDPOINT = "https://s3.us-west-2.idrivee2.com"
+S3_BUCKET = "lightpost-hosted-prod"
+S3_REGION = "us-west-2"
 # Optional tuning (defaults are in the code): DOH_URL, RESERVED_DOMAINS, MAX_DOMAINS, STORAGE_LIMIT_BYTES,
 # TRAFFIC_LIMIT_BYTES, PUBLISH_RATE_PER_MINUTE, PROJECT_RATE_PER_MINUTE, DOMAIN_RATE_PER_MINUTE,
 # REPORT_RATE_PER_MINUTE, REPORT_RATE_PER_DAY, REPORT_HOST_PER_DAY, REPORT_GLOBAL_PER_HOUR (the report form's pacing), IDENTITY_REQUIRED (leave unset: sites cannot go live before identity is verified).

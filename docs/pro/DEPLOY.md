@@ -6,7 +6,7 @@ Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with ev
 
 - [ ] **A dedicated zone for customers' traffic.** Customers' domains reach the Worker through Cloudflare for SaaS and a `*/*` route. Put that route on a zone that serves nothing else. Never on `wemiller.com`: it would capture the whole site. Name the zone, the platform host (the account API and report page), and the proxied CNAME target customers point at.
 - [ ] **The Hosted service address the editor calls** (`HOSTED_API` in `studio/js/hosted.js`; today a placeholder). It must be the platform host.
-- [ ] **Storage:** an IDrive e2 or Backblaze B2 bucket and an access key pair (not R2).
+- [x] **Storage:** IDrive e2 (not R2). Production bucket `lightpost-hosted-prod` (Los Angeles, `us-west-2`) exists with a key scoped to that bucket alone (read, write, object delete; no bucket delete); the endpoint, bucket and region are in `edge/wrangler.toml`. The staging bucket is not created.
 - [ ] **A mail provider** for notices, with SPF and DKIM on the sending domain (optional: without it no email is sent).
 - [ ] **Before any public sign-up, the non-technical gates:** the DMCA agent registered (then `DMCA_AGENT` in the config), who runs the service and a contact address (`OPERATOR_NAME`, `CONTACT_EMAIL`) so the terms page names them, a written procedure for child-safety reports and a repeat-infringer policy (see `MODERATION.md`), counsel's read of the terms page (`engine/terms.js`: liability limit, governing law, refunds, the non-refundable verification fee and the trial), native-speaker review of the translations if wanted.
 
@@ -15,16 +15,16 @@ Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with ev
 - [ ] Cloudflare account on a plan that includes Durable Objects with SQLite (check current plan limits).
 - [x] Production D1 `lightpost-control` exists (id in `edge/wrangler.toml`, region WNAM). Its migrations are **not applied yet**: `wrangler d1 migrations apply lightpost-control -c edge/wrangler.toml --remote` is still to run, at deploy time.
 - [ ] `wrangler d1 create lightpost-control-staging`; put its id in `edge/wrangler.toml` under `[env.staging]` (not created yet).
-- [ ] The storage bucket; an rclone crypt remote over it (the Worker encrypts what it stores; see `hosted-storage-encryption-pattern`).
+- [ ] An rclone crypt remote over it (the Worker encrypts what it stores; see `hosted-storage-encryption-pattern`).
 - [ ] Cloudflare for SaaS on the dedicated zone: a proxied fallback origin record, the proxied CNAME target, and the fallback origin set (see Cloudflare's "Getting started" for SaaS).
 - [ ] An API token for that zone only: SSL and Certificates, edit.
 - [ ] A Turnstile widget (free) for the report form, allowed on the platform host only: keep its site key and secret. Optional but recommended; without it the form relies on its token, hidden field and pacing.
 
 ## 2. Fill in the config
 
-Still waiting on owner decisions: the dedicated SaaS zone and domain, the platform host, the CNAME target, and the S3 bucket (Backblaze B2 or IDrive e2).
+Still waiting on owner decisions: the dedicated SaaS zone and domain, the platform host, the CNAME target, and the staging bucket.
 
-- [ ] Replace every `REPLACE_` in `edge/wrangler.toml` (platform host, CNAME target, SaaS zone id, S3 endpoint, bucket and region, staging D1 id). Uncomment the two `routes` once the zones exist.
+- [ ] Replace every `REPLACE_` in `edge/wrangler.toml` (platform host, CNAME target, SaaS zone id, staging D1 id, staging bucket). Uncomment the two `routes` once the zones exist.
 - [ ] `RP_ID` is `wemiller.com` and `ACCOUNT_ORIGINS` is `https://wemiller.com` because the editor is served at `https://wemiller.com/tools/lightpost/`. Passkeys made against another RP ID will not work later, so do not change it casually.
 - [ ] Check it parses and bundles without deploying: `wrangler deploy --dry-run --outdir /tmp/lp -c edge/wrangler.toml` (and `--env staging`).
 
