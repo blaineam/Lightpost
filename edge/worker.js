@@ -16,6 +16,7 @@
 // answers and the members' activity log older than this many days are deleted once a day; sign-ups, poll votes and
 // accounts are never deleted this way).
 
+
 export const VERSION = 1;
 
 const MINUTE = 60_000;
@@ -3016,6 +3017,63 @@ export const ROUTES = [
   ...MEMBER_ROUTES,
 ];
 
+// ---- Hosted: many sites, each in its own world (see docs/pro/ARCHITECTURE.md; control steps in tenancy.js) ----
+export const CONTROL_SQL = {
+  BY_ORIGIN: 'SELECT s.site_id, s.status, s.salt, s.admin_key_hash, s.settings FROM site_origins o JOIN sites s ON s.site_id = o.site_id WHERE o.origin = ?',
+  BY_ID: 'SELECT site_id, status, salt, admin_key_hash, settings FROM sites WHERE site_id = ?',
+  ORIGINS: 'SELECT origin, kind FROM site_origins WHERE site_id = ? ORDER BY origin',
+  ACTIVE: "SELECT site_id FROM sites WHERE status = 'active' ORDER BY site_id",
+};
+
+/** The only per-site settings a site may hold here; secrets are never kept in the control database. */
+export const TENANT_SETTINGS = ['RETENTION_DAYS', 'WEBHOOK_URL'];
+
+const SITE_ID = /^[a-z0-9][a-z0-9-]{2,39}$/;
+
+/** Which site a request is for, or null. Throws nothing; the caller refuses a null. */
+export async function findSite(env, request, url) {
+  const origin = (request.headers.get('origin') ?? '').replace(/\/+$/, '');
+  if (origin) {
+    const row = await env.CONTROL.prepare(CONTROL_SQL.BY_ORIGIN).bind(origin).first();
+    return row ?? null;
+  }
+  // No Origin: a script or a payment provider's webhook says which site it means; the site's own
+  // key or signature still has to prove it.
+  const id = request.headers.get('x-lp-site') ?? url.searchParams.get('site') ?? '';
+  if (!SITE_ID.test(id)) return null;
+  return (await env.CONTROL.prepare(CONTROL_SQL.BY_ID).bind(id).first()) ?? null;
+}
+
+/** The environment one site's request runs in: built from that site alone. */
+export async function tenantEnv(env, site) {
+  const origins = (await env.CONTROL.prepare(CONTROL_SQL.ORIGINS).bind(site.site_id).all()).results;
+  const settings = JSON.parse(site.settings);
+  const out = {
+    DB: env.TENANT_DB(site.site_id),
+    SALT: site.salt,
+    ADMIN_KEY_HASH: site.admin_key_hash,
+    SITE_ORIGINS: origins.filter((o) => o.kind === 'site').map((o) => o.origin).join(','),
+    ADMIN_ORIGINS: origins.filter((o) => o.kind === 'admin').map((o) => o.origin).join(','),
+    SITE_ID: site.site_id,
+  };
+  for (const key of TENANT_SETTINGS) if (settings[key] !== undefined) out[key] = String(settings[key]);
+  return out;
+}
+
+/** Run `job(tenantEnvironment)` for every active site, one at a time; one site failing never stops the rest. */
+export async function forEachSite(env, job) {
+  const ids = (await env.CONTROL.prepare(CONTROL_SQL.ACTIVE).all()).results;
+  const done = [];
+  for (const { site_id } of ids) {
+    const site = await env.CONTROL.prepare(CONTROL_SQL.BY_ID).bind(site_id).first();
+    try {
+      await job(await tenantEnv(env, site));
+      done.push(site_id);
+    } catch { /* nothing is logged: what went wrong may hold what a visitor typed */ }
+  }
+  return done;
+}
+
 const isAdminPath = (path) => path === '/live' || path.startsWith('/admin/');
 
 async function isAdmin(request, env) {
@@ -3028,6 +3086,15 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
   const admin = isAdminPath(url.pathname);
+  // Hosted: one site per request, in an environment made from that site alone (edge/tenancy.js).
+  const hosted = Boolean(env.CONTROL);
+  let site = null;
+  if (hosted) {
+    // A control database that cannot answer refuses everyone: it never falls back to another site.
+    const platform = env;
+    site = await findSite(platform, request, url).catch(() => null);
+    env = (site && site.status === 'active' && await tenantEnv(platform, site).catch(() => null)) || { SITE_ORIGINS: '', ADMIN_ORIGINS: '' };
+  }
   const allowed = [...list(env.SITE_ORIGINS), ...(admin ? list(env.ADMIN_ORIGINS) : [])];
   const cors = origin && allowed.includes(origin)
     ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type, authorization, x-lp-csrf', 'access-control-allow-credentials': 'true', 'access-control-max-age': '86400', vary: 'origin' }
@@ -3047,6 +3114,8 @@ export async function handle(request, env, ctx = {}, { now = Date.now(), fetch =
     });
     if (!route) fail(404, 'not_found');
     if (!route.open) {
+      if (site && site.status !== 'active') fail(403, 'suspended');
+      if (hosted && !env.SITE_ID) fail(403, 'forbidden');
       if (!env.DB || !env.SALT) fail(500, 'not_configured');
       // The browser always says where a request comes from; a visitor's page must be one of the owner's.
       // A payment provider's webhook is not from a page: it proves itself by its signature instead.
@@ -3194,5 +3263,5 @@ export async function expiring(env, now = Date.now(), fetch = globalThis.fetch) 
 
 export default {
   fetch: (request, env, ctx) => handle(request, env, ctx),
-  scheduled: (event, env, ctx) => ctx.waitUntil(daily(env)),
+  scheduled: (event, env, ctx) => ctx.waitUntil(env.CONTROL ? forEachSite(env, (siteEnv) => daily(siteEnv)) : daily(env)),
 };

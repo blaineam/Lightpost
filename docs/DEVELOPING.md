@@ -120,6 +120,7 @@ language is incomplete.
   must land on what replaced the control that was pressed, never on the page. The timed quiz uses
   Playwright's fake clock (`page.clock.runFor`, which fires every tick; `fastForward` fires an
   interval only once).
+- `tests/e2e/hosted.spec.js` uses the Lightpost Hosted box on the Publish tab in Chromium: sign-up and sign-in with a virtual passkey, the fee note and the read-it tick, payment, the trial and the identity check, the service being down, and an accessibility audit of the box. `tests/e2e/hosted-stand-in.mjs` answers for the Hosted address with the real Worker over an in-memory database and a pretend Licensing service. Run it only in the Hank guest or CI: `soren run Lightpost hosted`.
 - `tests/e2e/links.spec.js` builds every starter and follows every link on every page of it: a
   page, picture, script, style or `#section` that leads nowhere fails (outside addresses are not
   fetched, but must be https). `tests/e2e/weight.spec.js` holds each starter to a budget for the

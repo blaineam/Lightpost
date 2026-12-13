@@ -2105,3 +2105,28 @@ test('Check a backup file shows what is inside and changes nothing', async () =>
   await t.idle();
   assert.ok(!t.dialog());
 });
+
+test('the "Request an account" link from the Hosted site (#hosted) opens the account box: first on the start screen, in Publish for an open site', async () => {
+  const fresh = await boot({ start: false });
+  fresh.window.location.hash = '#hosted';
+  await fresh.app.start();
+  await fresh.idle();
+  assert.ok(fresh.$('.welcome .hosted'), 'account box on the start screen');
+  assert.ok(fresh.$('.welcome .hosted h3').textContent.includes('Lightpost Hosted'));
+  const plain = await boot();
+  assert.equal(plain.$('.welcome .hosted'), null, 'no account box without the link');
+
+  const db = memoryDb();
+  const first = await boot({ db });
+  await first.app.createFrom('blank', 'Rosa');
+  await first.idle();
+  const again = await boot({ db, start: false });
+  again.window.location.hash = '#hosted';
+  let scrolled = 0;
+  again.window.Element.prototype.scrollIntoView = function scroll() { scrolled += this.classList.contains('hosted') ? 1 : 0; };
+  await again.app.start();
+  await again.idle();
+  assert.equal(again.app.tab, 'publish');
+  assert.ok(again.$('.panel .hosted'));
+  assert.equal(scrolled, 1);
+});

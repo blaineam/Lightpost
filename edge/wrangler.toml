@@ -1,0 +1,134 @@
+# Lightpost Hosted: the platform's own Worker (edge/hosted.js), staged and NOT deployed.
+# Nothing here is live. Every REPLACE_ value must be filled in by the owner first; see docs/pro/DEPLOY.md
+# for the checklist and the order. Run from the repository root:  wrangler deploy -c edge/wrangler.toml
+#
+# Two environments: the top level is production, [env.staging] is a full copy for trying everything against
+# the licensing TEST service and Stripe's test mode first. Wrangler does not inherit bindings between them.
+
+name = "lightpost-hosted"
+main = "hosted.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+# One Durable Object (SQLite) per customer site.
+[[durable_objects.bindings]]
+name = "SITE_DB"
+class_name = "SiteDb"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SiteDb"]
+
+# The control database: sites, domains, accounts, billing links, reports, takedowns, the audit trail.
+# Its steps are the numbered files in edge/d1/ (generated from edge/tenancy.js: node scripts/hosted-migrations.mjs).
+#   wrangler d1 migrations apply lightpost-control -c edge/wrangler.toml --remote
+[[d1_databases]]
+binding = "CONTROL"
+database_name = "lightpost-control"
+database_id = "14423ee4-e64c-4fe0-877f-3b04643fb728"
+migrations_dir = "d1"
+
+# Daily job: license sync, domain proof recheck, retry of waiting notices, backups' source of truth stays pull-based.
+[triggers]
+crons = ["17 3 * * *"]
+
+# Routes are made by hand in the dashboard (Workers Routes on the wemiller.com zone), in this order, and are NOT listed here
+# so that a deploy can never change them. See docs/pro/DEPLOY.md, "Cloudflare for SaaS on wemiller.com". In short:
+#   wemiller.com/*            no Worker   (keeps the main website out)
+#   *.wemiller.com/*          no Worker
+#   lightpost.wemiller.com/*  lightpost-hosted
+#   sites.wemiller.com/*      lightpost-hosted
+#   */*                       lightpost-hosted   (customers' own domains)
+# Do not add the */* route before the first two exist.
+
+[vars]
+# The platform's own host: the account API, report page and confirmation links answer here; any other host is a customer's site.
+PLATFORM_HOST = "lightpost.wemiller.com"
+# The zone the routes live on. A request for any other name in it (the main website) is passed straight to its normal origin.
+OWN_ZONE = "wemiller.com"
+# The editor lives at https://wemiller.com/tools/lightpost/, so sign-in is for that origin and passkeys belong to wemiller.com.
+RP_ID = "wemiller.com"
+ACCOUNT_ORIGINS = "https://wemiller.com"
+EDITOR_URL = "https://wemiller.com/tools/lightpost/studio/"
+# The shared licensing service (billing, trial, identity). The key is a secret below.
+LICENSING_URL = "https://licensed.wemiller.com"
+# The proxied name customers point their domain at (Cloudflare for SaaS), and the SaaS zone id.
+CNAME_TARGET = "sites.wemiller.com"
+CF_ZONE_ID = "3c737e6cbda8d39d9b905973aec73be3"
+# S3-compatible storage (IDrive e2 or Backblaze B2), not R2.
+S3_ENDPOINT = "https://s3.us-west-2.idrivee2.com"
+S3_BUCKET = "lightpost-hosted-prod"
+S3_REGION = "us-west-2"
+# Optional tuning (defaults are in the code): DOH_URL, RESERVED_DOMAINS, MAX_DOMAINS, STORAGE_LIMIT_BYTES,
+# TRAFFIC_LIMIT_BYTES, PUBLISH_RATE_PER_MINUTE, PROJECT_RATE_PER_MINUTE, DOMAIN_RATE_PER_MINUTE,
+# REPORT_RATE_PER_MINUTE, REPORT_RATE_PER_DAY, REPORT_HOST_PER_DAY, REPORT_GLOBAL_PER_HOUR (the report form's pacing), IDENTITY_REQUIRED (leave unset: sites cannot go live before identity is verified).
+# What the public pages (/, /features, /pricing, /compare, /faq) show. These must match the licensing plans; the trial days and
+# the verification fee are read from the licensing catalog when it can be reached, and these two are only the fallback.
+PRICE_MONTHLY = "$5.99"
+PRICE_YEARLY = "$49.99"
+TRIAL_DAYS = "7"
+VERIFY_FEE = "$2.00"
+# Mail for notices, through an SMTP relay (Amazon SES SMTP, us-west-2, with credentials made for Lightpost alone): SMTP_HOST, SMTP_PORT (587 with
+# STARTTLS, or 465 with SMTP_SECURITY = "tls") and NOTICE_MAIL_FROM here; SMTP_USER and SMTP_PASSWORD as secrets. Or any provider
+# that accepts one JSON request: NOTICE_MAIL_URL and NOTICE_MAIL_FROM here, NOTICE_MAIL_KEY as a secret. SMTP wins when both are
+# set. Without either, no email is sent.
+SMTP_HOST = "email-smtp.us-west-2.amazonaws.com"
+SMTP_PORT = "587"
+# SMTP_SECURITY = "starttls"
+# Shown on the terms page (each line is left out when empty). Fill these in before launch:
+# Sign-up is by approval: anyone may ask for an account and the owner approves each one by hand ("invite" asks for an invite code instead; "open" lets anyone in).
+# Approval requests go to OWNER_EMAIL when set, otherwise CONTACT_EMAIL. List and decide at /platform/signups with the platform key.
+SIGNUP = "approval"
+# OWNER_EMAIL = "you@example.com"
+OPERATOR_NAME = "Blaine Miller"
+CONTACT_EMAIL = "policies@wemiller.com"
+DMCA_AGENT = "Blaine Miller, policies@wemiller.com"
+# The designated agent's postal address (a mailbox or PO box is better than a home address: it becomes public record
+# when the agent is registered with the US Copyright Office). Shown on the terms page only when set.
+# DMCA_ADDRESS = "REPLACE_AGENT_POSTAL_ADDRESS"
+# The report form's bot check (Cloudflare Turnstile; free): the widget's site key here, its secret below. Without both the
+# form still has its token, hidden field and pacing, just not the visible check.
+# TURNSTILE_SITE_KEY = "REPLACE_TURNSTILE_SITE_KEY"
+# NOTICE_MAIL_URL = "REPLACE_MAIL_ENDPOINT"
+NOTICE_MAIL_FROM = "Lightpost <notices@wemiller.com>"
+
+# SECRETS: set each with `wrangler secret put NAME -c edge/wrangler.toml`, never in this file or in chat.
+#   PLATFORM_KEY_HASH   from node scripts/platform-key.mjs (the hash only; keep the key)
+#   LICENSING_KEY       the owner's Lightpost service key for the licensing service
+#   S3_KEY_ID, S3_SECRET  the storage access key pair
+#   CRYPT_KEY           from node scripts/crypt-key.mjs (rclone crypt key)
+#   CF_API_TOKEN        SSL and Certificates: edit, scoped to the SaaS zone only
+#   SMTP_USER, SMTP_PASSWORD  the SMTP login for the mail relay
+#   NOTICE_MAIL_KEY     the key of a JSON mail provider (only if used instead of SMTP)
+#   TURNSTILE_SECRET    the Turnstile widget's secret (only with TURNSTILE_SITE_KEY)
+
+# ---------------------------------------------------------------------------------------------------------
+# Staging: same Worker, its own database, Durable Object and bucket, and the licensing TEST service.
+[env.staging]
+name = "lightpost-hosted-staging"
+workers_dev = false
+
+[[env.staging.durable_objects.bindings]]
+name = "SITE_DB"
+class_name = "SiteDb"
+
+[[env.staging.d1_databases]]
+binding = "CONTROL"
+database_name = "lightpost-control-staging"
+database_id = "REPLACE_WITH_STAGING_D1_ID"
+migrations_dir = "d1"
+
+[env.staging.triggers]
+crons = ["17 3 * * *"]
+
+[env.staging.vars]
+PLATFORM_HOST = "REPLACE_STAGING_PLATFORM_HOST"
+RP_ID = "REPLACE_STAGING_RP_ID"
+ACCOUNT_ORIGINS = "REPLACE_STAGING_EDITOR_ORIGIN"
+EDITOR_URL = "REPLACE_STAGING_EDITOR_URL"
+LICENSING_URL = "https://licensed-test.wemiller.com"
+CNAME_TARGET = "REPLACE_STAGING_CNAME_TARGET"
+CF_ZONE_ID = "REPLACE_STAGING_SAAS_ZONE_ID"
+S3_ENDPOINT = "REPLACE_S3_ENDPOINT"
+S3_BUCKET = "REPLACE_STAGING_S3_BUCKET"
+S3_REGION = "REPLACE_S3_REGION"
