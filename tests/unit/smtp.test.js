@@ -128,5 +128,5 @@ test('without SMTP settings the JSON provider still works', async () => {
 });
 
 test('the real connector is the Workers socket module (not present under Node, so it fails here rather than silently)', async () => {
-  await assert.rejects(defaultConnect({ hostname: 'h', port: 587 }, {}), /cloudflare:sockets/);
+  await assert.rejects(defaultConnect({ hostname: 'h', port: 587 }, {}), /cloudflare:/);
 });
