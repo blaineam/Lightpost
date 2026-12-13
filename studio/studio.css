@@ -506,3 +506,9 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .hosted code { display: block; padding: .7rem .8rem; background: var(--bg); border: 1px dashed var(--control); border-radius: 12px; font-size: 1rem; letter-spacing: .08em; user-select: all; overflow-wrap: anywhere; }
 .hosted button.wide { width: 100%; padding-block: .7rem; }
 @media (prefers-reduced-motion: no-preference) { .hosted { transition: box-shadow .2s ease; } }
+
+/* The start screen when the visitor came from the Lightpost Hosted site: the account box leads, on the page colour, so the dark band is shorter. */
+.welcome--hosted { background: linear-gradient(180deg, var(--ink) 0, var(--ink-2) 14rem, var(--bg) 14rem); }
+.welcome--hosted > .hosted { margin-top: 1.5rem; box-shadow: var(--float); }
+.welcome--hosted .welcome__block > h2:first-child, .welcome--hosted h2.welcome__lead { color: var(--text); }
+.hosted .field input, .hosted input[type="email"], .hosted input[type="text"] { width: 100%; max-width: 26rem; }

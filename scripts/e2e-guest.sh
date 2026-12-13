@@ -4,7 +4,7 @@
 # Needs ssh access to the NAS host named `fort`; nothing is left running.
 set -eu
 cd "$(dirname "$0")/.."
-tar czf - --exclude=node_modules --exclude=.git --exclude=dist --exclude=.wrangler --exclude=soren-artifacts . |
+COPYFILE_DISABLE=1 tar czf - --exclude=node_modules --exclude=.git --exclude=dist --exclude=.wrangler --exclude=soren-artifacts . |
   DOCKER_HOST=ssh://fort docker run --rm -i node:24-bookworm sh -c '
     set -e
     mkdir /w && cd /w && tar xzf - 2>/dev/null

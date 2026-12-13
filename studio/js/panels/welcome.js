@@ -110,7 +110,7 @@ export function welcomeScreen(app, { published, hosted = false }) {
   );
   return h(
     'main',
-    { class: 'welcome', id: 'main' },
+    { class: hosted ? 'welcome welcome--hosted' : 'welcome', id: 'main' },
     h('div', { class: 'welcome__language' }, app.languagePicker()),
     h('h1', {}, 'Let’s get your website online'),
     h('p', { class: 'lead' }, 'No code. No monthly fee. Choose your goal, pick a design, make it yours. You can change every choice later.'),

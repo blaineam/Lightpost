@@ -7,8 +7,8 @@ set -eu
 SCRIPT="$1"; OUT="${2:-funnel-shots}"; shift 2 || true; ARGS="$*"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 cd "$(dirname "$0")/.."
-tar czf - --exclude=node_modules --exclude=.git --exclude=dist --exclude=.wrangler --exclude=soren-artifacts . |
-  DOCKER_HOST=ssh://fort docker run --rm -i node:24-bookworm sh -c '
+COPYFILE_DISABLE=1 tar czf - --exclude=node_modules --exclude=.git --exclude=dist --exclude=.wrangler --exclude=soren-artifacts . |
+  DOCKER_HOST=ssh://fort docker run --rm -i -e STUDIO_LOCAL -e STUDIO_URL -e FUNNEL_BASE node:24-bookworm sh -c '
     set -e
     mkdir /w && cd /w && tar xzf - >&2
     npm i --no-save --no-audit --no-fund @playwright/test >&2
