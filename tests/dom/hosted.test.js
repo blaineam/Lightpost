@@ -35,7 +35,7 @@ function world({ signedIn = false } = {}) {
       if (init.method === 'POST') { if (!/@/.test(body.email)) return reply(400, { error: 'invalid_email' }); if (state.mailDown) return reply(502, { error: 'mail_failed' }); state.email = { email: 'r•••@example.org', verified: false }; return reply(202, state.email); }
       return reply(200, state.email ?? { email: null, verified: false });
     }
-    if (path.startsWith('/account/billing/terms')) return reply(200, { fee: { cents: 200, currency: 'USD', days: 7 }, note: NOTE, domain: 'The plan price does not include a domain.', support: 'Paid features are completely optional.' });
+    if (path.startsWith('/account/billing/terms')) return reply(200, { fee: { cents: 200, currency: 'USD', days: 7 }, note: NOTE, terms_url: 'https://edge.example/terms?lang=en', domain: 'The plan price does not include a domain.', support: 'Paid features are completely optional.' });
     if (path === '/account/billing/checkout') return body.accepted ? reply(200, { url: 'https://checkout.example/pay' }) : reply(400, { error: 'terms_required' });
     if (path === '/account/billing/portal') return reply(200, { url: 'https://portal.example/p' });
     if (path === '/account/billing/identity') return reply(200, { url: 'https://verify.example/v' });
@@ -158,6 +158,12 @@ test('nobody is sent to pay until the fee note is shown and read: the button wai
   const pay = [...b.el.querySelectorAll('button')].find((x) => x.textContent === 'Continue to payment');
   assert.equal(pay.disabled, true);
   for (const part of [NOTE, 'does not include a domain', 'completely optional', `Yearly: ${PRICES.yearly} a year`, `Monthly: ${PRICES.monthly} a month`]) assert.ok(b.text().includes(part), part);
+  // The terms of service open from a link beside the checkbox, in a new tab.
+  const link = [...b.el.querySelectorAll('a')].find((x) => x.textContent === 'Terms of service and acceptable use');
+  assert.equal(link.getAttribute('href'), 'https://edge.example/terms?lang=en');
+  assert.equal(link.getAttribute('target'), '_blank');
+  assert.equal(link.getAttribute('rel'), 'noopener');
+  assert.ok(b.text().includes('agree to the terms of service'));
   // Choosing the other plan fetches its note again and clears the confirmation.
   const calls = w.calls.length;
   b.el.querySelector('input[value="monthly"]').click();

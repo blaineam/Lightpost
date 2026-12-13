@@ -8,7 +8,7 @@ Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with ev
 - [ ] **The Hosted service address the editor calls** (`HOSTED_API` in `studio/js/hosted.js`; today a placeholder). It must be the platform host.
 - [ ] **Storage:** an IDrive e2 or Backblaze B2 bucket and an access key pair (not R2).
 - [ ] **A mail provider** for notices, with SPF and DKIM on the sending domain (optional: without it no email is sent).
-- [ ] **Before any public sign-up, the non-technical gates:** the DMCA agent registered, a written procedure for child-safety reports and a repeat-infringer policy (see `MODERATION.md` and the notes on what the tooling does not decide), terms and an acceptable-use page for sign-up and the paywall to link to, native-speaker review of the translations, counsel's view on the non-refundable verification fee and the trial.
+- [ ] **Before any public sign-up, the non-technical gates:** the DMCA agent registered (then `DMCA_AGENT` in the config), who runs the service and a contact address (`OPERATOR_NAME`, `CONTACT_EMAIL`) so the terms page names them, a written procedure for child-safety reports and a repeat-infringer policy (see `MODERATION.md`), counsel's read of the terms page (`engine/terms.js`: liability limit, governing law, refunds, the non-refundable verification fee and the trial), native-speaker review of the translations if wanted.
 
 ## 1. Create the resources
 

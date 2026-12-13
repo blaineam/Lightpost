@@ -6,6 +6,8 @@ Lightpost Hosted serves websites for other people, so it has rules and a way to 
 
 Pornography, hateful or abusive content, terrorism, gambling, illegal goods and services (including drugs), phishing and malware, and anything that sexually exploits children. Child sexual abuse material is reported to the authorities as the law requires.
 
+The full rules, written for customers, are the terms of service and acceptable use at `/terms` on the platform host (`engine/terms.js` is the text).
+
 ## How a report is handled
 
 1. Anyone can report a page at `/report` on the platform host, with no account. They say what is wrong and, if they like, leave an email address (needed for a copyright report so the owner can answer it).

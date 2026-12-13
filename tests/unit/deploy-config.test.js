@@ -13,7 +13,7 @@ import { ENGINE_ROOT } from '../../scripts/build.mjs';
 
 const read = (path) => readFile(join(ENGINE_ROOT, path), 'utf8');
 // Settings that only the single-file edge Worker reads, or that the runtime itself provides.
-const HOSTED_FILES = ['accounts', 'domains', 'hosted', 'licensing', 'moderation', 'notify', 'provision', 'report-guard', 'quota', 'serve', 's3', 'crypt'];
+const HOSTED_FILES = ['accounts', 'domains', 'hosted', 'licensing', 'moderation', 'notify', 'provision', 'report-guard', 'legal', 'quota', 'serve', 's3', 'crypt'];
 const INTERNAL = new Set(['TENANT_DB']);
 
 test('every setting the hosted Worker reads is named in the config', async () => {
@@ -51,7 +51,7 @@ test('the control database files are exactly the steps in the code, in order', a
     assert.equal(await migrations(['--check'], root, (m) => logs.push(m)), 1);
     assert.match(logs[0], /Out of date: 0100_sites\.sql/);
     assert.equal(await migrations([], root, (m) => logs.push(m)), 0);
-    assert.match(logs.at(-1), /Wrote 10 files/);
+    assert.match(logs.at(-1), /Wrote 11 files/);
     assert.deepEqual(await drift(root), []);
     assert.equal(await migrations(['--check'], root, (m) => logs.push(m)), 0);
     // A changed file and a leftover file are both caught.

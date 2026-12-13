@@ -43,7 +43,8 @@ export function hostedBox(app) {
       terms.fee ? h('p', { class: 'note' }, terms.note) : null,
       h('p', { class: 'note' }, terms.domain),
       h('p', { class: 'note' }, terms.support),
-      check('I have read the notes above', read, (value) => { read = value; draw(); }),
+      terms.terms_url ? h('p', { class: 'note' }, h('a', { href: terms.terms_url, target: '_blank', rel: 'noopener' }, 'Terms of service and acceptable use')) : null,
+      check('I have read the notes above and agree to the terms of service', read, (value) => { read = value; draw(); }),
       button('Continue to payment', () => run(async () => go(await hosted.checkout(plan, read))), { class: 'primary wide', disabled: !read }),
     ];
   }

@@ -17,6 +17,7 @@ import { serveSite } from './serve.js';
 import { account } from './accounts.js';
 import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
+import { termsRoute } from './legal.js';
 import { confirmEmail, deliverNotices } from './notify.js';
 import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
@@ -116,6 +117,7 @@ export default {
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env, { waitUntil: ctx?.waitUntil?.bind(ctx) });
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
     if (url.pathname === '/report') return report(request, env, Date.now());
+    if (url.pathname === '/terms' || url.pathname === '/acceptable-use') return termsRoute(request, env, url);
     if (url.pathname === '/notice/confirm' && request.method === 'GET') return confirmEmail(request, env, url);
     if (url.pathname.startsWith('/account/')) return account(request, env, url);
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));

@@ -5,6 +5,7 @@ import { cbor, checkAssertion, checkRegistration } from '../../edge/accounts.js'
 import { recheckDomains } from '../../edge/domains.js';
 import { deliverNotices } from '../../edge/notify.js';
 import { formToken } from '../../edge/report-guard.js';
+import { TERMS_VERSION } from '../../engine/terms.js';
 import hosted from '../../edge/hosted.js';
 import { CONTROL_MIGRATIONS } from '../../edge/tenancy.js';
 import { base64url, sha256 } from '../../edge/worker.js';
@@ -559,12 +560,16 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.match(terms.note, /7 Tagen/);
     assert.match(terms.support, /24/);
     assert.match(terms.domain, /Domain/);
+    assert.equal(terms.terms_url, 'https://edge.example/terms?lang=de');
+    assert.equal(terms.terms_version, TERMS_VERSION);
     // Checkout is refused until the page has shown the fee and trial note and says so: the note is returned to be shown.
     const unshown = await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', lang: 'de' } });
     assert.equal(unshown.status, 400);
     const unshownBody = await unshown.json();
     assert.equal(unshownBody.error, 'terms_required');
     assert.match(unshownBody.note, /2,00/);
+    assert.equal(unshownBody.terms_url, 'https://edge.example/terms?lang=de');
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM terms_accepted').first()).n, 0);
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: 'yes' } })).status, 400);
     assert.match((await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json()).note, /\$2\.00 verification fee/);
     assert.equal((await w.call('/account/billing/terms?plan=lifetime', { method: 'GET', token: t })).status, 400);
@@ -573,8 +578,18 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     const none = await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json();
     assert.equal(none.fee, null);
     assert.equal(none.note, undefined);
+    // Even with no fee, paying means agreeing to the terms: checkout waits for it, and the version accepted is recorded once.
+    const bare = await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly' } });
+    assert.equal(bare.status, 400);
+    const bareBody = await bare.json();
+    assert.equal(bareBody.error, 'terms_required');
+    assert.equal(bareBody.note, undefined);
+    assert.equal(bareBody.fee, null);
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true } })).status, 200);
     assert.equal(w.licensing.calls.filter((c) => c.path === '/v1/checkout').at(-1).body.disclosure, undefined);
+    const accepted = (await w.CONTROL.prepare('SELECT version, accepted_at FROM terms_accepted').all()).results;
+    assert.equal(accepted.length, 1);
+    assert.equal(accepted[0].version, TERMS_VERSION);
     w.licensing.trial = { days: 7, fee_cents: 200, currency: 'USD' };
     // Checkout starts once. The service puts the card on file and charges the fee; the trial then shows here.
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, lang: 'de' } })).status, 200);

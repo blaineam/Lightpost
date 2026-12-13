@@ -108,4 +108,9 @@ export const CONTROL_MIGRATIONS = [
       'CREATE INDEX outbox_pending ON outbox (state, created)',
     ],
   },
+  {
+    // Which version of the terms each account accepted, and when (recorded when they confirm before paying).
+    name: '0110_terms',
+    statements: ['CREATE TABLE terms_accepted (user_id TEXT NOT NULL, version TEXT NOT NULL, accepted_at INTEGER NOT NULL, PRIMARY KEY (user_id, version))'],
+  },
 ];

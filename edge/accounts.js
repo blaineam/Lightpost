@@ -12,6 +12,7 @@
 import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
 import { domainNote } from '../engine/domain-note.js';
 import { supportNote } from '../engine/support-note.js';
+import { TERMS_VERSION } from '../engine/terms.js';
 import { verificationNote } from '../engine/verification-note.js';
 import { domainRoutes } from './domains.js';
 import { counterNotice, notices } from './moderation.js';
@@ -296,7 +297,8 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       const plan = params.get('plan') ?? 'monthly';
       if (!Object.hasOwn(PLANS, plan)) return json(400, { error: 'invalid_plan' });
       const trial = await planTrial(env, plan, options.fetch);
-      return json(200, { fee: trial, ...(trial && { note: verificationNote(params.get('lang'), trial) }), domain: domainNote(params.get('lang')), support: supportNote(params.get('lang')) });
+      const lang = params.get('lang');
+      return json(200, { fee: trial, ...(trial && { note: verificationNote(lang, trial) }), domain: domainNote(lang), support: supportNote(lang), terms_url: `${new URL(request.url).origin}/terms?lang=${encodeURIComponent(lang ?? '')}`, terms_version: TERMS_VERSION });
     }
     if (post && /^\/account\/billing\/(checkout|portal|identity)$/.test(path)) {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
@@ -317,7 +319,9 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       // page says it showed the note, and the note is handed back so it can.
       const trial = await planTrial(env, body.plan, options.fetch);
       const disclosure = trial ? verificationNote(body.lang, trial) : undefined;
-      if (trial && body.accepted !== true) return json(400, { error: 'terms_required', fee: trial, note: disclosure, domain: domainNote(body.lang), support: supportNote(body.lang) });
+      // Paying means agreeing to the terms, so checkout also waits for that, with or without a fee.
+      if (body.accepted !== true) return json(400, { error: 'terms_required', fee: trial, ...(trial && { note: disclosure }), domain: domainNote(body.lang), support: supportNote(body.lang), terms_url: `${new URL(request.url).origin}/terms?lang=${encodeURIComponent(body.lang ?? '')}`, terms_version: TERMS_VERSION });
+      await env.CONTROL.prepare('INSERT OR IGNORE INTO terms_accepted (user_id, version, accepted_at) VALUES (?, ?, ?)').bind(user, TERMS_VERSION, now).run();
       return json(200, await checkout(env, user, body.plan, { success: back, cancel }, now, options.fetch, disclosure));
     }
     if (post && path === '/account/sites') {
