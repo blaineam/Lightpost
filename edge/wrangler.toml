@@ -70,7 +70,7 @@ S3_REGION = "us-west-2"
 # form still has its token, hidden field and pacing, just not the visible check.
 # TURNSTILE_SITE_KEY = "REPLACE_TURNSTILE_SITE_KEY"
 # NOTICE_MAIL_URL = "REPLACE_MAIL_ENDPOINT"
-# NOTICE_MAIL_FROM = "Lightpost <notices@REPLACE_SENDING_DOMAIN>"
+NOTICE_MAIL_FROM = "Lightpost <notices@wemiller.com>"
 
 # SECRETS: set each with `wrangler secret put NAME -c edge/wrangler.toml`, never in this file or in chat.
 #   PLATFORM_KEY_HASH   from node scripts/platform-key.mjs (the hash only; keep the key)
