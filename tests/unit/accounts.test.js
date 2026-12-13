@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { cbor, checkAssertion, checkRegistration } from '../../edge/accounts.js';
 import { recheckDomains } from '../../edge/domains.js';
+import { deliverNotices } from '../../edge/notify.js';
 import hosted from '../../edge/hosted.js';
 import { CONTROL_MIGRATIONS } from '../../edge/tenancy.js';
 import { base64url, sha256 } from '../../edge/worker.js';
@@ -56,7 +57,7 @@ async function authenticator({ rp = RP, origin = ORIGIN, counterStart = 0 } = {}
 async function world() {
   const files = new Map();
   let fail = false;
-  const licensing = { dns: new Map(), dnsStatus: 200, cf: { hosts: new Map(), fail: null, calls: [] }, calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trial: { days: 7, fee_cents: 200, currency: 'USD' }, trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
+  const licensing = { mail: { sent: [], fail: false }, dns: new Map(), dnsStatus: 200, cf: { hosts: new Map(), fail: null, calls: [] }, calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trial: { days: 7, fee_cents: 200, currency: 'USD' }, trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
   const fakeFetch = async (url, init) => {
     if (String(url).startsWith('https://licensing.example')) {
       const u = new URL(url);
@@ -74,6 +75,12 @@ async function world() {
       const identity = (id) => (licensing.verified.has(id) ? { status: 'verified', error_code: null, verified_at: 1, attempts: 1 } : licensing.failedIdentity.has(id) ? { status: 'failed', error_code: 'document_expired', attempts: 1 } : { status: 'none', error_code: null, attempts: 0 });
       if (m && licensing.trialing.has(m[1])) return reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 7, auto_renew: true, identity: identity(m[1]), trial: { ends_at: 7, fee_cents: 200 } });
       if (m) return licensing.entitled.has(m[1]) ? reply(200, { active: true, status: 'active', plan: 'hosted-monthly', expires_at: 99, auto_renew: true, identity: identity(m[1]) }) : reply(200, { active: false, status: 'none', plan: null, expires_at: null, auto_renew: false, identity: identity(m[1]) });
+    }
+    if (String(url).startsWith('https://mail.example/')) {
+      if (licensing.mail.fail === 'throw') throw new Error('network');
+      if (licensing.mail.fail) return new Response('no', { status: 500 });
+      licensing.mail.sent.push({ auth: init.headers.authorization, ...JSON.parse(init.body) });
+      return new Response('{}', { status: 202 });
     }
     if (String(url).startsWith('https://doh.example')) {
       const name = new URL(url).searchParams.get('name');
@@ -966,5 +973,131 @@ test('reports, takedowns, notices and the audit trail: a person decides, a taken
     assert.deepEqual(await ask('/platform/audit/verify'), { ok: false, entries: 9, broken_at: 3 });
     await w.CONTROL.prepare('DELETE FROM audit WHERE seq = 5').run();
     await w.CONTROL.prepare("UPDATE audit SET detail = (SELECT detail FROM audit WHERE seq = 3) WHERE seq = 3").run();
+  } finally { w.restore(); }
+});
+
+test('email notices: an optional confirmed address hears about takedowns, restores and domain problems, and nothing else', async () => {
+  const w = await world();
+  try {
+    Object.assign(w.env, { DOMAIN_RATE_PER_MINUTE: '1000' });
+    const me = await w.signUp(await authenticator(), '19.0.0.7');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1'); w.licensing.verified.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    const email = (method, body, token = t) => w.call('/account/email', { method, token, body });
+    const mail = w.licensing.mail;
+    // Without a configured mail provider nothing can be asked for, and nothing is stored.
+    assert.equal((await email('POST', { email: 'rosa@example.org' })).status, 503);
+    Object.assign(w.env, { MAIL_URL: 'https://mail.example/send', MAIL_KEY: 'mail-key', MAIL_FROM: 'Lightpost <notices@example.org>' });
+    assert.equal((await w.call('/account/email', { method: 'GET' })).status, 401);
+    assert.deepEqual(await (await email('GET')).json(), { email: null, verified: false });
+    assert.equal((await email('PUT', {})).status, 404);
+    for (const bad of ['', 'nobody', 'a b@example.org', 'a@b', 'a@example.org\nBcc: x@y.z', `${'x'.repeat(250)}@example.org`, '<a@example.org>']) assert.equal((await email('POST', { email: bad })).status, 400, bad);
+    assert.equal((await email('POST', 'not json')).status, 400);
+    // A failing provider is reported, not hidden.
+    mail.fail = true;
+    assert.equal((await email('POST', { email: 'rosa@example.org', lang: 'de' })).status, 502);
+    mail.fail = false;
+    await w.CONTROL.prepare('DELETE FROM rate').run();
+    const asked = await (await email('POST', { email: 'rosa@example.org', lang: 'de' })).json();
+    assert.deepEqual(asked, { email: 'r•••@example.org', verified: false });
+    assert.equal(mail.sent.length, 1);
+    assert.equal(mail.sent[0].to, 'rosa@example.org');
+    assert.equal(mail.sent[0].from, 'Lightpost <notices@example.org>');
+    assert.equal(mail.sent[0].auth, 'Bearer mail-key');
+    assert.match(mail.sent[0].subject, /Lightpost-Benachrichtigungsadresse/);
+    const link = /https:\/\/edge\.example\/notice\/confirm\?t=[\w-]+/.exec(mail.sent[0].text)[0];
+    // Until it is confirmed nothing is sent to it, and a takedown leaves nothing waiting.
+    const op = (path, body) => w.call(path, { token: PLATFORM, body, origin: null });
+    await w.platform(`/platform/sites/${id}/hosts`, { host: 'shop.example.org' });
+    assert.equal((await op('/platform/takedowns', { site_id: id, kind: 'abuse', path: 'a.html' })).status, 201);
+    assert.equal(mail.sent.length, 1);
+    // Only the real, unused link confirms it.
+    const open = (url) => hosted.fetch(new Request(url), w.env, {});
+    assert.equal((await open('https://edge.example/notice/confirm?t=short')).status, 400);
+    assert.equal((await open('https://edge.example/notice/confirm')).status, 400);
+    assert.equal((await open('https://edge.example/notice/confirm?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaa')).status, 400);
+    const ok = await open(link);
+    assert.equal(ok.status, 200);
+    assert.match(await ok.text(), /remove it any time/);
+    assert.equal((await open(link)).status, 400);
+    assert.deepEqual(await (await email('GET')).json(), { email: 'r•••@example.org', verified: true });
+    // A takedown and its restore are emailed, in the owner's language, without who reported or what they said.
+    const report = await (await w.call('/report', { body: { url: 'https://shop.example.org/b.html', kind: 'dmca', details: 'SECRET CLAIM TEXT', contact: 'claimant@example.net' }, origin: null, ip: '40.0.0.1' })).json();
+    const td = await (await op('/platform/takedowns', { site_id: id, kind: 'dmca', path: 'b.html', report_id: report.report_id })).json();
+    assert.equal(mail.sent.length, 2);
+    assert.match(mail.sent[1].subject, /Hinweis zu deiner Lightpost-Website/);
+    assert.match(mail.sent[1].text, /b\.html/);
+    assert.match(mail.sent[1].text, /https:\/\/wemiller\.com\/tools\/lightpost\//);
+    assert.equal(/SECRET|claimant/.test(mail.sent[1].text), false);
+    await op(`/platform/takedowns/${td.takedown_id}/restore`, {});
+    assert.equal(mail.sent.length, 3);
+    assert.match(mail.sent[2].subject, /wieder da/);
+    // A whole-site takedown names the whole site in the reader's language.
+    const whole = await (await op('/platform/takedowns', { site_id: id, kind: 'illegal' })).json();
+    assert.match(mail.sent[3].text, /die ganze Website/);
+    await op(`/platform/takedowns/${whole.takedown_id}/restore`, {});
+    // Domain problems: warned once on the first miss, released after the third.
+    const base = `/account/sites/${id}/domains`;
+    const claim = await (await w.call(base, { token: t, body: { host: 'www.shop.example.com' } })).json();
+    w.licensing.dns.set('_lightpost-challenge.www.shop.example.com', [claim.dns[0].value]);
+    await w.call(`${base}/www.shop.example.com/verify`, { token: t });
+    const sentBefore = mail.sent.length;
+    w.licensing.dns.delete('_lightpost-challenge.www.shop.example.com');
+    const DAY = 24 * 60 * 60 * 1000;
+    const t0 = Date.now();
+    await recheckDomains(w.env, t0, fetch);
+    assert.equal(mail.sent.length, sentBefore + 1);
+    assert.match(mail.sent[sentBefore].subject, /braucht Aufmerksamkeit/);
+    assert.match(mail.sent[sentBefore].subject, /www\.shop\.example\.com/);
+    await recheckDomains(w.env, t0 + DAY, fetch);
+    assert.equal(mail.sent.length, sentBefore + 1);
+    await recheckDomains(w.env, t0 + 2 * DAY, fetch);
+    assert.equal(mail.sent.length, sentBefore + 2);
+    assert.match(mail.sent[sentBefore + 1].subject, /wurde gelöst/);
+    // A notice that cannot be sent waits and goes out on the next daily run; one that waits two weeks is dropped.
+    mail.fail = 'throw';
+    await op('/platform/takedowns', { site_id: id, kind: 'abuse', path: 'c.html' });
+    mail.fail = false;
+    assert.equal((await w.CONTROL.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'pending'").first()).n, 1);
+    assert.deepEqual(await deliverNotices(w.env, Date.now(), fetch), { sent: 1, waiting: 0 });
+    mail.fail = true;
+    await op('/platform/takedowns', { site_id: id, kind: 'abuse', path: 'd.html' });
+    assert.deepEqual(await deliverNotices(w.env, Date.now(), fetch), { sent: 0, waiting: 1 });
+    assert.deepEqual(await deliverNotices(w.env, Date.now() + 15 * DAY, fetch), { sent: 0, waiting: 0 });
+    assert.equal((await w.CONTROL.prepare("SELECT state FROM outbox ORDER BY id DESC LIMIT 1").first()).state, 'expired');
+    mail.fail = false;
+    // Removing the address stops everything and drops what was waiting; a changed address must be confirmed again.
+    mail.fail = true;
+    await op('/platform/takedowns', { site_id: id, kind: 'abuse', path: 'e.html' });
+    mail.fail = false;
+    assert.equal((await email('DELETE')).status, 200);
+    assert.deepEqual(await deliverNotices(w.env, Date.now(), fetch), { sent: 0, waiting: 0 });
+    assert.deepEqual(await (await email('GET')).json(), { email: null, verified: false });
+    const count = mail.sent.length;
+    await op('/platform/takedowns', { site_id: id, kind: 'abuse', path: 'f.html' });
+    assert.equal(mail.sent.length, count);
+    // The address is rate limited, and a second account's address is its own.
+    await w.CONTROL.prepare('DELETE FROM rate').run();
+    for (let i = 0; i < 3; i += 1) assert.equal((await email('POST', { email: `rosa${i}@example.org` })).status, 202);
+    assert.equal((await email('POST', { email: 'rosa9@example.org' })).status, 429);
+    // An address that was never confirmed and queued mail from before it was removed are skipped, not sent.
+    await w.CONTROL.prepare("INSERT INTO outbox (user_id, kind, payload, created) VALUES ('nobody', 'takedown', '{}', ?)").bind(Date.now()).run();
+    await deliverNotices(w.env, Date.now(), fetch);
+    assert.equal((await w.CONTROL.prepare("SELECT state FROM outbox WHERE user_id = 'nobody'").first()).state, 'skipped');
+  } finally { w.restore(); }
+});
+
+test('mail with no provider configured keeps notices waiting rather than losing them', async () => {
+  const w = await world();
+  try {
+    const me = await w.signUp(await authenticator(), '19.0.0.8');
+    w.licensing.entitled.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: me.body.session, body: {} })).json()).site_id;
+    const user = me.body.user_id ?? (await w.CONTROL.prepare('SELECT user_id FROM site_owners WHERE site_id = ?').bind(id).first()).user_id;
+    await w.CONTROL.prepare("INSERT INTO notice_contacts (user_id, email, lang, token_hash, verified, created) VALUES (?, 'rosa@example.org', 'en', 'x', 1, 1)").bind(user).run();
+    await w.call('/platform/takedowns', { token: PLATFORM, body: { site_id: id, kind: 'abuse', path: 'a.html' }, origin: null });
+    assert.equal((await w.CONTROL.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'pending'").first()).n, 1);
+    assert.deepEqual(await deliverNotices(w.env, Date.now(), fetch), { sent: 0, waiting: 1 });
   } finally { w.restore(); }
 });

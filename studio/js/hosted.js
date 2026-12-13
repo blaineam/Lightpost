@@ -75,6 +75,10 @@ export function createHosted({ fetch, db, window, api = HOSTED_API, language = (
     },
 
     billing: () => call('/account/billing'),
+    /** The address for notices: masked, and whether it has been confirmed. */
+    notice: () => call('/account/email'),
+    setNotice: (email) => call('/account/email', { method: 'POST', body: { email, lang: language() } }),
+    removeNotice: () => call('/account/email', { method: 'DELETE' }),
     terms: (plan) => call(`/account/billing/terms?plan=${plan}&lang=${encodeURIComponent(language())}`, { auth: false }),
 
 

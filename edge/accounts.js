@@ -15,6 +15,7 @@ import { supportNote } from '../engine/support-note.js';
 import { verificationNote } from '../engine/verification-note.js';
 import { domainRoutes } from './domains.js';
 import { counterNotice, notices } from './moderation.js';
+import { emailRoutes } from './notify.js';
 import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
@@ -387,6 +388,7 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
     return finish(json(200, { user_id: user, passkeys, sites }));
   }
   if (path.startsWith('/account/billing') || (post && path === '/account/sites')) return finish(await billingRoutes(request, env, path, user, now, options, origin));
+  if (path === '/account/email') return finish(await emailRoutes(request, env, user, now, options.fetch ?? globalThis.fetch));
   const usage = /^\/account\/sites\/([^/]+)\/usage$/.exec(path);
   if (usage && request.method === 'GET') return finish(await usageOf(env, user, usage[1], now));
   const domains = /^\/account\/sites\/([^/]+)\/domains(?:\/([^/]+)(?:\/(verify))?)?$/.exec(path);

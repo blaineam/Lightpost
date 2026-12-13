@@ -9,6 +9,7 @@
 // Nothing here scans content, and nothing is decided automatically: a person looks at each report.
 
 import { limited } from './accounts.js';
+import { notify } from './notify.js';
 import { base64url, sha256 } from './worker.js';
 
 export const KINDS = ['csam', 'dmca', 'illegal', 'abuse', 'phishing', 'other'];
@@ -77,7 +78,7 @@ export async function report(request, env, now) {
 }
 
 /** Operator routes under /platform/ (the platform key is already checked). Returns null for other paths. */
-export async function moderation(request, env, url, now = Date.now()) {
+export async function moderation(request, env, url, now = Date.now(), fetch = globalThis.fetch) {
   const path = url.pathname;
   const method = request.method;
   if (method === 'GET' && path === '/platform/reports') {
@@ -120,6 +121,7 @@ export async function moderation(request, env, url, now = Date.now()) {
     if (!file) await env.CONTROL.prepare("UPDATE sites SET status = 'suspended' WHERE site_id = ? AND status = 'active'").bind(site).run();
     if (reportId) await env.CONTROL.prepare("UPDATE reports SET status = 'actioned' WHERE report_id = ?").bind(reportId).run();
     await audit(env, actor, 'takedown', site, { takedown, path: file || '(whole site)', kind, report: reportId, note: clip(body.note, 500) }, now);
+    await notify(env, site, 'takedown', { path: file }, now, fetch);
     return json(201, { takedown_id: takedown, site_id: site, path: file, whole_site: !file });
   }
   const restore = /^\/platform\/takedowns\/([^/]+)\/restore$/.exec(path);
@@ -132,6 +134,7 @@ export async function moderation(request, env, url, now = Date.now()) {
       if (!other) await env.CONTROL.prepare("UPDATE sites SET status = 'active' WHERE site_id = ? AND status = 'suspended'").bind(row.site_id).run();
     }
     await audit(env, actor, 'restore', row.site_id, { takedown: restore[1], note: clip(body.note, 500) }, now);
+    await notify(env, row.site_id, 'restored', { path: row.path }, now, fetch);
     return json(200, { takedown_id: restore[1], restored: true });
   }
   return null;

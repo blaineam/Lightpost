@@ -98,6 +98,13 @@ Verification-fee trial (Lightpost's side built; the checkout and Stripe objects 
 - **Owners:** `GET /account/sites/<id>/notices` lists what was taken down and why; a copyright claim shows the claim and the claimant's contact so a counter-notice can answer it. `POST .../notices/<id>/counter` records a counter-notice or appeal (one per takedown). It changes nothing by itself: the operator decides.
 - **Audit trail:** every operator and owner action is appended to a hash-chained table; `GET /platform/audit` lists it and `GET /platform/audit/verify` shows whether any row was altered or removed.
 
+### Email notices (built: `edge/notify.js`, `engine/notice-mail.js`)
+
+- **Optional and confirmed:** accounts have no email by design. An owner may add one address for notices (`POST /account/email`); a link emailed to it must be opened (`GET /notice/confirm?t=…`) before anything else is sent, so nobody can have the service mail a stranger. `GET` shows it masked, `DELETE` removes it and drops anything waiting. It is used for nothing else.
+- **What is sent:** a takedown, a restore, a domain warning (first missed check) and a domain release (third), in the owner's language (nine). The text says what happened and points to the editor; it never carries a report's contents or who made it.
+- **How:** any provider that takes one JSON request (`MAIL_URL`, `MAIL_KEY` bearer, `MAIL_FROM`; body `{from, to, subject, text}`). Without those nothing is sent and adding an address answers `mail_not_configured`. Notices are queued in an outbox, sent at once when possible, retried by the daily job and dropped after two weeks. A queued notice for an address that was removed is skipped. `EDITOR_URL` (default `https://wemiller.com/tools/lightpost/`) is the link in the text.
+- **Editor:** the Hosted box has an "Email for notices (optional)" field with the same promise.
+
 ### Self-serve domains (built: `edge/domains.js`)
 
 - An owner adds a host (`POST /account/sites/<id>/domains {host}`) and gets two DNS records to create: a TXT proof at `_lightpost-challenge.<host>` (`lightpost-site-verification=<random token>`) and a CNAME to the platform's target. Nothing is claimed until `POST .../domains/<host>/verify` sees the TXT over DNS-over-HTTPS (`DOH_URL`, default Cloudflare's resolver; a resolver failure is "try again", never a pass).
@@ -105,7 +112,7 @@ Verification-fee trial (Lightpost's side built; the checkout and Stripe objects 
 - A host belongs to one site. A host another customer claimed this way moves only when the new claimant proves control and the old proof is gone from DNS as well; a host the platform assigned never moves this way.
 - With `CF_API_TOKEN` and `CF_ZONE_ID`, a verified host also gets a Cloudflare for SaaS custom hostname (HTTP validation, DV certificate), created once and retried on the next verify if it failed; `GET .../domains` reports `ready` only when both the hostname and its certificate are active. Removing the domain removes the hostname.
 - **Daily recheck** (`recheckDomains`, in the scheduled job): each verified host's TXT proof is looked up about daily. Missing once or twice only shows the owner a warning (`proof_missing`); missing three looks in a row releases the host (the site stops answering for it and its Cloudflare hostname is removed), so a sold or moved domain cannot keep serving. A resolver that cannot be asked changes nothing. At most 100 hosts are looked at per run, oldest first.
-- Not covered yet: apex domains need CNAME flattening at the customer's DNS provider (the response says so); no email is sent when a host is released (the warning shows in the editor).
+- Not covered yet: apex domains need CNAME flattening at the customer's DNS provider (the response says so); an owner without a confirmed notice address sees warnings only in the editor.
 
 ### Fair-use limits (built: `edge/quota.js`)
 

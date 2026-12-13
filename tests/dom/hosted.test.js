@@ -30,6 +30,11 @@ function world({ signedIn = false } = {}) {
     if (path === '/account/login/verify') return reply(200, { user_id: 'u-1', session: state.token });
     if (path === '/account/logout') return reply(200, { ok: true });
     if (path === '/account/billing') return reply(200, state.billing);
+    if (path === '/account/email') {
+      if (init.method === 'DELETE') { state.email = null; return reply(200, { removed: true }); }
+      if (init.method === 'POST') { if (!/@/.test(body.email)) return reply(400, { error: 'invalid_email' }); if (state.mailDown) return reply(502, { error: 'mail_failed' }); state.email = { email: 'r•••@example.org', verified: false }; return reply(202, state.email); }
+      return reply(200, state.email ?? { email: null, verified: false });
+    }
     if (path.startsWith('/account/billing/terms')) return reply(200, { fee: { cents: 200, currency: 'USD', days: 7 }, note: NOTE, domain: 'The plan price does not include a domain.', support: 'Paid features are completely optional.' });
     if (path === '/account/billing/checkout') return body.accepted ? reply(200, { url: 'https://checkout.example/pay' }) : reply(400, { error: 'terms_required' });
     if (path === '/account/billing/portal') return reply(200, { url: 'https://portal.example/p' });
@@ -156,7 +161,7 @@ test('nobody is sent to pay until the fee note is shown and read: the button wai
   // Choosing the other plan fetches its note again and clears the confirmation.
   const calls = w.calls.length;
   b.el.querySelector('input[value="monthly"]').click();
-  await until(() => w.calls.length > calls && w.calls.at(-1).path.includes('plan=monthly'), 'the monthly note');
+  await until(() => w.calls.slice(calls).some((c) => c.path.includes('plan=monthly')), 'the monthly note');
   const box2 = b.el.querySelector('input[type="checkbox"]');
   box2.click();
   await until(() => !b.el.querySelector('button.primary').disabled, 'the button to enable');
@@ -215,4 +220,32 @@ test('the box is the same one on every redraw of the tab, and a second box reuse
   const first = app.env.hosted;
   hostedBox(app);
   assert.equal(app.env.hosted, first);
+});
+
+test('the notice address: add it, see that it waits for confirmation, see where notices go, remove it; bad or unsendable ones are explained', async () => {
+  const w = world({ signedIn: true });
+  w.state.billing = { active: true, trial: null };
+  const b = box(w);
+  await until(() => b.has('Send confirmation'), 'the address form');
+  assert.match(b.text(), /Email for notices \(optional\)/);
+  assert.match(b.text(), /Never for anything else/);
+  const type = (value) => { const el = b.el.querySelector('input[type="email"]'); el.value = value; el.dispatchEvent(new w.dom.window.Event('input')); };
+  type('nobody');
+  b.press('Send confirmation');
+  await until(() => b.text().includes('does not look right'), 'the address problem');
+  type('rosa@example.org');
+  w.state.mailDown = true;
+  b.press('Send confirmation');
+  await until(() => b.text().includes('could not be sent right now'), 'the mail problem');
+  type('rosa@example.org');
+  w.state.mailDown = false;
+  b.press('Send confirmation');
+  await until(() => b.text().includes('Check your inbox at r•••@example.org'), 'the waiting message');
+  assert.deepEqual(w.calls.findLast((c) => c.path === '/account/email' && c.method === 'POST').body, { email: 'rosa@example.org', lang: 'en' });
+  w.state.email = { email: 'r•••@example.org', verified: true };
+  b.press('Remove');
+  await until(() => b.has('Send confirmation'), 'the form again');
+  w.state.email = { email: 'r•••@example.org', verified: true };
+  const c = box(w);
+  await until(() => c.text().includes('Notices go to r•••@example.org'), 'the confirmed address');
 });

@@ -9,6 +9,7 @@
 // With Cloudflare for SaaS configured (`CF_API_TOKEN`, `CF_ZONE_ID`) a verified host also gets a custom hostname
 // (a certificate and routing); without it the claim still works and the platform adds the hostname by hand.
 
+import { notify } from './notify.js';
 import { HOST, claimHost } from './serve.js';
 import { base64url, sha256 } from './worker.js';
 
@@ -87,8 +88,11 @@ export async function recheckDomains(env, now, fetch = globalThis.fetch) {
     } else if (claim.misses + 1 >= MISSES_BEFORE_DROP) {
       await release(env, claim, fetch);
       out.dropped.push(claim.host);
+      await notify(env, claim.site_id, 'domain_released', { host: claim.host }, now, fetch);
     } else {
       await env.CONTROL.prepare('UPDATE domain_claims SET checked = ?, misses = misses + 1 WHERE host = ? AND site_id = ?').bind(now, claim.host, claim.site_id).run();
+      // Told once, on the first miss, so a missing record is not nagged about every day.
+      if (claim.misses === 0) await notify(env, claim.site_id, 'domain_warning', { host: claim.host }, now, fetch);
     }
   }
   return out;
@@ -156,6 +160,7 @@ export async function domainRoutes(request, env, id, site, rest, now, fetch) {
         const other = await claimOf(env, held.site_id, host);
         if (!other || found.includes(`${PREFIX}${other.token}`)) return json(409, { error: 'host_unavailable' });
         await release(env, other, fetch);
+        await notify(env, other.site_id, 'domain_released', { host }, now, fetch);
       }
       if (!(await claimHost(env.CONTROL, id, host, now)) && held?.site_id !== id) return json(409, { error: 'host_unavailable' });
       await env.CONTROL.prepare('UPDATE domain_claims SET verified = 1 WHERE host = ? AND site_id = ?').bind(host, id).run();

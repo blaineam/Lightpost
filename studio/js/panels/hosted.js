@@ -1,7 +1,7 @@
 // "Lightpost Hosted (optional)": sign in with a passkey, read what the plan costs and what the verification
 // fee means, and only then go to pay. The editor and publishing to GitHub or your own server stay free.
 
-import { button, check, h } from '../dom.js';
+import { button, check, field, h, input } from '../dom.js';
 import { tr, uiLanguage } from '../i18n.js';
 import { PRICES, createHosted } from '../hosted.js';
 
@@ -12,6 +12,8 @@ export function hostedProblem(error) {
   if (error.code === 'passkey_cancelled') return 'Sign-in was cancelled, or this device could not do it.';
   if (error.code === 'unreachable') return 'Lightpost Hosted cannot be reached right now. Try again in a moment.';
   if (error.code === 'already_subscribed') return 'You already have a plan.';
+  if (error.code === 'invalid_email') return 'That email address does not look right.';
+  if (error.code === 'mail_failed' || error.code === 'mail_not_configured') return 'The confirmation email could not be sent right now. Try again later.';
   return 'Something went wrong. Try again in a moment.';
 }
 
@@ -24,6 +26,7 @@ export function hostedBox(app) {
   let plan = 'yearly';
   let read = false;
   let recovery = null;
+  let typed = '';
 
   const run = async (work) => {
     notice = null;
@@ -45,6 +48,18 @@ export function hostedBox(app) {
     ];
   }
 
+  /** An optional address for takedown and domain notices, confirmed before anything is sent to it. */
+  async function notices() {
+    const saved = await hosted.notice();
+    const parts = [h('h4', {}, 'Email for notices (optional)'), h('p', { class: 'help' }, 'Only used to tell you about takedown notices and problems with your domain. Never for anything else.')];
+    if (saved.email) {
+      parts.push(h('p', {}, tr(saved.verified ? 'Notices go to {0}.' : 'Check your inbox at {0} and open the link to confirm.', saved.email)), button('Remove', () => run(() => hosted.removeNotice()), { class: 'quiet' }));
+    } else {
+      parts.push(field('Your email address', input(typed, (v) => { typed = v; }, { type: 'email', autocomplete: 'email' })), button('Send confirmation', () => run(async () => { await hosted.setNotice(typed); typed = ''; })));
+    }
+    return parts;
+  }
+
   async function account() {
     const status = await hosted.billing();
     const parts = [];
@@ -57,6 +72,7 @@ export function hostedBox(app) {
     } else {
       parts.push(...(await offer()));
     }
+    parts.push(...(await notices()));
     parts.push(button('Sign out', () => run(() => hosted.signOut()), { class: 'quiet' }));
     return parts;
   }
