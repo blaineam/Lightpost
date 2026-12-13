@@ -550,6 +550,7 @@ test('the verification-fee trial: card on file, one fee, identity pending, faile
     assert.match(terms.note, /2,00/);
     assert.match(terms.note, /7 Tagen/);
     assert.match(terms.support, /24/);
+    assert.match(terms.domain, /Domain/);
     assert.match((await (await w.call('/account/billing/terms', { method: 'GET', token: t })).json()).note, /\$2\.00 verification fee/);
     assert.equal((await w.call('/account/billing/terms?plan=lifetime', { method: 'GET', token: t })).status, 400);
     // A plan with no fee in the catalog claims none, and its checkout carries no disclosure.
