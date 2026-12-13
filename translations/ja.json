@@ -3587,5 +3587,16 @@
  "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted は現在、招待制のベータ版です。アカウントを作成するには、受け取った招待コードを入力してください。",
  "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted は現在、招待制のベータ版です。招待コードをお持ちの場合は、入力してアカウントを作成してください。",
  "That invite code did not work. It may have been used already, or it was typed wrongly.": "その招待コードは使えませんでした。すでに使用済みか、入力ミスの可能性があります。",
- "Invite code": "招待コード"
+ "Invite code": "招待コード",
+ "Lightpost Hosted is a beta. Enter your email address to ask for an account. Each request is approved by hand, and we email you when yours is.": "Lightpost Hosted はベータ版です。アカウントをリクエストするには、メールアドレスを入力してください。リクエストは一件ずつ手作業で承認し、承認されたらメールでお知らせします。",
+ "Invite code (only if you were given one)": "招待コード(受け取った場合のみ)",
+ "Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.": "リクエストは承認待ちです。承認されたらメールでお知らせします。それまでここでは何も利用できません。",
+ "This account was not approved.": "このアカウントは承認されませんでした。",
+ "Access for this account is not available.": "このアカウントでは利用できません。",
+ "Enter an email address we can reach you at.": "連絡できるメールアドレスを入力してください。",
+ "We cannot create an account for that address.": "そのアドレスではアカウントを作成できません。",
+ "A request for that address already exists. Sign in instead, or wait for the approval email.": "そのアドレスのリクエストはすでにあります。サインインするか、承認メールをお待ちください。",
+ "Too many requests right now. Try again later.": "現在リクエストが多すぎます。しばらくしてからもう一度お試しください。",
+ "This account is not approved yet.": "このアカウントはまだ承認されていません。",
+ "New plans and sites are not available for this account. What you already have keeps running.": "このアカウントでは新しいプランやサイトは利用できません。すでにあるものは引き続き動作します。"
 }

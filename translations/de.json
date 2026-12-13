@@ -3587,5 +3587,16 @@
  "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted ist vorerst eine Beta nur mit Einladung. Gib den Einladungscode ein, den du bekommen hast, um ein Konto zu erstellen.",
  "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted ist vorerst eine Beta nur mit Einladung. Wenn du einen Einladungscode bekommen hast, gib ihn ein, um dein Konto zu erstellen.",
  "That invite code did not work. It may have been used already, or it was typed wrongly.": "Dieser Einladungscode hat nicht funktioniert. Er wurde vielleicht schon benutzt oder falsch eingegeben.",
- "Invite code": "Einladungscode"
+ "Invite code": "Einladungscode",
+ "Lightpost Hosted is a beta. Enter your email address to ask for an account. Each request is approved by hand, and we email you when yours is.": "Lightpost Hosted ist eine Beta. Gib deine E-Mail-Adresse ein, um ein Konto anzufragen. Jede Anfrage wird von Hand freigegeben, und wir schreiben dir, sobald deine freigegeben ist.",
+ "Invite code (only if you were given one)": "Einladungscode (nur falls du einen bekommen hast)",
+ "Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.": "Deine Anfrage wartet auf Freigabe. Wir schreiben dir, sobald sie freigegeben ist; bis dahin ist hier nichts verfügbar.",
+ "This account was not approved.": "Dieses Konto wurde nicht freigegeben.",
+ "Access for this account is not available.": "Für dieses Konto ist kein Zugriff verfügbar.",
+ "Enter an email address we can reach you at.": "Gib eine E-Mail-Adresse ein, unter der wir dich erreichen.",
+ "We cannot create an account for that address.": "Für diese Adresse können wir kein Konto erstellen.",
+ "A request for that address already exists. Sign in instead, or wait for the approval email.": "Für diese Adresse gibt es schon eine Anfrage. Melde dich stattdessen an oder warte auf die Freigabe-E-Mail.",
+ "Too many requests right now. Try again later.": "Gerade zu viele Anfragen. Versuch es später noch einmal.",
+ "This account is not approved yet.": "Dieses Konto ist noch nicht freigegeben.",
+ "New plans and sites are not available for this account. What you already have keeps running.": "Neue Tarife und Websites sind für dieses Konto nicht verfügbar. Was du schon hast, läuft weiter."
 }

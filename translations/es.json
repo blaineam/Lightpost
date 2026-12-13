@@ -3587,5 +3587,16 @@
  "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted es por ahora una beta solo por invitación. Introduce el código de invitación que recibiste para crear una cuenta.",
  "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted es por ahora una beta solo por invitación. Si recibiste un código de invitación, introdúcelo para crear tu cuenta.",
  "That invite code did not work. It may have been used already, or it was typed wrongly.": "Ese código de invitación no funcionó. Quizá ya se usó o se escribió mal.",
- "Invite code": "Código de invitación"
+ "Invite code": "Código de invitación",
+ "Lightpost Hosted is a beta. Enter your email address to ask for an account. Each request is approved by hand, and we email you when yours is.": "Lightpost Hosted es una beta. Introduce tu correo para pedir una cuenta. Cada solicitud se aprueba a mano y te escribimos cuando se apruebe la tuya.",
+ "Invite code (only if you were given one)": "Código de invitación (solo si te dieron uno)",
+ "Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.": "Tu solicitud está esperando aprobación. Te escribiremos cuando se apruebe; hasta entonces no hay nada disponible aquí.",
+ "This account was not approved.": "Esta cuenta no fue aprobada.",
+ "Access for this account is not available.": "El acceso de esta cuenta no está disponible.",
+ "Enter an email address we can reach you at.": "Introduce una dirección de correo en la que podamos contactarte.",
+ "We cannot create an account for that address.": "No podemos crear una cuenta para esa dirección.",
+ "A request for that address already exists. Sign in instead, or wait for the approval email.": "Ya existe una solicitud para esa dirección. Inicia sesión o espera el correo de aprobación.",
+ "Too many requests right now. Try again later.": "Demasiadas solicitudes ahora mismo. Inténtalo más tarde.",
+ "This account is not approved yet.": "Esta cuenta aún no está aprobada.",
+ "New plans and sites are not available for this account. What you already have keeps running.": "Los planes y sitios nuevos no están disponibles para esta cuenta. Lo que ya tienes sigue funcionando."
 }

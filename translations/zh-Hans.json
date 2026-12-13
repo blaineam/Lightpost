@@ -3587,5 +3587,16 @@
  "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted 目前是仅限邀请的测试版。请输入你收到的邀请码来创建账户。",
  "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted 目前是仅限邀请的测试版。如果你有邀请码，请输入它来创建账户。",
  "That invite code did not work. It may have been used already, or it was typed wrongly.": "该邀请码无效。它可能已被使用，或输入有误。",
- "Invite code": "邀请码"
+ "Invite code": "邀请码",
+ "Lightpost Hosted is a beta. Enter your email address to ask for an account. Each request is approved by hand, and we email you when yours is.": "Lightpost Hosted 目前是测试版。请输入你的电子邮件地址来申请账户。每个申请都由人工审批，批准后我们会发邮件通知你。",
+ "Invite code (only if you were given one)": "邀请码（仅当你收到过时填写）",
+ "Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.": "你的申请正在等待批准。批准后我们会发邮件通知你；在此之前这里的功能都不可用。",
+ "This account was not approved.": "该账户未获批准。",
+ "Access for this account is not available.": "该账户暂无法使用。",
+ "Enter an email address we can reach you at.": "请输入我们可以联系到你的电子邮件地址。",
+ "We cannot create an account for that address.": "无法为该地址创建账户。",
+ "A request for that address already exists. Sign in instead, or wait for the approval email.": "该地址已有申请。请直接登录，或等待批准邮件。",
+ "Too many requests right now. Try again later.": "目前请求过多，请稍后再试。",
+ "This account is not approved yet.": "该账户尚未获批准。",
+ "New plans and sites are not available for this account. What you already have keeps running.": "此账户无法使用新的套餐和站点。你已有的内容会继续运行。"
 }

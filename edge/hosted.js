@@ -19,6 +19,7 @@ import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
 import { termsRoute } from './legal.js';
 import { funnelRoute } from './funnel.js';
+import { approvePage, signupRoutes } from './approvals.js';
 import { inviteRoutes } from './invites.js';
 import { FUNNEL_PAGES } from '../engine/funnel.js';
 import { confirmEmail, deliverNotices, mailTest } from './notify.js';
@@ -97,6 +98,8 @@ async function platform(request, env, url) {
   const good = Boolean(env.PLATFORM_KEY_HASH) && (await sha256(key)) === env.PLATFORM_KEY_HASH;
   if (!good) return json(401, { error: 'unauthorized' });
   if (url.pathname === '/platform/mail-test' && request.method === 'POST') return mailTest(request, env);
+  const signups = await signupRoutes(request, env, url, Date.now());
+  if (signups) return signups;
   const invited = await inviteRoutes(request, env, url, Date.now());
   if (invited) return invited;
   const made = await provision(request, env, url);
@@ -128,6 +131,7 @@ export default {
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env, { waitUntil: ctx?.waitUntil?.bind(ctx) });
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
     if (Object.hasOwn(FUNNEL_PAGES, url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname)) return funnelRoute(request, env, url);
+    if (url.pathname.startsWith('/approve/')) return approvePage(request, env, url, Date.now());
     if (url.pathname === '/report') return report(request, env, Date.now());
     if (url.pathname === '/terms' || url.pathname === '/acceptable-use') return termsRoute(request, env, url);
     if (url.pathname === '/notice/confirm' && request.method === 'GET') return confirmEmail(request, env, url);

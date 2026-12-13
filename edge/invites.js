@@ -8,7 +8,12 @@ import { randomLetters, sha256 } from './worker.js';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
-export const inviteOnly = (env) => String(env.SIGNUP ?? 'invite').toLowerCase() !== 'open';
+/** How new accounts come in: 'approval' (the default: anyone may ask, the owner approves), 'invite' (a code the owner made) or 'open'. */
+export const signupMode = (env) => {
+  const mode = String(env.SIGNUP ?? 'approval').toLowerCase();
+  return mode === 'open' || mode === 'invite' ? mode : 'approval';
+};
+export const inviteOnly = (env) => signupMode(env) === 'invite';
 
 /** What someone typed, made comparable: case, spaces and dashes do not matter. */
 export const normalizeCode = (text) => {
@@ -40,7 +45,7 @@ export async function returnInvite(env, inviteId, userId) {
 
 /** May this account pay and create sites? Always yes when sign-up is open. */
 export async function mayUse(env, userId) {
-  if (!inviteOnly(env)) return true;
+  if (signupMode(env) === 'open') return true;
   return Boolean(await env.CONTROL.prepare('SELECT user_id FROM invite_grants WHERE user_id = ?').bind(userId).first());
 }
 

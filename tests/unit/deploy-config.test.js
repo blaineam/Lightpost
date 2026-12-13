@@ -51,7 +51,7 @@ test('the control database files are exactly the steps in the code, in order', a
     assert.equal(await migrations(['--check'], root, (m) => logs.push(m)), 1);
     assert.match(logs[0], /Out of date: 0100_sites\.sql/);
     assert.equal(await migrations([], root, (m) => logs.push(m)), 0);
-    assert.match(logs.at(-1), /Wrote 12 files/);
+    assert.match(logs.at(-1), /Wrote 13 files/);
     assert.deepEqual(await drift(root), []);
     assert.equal(await migrations(['--check'], root, (m) => logs.push(m)), 0);
     // A changed file and a leftover file are both caught.

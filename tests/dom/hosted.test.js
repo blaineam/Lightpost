@@ -268,7 +268,13 @@ test('an invite code is sent with the first sign-up call, and the invite problem
   const w = world();
   await w.hosted().signUp('LP-AAAA-BBBB-CCCC');
   assert.deepEqual(w.calls.find((c) => c.path.endsWith('/account/register/options')).body, { invite: 'LP-AAAA-BBBB-CCCC' });
+  await w.hosted().signUp('', 'rosa@example.org');
+  assert.deepEqual(w.calls.filter((c) => c.path.endsWith('/account/register/options')).at(-1).body, { email: 'rosa@example.org', lang: 'en' });
+  await w.hosted().signUp('', 'rosa@example.org');
+  assert.deepEqual(w.calls.filter((c) => c.path.endsWith('/account/register/options')).at(-1).body, { email: 'rosa@example.org', lang: 'en' });
   const { hostedProblem } = await import('../../studio/js/panels/hosted.js');
   assert.match(hostedProblem({ code: 'invite_required' }), /invite-only beta/);
   assert.match(hostedProblem({ code: 'invite_invalid' }), /invite code did not work/);
+  for (const code of ['email_required', 'invalid_email', 'not_available', 'already_requested', 'slow_down', 'busy', 'approval_required']) assert.doesNotMatch(hostedProblem({ code }), /Something went wrong/, code);
+  for (const code of ['email_required', 'invalid_email', 'not_available', 'already_requested', 'slow_down', 'busy', 'approval_required']) assert.doesNotMatch(hostedProblem({ code }), /Something went wrong/, code);
 });

@@ -123,4 +123,14 @@ export const CONTROL_MIGRATIONS = [
       'INSERT INTO invite_grants (user_id, invite_id, created) SELECT user_id, NULL, created FROM users',
     ],
   },
+  {
+    // Approval-only sign-up: an account exists at once but is usable only once the owner approves it. The email is kept so the
+    // owner can decide and the person can be told; a rejected address is blocked from asking again.
+    name: '0112_approvals',
+    statements: [
+      'CREATE TABLE signup_requests (user_id TEXT PRIMARY KEY, email TEXT NOT NULL, email_hash TEXT NOT NULL UNIQUE, lang TEXT NOT NULL, status TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, decided INTEGER)',
+      'CREATE INDEX signup_requests_status ON signup_requests (status, created)',
+      'CREATE TABLE signup_blocks (email_hash TEXT PRIMARY KEY, created INTEGER NOT NULL)',
+    ],
+  },
 ];

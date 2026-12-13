@@ -114,5 +114,8 @@
   "footer_contact": "Kontakt",
   "invite_badge": "Beta nur mit Einladung",
   "invite_text": "Lightpost Hosted steht in der Testphase nur eingeladenen Freunden und Familie offen. Wenn du einen Einladungscode hast, gib ihn beim Erstellen deines Kontos im Editor ein. Eine Warteliste führen wir nicht.",
-  "invite_have": "Ich habe einen Einladungscode"
+  "invite_have": "Ich habe einen Einladungscode",
+  "approve_badge": "Beta mit manueller Freigabe",
+  "approve_text": "Jeder kann ein Konto anfragen, und jede Anfrage wird in der Testphase von Hand freigegeben. Bis deine freigegeben ist, ist nichts verfügbar, und wie lange das dauert, können wir nicht sagen. Eine Warteliste führen wir nicht.",
+  "approve_have": "Konto anfragen"
 }

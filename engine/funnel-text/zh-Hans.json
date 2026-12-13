@@ -114,5 +114,8 @@
   "footer_contact": "联系我们",
   "invite_badge": "仅限邀请的测试版",
   "invite_text": "测试期间，Lightpost Hosted 仅向受邀的亲友开放。如果你有邀请码，请在编辑器中创建账户时输入。我们没有候补名单。",
-  "invite_have": "我有邀请码"
+  "invite_have": "我有邀请码",
+  "approve_badge": "需人工审批的测试版",
+  "approve_text": "任何人都可以申请账户，测试期间每个申请都由人工审批。批准之前无法使用任何功能，也无法说明需要多久。我们没有候补名单。",
+  "approve_have": "申请账户"
 }

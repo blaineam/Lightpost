@@ -110,9 +110,20 @@ The platform host (`lightpost.wemiller.com`) serves the sales pages itself: `/` 
 
 `OPERATOR_NAME`, `CONTACT_EMAIL` and `DMCA_AGENT` are in `edge/wrangler.toml`. The report form repeats the contact address for copyright notices and other legal questions. A US copyright agent must be registered with the US Copyright Office, and the agent's address becomes public record, so use a mailbox or PO box rather than a home address. When there is one, set `DMCA_ADDRESS` (shown on the terms page only together with an agent).
 
-## Invite-only sign-up
+## Approval-only sign-up (the default)
 
-While `SIGNUP = "invite"` (the default when unset), a new account needs an invite code. Apply migration `0111_invites` before deploying (accounts that already exist are allowed automatically). With the platform key:
+`SIGNUP = "approval"`: anyone can ask for an account with an email address; the account cannot pay or make a site until you approve it. Apply migration `0112_approvals` before deploying (existing accounts keep working). Set `OWNER_EMAIL` (or rely on `CONTACT_EMAIL`) and the SMTP secrets so you get a mail with a private approve/reject link for each request. With the platform key:
+
+```bash
+curl -s "https://lightpost.wemiller.com/platform/signups?status=pending" -H "authorization: Bearer $PLATFORM_KEY"      # pending, approved, rejected, revoked or all
+curl -s -X POST https://lightpost.wemiller.com/platform/signups/<user_id>/approve -H "authorization: Bearer $PLATFORM_KEY"   # also reject, revoke
+```
+
+Approve emails the person. Reject is silent and blocks that address (approving later lifts the block). Revoke stops new plans and sites for that account; what it already has keeps running. Identity verification still comes before a site goes live.
+
+## Invite codes (optional)
+
+With `SIGNUP = "invite"` a new account needs an invite code. Apply migration `0111_invites` before deploying (accounts that already exist are allowed automatically). With the platform key:
 
 ```bash
 # make two codes (shown once; only a hash is kept)

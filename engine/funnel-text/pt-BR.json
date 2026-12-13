@@ -114,5 +114,8 @@
   "footer_contact": "Contato",
   "invite_badge": "Beta somente por convite",
   "invite_text": "O Lightpost Hosted está aberto apenas a amigos e familiares convidados enquanto o testamos. Se você tem um código de convite, digite-o ao criar sua conta no editor. Não mantemos lista de espera.",
-  "invite_have": "Tenho um código de convite"
+  "invite_have": "Tenho um código de convite",
+  "approve_badge": "Beta com aprovação manual",
+  "approve_text": "Qualquer pessoa pode pedir uma conta, e cada pedido é aprovado manualmente enquanto testamos o Lightpost Hosted. Nada fica disponível até o seu ser aprovado, e não sabemos dizer quanto tempo vai levar. Não mantemos lista de espera.",
+  "approve_have": "Pedir uma conta"
 }

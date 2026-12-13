@@ -412,7 +412,7 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     const other = await w.signUp(await authenticator(), '14.0.0.2');
     const billing = (token, path = '', method = 'GET', body) => w.call(`/account/billing${path}`, { method, token, body });
     // Signing up is free and creates nothing else; with no payment there is no site.
-    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, identity: { status: 'none', error: null, attempts: 0 }, trial: null, can_create_site: false, can_publish: false });
+    assert.deepEqual(await (await billing(t)).json(), { active: false, status: 'none', plan: null, until: null, renews: false, identity: { status: 'none', error: null, attempts: 0 }, trial: null, access: 'approved', can_create_site: false, can_publish: false });
     assert.equal((await w.call('/account/sites', { token: t, body: { name: 'x' } })).status, 402);
     assert.equal((await w.CONTROL.prepare('SELECT count(*) AS n FROM sites').first()).n, 0);
     // Checkout is the Licensing service's hosted page, for this user's own account, returning to the editor.
@@ -1122,7 +1122,7 @@ test('mail with no provider configured keeps notices waiting rather than losing 
 test('invite-only sign-up: codes are made, listed and revoked with the platform key, and a new account needs one that is still good', async () => {
   const w = await world();
   try {
-    delete w.env.SIGNUP; // the default: by invitation
+    w.env.SIGNUP = 'invite';
     const options = (body) => w.call('/account/register/options', { ip: '7.7.7.7', body });
     // No code, a wrong code, a malformed one: all refused before any challenge is made.
     assert.deepEqual(await (await options({})).json(), { error: 'invite_required' });
@@ -1168,8 +1168,8 @@ test('invite-only sign-up: codes are made, listed and revoked with the platform 
     assert.equal((await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).status === 403, false);
     assert.deepEqual(await (await w.call(`/platform/invites/${first.invite_id}`, { method: 'DELETE', token: PLATFORM, origin: null })).json(), { revoked: first.invite_id });
     assert.equal(await mayPay(), 403);
-    assert.deepEqual(await (await w.call('/account/billing/checkout', { token: account.session, body: pay })).json(), { error: 'invite_required' });
-    assert.deepEqual(await (await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).json(), { error: 'invite_required' });
+    assert.deepEqual(await (await w.call('/account/billing/checkout', { token: account.session, body: pay })).json(), { error: 'invite_required', access: 'none' });
+    assert.deepEqual(await (await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).json(), { error: 'invite_required', access: 'none' });
     assert.equal((await w.call('/account/me', { method: 'GET', token: account.session })).status, 200);
     // A revoked unused invite no longer works, an unknown one is not found, and other methods are refused.
     await w.call(`/platform/invites/${second.invite_id}`, { method: 'DELETE', token: PLATFORM, origin: null });
@@ -1184,7 +1184,7 @@ test('invite codes cannot be guessed at speed, accounts made while sign-up was o
   try {
     const opened = await w.signUp(await authenticator(), '8.8.8.8');
     assert.equal(opened.res.status, 201);
-    delete w.env.SIGNUP;
+    w.env.SIGNUP = 'invite';
     const pay = { plan: 'monthly', return_url: `${ORIGIN}/app/`, accepted: true };
     assert.notEqual((await w.call('/account/billing/checkout', { token: opened.body.session, body: pay })).status, 403);
     let last;
@@ -1192,5 +1192,114 @@ test('invite codes cannot be guessed at speed, accounts made while sign-up was o
     assert.equal(last.status, 429);
     w.env.SIGNUP = 'OPEN';
     assert.equal((await w.signUp(await authenticator(), '5.5.5.5')).res.status, 201);
+  } finally { w.restore(); }
+});
+
+test('approval-only sign-up: anyone may ask, nothing is usable until the owner approves, and the owner decides by private link or platform key', async () => {
+  const w = await world();
+  try {
+    Object.assign(w.env, { NOTICE_MAIL_URL: 'https://mail.example/send', NOTICE_MAIL_KEY: 'mail-key', NOTICE_MAIL_FROM: 'Lightpost <notices@example.org>', CONTACT_EMAIL: 'policies@example.org' });
+    delete w.env.SIGNUP; // the default: approval
+    const mail = w.licensing.mail;
+    const ask = async (body, ip = '10.0.0.1') => {
+      const res = await w.call('/account/register/options', { ip, body });
+      return { res, data: await res.json() };
+    };
+    // An email is needed and must look right; nothing is stored for a refused ask.
+    assert.deepEqual((await ask({})).data, { error: 'email_required' });
+    for (const bad of ['nobody', 'a@b', 'a|b@example.org', `${'x'.repeat(250)}@example.org`]) assert.equal((await ask({ email: bad })).data.error, 'invalid_email', bad);
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM challenges').first()).n, 0);
+    // A request makes the account at once, pending, and tells both people.
+    const rosa = await authenticator();
+    const asked = await ask({ email: ' Rosa@Example.org ', lang: 'de' });
+    assert.equal(asked.res.status, 200);
+    const done = await w.call('/account/register/verify', { ip: '10.0.0.1', body: { credential: rosa.create(asked.data.publicKey.challenge) } });
+    const account = await done.json();
+    assert.equal(done.status, 201);
+    assert.equal(account.access, 'pending');
+    assert.deepEqual(mail.sent.map((m) => m.to), ['rosa@example.org', 'policies@example.org']);
+    assert.match(mail.sent[0].subject, /Lightpost-Hosted-Anfrage/);
+    const link = /https:\/\/edge\.example\/approve\/([A-Za-z0-9]{40})/.exec(JSON.stringify(mail.sent[1]))?.[1];
+    assert.ok(link);
+    assert.match(mail.sent[1].text ?? JSON.stringify(mail.sent[1]), /rosa@example\.org/);
+    // Pending: no checkout, no site, and the editor is told why.
+    const state = async () => (await (await w.call('/account/billing', { method: 'GET', token: account.session })).json());
+    const pending = await state();
+    assert.equal(pending.access, 'pending');
+    assert.equal(pending.can_create_site, false);
+    const pay = { plan: 'monthly', return_url: `${ORIGIN}/app/`, accepted: true };
+    assert.deepEqual(await (await w.call('/account/billing/checkout', { token: account.session, body: pay })).json(), { error: 'approval_required', access: 'pending' });
+    assert.deepEqual(await (await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).json(), { error: 'approval_required', access: 'pending' });
+    // The same address cannot ask twice, even from somewhere else.
+    assert.deepEqual((await ask({ email: 'rosa@example.org' }, '10.0.0.2')).data, { error: 'already_requested' });
+    // The owner's private link: a look changes nothing; a decision needs the button; wrong tokens are not found.
+    const look = await hosted.fetch(new Request(`https://edge.example/approve/${link}`), w.env);
+    assert.equal(look.status, 200);
+    assert.match(look.headers.get('content-security-policy'), /form-action 'self'/);
+    assert.match(await look.text(), /rosa@example\.org[\s\S]*Status: pending[\s\S]*Approve/);
+    assert.equal((await state()).access, 'pending');
+    assert.equal((await hosted.fetch(new Request(`https://edge.example/approve/${'A'.repeat(40)}`), w.env)).status, 404);
+    assert.equal((await hosted.fetch(new Request('https://edge.example/approve/short'), w.env)).status, 404);
+    const post = (action, token = link, method = 'POST') => hosted.fetch(new Request(`https://edge.example/approve/${token}`, { method, ...(method === 'POST' && { body: new URLSearchParams(action ? { action } : {}) }) }), w.env);
+    assert.equal((await post('')).status, 400);
+    assert.equal((await post('approve', link, 'PUT')).status, 405);
+    // Approving: allowed, the person is emailed (in their language) with where to sign in, and the account works.
+    assert.match(await (await post('approve')).text(), /rosa@example\.org: approved/);
+    assert.equal((await state()).access, 'approved');
+    assert.match(mail.sent.at(-1).subject, /freigegeben/);
+    assert.equal(mail.sent.at(-1).to, 'rosa@example.org');
+    assert.match(JSON.stringify(mail.sent.at(-1)), /wemiller\.com\/tools\/lightpost|editor/i);
+    assert.notEqual((await w.call('/account/billing/checkout', { token: account.session, body: pay })).status, 403);
+    assert.match(await (await post('approve')).text(), /Nothing changed/);
+    // The platform key lists and revokes (revoking stops new plans and sites; the account still signs in).
+    assert.equal((await w.call('/platform/signups', { method: 'GET', origin: null })).status, 401);
+    const listed = await (await w.call('/platform/signups?status=all', { method: 'GET', token: PLATFORM, origin: null })).json();
+    assert.deepEqual(listed.signups.map((s) => [s.email, s.status]), [['rosa@example.org', 'approved']]);
+    assert.ok(!JSON.stringify(listed).includes(link));
+    const act = (id, what, method = 'POST') => w.call(`/platform/signups/${id}/${what}`, { method, token: PLATFORM, origin: null });
+    assert.deepEqual(await (await act(account.user_id, 'revoke')).json(), { user_id: account.user_id, status: 'revoked' });
+    assert.equal((await state()).access, 'revoked');
+    assert.deepEqual(await (await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).json(), { error: 'approval_required', access: 'revoked' });
+    assert.equal((await act(account.user_id, 'reject')).status, 409);
+    assert.equal((await act('nobody', 'approve')).status, 409);
+    assert.equal((await act(account.user_id, 'approve', 'GET')).status, 405);
+    assert.equal((await w.call('/platform/signups/x', { method: 'GET', token: PLATFORM, origin: null })).status, 404);
+    // Rejecting is silent, blocks the address, and can be undone by approving.
+    const before = mail.sent.length;
+    const tom = await authenticator();
+    const tomAsk = await ask({ email: 'tom@example.org' }, '10.0.0.3');
+    const tomDone = await (await w.call('/account/register/verify', { ip: '10.0.0.3', body: { credential: tom.create(tomAsk.data.publicKey.challenge) } })).json();
+    assert.equal(mail.sent.length, before + 2);
+    assert.equal((await act(tomDone.user_id, 'reject')).status, 200);
+    assert.equal(mail.sent.length, before + 2);
+    assert.deepEqual((await ask({ email: 'TOM@example.org' }, '10.0.0.4')).data, { error: 'not_available' });
+    assert.equal((await (await w.call('/account/billing', { method: 'GET', token: tomDone.session })).json()).access, 'rejected');
+    assert.equal((await (await w.call('/platform/signups', { method: 'GET', token: PLATFORM, origin: null })).json()).signups.length, 0);
+    assert.equal((await act(tomDone.user_id, 'approve')).status, 200);
+    assert.equal((await (await w.call('/account/billing', { method: 'GET', token: tomDone.session })).json()).access, 'approved');
+  } finally { w.restore(); }
+});
+
+test('approval requests are paced per caller and per email, capped while many wait, and a missing mail provider never blocks a request', async () => {
+  const w = await world();
+  try {
+    delete w.env.SIGNUP;
+    const ask = (email, ip) => w.call('/account/register/options', { ip, body: { email } });
+    // No mail provider and no owner address: the request still works.
+    const first = await ask('a@example.org', '11.0.0.1');
+    assert.equal(first.status, 200);
+    assert.equal((await w.call('/account/register/verify', { ip: '11.0.0.1', body: { credential: (await authenticator()).create((await first.json()).publicKey.challenge) } })).status, 201);
+    // Five asks an hour from one place, then slow down.
+    for (let i = 0; i < 4; i++) assert.equal((await ask(`b${i}@example.org`, '11.0.0.1')).status, 200);
+    assert.equal((await ask('c@example.org', '11.0.0.1')).status, 429);
+    // Three tries a day at one address (from different places).
+    for (let i = 0; i < 3; i++) assert.equal((await ask('same@example.org', `11.1.0.${i}`)).status, 200);
+    assert.deepEqual(await (await ask('same@example.org', '11.1.0.9')).json(), { error: 'slow_down' });
+    // A ceiling on what waits.
+    await w.CONTROL.prepare("INSERT INTO signup_requests (user_id, email, email_hash, lang, status, token_hash, created) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) SELECT 'u' || i, 'x' || i, 'h' || i, 'en', 'pending', 't' || i, 1 FROM n").run();
+    assert.deepEqual(await (await ask('late@example.org', '11.2.0.1')).json(), { error: 'busy' });
+    // Invite and open modes are untouched by the pending list.
+    w.env.SIGNUP = 'open';
+    assert.equal((await w.signUp(await authenticator(), '11.3.0.1')).res.status, 201);
   } finally { w.restore(); }
 });

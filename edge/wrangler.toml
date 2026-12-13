@@ -76,8 +76,10 @@ SMTP_HOST = "email-smtp.us-west-2.amazonaws.com"
 SMTP_PORT = "587"
 # SMTP_SECURITY = "starttls"
 # Shown on the terms page (each line is left out when empty). Fill these in before launch:
-# Sign-up is by invitation (friends and family) until this is set to "open"; invites are made with the platform key at /platform/invites.
-SIGNUP = "invite"
+# Sign-up is by approval: anyone may ask for an account and the owner approves each one by hand ("invite" asks for an invite code instead; "open" lets anyone in).
+# Approval requests go to OWNER_EMAIL when set, otherwise CONTACT_EMAIL. List and decide at /platform/signups with the platform key.
+SIGNUP = "approval"
+# OWNER_EMAIL = "you@example.com"
 OPERATOR_NAME = "Blaine Miller"
 CONTACT_EMAIL = "policies@wemiller.com"
 DMCA_AGENT = "Blaine Miller, policies@wemiller.com"

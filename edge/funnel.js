@@ -3,7 +3,7 @@
 // (TRIAL_DAYS and VERIFY_FEE are only the fallback while the catalog cannot be reached), the limits from the quota settings.
 // No scripts, strict CSP. The sign-up itself stays in the editor (EDITOR_URL).
 
-import { inviteOnly } from './invites.js';
+import { signupMode } from './invites.js';
 import { FUNNEL_PAGES, funnelLanguage, funnelPage } from '../engine/funnel.js';
 import { planTrial } from './licensing.js';
 import { limitsFor } from './quota.js';
@@ -42,6 +42,6 @@ export async function funnelRoute(request, env, url, now = Date.now(), fetch = g
   const lang = funnelLanguage(queryLang, request.headers.get('accept-language'));
   const limits = limitsFor(env, '');
   const facts = { monthly: env.PRICE_MONTHLY ?? '$5.99', yearly: env.PRICE_YEARLY ?? '$49.99', storage: gb(limits.storage), traffic: gb(limits.traffic), ...(await trialFacts(env, lang, now, fetch)) };
-  const html = funnelPage(page, lang, { facts, editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/', origin: url.origin, inviteOnly: inviteOnly(env), explicitLang: Boolean(queryLang), contact: env.CONTACT_EMAIL ?? '' });
+  const html = funnelPage(page, lang, { facts, editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/', origin: url.origin, gate: signupMode(env) === 'open' ? '' : signupMode(env), explicitLang: Boolean(queryLang), contact: env.CONTACT_EMAIL ?? '' });
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: { ...HEADERS, 'content-language': lang, vary: 'accept-language' } });
 }

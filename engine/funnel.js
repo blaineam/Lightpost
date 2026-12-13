@@ -59,21 +59,21 @@ const COLUMNS = ['col_us', 'col_builders', 'col_blogs', 'col_static'];
  * One page. `facts`: { monthly, yearly, days, fee, storage, traffic } as display text; `editorUrl` is where "Start" goes;
  * `reportUrl` and `termsUrl` are the platform's own pages; `explicitLang` keeps the language in the links when it was chosen.
  */
-export function funnelPage(page, lang, { facts, editorUrl, reportUrl = '/report', termsUrl = '/terms', origin = '', explicitLang = false, contact = '', inviteOnly = false } = {}) {
+export function funnelPage(page, lang, { facts, editorUrl, reportUrl = '/report', termsUrl = '/terms', origin = '', explicitLang = false, contact = '', gate = '' } = {}) {
   const key = FUNNEL_TEXT[lang] ? lang : 'en';
   const t = (k) => escape(fill(FUNNEL_TEXT[key][k] ?? FUNNEL_TEXT.en[k], facts));
   const q = explicitLang ? `?lang=${encodeURIComponent(key)}` : '';
   const link = (path) => `${path}${q}`;
   const nav = [['/features', 'nav_features'], ['/pricing', 'nav_pricing'], ['/compare', 'nav_compare'], ['/faq', 'nav_faq']]
     .map(([path, k]) => `<a href="${link(path)}"${FUNNEL_PAGES[path] === page ? ' aria-current="page"' : ''}>${t(k)}</a>`).join('');
-  const startLabel = t(inviteOnly ? 'invite_have' : 'nav_start');
+  const startLabel = t(gate === 'invite' ? 'invite_have' : gate === 'approval' ? 'approve_have' : 'nav_start');
   const start = `<a class="cta" href="${escape(editorUrl)}">${startLabel}</a>`;
-  const banner = inviteOnly ? `<div class="note" role="note"><strong>${t('invite_badge')}</strong> ${t('invite_text')}</div>` : '';
+  const banner = gate ? `<div class="note" role="note"><strong>${t(`${gate === 'invite' ? 'invite' : 'approve'}_badge`)}</strong> ${t(`${gate === 'invite' ? 'invite' : 'approve'}_text`)}</div>` : '';
 
   const card = (title, text) => `<div class="card"><h3>${t(title)}</h3><p>${t(text)}</p></div>`;
   const bodies = {
     home: () => `<section class="hero"><h1>${t('home_title')}</h1><p class="lede">${t('home_lede')}</p>
-<p><a class="cta" href="${escape(editorUrl)}">${inviteOnly ? startLabel : t('home_cta')}</a><a class="ghost" href="${link('/pricing')}">${t('home_prices')}</a></p><p class="small">${t('home_cta_sub')}</p></section>
+<p><a class="cta" href="${escape(editorUrl)}">${gate ? startLabel : t('home_cta')}</a><a class="ghost" href="${link('/pricing')}">${t('home_prices')}</a></p><p class="small">${t('home_cta_sub')}</p></section>
 <section class="grid">${card('pillar1_title', 'pillar1_text')}${card('pillar2_title', 'pillar2_text')}${card('pillar3_title', 'pillar3_text')}</section>
 <h2>${t('how_title')}</h2><ol class="steps"><li>${t('how1')}</li><li>${t('how2')}</li><li>${t('how3')}</li></ol>
 <div class="note"><strong>${t('free_title')}</strong> ${t('free_text')}</div>`,

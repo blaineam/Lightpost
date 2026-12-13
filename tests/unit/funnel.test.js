@@ -144,16 +144,33 @@ test('a name in our own zone that is not this service goes straight to its norma
 test('while sign-up is by invitation every page in every language says so plainly, with no waiting list, and "open" brings the plain start button back', async () => {
   for (const lang of FUNNEL_LOCALES) {
     for (const page of Object.values(FUNNEL_PAGES)) {
-      const html = funnelPage(page, lang, { ...OPTIONS, inviteOnly: true });
+      const html = funnelPage(page, lang, { ...OPTIONS, gate: 'invite' });
       assert.match(html, new RegExp(`role="note"><strong>${FUNNEL_TEXT[lang].invite_badge}</strong>`), `${lang} ${page}`);
       assert.ok(html.includes(FUNNEL_TEXT[lang].invite_have), `${lang} ${page}`);
       assert.ok(!html.includes(FUNNEL_TEXT[lang].nav_start) || FUNNEL_TEXT[lang].nav_start === FUNNEL_TEXT[lang].invite_have, `${lang} ${page}`);
     }
-    assert.match(funnelPage('home', lang, { ...OPTIONS, inviteOnly: true }), new RegExp(`<a class="cta" href="[^"]+">${FUNNEL_TEXT[lang].invite_have}</a><a class="ghost"`), lang);
+    assert.match(funnelPage('home', lang, { ...OPTIONS, gate: 'invite' }), new RegExp(`<a class="cta" href="[^"]+">${FUNNEL_TEXT[lang].invite_have}</a><a class="ghost"`), lang);
     assert.ok(!funnelPage('home', lang, OPTIONS).includes(FUNNEL_TEXT[lang].invite_badge), lang);
   }
   assert.match(FUNNEL_TEXT.en.invite_text, /not keeping a waiting list/);
   const at = async (env) => (await funnelRoute(get('/'), env, new URL('https://lightpost.example/'))).text();
-  assert.match(await at({}), /Invite-only beta/);
+  assert.match(await at({ SIGNUP: 'invite' }), /Invite-only beta/);
   assert.doesNotMatch(await at({ SIGNUP: 'open' }), /Invite-only beta/);
+});
+
+test('approval-only pages say so in every language, name the request button, and promise no waiting list or timing', async () => {
+  for (const lang of FUNNEL_LOCALES) {
+    for (const page of Object.values(FUNNEL_PAGES)) {
+      const html = funnelPage(page, lang, { ...OPTIONS, gate: 'approval' });
+      assert.match(html, new RegExp(`role="note"><strong>${FUNNEL_TEXT[lang].approve_badge}</strong>`), `${lang} ${page}`);
+      assert.ok(html.includes(FUNNEL_TEXT[lang].approve_have), `${lang} ${page}`);
+      assert.ok(!html.includes(FUNNEL_TEXT[lang].invite_badge), `${lang} ${page}`);
+    }
+  }
+  assert.match(FUNNEL_TEXT.en.approve_text, /cannot say how long/);
+  assert.match(FUNNEL_TEXT.en.approve_text, /not keeping a waiting list/);
+  const at = async (env) => (await funnelRoute(get('/'), env, new URL('https://lightpost.example/'))).text();
+  assert.match(await at({}), /Approval-only beta/);
+  assert.match(await at({ SIGNUP: 'invite' }), /Invite-only beta/);
+  assert.doesNotMatch(await at({ SIGNUP: 'open' }), /only beta/);
 });

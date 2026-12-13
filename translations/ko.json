@@ -3587,5 +3587,16 @@
  "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted는 현재 초대 전용 베타입니다. 계정을 만들려면 받은 초대 코드를 입력하세요.",
  "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted는 현재 초대 전용 베타입니다. 초대 코드가 있으면 입력해 계정을 만드세요.",
  "That invite code did not work. It may have been used already, or it was typed wrongly.": "초대 코드가 작동하지 않았습니다. 이미 사용되었거나 잘못 입력되었을 수 있습니다.",
- "Invite code": "초대 코드"
+ "Invite code": "초대 코드",
+ "Lightpost Hosted is a beta. Enter your email address to ask for an account. Each request is approved by hand, and we email you when yours is.": "Lightpost Hosted는 베타입니다. 계정을 요청하려면 이메일 주소를 입력하세요. 모든 요청은 직접 승인하며, 승인되면 이메일로 알려 드립니다.",
+ "Invite code (only if you were given one)": "초대 코드(받은 경우에만)",
+ "Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.": "요청이 승인을 기다리고 있습니다. 승인되면 이메일로 알려 드리며, 그때까지는 여기서 아무것도 사용할 수 없습니다.",
+ "This account was not approved.": "이 계정은 승인되지 않았습니다.",
+ "Access for this account is not available.": "이 계정은 이용할 수 없습니다.",
+ "Enter an email address we can reach you at.": "연락받을 수 있는 이메일 주소를 입력하세요.",
+ "We cannot create an account for that address.": "해당 주소로는 계정을 만들 수 없습니다.",
+ "A request for that address already exists. Sign in instead, or wait for the approval email.": "해당 주소의 요청이 이미 있습니다. 로그인하거나 승인 이메일을 기다려 주세요.",
+ "Too many requests right now. Try again later.": "지금은 요청이 너무 많습니다. 나중에 다시 시도하세요.",
+ "This account is not approved yet.": "이 계정은 아직 승인되지 않았습니다.",
+ "New plans and sites are not available for this account. What you already have keeps running.": "이 계정은 새 요금제와 사이트를 이용할 수 없습니다. 이미 가진 것은 계속 작동합니다."
 }

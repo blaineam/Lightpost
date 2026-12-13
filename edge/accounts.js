@@ -20,7 +20,8 @@ import { emailRoutes } from './notify.js';
 import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
-import { findInvite, inviteOnly, mayUse, returnInvite, takeInvite } from './invites.js';
+import { accessOf, announce, requestStatements, screenRequest } from './approvals.js';
+import { findInvite, inviteOnly, mayUse, returnInvite, signupMode, takeInvite } from './invites.js';
 
 export const MAX_PROJECT_BYTES = 20 * 1024 * 1024;
 const CHALLENGE_MS = 5 * 60 * 1000;
@@ -171,7 +172,13 @@ async function issueChallenge(env, kind, userId, extra, now) {
 /** Use up a challenge: it works once, for the kind it was issued for, before it expires. */
 const takeChallenge = (env, challenge, kind, now) => env.CONTROL.prepare('DELETE FROM challenges WHERE challenge = ? AND kind = ? AND expires > ? RETURNING user_id, extra').bind(String(challenge), kind, now).first();
 
-async function register(request, env, url, now) {
+/** Why an account cannot pay or make a site yet. */
+async function refused(env, user) {
+  const access = await accessOf(env, user);
+  return json(403, { error: signupMode(env) === 'approval' ? 'approval_required' : 'invite_required', access });
+}
+
+async function register(request, env, url, now, options = {}) {
   const user = await currentUser(request, env, now);
   if (url.pathname.endsWith('/options')) {
     const body = await readJson(request);
@@ -184,6 +191,11 @@ async function register(request, env, url, now) {
       const inviteId = await findInvite(env, body.invite);
       if (!inviteId) return json(403, { error: 'invite_invalid' });
       extra = `new:${inviteId}`;
+    }
+    if (!user && signupMode(env) === 'approval') {
+      const screened = await screenRequest(request, env, body, now);
+      if (screened.error) return screened.error;
+      extra = `new|${screened.email}|${screened.lang}`;
     }
     const challenge = await issueChallenge(env, 'register', userId, extra, now);
     const taken = user ? (await env.CONTROL.prepare('SELECT cred_id FROM credentials WHERE user_id = ?').bind(user).all()).results : [];
@@ -210,6 +222,7 @@ async function register(request, env, url, now) {
   if (!found) return json(400, { error: 'invalid' });
   const isNew = used.extra.startsWith('new');
   const inviteId = used.extra.startsWith('new:') ? used.extra.slice(4) : '';
+  const [, requestEmail, requestLang] = used.extra.startsWith('new|') ? used.extra.split('|') : [];
   // Use the invite up now, once; if the account cannot be made after all it is given back below.
   if (isNew && inviteOnly(env) && !(inviteId && await takeInvite(env, inviteId, used.user_id, now))) return json(403, { error: 'invite_invalid' });
   let code = null;
@@ -218,13 +231,20 @@ async function register(request, env, url, now) {
     code = recoveryCode();
     batch.push(env.CONTROL.prepare('INSERT INTO users (user_id, recovery_hash, created) VALUES (?, ?, ?)').bind(used.user_id, await sha256(code), now));
   }
-  if (isNew) batch.push(env.CONTROL.prepare('INSERT OR IGNORE INTO invite_grants (user_id, invite_id, created) VALUES (?, ?, ?)').bind(used.user_id, inviteId || null, now));
+  // Open sign-up and invitations grant use at once; approval waits for the owner.
+  if (isNew && !requestEmail) batch.push(env.CONTROL.prepare('INSERT OR IGNORE INTO invite_grants (user_id, invite_id, created) VALUES (?, ?, ?)').bind(used.user_id, inviteId || null, now));
+  let asked = null;
+  if (isNew && requestEmail) {
+    asked = await requestStatements(env, used.user_id, { email: requestEmail, lang: requestLang }, now);
+    batch.push(asked.statement);
+  }
   batch.push(env.CONTROL.prepare('INSERT INTO credentials (cred_id, user_id, x, y, counter, created) VALUES (?, ?, ?, ?, 0, ?)').bind(found.id, used.user_id, found.x, found.y, now));
   try { await env.CONTROL.batch(batch); } catch {
     if (inviteId) await returnInvite(env, inviteId, used.user_id);
     return json(409, { error: 'passkey_exists' });
   }
-  return json(201, { user_id: used.user_id, ...(code && { recovery_code: code, session: await startSession(env, used.user_id, now) }) });
+  if (asked) await announce(env, { email: requestEmail, lang: requestLang, token: asked.token }, options.fetch);
+  return json(201, { user_id: used.user_id, ...(asked && { access: 'pending' }), ...(code && { recovery_code: code, session: await startSession(env, used.user_id, now) }) });
 }
 
 async function login(request, env, url, now) {
@@ -307,7 +327,9 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       const ent = await entitlement(env, user, now, options.fetch);
       await syncSites(env, user, ent);
       const owned = (await env.CONTROL.prepare('SELECT count(*) AS n FROM site_owners WHERE user_id = ?').bind(user).first()).n;
-      return json(200, { ...ent, can_create_site: ent.active && owned < MAX_SITES, can_publish: ent.active && ent.identity.status === 'verified' });
+      const access = await accessOf(env, user);
+      const allowed = access === 'approved';
+      return json(200, { ...ent, access, can_create_site: allowed && ent.active && owned < MAX_SITES, can_publish: allowed && ent.active && ent.identity.status === 'verified' });
     }
     if (request.method === 'GET' && path === '/account/billing/terms') {
       // The fee and the days are read from the Licensing service's catalog, the same numbers it charges.
@@ -329,7 +351,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       if (path.endsWith('/portal')) return json(200, await portal(env, user, back, now, options.fetch));
       if (path.endsWith('/identity')) return json(200, await startIdentity(env, user, back, now, options.fetch));
       if (!Object.hasOwn(PLANS, body.plan)) return json(400, { error: 'invalid_plan' });
-      if (!(await mayUse(env, user))) return json(403, { error: 'invite_required' });
+      if (!(await mayUse(env, user))) return refused(env, user);
       // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.
       if ((await entitlement(env, user, now, options.fetch)).active) return json(409, { error: 'already_subscribed' });
       const cancel = body.cancel_url ? String(body.cancel_url) : back;
@@ -345,7 +367,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
     }
     if (post && path === '/account/sites') {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
-      if (!(await mayUse(env, user))) return json(403, { error: 'invite_required' });
+      if (!(await mayUse(env, user))) return refused(env, user);
       // A site exists only for an account that has paid; the answer is asked fresh, never trusted from earlier.
       const ent = await entitlement(env, user, now, options.fetch);
       if (!ent.active) return json(402, { error: 'payment_required' });
@@ -395,7 +417,7 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
   const post = request.method === 'POST';
   if (post && /^\/account\/(register|login)\/(options|verify)$/.test(path)) {
     if (await limited(env, request, 'auth', 20, now)) return finish(json(429, { error: 'slow_down' }));
-    return finish(await (path.startsWith('/account/register') ? register(request, env, url, now) : login(request, env, url, now)));
+    return finish(await (path.startsWith('/account/register') ? register(request, env, url, now, options) : login(request, env, url, now)));
   }
   if (post && path === '/account/recover') {
     if (await limited(env, request, 'recover', 5, now)) return finish(json(429, { error: 'slow_down' }));
