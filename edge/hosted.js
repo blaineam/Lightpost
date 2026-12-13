@@ -18,6 +18,8 @@ import { account } from './accounts.js';
 import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
 import { termsRoute } from './legal.js';
+import { funnelRoute } from './funnel.js';
+import { FUNNEL_PAGES } from '../engine/funnel.js';
 import { confirmEmail, deliverNotices, mailTest } from './notify.js';
 import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
@@ -117,6 +119,7 @@ export default {
     // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env, { waitUntil: ctx?.waitUntil?.bind(ctx) });
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
+    if (Object.hasOwn(FUNNEL_PAGES, url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname)) return funnelRoute(request, env, url);
     if (url.pathname === '/report') return report(request, env, Date.now());
     if (url.pathname === '/terms' || url.pathname === '/acceptable-use') return termsRoute(request, env, url);
     if (url.pathname === '/notice/confirm' && request.method === 'GET') return confirmEmail(request, env, url);
