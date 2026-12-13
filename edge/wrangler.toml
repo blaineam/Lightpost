@@ -61,7 +61,7 @@ S3_REGION = "us-west-2"
 # Mail for notices. Amazon SES (preferred): SES_REGION and NOTICE_MAIL_FROM here, SES_ACCESS_KEY_ID and
 # SES_SECRET_ACCESS_KEY as secrets. Or any provider that accepts one JSON request: NOTICE_MAIL_URL and NOTICE_MAIL_FROM
 # here, NOTICE_MAIL_KEY as a secret. SES wins when both are set. Without either, no email is sent.
-# SES_REGION = "REPLACE_SES_REGION"
+SES_REGION = "us-west-2"
 # Shown on the terms page (each line is left out when empty). Fill these in before launch:
 # OPERATOR_NAME = "REPLACE_WHO_RUNS_THE_SERVICE"
 # CONTACT_EMAIL = "REPLACE_CONTACT_EMAIL"
