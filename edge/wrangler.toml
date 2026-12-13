@@ -58,11 +58,11 @@ S3_REGION = "us-west-2"
 # Optional tuning (defaults are in the code): DOH_URL, RESERVED_DOMAINS, MAX_DOMAINS, STORAGE_LIMIT_BYTES,
 # TRAFFIC_LIMIT_BYTES, PUBLISH_RATE_PER_MINUTE, PROJECT_RATE_PER_MINUTE, DOMAIN_RATE_PER_MINUTE,
 # REPORT_RATE_PER_MINUTE, REPORT_RATE_PER_DAY, REPORT_HOST_PER_DAY, REPORT_GLOBAL_PER_HOUR (the report form's pacing), IDENTITY_REQUIRED (leave unset: sites cannot go live before identity is verified).
-# Mail for notices, through an SMTP relay (the same Amazon SES SMTP login Shoutfetti uses): SMTP_HOST, SMTP_PORT (587 with
+# Mail for notices, through an SMTP relay (Amazon SES SMTP, us-west-2, with credentials made for Lightpost alone): SMTP_HOST, SMTP_PORT (587 with
 # STARTTLS, or 465 with SMTP_SECURITY = "tls") and NOTICE_MAIL_FROM here; SMTP_USER and SMTP_PASSWORD as secrets. Or any provider
 # that accepts one JSON request: NOTICE_MAIL_URL and NOTICE_MAIL_FROM here, NOTICE_MAIL_KEY as a secret. SMTP wins when both are
 # set. Without either, no email is sent.
-SMTP_HOST = "evanxcdm4t8q.fips.qbns.mail-manager-smtp.amazonaws.com"
+SMTP_HOST = "email-smtp.us-west-2.amazonaws.com"
 SMTP_PORT = "587"
 # SMTP_SECURITY = "starttls"
 # Shown on the terms page (each line is left out when empty). Fill these in before launch:
