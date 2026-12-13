@@ -54,7 +54,7 @@ EDITOR_URL = "https://wemiller.com/tools/lightpost/"
 LICENSING_URL = "https://licensed.wemiller.com"
 # The proxied name customers point their domain at (Cloudflare for SaaS), and the SaaS zone id.
 CNAME_TARGET = "sites.wemiller.com"
-CF_ZONE_ID = "REPLACE_SAAS_ZONE_ID"
+CF_ZONE_ID = "3c737e6cbda8d39d9b905973aec73be3"
 # S3-compatible storage (IDrive e2 or Backblaze B2), not R2.
 S3_ENDPOINT = "https://s3.us-west-2.idrivee2.com"
 S3_BUCKET = "lightpost-hosted-prod"
