@@ -988,7 +988,7 @@ test('email notices: an optional confirmed address hears about takedowns, restor
     const mail = w.licensing.mail;
     // Without a configured mail provider nothing can be asked for, and nothing is stored.
     assert.equal((await email('POST', { email: 'rosa@example.org' })).status, 503);
-    Object.assign(w.env, { MAIL_URL: 'https://mail.example/send', MAIL_KEY: 'mail-key', MAIL_FROM: 'Lightpost <notices@example.org>' });
+    Object.assign(w.env, { NOTICE_MAIL_URL: 'https://mail.example/send', NOTICE_MAIL_KEY: 'mail-key', NOTICE_MAIL_FROM: 'Lightpost <notices@example.org>' });
     assert.equal((await w.call('/account/email', { method: 'GET' })).status, 401);
     assert.deepEqual(await (await email('GET')).json(), { email: null, verified: false });
     assert.equal((await email('PUT', {})).status, 404);

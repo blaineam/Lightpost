@@ -1,0 +1,58 @@
+# Deploying Lightpost Hosted (checklist)
+
+Nothing here has been done. The Worker is staged in `edge/wrangler.toml` with every account-specific value marked `REPLACE_`, so a deploy cannot happen by accident. This list is in the order to do things. Run staging first, with the licensing **test** service and Stripe's test mode, and only then production.
+
+## 0. Decide first (only the owner can)
+
+- [ ] **A dedicated zone for customers' traffic.** Customers' domains reach the Worker through Cloudflare for SaaS and a `*/*` route. Put that route on a zone that serves nothing else. Never on `wemiller.com`: it would capture the whole site. Name the zone, the platform host (the account API and report page), and the proxied CNAME target customers point at.
+- [ ] **The Hosted service address the editor calls** (`HOSTED_API` in `studio/js/hosted.js`; today a placeholder). It must be the platform host.
+- [ ] **Storage:** an IDrive e2 or Backblaze B2 bucket and an access key pair (not R2).
+- [ ] **A mail provider** for notices, with SPF and DKIM on the sending domain (optional: without it no email is sent).
+- [ ] **Before any public sign-up, the non-technical gates:** the DMCA agent registered, a written procedure for child-safety reports and a repeat-infringer policy (see `MODERATION.md` and the notes on what the tooling does not decide), terms and an acceptable-use page for sign-up and the paywall to link to, native-speaker review of the translations, counsel's view on the non-refundable verification fee and the trial.
+
+## 1. Create the resources
+
+- [ ] Cloudflare account on a plan that includes Durable Objects with SQLite (check current plan limits).
+- [ ] `wrangler d1 create lightpost-control` (and `lightpost-control-staging`); put the ids in `edge/wrangler.toml`.
+- [ ] The storage bucket; an rclone crypt remote over it (the Worker encrypts what it stores; see `hosted-storage-encryption-pattern`).
+- [ ] Cloudflare for SaaS on the dedicated zone: a proxied fallback origin record, the proxied CNAME target, and the fallback origin set (see Cloudflare's "Getting started" for SaaS).
+- [ ] An API token for that zone only: SSL and Certificates, edit.
+
+## 2. Fill in the config
+
+- [ ] Replace every `REPLACE_` in `edge/wrangler.toml` (platform host, CNAME target, SaaS zone id, S3 endpoint, bucket and region, D1 ids). Uncomment the two `routes` once the zones exist.
+- [ ] `RP_ID` is `wemiller.com` and `ACCOUNT_ORIGINS` is `https://wemiller.com` because the editor is served at `https://wemiller.com/tools/lightpost/`. Passkeys made against another RP ID will not work later, so do not change it casually.
+- [ ] Check it parses and bundles without deploying: `wrangler deploy --dry-run --outdir /tmp/lp -c edge/wrangler.toml` (and `--env staging`).
+
+## 3. Secrets (never in files or chat)
+
+Each with `wrangler secret put NAME -c edge/wrangler.toml` (add `--env staging` for staging):
+
+- [ ] `PLATFORM_KEY_HASH`: run `node scripts/platform-key.mjs`, keep the key somewhere safe, give the Worker only the hash.
+- [ ] `LICENSING_KEY`: the owner's Lightpost service key for the licensing service (staging: the test service's key).
+- [ ] `S3_KEY_ID`, `S3_SECRET`: the storage key pair.
+- [ ] `CRYPT_KEY`: `LIGHTPOST_CRYPT_PASSWORD=… node scripts/crypt-key.mjs`.
+- [ ] `CF_API_TOKEN`: the zone-scoped token.
+- [ ] `NOTICE_MAIL_KEY` (only with mail) and the matching `NOTICE_MAIL_URL` and `NOTICE_MAIL_FROM` in the config.
+
+## 4. Staging run (licensing TEST service, Stripe test mode)
+
+- [ ] `wrangler d1 migrations apply lightpost-control-staging --remote -c edge/wrangler.toml --env staging`, then `wrangler deploy -c edge/wrangler.toml --env staging`.
+- [ ] A real passkey sign-up and sign-in from the editor (on the staging origin), and the recovery code.
+- [ ] Checkout with Stripe's test cards: the fee and trial note shown first, one fee charged, the trial starting. These are the four things not yet verified against real Stripe: the fee as a line item with a trial under Managed Payments, the fee's tax code, the coupon applied when the trial ends early, and the 3-D Secure case when the trial ends.
+- [ ] A Stripe Identity test pass and fail; a cancelled trial; a lapsed plan.
+- [ ] Create a site, publish, go live on a test host; claim a domain with the TXT record; see the hostname and certificate become active; remove it.
+- [ ] A report, a takedown, a restore, a counter-notice, and the audit verify call. A notice email, if mail is on.
+- [ ] The backup job against staging (`scripts/hosted-backup.mjs`).
+- [ ] Storage and traffic limits at small test values.
+
+## 5. Production
+
+- [ ] The same steps against the production resources, in this order: migrations, secrets, deploy, one test site, then the editor's `HOSTED_API` set and the editor published.
+- [ ] Schedule the backup job on your own computer or NAS; confirm the daily job ran (Cloudflare's cron history).
+- [ ] Watch the first sign-ups: sites without a verified identity cannot go live; that is by design.
+- [ ] Rollback: `wrangler rollback` for the Worker; the control database and each site's database also have Cloudflare's own point-in-time restore (check current availability), and the backup job keeps encrypted copies elsewhere.
+
+## Settings reference
+
+The full list, with what each does, is the comments in `edge/wrangler.toml`; a test fails if the code starts reading a setting the config does not name. The control database's steps live in `edge/tenancy.js`; `node scripts/hosted-migrations.mjs` regenerates `edge/d1/*.sql` and a test fails if they differ.

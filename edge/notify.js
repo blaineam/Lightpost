@@ -1,8 +1,8 @@
 // Email notices: an owner may add an address for notices, confirm it, and then hear by email about takedowns,
 // restores and domain problems. It is optional, used for nothing else, and removed whenever they ask.
 //
-// Mail goes out through any provider that accepts one JSON request: MAIL_URL, MAIL_KEY (a bearer key) and
-// MAIL_FROM. Nothing is sent without those, and a notice that cannot be sent is kept and tried again each day
+// Mail goes out through any provider that accepts one JSON request: NOTICE_MAIL_URL, NOTICE_MAIL_KEY (a bearer key) and
+// NOTICE_MAIL_FROM. Nothing is sent without those, and a notice that cannot be sent is kept and tried again each day
 // for two weeks. A notice says what happened and where to look; it never carries a report's contents or who made it.
 
 import { limited } from './accounts.js';
@@ -13,14 +13,14 @@ const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const BATCH = 50;
 const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.]{2,63}$/;
 const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const mailReady = (env) => Boolean(env.MAIL_URL && env.MAIL_KEY && env.MAIL_FROM);
+const mailReady = (env) => Boolean(env.NOTICE_MAIL_URL && env.NOTICE_MAIL_KEY && env.NOTICE_MAIL_FROM);
 const editorUrl = (env) => env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/';
 
 /** 'ok', 'unconfigured' or 'failed'. */
 export async function sendMail(env, to, subject, text, fetch = globalThis.fetch) {
   if (!mailReady(env)) return 'unconfigured';
   try {
-    const res = await fetch(env.MAIL_URL, { method: 'POST', headers: { authorization: `Bearer ${env.MAIL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to, subject, text }) });
+    const res = await fetch(env.NOTICE_MAIL_URL, { method: 'POST', headers: { authorization: `Bearer ${env.NOTICE_MAIL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.NOTICE_MAIL_FROM, to, subject, text }) });
     return res.ok ? 'ok' : 'failed';
   } catch { return 'failed'; }
 }
