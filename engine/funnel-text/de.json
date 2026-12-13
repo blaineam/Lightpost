@@ -18,7 +18,7 @@
   "pillar3_text": "Ein Tarif: {monthly} im Monat oder {yearly} im Jahr, Speicher und Datenverkehr inklusive. Der Domainname kostet extra.",
   "how_title": "So funktioniert es",
   "how1": "Erstellen Sie Ihre Website im kostenlosen Editor, direkt im Browser.",
-  "how2": "Legen Sie ein Konto mit einem Passkey an und starten Sie Ihre Testphase.",
+  "how2": "Beantrage ein kostenloses Konto mit einem Passkey und deiner E-Mail-Adresse. Wir geben jede Anfrage von Hand frei.",
   "how3": "Klicken Sie auf „Veröffentlichen“ und richten Sie Ihre Domain auf uns aus. Zertifikate und Updates übernehmen wir.",
   "free_title": "Lieber selbst hosten?",
   "free_text": "Das geht. Das Veröffentlichen auf Ihrem eigenen GitHub, Cloudflare oder Server ist kostenlos, ebenso die Desktop-App Helper. Hosted ist für alle, die sich um das alles lieber nicht kümmern möchten.",
@@ -63,7 +63,7 @@
   "q3": "Ist eine Domain im Preis enthalten?",
   "a3": "Nein. Bringen Sie eine eigene Domain mit oder kaufen Sie eine bei einem beliebigen Registrar. Der Editor zeigt Ihnen, wie Sie sie verbinden.",
   "q4": "Was ist die Verifizierungsgebühr?",
-  "a4": "Eine einmalige Abbuchung von {fee} während der {days}-tägigen Testphase, die bestätigt, dass sich eine echte Person mit einer funktionierenden Karte anmeldet. Sie wird auf Ihre erste Zahlung angerechnet, sobald Sie Ihre Identität verifizieren, und nicht erstattet, wenn Sie kündigen oder nicht verifizieren.",
+  "a4": "Eine einmalige Abbuchung von {fee} während der {days}-tägigen Testphase, die bestätigt, dass sich eine echte Person mit einer funktionierenden Karte anmeldet. Sie wird auf Ihre erste Zahlung angerechnet, sobald Sie Ihre Identität verifizieren, und nicht erstattet, wenn Sie kündigen oder nicht verifizieren. Das Beantragen ist kostenlos und braucht keine Identitätsprüfung. Deine Identität bestätigst du beim Veröffentlichen, ohne sie geht keine Website online.",
   "q5": "Was passiert, wenn ich kündige?",
   "a5": "Kündigen Sie jederzeit auf der Abrechnungsseite. Ihre Website bleibt 30 Tage lang online, schreibgeschützt, damit Sie sie exportieren können, und wird danach entfernt.",
   "q6": "Welche Inhalte sind nicht erlaubt?",
@@ -116,6 +116,6 @@
   "invite_text": "Lightpost Hosted steht in der Testphase nur eingeladenen Freunden und Familie offen. Wenn du einen Einladungscode hast, gib ihn beim Erstellen deines Kontos im Editor ein. Eine Warteliste führen wir nicht.",
   "invite_have": "Ich habe einen Einladungscode",
   "approve_badge": "Beta mit manueller Freigabe",
-  "approve_text": "Jeder kann ein Konto anfragen, und jede Anfrage wird in der Testphase von Hand freigegeben. Bis deine freigegeben ist, ist nichts verfügbar, und wie lange das dauert, können wir nicht sagen. Eine Warteliste führen wir nicht.",
+  "approve_text": "Jeder kann ein Konto anfragen, und jede Anfrage wird in der Testphase von Hand freigegeben. Bis deine freigegeben ist, ist nichts verfügbar, und wie lange das dauert, können wir nicht sagen. Eine Warteliste führen wir nicht. Das Beantragen ist kostenlos und braucht keine Identitätsprüfung. Deine Identität bestätigst du beim Veröffentlichen, ohne sie geht keine Website online.",
   "approve_have": "Konto anfragen"
 }

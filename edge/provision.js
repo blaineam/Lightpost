@@ -98,7 +98,7 @@ export async function publish(request, env, url, { now = Date.now(), fetch = glo
   if (!site || !given || !(ownsIt || same(await sha256(given), site.admin_key_hash))) return json(401, { error: 'unauthorized' });
   if (site.status !== 'active') return json(403, { error: site.status === 'lapsed' ? 'billing_lapsed' : 'suspended' });
   if (!REV.test(rev)) return json(400, { error: 'invalid_rev' });
-  if (!(await mayPublish(env, id, now, fetch))) return json(403, { error: 'identity_required' });
+  if (!(await mayPublish(env, id, now, fetch))) return json(403, { error: 'identity_required' }); // not approved yet, or not verified yet
   // A site publishes at a human pace; a runaway script is told to slow down (counted per site, not per person).
   if (await limited(env, request, 'publish', Number(env.PUBLISH_RATE_PER_MINUTE) || 1200, now, id)) return json(429, { error: 'slow_down' });
   if (live) {

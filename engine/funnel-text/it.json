@@ -18,7 +18,7 @@
   "pillar3_text": "Un solo piano: {monthly} al mese o {yearly} all’anno, con spazio e traffico inclusi. Il nome di dominio si paga a parte.",
   "how_title": "Come funziona",
   "how1": "Crea il tuo sito nell’editor gratuito, direttamente nel browser.",
-  "how2": "Crea un account con una passkey e avvia la prova.",
+  "how2": "Chiedi un account gratuito con una passkey e la tua email. Approviamo ogni richiesta a mano.",
   "how3": "Premi pubblica e punta il tuo dominio verso di noi. Ai certificati e agli aggiornamenti pensiamo noi.",
   "free_title": "Preferisci ospitarlo da te?",
   "free_text": "Puoi farlo. Pubblicare sul tuo GitHub, su Cloudflare o su un tuo server è gratis, così come l’app desktop Helper. Hosted è per chi preferisce non occuparsi di tutto questo.",
@@ -63,7 +63,7 @@
   "q3": "Il prezzo include un dominio?",
   "a3": "No. Porta un dominio tuo oppure compralo da un registrar qualsiasi. L’editor ti mostra come collegarlo.",
   "q4": "Cos’è il costo di verifica?",
-  "a4": "Un addebito una tantum di {fee} durante la prova di {days} giorni, che conferma che si sta iscrivendo una persona reale con una carta funzionante. Viene accreditato sul primo pagamento quando verifichi la tua identità e non viene rimborsato se disdici o non verifichi.",
+  "a4": "Un addebito una tantum di {fee} durante la prova di {days} giorni, che conferma che si sta iscrivendo una persona reale con una carta funzionante. Viene accreditato sul primo pagamento quando verifichi la tua identità e non viene rimborsato se disdici o non verifichi. Richiederlo è gratuito e non richiede la verifica dell'identità. La verifichi quando pubblichi e senza di essa nessun sito va online.",
   "q5": "Cosa succede se disdico?",
   "a5": "Disdici quando vuoi dalla pagina di fatturazione. Il tuo sito resta online, in sola lettura, per 30 giorni così puoi esportarlo, poi viene rimosso.",
   "q6": "Quali contenuti non sono ammessi?",
@@ -116,6 +116,6 @@
   "invite_text": "Lightpost Hosted è aperto solo ad amici e familiari invitati durante i test. Se hai un codice d'invito, inseriscilo quando crei il tuo account nell'editor. Non teniamo una lista d'attesa.",
   "invite_have": "Ho un codice d'invito",
   "approve_badge": "Beta con approvazione manuale",
-  "approve_text": "Chiunque può chiedere un account e ogni richiesta viene approvata a mano durante i test di Lightpost Hosted. Non è disponibile nulla finché la tua non viene approvata e non possiamo dire quanto ci vorrà. Non teniamo una lista d'attesa.",
+  "approve_text": "Chiunque può chiedere un account e ogni richiesta viene approvata a mano durante i test di Lightpost Hosted. Non è disponibile nulla finché la tua non viene approvata e non possiamo dire quanto ci vorrà. Non teniamo una lista d'attesa. Richiederlo è gratuito e non richiede la verifica dell'identità. La verifichi quando pubblichi e senza di essa nessun sito va online.",
   "approve_have": "Richiedi un account"
 }

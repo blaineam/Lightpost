@@ -1303,3 +1303,45 @@ test('approval requests are paced per caller and per email, capped while many wa
     assert.equal((await w.signUp(await authenticator(), '11.3.0.1')).res.status, 201);
   } finally { w.restore(); }
 });
+
+test('applying is free and never touches identity; publishing needs an approved account AND a verified owner; the editor stays usable meanwhile', async () => {
+  const w = await world();
+  try {
+    const { mayPublish } = await import('../../edge/licensing.js');
+    w.env.IDENTITY_REQUIRED = 'on';
+    // Apply (approval mode): no verification, no licensing call at all, and the account is simply pending.
+    delete w.env.SIGNUP;
+    const calls = w.licensing.calls?.length ?? 0;
+    const asked = await (await w.call('/account/register/options', { ip: '18.0.0.1', body: { email: 'ann@example.org' } })).json();
+    const done = await (await w.call('/account/register/verify', { ip: '18.0.0.1', body: { credential: (await authenticator()).create(asked.publicKey.challenge) } })).json();
+    assert.equal(done.access, 'pending');
+    assert.equal((w.licensing.calls?.length ?? 0), calls);
+    // A pending account cannot start verification either (it belongs to publishing), and the editor is told why.
+    const start = await w.call('/account/billing/identity', { token: done.session, body: { return_url: `${ORIGIN}/app/` } });
+    assert.equal(start.status, 403);
+    assert.deepEqual(await start.json(), { error: 'approval_required', access: 'pending' });
+    // An owned site: approved but not verified cannot publish; verified but not approved cannot; both can.
+    const site = 'testsite1';
+    await w.CONTROL.batch([
+      w.CONTROL.prepare("INSERT INTO sites (site_id, name, status, salt, admin_key_hash, settings, created) VALUES (?, 'x', 'active', 's', 'k', '{}', 1)").bind(site),
+      w.CONTROL.prepare('INSERT INTO site_owners (site_id, user_id) VALUES (?, ?)').bind(site, done.user_id),
+    ]);
+    w.licensing.entitled.add('acct_1');
+    assert.equal(await mayPublish(w.env, site, NOW), false);
+    await w.call(`/platform/signups/${done.user_id}/approve`, { token: PLATFORM, origin: null });
+    assert.equal(await mayPublish(w.env, site, NOW), false); // approved, not verified
+    w.licensing.verified.add('acct_1');
+    assert.equal(await mayPublish(w.env, site, NOW), true);
+    await w.call(`/platform/signups/${done.user_id}/revoke`, { token: PLATFORM, origin: null });
+    assert.equal(await mayPublish(w.env, site, NOW), false); // verified, not approved
+    // The off switch lifts only the verification, never the approval.
+    assert.equal(await mayPublish({ ...w.env, IDENTITY_REQUIRED: 'off' }, site, NOW), false);
+    await w.call(`/platform/signups/${done.user_id}/approve`, { token: PLATFORM, origin: null });
+    assert.equal(await mayPublish({ ...w.env, IDENTITY_REQUIRED: 'off' }, site, NOW), true);
+    // And the publish route itself answers identity_required to an unapproved owner.
+    await w.call(`/platform/signups/${done.user_id}/revoke`, { token: PLATFORM, origin: null });
+    const put = await hosted.fetch(new Request(`https://edge.example/publish/${site}/r1/index.html`, { method: 'PUT', headers: { authorization: `Bearer ${done.session}` }, body: 'hi' }), w.env);
+    assert.equal(put.status, 403);
+    assert.deepEqual(await put.json(), { error: 'identity_required' });
+  } finally { w.restore(); }
+});

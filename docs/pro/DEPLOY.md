@@ -119,7 +119,7 @@ curl -s "https://lightpost.wemiller.com/platform/signups?status=pending" -H "aut
 curl -s -X POST https://lightpost.wemiller.com/platform/signups/<user_id>/approve -H "authorization: Bearer $PLATFORM_KEY"   # also reject, revoke
 ```
 
-Approve emails the person. Reject is silent and blocks that address (approving later lifts the block). Revoke stops new plans and sites for that account; what it already has keeps running. Identity verification still comes before a site goes live.
+Approve emails the person. Reject is silent and blocks that address (approving later lifts the block). Revoke stops new plans and sites and any further publishing for that account; what is already live keeps being served. Applying never asks for identity verification: that happens at publish, and a site goes live only for an approved account whose owner is verified. Identity verification still comes before a site goes live.
 
 ## Invite codes (optional)
 

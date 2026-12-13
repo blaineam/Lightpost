@@ -4,7 +4,7 @@
 // the place that shows them before payment. Who runs the service, how to reach them and the copyright agent are
 // filled in from configuration, and a line is left out when its setting is empty.
 
-export const TERMS_VERSION = '2026-12-12';
+export const TERMS_VERSION = '2026-12-13';
 export const TERMS_LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-BR', 'zh-Hans'];
 
 export const SUMMARY = {
@@ -13,55 +13,64 @@ export const SUMMARY = {
     'Your content stays yours. You let us store it and show it to visitors, and you promise you have the right to use it.',
     'Not allowed: child sexual abuse material, pornography, hateful or threatening content, terrorism, gambling, illegal goods and services (including drugs), phishing and malware, and copied work. A person reads every report; nothing is scanned. Content can be taken down, and you can answer a notice.',
     'The price is shown before you pay. If a plan has a verification fee, it is taken off your first payment once you verify your identity, and is not refunded if you cancel or do not verify. You can cancel at any time; your site then stays up read-only for 30 days so you can export it.',
-    'Each site has fair-use limits on storage and traffic, and you bring your own domain.'] },
+    'Each site has fair-use limits on storage and traffic, and you bring your own domain.',
+    'Applying for an account is free and needs no identity check. We approve accounts by hand, and nothing is available until yours is approved. You verify your identity when you publish: a site cannot go live without it.'] },
   de: { title: 'Kurz gesagt', note: 'Maßgeblich ist der englische Text unten.', points: [
     'Lightpost Hosted speichert und liefert Ihre Website aus. Der kostenlose Editor, die Helper-App und das Veröffentlichen in Ihrem eigenen Konto gehören nicht dazu.',
     'Ihre Inhalte bleiben Ihre. Sie erlauben uns, sie zu speichern und Besuchern zu zeigen, und versichern, dass Sie dazu berechtigt sind.',
     'Nicht erlaubt: Darstellungen sexuellen Kindesmissbrauchs, Pornografie, hasserfüllte oder drohende Inhalte, Terrorismus, Glücksspiel, illegale Waren und Dienste (auch Drogen), Phishing und Schadsoftware sowie kopierte Werke. Eine Person liest jede Meldung; es wird nichts automatisch durchsucht. Inhalte können entfernt werden, und Sie können auf eine Mitteilung antworten.',
     'Der Preis wird vor der Zahlung angezeigt. Fällt eine Prüfgebühr an, wird sie bei der ersten Zahlung abgezogen, sobald Sie Ihre Identität bestätigt haben; sie wird nicht erstattet, wenn Sie kündigen oder nicht bestätigen. Sie können jederzeit kündigen; Ihre Website bleibt danach 30 Tage schreibgeschützt online, damit Sie sie exportieren können.',
-    'Für jede Website gelten angemessene Grenzen für Speicher und Datenverkehr, und Sie bringen Ihre eigene Domain mit.'] },
+    'Für jede Website gelten angemessene Grenzen für Speicher und Datenverkehr, und Sie bringen Ihre eigene Domain mit.',
+    'Ein Konto zu beantragen ist kostenlos und braucht keine Identitätsprüfung. Wir geben Konten von Hand frei, und bis dahin ist nichts verfügbar. Ihre Identität bestätigen Sie beim Veröffentlichen: Ohne sie geht keine Website online.'] },
   es: { title: 'En resumen', note: 'Se aplica el texto en inglés de abajo.', points: [
     'Lightpost Hosted almacena y sirve tu sitio web. El editor gratuito, la app Helper y publicar en tu propia cuenta no están incluidos aquí.',
     'Tu contenido sigue siendo tuyo. Nos permites almacenarlo y mostrarlo a los visitantes, y aseguras que tienes derecho a usarlo.',
     'No se permite: material de abuso sexual infantil, pornografía, contenido de odio o amenazante, terrorismo, juegos de azar, bienes y servicios ilegales (incluidas las drogas), phishing y malware, ni obras copiadas. Una persona lee cada denuncia; no se analiza nada automáticamente. El contenido puede retirarse y puedes responder a un aviso.',
     'El precio se muestra antes de pagar. Si un plan tiene una tarifa de verificación, se descuenta de tu primer pago cuando verificas tu identidad, y no se reembolsa si cancelas o no verificas. Puedes cancelar en cualquier momento; tu sitio sigue en línea 30 días solo de lectura para que puedas exportarlo.',
-    'Cada sitio tiene límites de uso justo de almacenamiento y tráfico, y tú aportas tu propio dominio.'] },
+    'Cada sitio tiene límites de uso justo de almacenamiento y tráfico, y tú aportas tu propio dominio.',
+    'Solicitar una cuenta es gratis y no requiere verificar tu identidad. Aprobamos las cuentas a mano y no hay nada disponible hasta entonces. Verificas tu identidad al publicar: sin ello ningún sitio sale en línea.'] },
   fr: { title: 'En bref', note: 'Le texte anglais ci-dessous est celui qui s’applique.', points: [
     'Lightpost Hosted stocke et diffuse votre site web. L’éditeur gratuit, l’application Helper et la publication sur votre propre compte ne sont pas concernés ici.',
     'Votre contenu reste le vôtre. Vous nous autorisez à le stocker et à le montrer aux visiteurs, et vous garantissez en avoir le droit.',
     'Interdits : contenus d’abus sexuels sur mineurs, pornographie, contenus haineux ou menaçants, terrorisme, jeux d’argent, biens et services illégaux (y compris les drogues), hameçonnage et logiciels malveillants, œuvres copiées. Une personne lit chaque signalement ; rien n’est analysé automatiquement. Un contenu peut être retiré et vous pouvez répondre à un avis.',
     'Le prix est affiché avant le paiement. Si un abonnement comporte des frais de vérification, ils sont déduits de votre premier paiement une fois votre identité vérifiée, et ne sont pas remboursés si vous annulez ou ne vérifiez pas. Vous pouvez annuler à tout moment ; votre site reste alors en ligne en lecture seule pendant 30 jours pour que vous puissiez l’exporter.',
-    'Chaque site a des limites d’usage raisonnable pour le stockage et le trafic, et vous apportez votre propre domaine.'] },
+    'Chaque site a des limites d’usage raisonnable pour le stockage et le trafic, et vous apportez votre propre domaine.',
+    'Demander un compte est gratuit et ne nécessite aucune vérification d’identité. Nous approuvons les comptes à la main, et rien n’est disponible avant. Vous vérifiez votre identité au moment de publier : sans cela, aucun site ne peut être mis en ligne.'] },
   it: { title: 'In breve', note: 'Vale il testo inglese qui sotto.', points: [
     'Lightpost Hosted archivia e pubblica il tuo sito web. L’editor gratuito, l’app Helper e la pubblicazione sul tuo account non sono inclusi qui.',
     'I tuoi contenuti restano tuoi. Ci permetti di archiviarli e mostrarli ai visitatori e garantisci di averne il diritto.',
     'Non è consentito: materiale di abuso sessuale su minori, pornografia, contenuti d’odio o minacciosi, terrorismo, gioco d’azzardo, beni e servizi illegali (comprese le droghe), phishing e malware, opere copiate. Una persona legge ogni segnalazione; nulla viene analizzato automaticamente. I contenuti possono essere rimossi e puoi rispondere a un avviso.',
     'Il prezzo è mostrato prima del pagamento. Se un piano prevede una tariffa di verifica, viene detratta dal primo pagamento quando verifichi la tua identità e non viene rimborsata se annulli o non verifichi. Puoi annullare in qualsiasi momento; il sito resta online in sola lettura per 30 giorni così puoi esportarlo.',
-    'Ogni sito ha limiti di uso equo per spazio e traffico, e porti il tuo dominio.'] },
+    'Ogni sito ha limiti di uso equo per spazio e traffico, e porti il tuo dominio.',
+    'Richiedere un account è gratuito e non richiede la verifica dell’identità. Approviamo gli account a mano e fino ad allora non è disponibile nulla. Verifichi la tua identità quando pubblichi: senza di essa nessun sito va online.'] },
   ja: { title: '要点', note: '下の英語の本文が適用されます。', points: [
     'Lightpost Hosted はあなたのウェブサイトを保管して配信します。無料のエディタ、Helper アプリ、ご自身のアカウントへの公開はここには含まれません。',
     'コンテンツの権利はあなたのものです。保管して訪問者に表示することを許可いただき、その権利があることを保証していただきます。',
     '禁止事項：児童性的虐待コンテンツ、ポルノ、憎悪や脅迫の内容、テロ、賭博、違法な物品・サービス（薬物を含む）、フィッシングとマルウェア、他者の作品の無断複製。通報はすべて人が読み、自動的な内容検査は行いません。コンテンツは削除されることがあり、通知に対して異議を申し立てられます。',
     '料金は支払い前に表示されます。確認手数料があるプランでは、本人確認が完了すると最初のお支払いから差し引かれ、解約または未確認の場合は返金されません。いつでも解約でき、その後 30 日間はサイトが閲覧専用で公開されるため、書き出しができます。',
-    '各サイトにはストレージとトラフィックの公正利用の上限があり、ドメインはご自身でご用意いただきます。'] },
+    '各サイトにはストレージとトラフィックの公正利用の上限があり、ドメインはご自身でご用意いただきます。',
+    'アカウントの申請は無料で、本人確認は不要です。アカウントは手作業で承認しており、承認されるまで何もご利用いただけません。本人確認は公開するときに行い、それがなければサイトを公開できません。'] },
   ko: { title: '요약', note: '아래 영어 본문이 적용됩니다.', points: [
     'Lightpost Hosted는 웹사이트를 저장하고 제공합니다. 무료 편집기, Helper 앱, 본인 계정으로의 게시는 여기에 포함되지 않습니다.',
     '콘텐츠의 권리는 귀하에게 있습니다. 귀하는 저희가 이를 저장하고 방문자에게 보여 주는 것을 허용하며, 그럴 권리가 있음을 보증합니다.',
     '금지: 아동 성착취물, 음란물, 혐오 또는 위협 콘텐츠, 테러, 도박, 불법 상품과 서비스(마약 포함), 피싱과 악성코드, 무단 복제물. 모든 신고는 사람이 읽으며 자동으로 검사하지 않습니다. 콘텐츠는 삭제될 수 있고 통지에 이의를 제기할 수 있습니다.',
     '가격은 결제 전에 표시됩니다. 요금제에 확인 수수료가 있으면 본인 확인을 마친 뒤 첫 결제에서 차감되며, 취소하거나 확인하지 않으면 환불되지 않습니다. 언제든 취소할 수 있고, 그 후 30일 동안 사이트가 읽기 전용으로 유지되어 내보낼 수 있습니다.',
-    '각 사이트에는 저장 공간과 트래픽의 공정 사용 한도가 있으며, 도메인은 직접 준비하셔야 합니다.'] },
+    '각 사이트에는 저장 공간과 트래픽의 공정 사용 한도가 있으며, 도메인은 직접 준비하셔야 합니다.',
+    '계정 신청은 무료이며 신원 확인이 필요 없습니다. 계정은 직접 승인하며, 승인되기 전에는 아무것도 사용할 수 없습니다. 신원 확인은 게시할 때 하며, 확인 없이는 사이트를 공개할 수 없습니다.'] },
   'pt-BR': { title: 'Em resumo', note: 'O texto em inglês abaixo é o que vale.', points: [
     'O Lightpost Hosted armazena e publica o seu site. O editor gratuito, o app Helper e a publicação na sua própria conta não estão incluídos aqui.',
     'Seu conteúdo continua sendo seu. Você nos permite armazená-lo e mostrá-lo aos visitantes e garante que tem o direito de usá-lo.',
     'Não é permitido: material de abuso sexual infantil, pornografia, conteúdo de ódio ou ameaçador, terrorismo, jogos de azar, bens e serviços ilegais (incluindo drogas), phishing e malware, e obras copiadas. Uma pessoa lê cada denúncia; nada é analisado automaticamente. O conteúdo pode ser removido e você pode responder a um aviso.',
     'O preço é mostrado antes de pagar. Se um plano tiver taxa de verificação, ela é descontada do primeiro pagamento quando você verifica sua identidade e não é reembolsada se você cancelar ou não verificar. Você pode cancelar a qualquer momento; seu site fica no ar somente para leitura por 30 dias para você exportá-lo.',
-    'Cada site tem limites de uso justo de armazenamento e tráfego, e você traz seu próprio domínio.'] },
+    'Cada site tem limites de uso justo de armazenamento e tráfego, e você traz seu próprio domínio.',
+    'Pedir uma conta é grátis e não exige verificação de identidade. Aprovamos as contas manualmente e nada fica disponível até lá. Você verifica sua identidade ao publicar: sem isso, nenhum site entra no ar.'] },
   'zh-Hans': { title: '要点', note: '以下英文正文为准。', points: [
     'Lightpost Hosted 为您存储并提供网站服务。免费编辑器、Helper 应用以及发布到您自己的账户不在此范围内。',
     '内容归您所有。您允许我们存储并向访问者展示，并保证您有权使用这些内容。',
     '禁止：儿童性虐待内容、色情、仇恨或威胁内容、恐怖主义、赌博、非法商品和服务（包括毒品）、网络钓鱼和恶意软件，以及抄袭他人作品。每一份举报都由人工阅读，不会自动扫描内容。内容可能被移除，您可以对通知作出回应。',
     '价格在付款前显示。若套餐有验证费，完成身份验证后将从首次付款中扣除；如果您取消或未验证，则不予退还。您可随时取消，之后网站会以只读方式保留 30 天，供您导出。',
-    '每个网站对存储和流量有合理使用上限，域名需由您自备。'] },
+    '每个网站对存储和流量有合理使用上限，域名需由您自备。',
+    '申请账户免费，无需身份验证。账户由我们人工审批，批准前无法使用任何功能。身份验证在发布时进行，未通过验证的站点无法上线。'] },
 };
 
 /** The full English text: sections of paragraphs and lists, with the id each can be linked by. */
@@ -71,7 +80,8 @@ export const SECTIONS = [
     'By paying for Lightpost Hosted you agree to these terms, and to the acceptable-use rules below.'] },
   { id: 'account', heading: 'Your account', body: [
     'You sign in with a passkey, and you are given a recovery code. Keep both safe: we cannot get into your account for you. You are responsible for what happens under your account.',
-    'You must be old enough to enter a binding contract where you live.'] },
+    'You must be old enough to enter a binding contract where you live.',
+    'Applying for an account is free and needs no identity check. We approve accounts by hand, and nothing is available until yours is approved. We may refuse or withdraw an account. You verify your identity when you publish: a site cannot go live until the account is approved and its owner has been verified.'] },
   { id: 'content', heading: 'Your site and your content', body: [
     'What you publish is yours. You allow us to store it, copy it as needed to run and back up the service, and show it to the people who visit your site. You promise you have the right to publish it, including the words, photos, video and anything you embed.',
     'We do not scan your content. A person looks at a page only when it is reported or when we have to keep the service working.'] },

@@ -349,7 +349,8 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       try { backOrigin = new URL(back).origin; } catch { /* refused below */ }
       if (!String(env.ACCOUNT_ORIGINS).split(',').includes(backOrigin)) return json(400, { error: 'invalid_return_url' });
       if (path.endsWith('/portal')) return json(200, await portal(env, user, back, now, options.fetch));
-      if (path.endsWith('/identity')) return json(200, await startIdentity(env, user, back, now, options.fetch));
+      // Verification belongs to publishing: it starts once the account is approved, not while applying.
+      if (path.endsWith('/identity')) return (await mayUse(env, user)) ? json(200, await startIdentity(env, user, back, now, options.fetch)) : refused(env, user);
       if (!Object.hasOwn(PLANS, body.plan)) return json(400, { error: 'invalid_plan' });
       if (!(await mayUse(env, user))) return refused(env, user);
       // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.

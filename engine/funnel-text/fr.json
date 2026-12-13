@@ -18,7 +18,7 @@
   "pillar3_text": "Une seule formule : {monthly} par mois ou {yearly} par an, stockage et trafic inclus. Le nom de domaine est en supplément.",
   "how_title": "Comment ça marche",
   "how1": "Créez votre site dans l’éditeur gratuit, directement dans votre navigateur.",
-  "how2": "Créez un compte avec une clé d’accès et lancez votre essai.",
+  "how2": "Demandez un compte gratuit avec un passkey et votre e-mail. Nous approuvons chaque demande à la main.",
   "how3": "Appuyez sur publier et dirigez votre domaine vers nous. Nous nous occupons des certificats et des mises à jour.",
   "free_title": "Vous préférez l’héberger vous-même ?",
   "free_text": "C’est possible. Publier sur votre propre GitHub, Cloudflare ou serveur est gratuit, tout comme l’application de bureau Helper. Hosted s’adresse à ceux qui préfèrent ne pas gérer tout cela.",
@@ -63,7 +63,7 @@
   "q3": "Le prix comprend-il un domaine ?",
   "a3": "Non. Apportez un domaine qui vous appartient, ou achetez-en un auprès de n’importe quel bureau d’enregistrement. L’éditeur vous montre comment le connecter.",
   "q4": "Que sont les frais de vérification ?",
-  "a4": "Un prélèvement unique de {fee} pendant l’essai de {days} jours, qui confirme qu’une vraie personne disposant d’une carte valide s’inscrit. Il est déduit de votre premier paiement une fois votre identité vérifiée, et n’est pas remboursé si vous résiliez ou ne vérifiez pas.",
+  "a4": "Un prélèvement unique de {fee} pendant l’essai de {days} jours, qui confirme qu’une vraie personne disposant d’une carte valide s’inscrit. Il est déduit de votre premier paiement une fois votre identité vérifiée, et n’est pas remboursé si vous résiliez ou ne vérifiez pas. La demande est gratuite et ne nécessite aucune vérification d'identité. Vous vérifiez votre identité au moment de publier, et sans cela aucun site ne peut être mis en ligne.",
   "q5": "Que se passe-t-il si je résilie ?",
   "a5": "Résiliez à tout moment depuis la page de facturation. Votre site reste en ligne, en lecture seule, pendant 30 jours pour que vous puissiez l’exporter, puis il est supprimé.",
   "q6": "Quels contenus ne sont pas autorisés ?",
@@ -116,6 +116,6 @@
   "invite_text": "Lightpost Hosted n'est ouvert qu'aux amis et à la famille invités pendant la phase de test. Si vous avez un code d'invitation, saisissez-le en créant votre compte dans l'éditeur. Nous ne tenons pas de liste d'attente.",
   "invite_have": "J'ai un code d'invitation",
   "approve_badge": "Bêta avec approbation manuelle",
-  "approve_text": "Chacun peut demander un compte, et chaque demande est approuvée à la main pendant la phase de test de Lightpost Hosted. Rien n'est disponible avant l'approbation de la vôtre, et nous ne pouvons pas dire combien de temps cela prendra. Nous ne tenons pas de liste d'attente.",
+  "approve_text": "Chacun peut demander un compte, et chaque demande est approuvée à la main pendant la phase de test de Lightpost Hosted. Rien n'est disponible avant l'approbation de la vôtre, et nous ne pouvons pas dire combien de temps cela prendra. Nous ne tenons pas de liste d'attente. La demande est gratuite et ne nécessite aucune vérification d'identité. Vous vérifiez votre identité au moment de publier, et sans cela aucun site ne peut être mis en ligne.",
   "approve_have": "Demander un compte"
 }

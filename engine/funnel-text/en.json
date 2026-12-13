@@ -18,7 +18,7 @@
   "pillar3_text": "One plan: {monthly} a month or {yearly} a year, with storage and traffic included. Your domain name is separate.",
   "how_title": "How it works",
   "how1": "Build your site in the free editor, right in your browser.",
-  "how2": "Create an account with a passkey and start your trial.",
+  "how2": "Ask for a free account with a passkey and your email. We approve each request by hand.",
   "how3": "Press publish and point your domain at us. We take care of certificates and updates.",
   "free_title": "Prefer to host it yourself?",
   "free_text": "You can. Publishing to your own GitHub, Cloudflare or server is free, and so is the desktop Helper app. Hosted is for people who would rather not manage any of that.",
@@ -63,7 +63,7 @@
   "q3": "Does the price include a domain?",
   "a3": "No. Bring a domain you own, or buy one from any registrar. The editor shows you how to connect it.",
   "q4": "What is the verification fee?",
-  "a4": "A one-time {fee} charge during the {days}-day trial that confirms a real person with a working card is signing up. It is credited to your first payment once you verify your identity, and is not refunded if you cancel or do not verify.",
+  "a4": "A one-time {fee} charge during the {days}-day trial that confirms a real person with a working card is signing up. It is credited to your first payment once you verify your identity, and is not refunded if you cancel or do not verify. Applying is free and needs no identity check. You verify your identity when you publish, and a site cannot go live without it.",
   "q5": "What happens if I cancel?",
   "a5": "Cancel any time from the billing page. Your site stays online, read-only, for 30 days so you can export it, and is removed after that.",
   "q6": "What content is not allowed?",
@@ -116,6 +116,6 @@
   "invite_text": "Lightpost Hosted is open to invited friends and family while we test it. If you have an invite code, enter it when you create your account in the editor. We are not keeping a waiting list.",
   "invite_have": "I have an invite code",
   "approve_badge": "Approval-only beta",
-  "approve_text": "Anyone can ask for an account, and each request is approved by hand while we test Lightpost Hosted. Nothing is available until yours is approved, and we cannot say how long that will take. We are not keeping a waiting list.",
+  "approve_text": "Anyone can ask for an account, and each request is approved by hand while we test Lightpost Hosted. Nothing is available until yours is approved, and we cannot say how long that will take. We are not keeping a waiting list. Applying is free and needs no identity check. You verify your identity when you publish, and a site cannot go live without it.",
   "approve_have": "Request an account"
 }

@@ -18,7 +18,7 @@
   "pillar3_text": "Un solo plan: {monthly} al mes o {yearly} al año, con almacenamiento y tráfico incluidos. El nombre de dominio se paga aparte.",
   "how_title": "Cómo funciona",
   "how1": "Crea tu sitio en el editor gratuito, directamente en tu navegador.",
-  "how2": "Crea una cuenta con una llave de acceso y empieza tu prueba.",
+  "how2": "Pide una cuenta gratis con un passkey y tu correo. Aprobamos cada solicitud a mano.",
   "how3": "Pulsa publicar y apunta tu dominio hacia nosotros. Nosotros nos ocupamos de los certificados y las actualizaciones.",
   "free_title": "¿Prefieres alojarlo tú?",
   "free_text": "Puedes. Publicar en tu propio GitHub, Cloudflare o servidor es gratis, y la app de escritorio Helper también. Hosted es para quien prefiere no encargarse de nada de eso.",
@@ -63,7 +63,7 @@
   "q3": "¿El precio incluye un dominio?",
   "a3": "No. Trae un dominio que sea tuyo o compra uno en cualquier registrador. El editor te muestra cómo conectarlo.",
   "q4": "¿Qué es la tarifa de verificación?",
-  "a4": "Un cargo único de {fee} durante la prueba de {days} días que confirma que se registra una persona real con una tarjeta que funciona. Se abona a tu primer pago cuando verificas tu identidad, y no se reembolsa si cancelas o no verificas.",
+  "a4": "Un cargo único de {fee} durante la prueba de {days} días que confirma que se registra una persona real con una tarjeta que funciona. Se abona a tu primer pago cuando verificas tu identidad, y no se reembolsa si cancelas o no verificas. Solicitarla es gratis y no requiere verificar tu identidad. La verificas al publicar, y sin ella ningún sitio sale en línea.",
   "q5": "¿Qué pasa si cancelo?",
   "a5": "Cancela cuando quieras desde la página de facturación. Tu sitio sigue en línea, en solo lectura, durante 30 días para que puedas exportarlo, y después se elimina.",
   "q6": "¿Qué contenido no se permite?",
@@ -116,6 +116,6 @@
   "invite_text": "Lightpost Hosted está abierto solo a amigos y familiares invitados mientras lo probamos. Si tienes un código de invitación, introdúcelo al crear tu cuenta en el editor. No llevamos una lista de espera.",
   "invite_have": "Tengo un código de invitación",
   "approve_badge": "Beta con aprobación manual",
-  "approve_text": "Cualquiera puede pedir una cuenta y cada solicitud se aprueba a mano mientras probamos Lightpost Hosted. No hay nada disponible hasta que aprueben la tuya y no podemos decir cuánto tardará. No llevamos una lista de espera.",
+  "approve_text": "Cualquiera puede pedir una cuenta y cada solicitud se aprueba a mano mientras probamos Lightpost Hosted. No hay nada disponible hasta que aprueben la tuya y no podemos decir cuánto tardará. No llevamos una lista de espera. Solicitarla es gratis y no requiere verificar tu identidad. La verificas al publicar, y sin ella ningún sitio sale en línea.",
   "approve_have": "Solicitar una cuenta"
 }
