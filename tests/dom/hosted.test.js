@@ -263,3 +263,12 @@ test('the editor page lets the browser call the Hosted service (its content secu
   const connect = /connect-src ([^;]*);/.exec(page)[1].split(' ');
   assert.ok(connect.includes(new URL(HOSTED_API).origin), `connect-src must list ${new URL(HOSTED_API).origin}`);
 });
+
+test('an invite code is sent with the first sign-up call, and the invite problems are put plainly', async () => {
+  const w = world();
+  await w.hosted().signUp('LP-AAAA-BBBB-CCCC');
+  assert.deepEqual(w.calls.find((c) => c.path.endsWith('/account/register/options')).body, { invite: 'LP-AAAA-BBBB-CCCC' });
+  const { hostedProblem } = await import('../../studio/js/panels/hosted.js');
+  assert.match(hostedProblem({ code: 'invite_required' }), /invite-only beta/);
+  assert.match(hostedProblem({ code: 'invite_invalid' }), /invite code did not work/);
+});

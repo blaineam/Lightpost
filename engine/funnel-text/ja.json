@@ -111,5 +111,8 @@
   "footer_report": "ページを報告",
   "footer_terms": "利用規約と許容される利用",
   "footer_free": "無料のエディタ",
-  "footer_contact": "お問い合わせ"
+  "footer_contact": "お問い合わせ",
+  "invite_badge": "招待制ベータ",
+  "invite_text": "Lightpost Hosted は、テスト期間中は招待した友人と家族のみご利用いただけます。招待コードをお持ちの場合は、エディタでアカウントを作成するときに入力してください。順番待ちリストは用意していません。",
+  "invite_have": "招待コードを持っています"
 }

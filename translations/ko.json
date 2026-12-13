@@ -3583,5 +3583,9 @@
  "YouTube or Vimeo link": "YouTube 또는 Vimeo 링크",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo 또는 직접 만든 짧은 클립.",
  "Zine": "진(Zine)",
- "Zoom in": "확대"
+ "Zoom in": "확대",
+ "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted는 현재 초대 전용 베타입니다. 계정을 만들려면 받은 초대 코드를 입력하세요.",
+ "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted는 현재 초대 전용 베타입니다. 초대 코드가 있으면 입력해 계정을 만드세요.",
+ "That invite code did not work. It may have been used already, or it was typed wrongly.": "초대 코드가 작동하지 않았습니다. 이미 사용되었거나 잘못 입력되었을 수 있습니다.",
+ "Invite code": "초대 코드"
 }

@@ -111,5 +111,8 @@
   "footer_report": "페이지 신고",
   "footer_terms": "서비스 약관 및 허용 가능한 사용",
   "footer_free": "무료 편집기",
-  "footer_contact": "문의"
+  "footer_contact": "문의",
+  "invite_badge": "초대 전용 베타",
+  "invite_text": "Lightpost Hosted는 테스트 기간 동안 초대받은 친구와 가족에게만 열려 있습니다. 초대 코드가 있으면 편집기에서 계정을 만들 때 입력하세요. 대기자 명단은 운영하지 않습니다.",
+  "invite_have": "초대 코드가 있어요"
 }

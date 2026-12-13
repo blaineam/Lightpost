@@ -111,5 +111,8 @@
   "footer_report": "Denunciar una página",
   "footer_terms": "Términos del servicio y uso aceptable",
   "footer_free": "Editor gratuito",
-  "footer_contact": "Contacto"
+  "footer_contact": "Contacto",
+  "invite_badge": "Beta solo por invitación",
+  "invite_text": "Lightpost Hosted está abierto solo a amigos y familiares invitados mientras lo probamos. Si tienes un código de invitación, introdúcelo al crear tu cuenta en el editor. No llevamos una lista de espera.",
+  "invite_have": "Tengo un código de invitación"
 }

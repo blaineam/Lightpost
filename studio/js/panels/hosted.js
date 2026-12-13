@@ -11,6 +11,8 @@ const say = (text, bad = false) => h('p', { class: bad ? 'problem' : 'help', rol
 export function hostedProblem(error) {
   if (error.code === 'passkey_cancelled') return 'Sign-in was cancelled, or this device could not do it.';
   if (error.code === 'unreachable') return 'Lightpost Hosted cannot be reached right now. Try again in a moment.';
+  if (error.code === 'invite_required') return 'Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.';
+  if (error.code === 'invite_invalid') return 'That invite code did not work. It may have been used already, or it was typed wrongly.';
   if (error.code === 'already_subscribed') return 'You already have a plan.';
   if (error.code === 'invalid_email') return 'That email address does not look right.';
   if (error.code === 'mail_failed' || error.code === 'mail_not_configured') return 'The confirmation email could not be sent right now. Try again later.';
@@ -78,6 +80,7 @@ export function hostedBox(app) {
     return parts;
   }
 
+  let inviteCode = '';
   async function draw() {
     const parts = [h('h3', {}, 'Lightpost Hosted (optional)'), h('p', { class: 'help' }, 'We host your website on your own domain. Everything else in Lightpost stays free, and so does publishing to GitHub or your own server.')];
     try {
@@ -92,7 +95,9 @@ export function hostedBox(app) {
         parts.push(...(await account()));
       } else {
         parts.push(
-          h('div', { class: 'row' }, button('Create account', () => run(async () => { recovery = await hosted.signUp(); }), { class: 'primary' }), button('Sign in', () => run(() => hosted.signIn()))),
+          h('p', { class: 'help' }, tr('Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.')),
+          field(tr('Invite code'), input(inviteCode, (v) => { inviteCode = v; }, { autocomplete: 'off' })),
+          h('div', { class: 'row' }, button('Create account', () => run(async () => { recovery = await hosted.signUp(inviteCode.trim()); inviteCode = ''; }), { class: 'primary' }), button('Sign in', () => run(() => hosted.signIn()))),
         );
       }
     } catch (error) {

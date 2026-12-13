@@ -113,4 +113,14 @@ export const CONTROL_MIGRATIONS = [
     name: '0110_terms',
     statements: ['CREATE TABLE terms_accepted (user_id TEXT NOT NULL, version TEXT NOT NULL, accepted_at INTEGER NOT NULL, PRIMARY KEY (user_id, version))'],
   },
+  {
+    // Invite-only sign-up: owner-issued codes (only a hash is kept), and which accounts may pay and create sites. Every
+    // account that exists when this step runs is allowed, so turning invites on never locks out an account already made.
+    name: '0111_invites',
+    statements: [
+      'CREATE TABLE invites (invite_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, label TEXT NOT NULL, created INTEGER NOT NULL, used_by TEXT, used_at INTEGER, revoked INTEGER NOT NULL DEFAULT 0)',
+      'CREATE TABLE invite_grants (user_id TEXT PRIMARY KEY, invite_id TEXT, created INTEGER NOT NULL)',
+      'INSERT INTO invite_grants (user_id, invite_id, created) SELECT user_id, NULL, created FROM users',
+    ],
+  },
 ];

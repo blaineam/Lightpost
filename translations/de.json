@@ -3583,5 +3583,9 @@
  "YouTube or Vimeo link": "Link von YouTube oder Vimeo",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube, Vimeo oder ein eigener kurzer Clip.",
  "Zine": "Zine",
- "Zoom in": "Vergrößern"
+ "Zoom in": "Vergrößern",
+ "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted ist vorerst eine Beta nur mit Einladung. Gib den Einladungscode ein, den du bekommen hast, um ein Konto zu erstellen.",
+ "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted ist vorerst eine Beta nur mit Einladung. Wenn du einen Einladungscode bekommen hast, gib ihn ein, um dein Konto zu erstellen.",
+ "That invite code did not work. It may have been used already, or it was typed wrongly.": "Dieser Einladungscode hat nicht funktioniert. Er wurde vielleicht schon benutzt oder falsch eingegeben.",
+ "Invite code": "Einladungscode"
 }

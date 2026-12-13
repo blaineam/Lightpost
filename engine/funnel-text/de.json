@@ -111,5 +111,8 @@
   "footer_report": "Seite melden",
   "footer_terms": "Nutzungsbedingungen und Richtlinie zur zulässigen Nutzung",
   "footer_free": "Kostenloser Editor",
-  "footer_contact": "Kontakt"
+  "footer_contact": "Kontakt",
+  "invite_badge": "Beta nur mit Einladung",
+  "invite_text": "Lightpost Hosted steht in der Testphase nur eingeladenen Freunden und Familie offen. Wenn du einen Einladungscode hast, gib ihn beim Erstellen deines Kontos im Editor ein. Eine Warteliste führen wir nicht.",
+  "invite_have": "Ich habe einen Einladungscode"
 }

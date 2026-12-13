@@ -19,6 +19,7 @@ import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
 import { termsRoute } from './legal.js';
 import { funnelRoute } from './funnel.js';
+import { inviteRoutes } from './invites.js';
 import { FUNNEL_PAGES } from '../engine/funnel.js';
 import { confirmEmail, deliverNotices, mailTest } from './notify.js';
 import { syncAll } from './licensing.js';
@@ -96,6 +97,8 @@ async function platform(request, env, url) {
   const good = Boolean(env.PLATFORM_KEY_HASH) && (await sha256(key)) === env.PLATFORM_KEY_HASH;
   if (!good) return json(401, { error: 'unauthorized' });
   if (url.pathname === '/platform/mail-test' && request.method === 'POST') return mailTest(request, env);
+  const invited = await inviteRoutes(request, env, url, Date.now());
+  if (invited) return invited;
   const made = await provision(request, env, url);
   if (made) return made;
   const moderated = await moderation(request, env, url);

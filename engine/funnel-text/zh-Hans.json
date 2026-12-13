@@ -111,5 +111,8 @@
   "footer_report": "举报页面",
   "footer_terms": "服务条款和可接受使用政策",
   "footer_free": "免费编辑器",
-  "footer_contact": "联系我们"
+  "footer_contact": "联系我们",
+  "invite_badge": "仅限邀请的测试版",
+  "invite_text": "测试期间，Lightpost Hosted 仅向受邀的亲友开放。如果你有邀请码，请在编辑器中创建账户时输入。我们没有候补名单。",
+  "invite_have": "我有邀请码"
 }

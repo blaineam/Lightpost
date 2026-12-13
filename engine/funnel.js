@@ -59,19 +59,21 @@ const COLUMNS = ['col_us', 'col_builders', 'col_blogs', 'col_static'];
  * One page. `facts`: { monthly, yearly, days, fee, storage, traffic } as display text; `editorUrl` is where "Start" goes;
  * `reportUrl` and `termsUrl` are the platform's own pages; `explicitLang` keeps the language in the links when it was chosen.
  */
-export function funnelPage(page, lang, { facts, editorUrl, reportUrl = '/report', termsUrl = '/terms', origin = '', explicitLang = false, contact = '' } = {}) {
+export function funnelPage(page, lang, { facts, editorUrl, reportUrl = '/report', termsUrl = '/terms', origin = '', explicitLang = false, contact = '', inviteOnly = false } = {}) {
   const key = FUNNEL_TEXT[lang] ? lang : 'en';
   const t = (k) => escape(fill(FUNNEL_TEXT[key][k] ?? FUNNEL_TEXT.en[k], facts));
   const q = explicitLang ? `?lang=${encodeURIComponent(key)}` : '';
   const link = (path) => `${path}${q}`;
   const nav = [['/features', 'nav_features'], ['/pricing', 'nav_pricing'], ['/compare', 'nav_compare'], ['/faq', 'nav_faq']]
     .map(([path, k]) => `<a href="${link(path)}"${FUNNEL_PAGES[path] === page ? ' aria-current="page"' : ''}>${t(k)}</a>`).join('');
-  const start = `<a class="cta" href="${escape(editorUrl)}">${t('nav_start')}</a>`;
+  const startLabel = t(inviteOnly ? 'invite_have' : 'nav_start');
+  const start = `<a class="cta" href="${escape(editorUrl)}">${startLabel}</a>`;
+  const banner = inviteOnly ? `<div class="note" role="note"><strong>${t('invite_badge')}</strong> ${t('invite_text')}</div>` : '';
 
   const card = (title, text) => `<div class="card"><h3>${t(title)}</h3><p>${t(text)}</p></div>`;
   const bodies = {
     home: () => `<section class="hero"><h1>${t('home_title')}</h1><p class="lede">${t('home_lede')}</p>
-<p><a class="cta" href="${escape(editorUrl)}">${t('home_cta')}</a><a class="ghost" href="${link('/pricing')}">${t('home_prices')}</a></p><p class="small">${t('home_cta_sub')}</p></section>
+<p><a class="cta" href="${escape(editorUrl)}">${inviteOnly ? startLabel : t('home_cta')}</a><a class="ghost" href="${link('/pricing')}">${t('home_prices')}</a></p><p class="small">${t('home_cta_sub')}</p></section>
 <section class="grid">${card('pillar1_title', 'pillar1_text')}${card('pillar2_title', 'pillar2_text')}${card('pillar3_title', 'pillar3_text')}</section>
 <h2>${t('how_title')}</h2><ol class="steps"><li>${t('how1')}</li><li>${t('how2')}</li><li>${t('how3')}</li></ol>
 <div class="note"><strong>${t('free_title')}</strong> ${t('free_text')}</div>`,
@@ -94,7 +96,7 @@ export function funnelPage(page, lang, { facts, editorUrl, reportUrl = '/report'
   const alternates = origin ? FUNNEL_LOCALES.map((l) => `<link rel="alternate" hreflang="${escape(l)}" href="${escape(origin)}${path}?lang=${encodeURIComponent(l)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${escape(origin)}${path}">` : '';
   const langs = FUNNEL_LOCALES.map((l) => `<a href="${path}?lang=${encodeURIComponent(l)}" lang="${escape(l)}" hreflang="${escape(l)}"${l === key ? ' aria-current="true"' : ''}>${escape(NATIVE[l])}</a>`).join('');
   return `<!doctype html><html lang="${escape(key)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Lightpost Hosted</title><meta name="description" content="${description}">${alternates}<style>${STYLE}</style></head>
-<body><header><a class="brand" href="${link('/')}">Lightpost Hosted</a><nav aria-label="Main">${nav}${`<a href="${escape(editorUrl)}">${t('nav_start')}</a>`}</nav></header>
-<main>${bodies[page]()}</main>
+<body><header><a class="brand" href="${link('/')}">Lightpost Hosted</a><nav aria-label="Main">${nav}${`<a href="${escape(editorUrl)}">${startLabel}</a>`}</nav></header>
+<main>${banner}${bodies[page]()}</main>
 <footer><p>${escape(supportNote(key))}</p><p><a href="${escape(termsUrl)}${q}">${t('footer_terms')}</a><a href="${escape(reportUrl)}">${t('footer_report')}</a><a href="${escape(editorUrl)}">${t('footer_free')}</a>${contact ? `<a href="mailto:${escape(contact)}">${t('footer_contact')}</a>` : ''}</p><p class="langs" aria-label="Language">${langs}</p></footer></body></html>`;
 }

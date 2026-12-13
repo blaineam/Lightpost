@@ -3583,5 +3583,9 @@
  "YouTube or Vimeo link": "YouTube 或 Vimeo 链接",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo 或你自己的短视频。",
  "Zine": "独立小志",
- "Zoom in": "放大"
+ "Zoom in": "放大",
+ "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted 目前是仅限邀请的测试版。请输入你收到的邀请码来创建账户。",
+ "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted 目前是仅限邀请的测试版。如果你有邀请码，请输入它来创建账户。",
+ "That invite code did not work. It may have been used already, or it was typed wrongly.": "该邀请码无效。它可能已被使用，或输入有误。",
+ "Invite code": "邀请码"
 }

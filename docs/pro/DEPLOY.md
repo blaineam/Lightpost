@@ -109,3 +109,18 @@ The platform host (`lightpost.wemiller.com`) serves the sales pages itself: `/` 
 ## Who is named on the terms page and the report form
 
 `OPERATOR_NAME`, `CONTACT_EMAIL` and `DMCA_AGENT` are in `edge/wrangler.toml`. The report form repeats the contact address for copyright notices and other legal questions. A US copyright agent must be registered with the US Copyright Office, and the agent's address becomes public record, so use a mailbox or PO box rather than a home address. When there is one, set `DMCA_ADDRESS` (shown on the terms page only together with an agent).
+
+## Invite-only sign-up
+
+While `SIGNUP = "invite"` (the default when unset), a new account needs an invite code. Apply migration `0111_invites` before deploying (accounts that already exist are allowed automatically). With the platform key:
+
+```bash
+# make two codes (shown once; only a hash is kept)
+curl -s -X POST https://lightpost.wemiller.com/platform/invites -H "authorization: Bearer $PLATFORM_KEY" -d '{"label":"Aunt Rosa","count":2}'
+# list them (open, used or revoked; never the codes)
+curl -s https://lightpost.wemiller.com/platform/invites -H "authorization: Bearer $PLATFORM_KEY"
+# revoke one (a used one also stops that account paying or making new sites)
+curl -s -X DELETE https://lightpost.wemiller.com/platform/invites/<invite_id> -H "authorization: Bearer $PLATFORM_KEY"
+```
+
+Set `SIGNUP = "open"` to open sign-up to everyone (do the copyright-agent registration and counsel items first). The public pages switch back to the plain start button.

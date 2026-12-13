@@ -107,7 +107,7 @@ async function world() {
     return files.has(key) ? new Response(files.get(key)) : new Response('', { status: 404 });
   };
   const CONTROL = sqliteD1(DatabaseSync, CONTROL_MIGRATIONS);
-  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM), LICENSING_URL: 'https://licensing.example/', DOH_URL: 'https://doh.example/dns', CNAME_TARGET: 'customers.edge.example', LICENSING_KEY: 'svc-key' };
+  const env = { CONTROL, ...S3, RP_ID: RP, ACCOUNT_ORIGINS: `${ORIGIN},https://other.example`, PLATFORM_HOST: 'edge.example', PLATFORM_KEY_HASH: await sha256(PLATFORM), LICENSING_URL: 'https://licensing.example/', DOH_URL: 'https://doh.example/dns', CNAME_TARGET: 'customers.edge.example', LICENSING_KEY: 'svc-key', SIGNUP: 'open' };
   const real = globalThis.fetch;
   globalThis.fetch = fakeFetch;
   const call = (path, { method = 'POST', token, body, bytes, headers = {}, origin = ORIGIN, ip = '1.1.1.1' } = {}) => hosted.fetch(new Request(`https://edge.example${path}`, { method, headers: { ...(origin && { origin }), 'cf-connecting-ip': ip, ...(token && { authorization: `Bearer ${token}` }), ...headers }, ...(method !== 'GET' && method !== 'OPTIONS' && { body: bytes ?? JSON.stringify(body ?? {}) }) }), env, {});
@@ -1116,5 +1116,81 @@ test('mail with no provider configured keeps notices waiting rather than losing 
     await w.call('/platform/takedowns', { token: PLATFORM, body: { site_id: id, kind: 'abuse', path: 'a.html' }, origin: null });
     assert.equal((await w.CONTROL.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'pending'").first()).n, 1);
     assert.deepEqual(await deliverNotices(w.env, Date.now(), fetch), { sent: 0, waiting: 1 });
+  } finally { w.restore(); }
+});
+
+test('invite-only sign-up: codes are made, listed and revoked with the platform key, and a new account needs one that is still good', async () => {
+  const w = await world();
+  try {
+    delete w.env.SIGNUP; // the default: by invitation
+    const options = (body) => w.call('/account/register/options', { ip: '7.7.7.7', body });
+    // No code, a wrong code, a malformed one: all refused before any challenge is made.
+    assert.deepEqual(await (await options({})).json(), { error: 'invite_required' });
+    assert.deepEqual(await (await options({ invite: 'LP-AAAA-BBBB-CCCC' })).json(), { error: 'invite_invalid' });
+    assert.deepEqual(await (await options({ invite: 'short' })).json(), { error: 'invite_invalid' });
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM challenges').first()).n, 0);
+    // The owner's calls need the platform key.
+    assert.equal((await w.call('/platform/invites', { method: 'GET', origin: null })).status, 401);
+    assert.equal((await w.platform('/platform/invites', { label: '' })).status, 400);
+    const made = await (await w.platform('/platform/invites', { label: 'Aunt Rosa', count: 2 })).json();
+    assert.equal(made.invites.length, 2);
+    const [first, second] = made.invites;
+    assert.match(first.code, /^LP-[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}-[A-HJKMNP-TV-Z2-9]{4}$/);
+    assert.match(first.invite_id, /^[a-z0-9]{8}$/);
+    // Only a hash is kept, and the list never shows a code.
+    const stored = JSON.stringify((await w.CONTROL.prepare('SELECT * FROM invites').all()).results);
+    assert.ok(!stored.includes(first.code.replace(/-/g, '')) && !stored.includes(first.code));
+    const listed = await (await w.call('/platform/invites', { method: 'GET', token: PLATFORM, origin: null })).json();
+    assert.deepEqual(listed.invites.map((i) => [i.label, i.state]), [['Aunt Rosa', 'open'], ['Aunt Rosa', 'open']]);
+    assert.ok(!JSON.stringify(listed).includes(first.code));
+    // A good code (case, spaces and dashes do not matter) makes an account, once.
+    const phone = await authenticator();
+    const optionsRes = await (await options({ invite: ` ${first.code.toLowerCase().replace(/-/g, ' ')} ` })).json();
+    assert.ok(optionsRes.publicKey, JSON.stringify(optionsRes));
+    const opts = optionsRes.publicKey;
+    const done = await w.call('/account/register/verify', { ip: '7.7.7.7', body: { credential: phone.create(opts.challenge) } });
+    assert.equal(done.status, 201);
+    const account = await done.json();
+    assert.equal((await (await w.call('/platform/invites', { method: 'GET', token: PLATFORM, origin: null })).json()).invites.find((i) => i.invite_id === first.invite_id).state, 'used');
+    assert.deepEqual(await (await options({ invite: first.code })).json(), { error: 'invite_invalid' });
+    // A passkey that already exists cannot make a second account, and the invite is not wasted on the attempt.
+    const retry = (await (await options({ invite: second.code })).json()).publicKey;
+    assert.equal((await w.call('/account/register/verify', { ip: '7.7.7.7', body: { credential: phone.create(retry.challenge) } })).status, 409);
+    assert.equal((await (await w.call('/platform/invites', { method: 'GET', token: PLATFORM, origin: null })).json()).invites.find((i) => i.invite_id === second.invite_id).state, 'open');
+    // Adding a passkey to an account that exists never needs an invite.
+    const laptop = await authenticator();
+    const add = (await (await w.call('/account/register/options', { token: account.session, body: {} })).json()).publicKey;
+    assert.equal((await w.call('/account/register/verify', { token: account.session, body: { credential: laptop.create(add.challenge) } })).status, 201);
+    // Paying and making sites need the invite too; revoking the used invite takes that away, and the account keeps what it has.
+    const pay = { plan: 'monthly', return_url: `${ORIGIN}/app/`, accepted: true };
+    const mayPay = async () => (await w.call('/account/billing/checkout', { token: account.session, body: pay })).status;
+    assert.notEqual(await mayPay(), 403);
+    assert.equal((await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).status === 403, false);
+    assert.deepEqual(await (await w.call(`/platform/invites/${first.invite_id}`, { method: 'DELETE', token: PLATFORM, origin: null })).json(), { revoked: first.invite_id });
+    assert.equal(await mayPay(), 403);
+    assert.deepEqual(await (await w.call('/account/billing/checkout', { token: account.session, body: pay })).json(), { error: 'invite_required' });
+    assert.deepEqual(await (await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).json(), { error: 'invite_required' });
+    assert.equal((await w.call('/account/me', { method: 'GET', token: account.session })).status, 200);
+    // A revoked unused invite no longer works, an unknown one is not found, and other methods are refused.
+    await w.call(`/platform/invites/${second.invite_id}`, { method: 'DELETE', token: PLATFORM, origin: null });
+    assert.deepEqual(await (await options({ invite: second.code })).json(), { error: 'invite_invalid' });
+    assert.equal((await w.call('/platform/invites/aaaaaaaa', { method: 'DELETE', token: PLATFORM, origin: null })).status, 404);
+    assert.equal((await w.call('/platform/invites', { method: 'PUT', token: PLATFORM, origin: null })).status, 405);
+  } finally { w.restore(); }
+});
+
+test('invite codes cannot be guessed at speed, accounts made while sign-up was open keep working, and "open" needs no code', async () => {
+  const w = await world();
+  try {
+    const opened = await w.signUp(await authenticator(), '8.8.8.8');
+    assert.equal(opened.res.status, 201);
+    delete w.env.SIGNUP;
+    const pay = { plan: 'monthly', return_url: `${ORIGIN}/app/`, accepted: true };
+    assert.notEqual((await w.call('/account/billing/checkout', { token: opened.body.session, body: pay })).status, 403);
+    let last;
+    for (let i = 0; i < 21; i++) last = await w.call('/account/register/options', { ip: '6.6.6.6', body: { invite: `LP-AAAA-BBBB-${String(1000 + i)}` } });
+    assert.equal(last.status, 429);
+    w.env.SIGNUP = 'OPEN';
+    assert.equal((await w.signUp(await authenticator(), '5.5.5.5')).res.status, 201);
   } finally { w.restore(); }
 });

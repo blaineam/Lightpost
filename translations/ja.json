@@ -3583,5 +3583,9 @@
  "YouTube or Vimeo link": "YouTubeまたはVimeoのリンク",
  "YouTube, Vimeo, or a short clip of your own.": "YouTube、Vimeo、またはご自身の短いクリップ。",
  "Zine": "ZINE",
- "Zoom in": "拡大"
+ "Zoom in": "拡大",
+ "Lightpost Hosted is an invite-only beta for now. Enter the invite code you were given to create an account.": "Lightpost Hosted は現在、招待制のベータ版です。アカウントを作成するには、受け取った招待コードを入力してください。",
+ "Lightpost Hosted is an invite-only beta for now. If you were given an invite code, enter it to create your account.": "Lightpost Hosted は現在、招待制のベータ版です。招待コードをお持ちの場合は、入力してアカウントを作成してください。",
+ "That invite code did not work. It may have been used already, or it was typed wrongly.": "その招待コードは使えませんでした。すでに使用済みか、入力ミスの可能性があります。",
+ "Invite code": "招待コード"
 }

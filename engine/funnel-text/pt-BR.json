@@ -111,5 +111,8 @@
   "footer_report": "Denunciar uma página",
   "footer_terms": "Termos de serviço e uso aceitável",
   "footer_free": "Editor gratuito",
-  "footer_contact": "Contato"
+  "footer_contact": "Contato",
+  "invite_badge": "Beta somente por convite",
+  "invite_text": "O Lightpost Hosted está aberto apenas a amigos e familiares convidados enquanto o testamos. Se você tem um código de convite, digite-o ao criar sua conta no editor. Não mantemos lista de espera.",
+  "invite_have": "Tenho um código de convite"
 }

@@ -48,8 +48,8 @@ export function createHosted({ fetch, db, window, api = HOSTED_API, language = (
     async signedIn() { await loaded; return Boolean(session); },
 
     /** A new account: a passkey made on this device. Returns the recovery code, shown once. */
-    async signUp() {
-      const { publicKey } = await call('/account/register/options', { method: 'POST', body: {}, auth: false });
+    async signUp(invite = '') {
+      const { publicKey } = await call('/account/register/options', { method: 'POST', body: invite ? { invite } : {}, auth: false });
       const created = await ask(() => credentials().create({ publicKey: {
         ...publicKey,
         challenge: toBytes(publicKey.challenge),

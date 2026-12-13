@@ -20,6 +20,7 @@ import { emailRoutes } from './notify.js';
 import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
+import { findInvite, inviteOnly, mayUse, returnInvite, takeInvite } from './invites.js';
 
 export const MAX_PROJECT_BYTES = 20 * 1024 * 1024;
 const CHALLENGE_MS = 5 * 60 * 1000;
@@ -175,7 +176,16 @@ async function register(request, env, url, now) {
   if (url.pathname.endsWith('/options')) {
     const body = await readJson(request);
     const userId = user ?? random(16);
-    const challenge = await issueChallenge(env, 'register', userId, user ? 'add' : 'new', now);
+    // While sign-up is by invitation, a new account needs a code that is still good (it is used up when the passkey is made).
+    let extra = user ? 'add' : 'new';
+    if (!user && inviteOnly(env)) {
+      if (await limited(env, request, 'invite', 20, now, undefined, 60)) return json(429, { error: 'slow_down' });
+      if (!body.invite) return json(403, { error: 'invite_required' });
+      const inviteId = await findInvite(env, body.invite);
+      if (!inviteId) return json(403, { error: 'invite_invalid' });
+      extra = `new:${inviteId}`;
+    }
+    const challenge = await issueChallenge(env, 'register', userId, extra, now);
     const taken = user ? (await env.CONTROL.prepare('SELECT cred_id FROM credentials WHERE user_id = ?').bind(user).all()).results : [];
     return json(200, { publicKey: {
       rp: { id: env.RP_ID, name: 'Lightpost' },
@@ -198,14 +208,22 @@ async function register(request, env, url, now) {
   if (used.extra === 'add' && used.user_id !== user) return json(400, { error: 'invalid' });
   const found = await checkRegistration(body.credential, challenge, env);
   if (!found) return json(400, { error: 'invalid' });
+  const isNew = used.extra.startsWith('new');
+  const inviteId = used.extra.startsWith('new:') ? used.extra.slice(4) : '';
+  // Use the invite up now, once; if the account cannot be made after all it is given back below.
+  if (isNew && inviteOnly(env) && !(inviteId && await takeInvite(env, inviteId, used.user_id, now))) return json(403, { error: 'invite_invalid' });
   let code = null;
   const batch = [];
-  if (used.extra === 'new') {
+  if (isNew) {
     code = recoveryCode();
     batch.push(env.CONTROL.prepare('INSERT INTO users (user_id, recovery_hash, created) VALUES (?, ?, ?)').bind(used.user_id, await sha256(code), now));
   }
+  if (isNew) batch.push(env.CONTROL.prepare('INSERT OR IGNORE INTO invite_grants (user_id, invite_id, created) VALUES (?, ?, ?)').bind(used.user_id, inviteId || null, now));
   batch.push(env.CONTROL.prepare('INSERT INTO credentials (cred_id, user_id, x, y, counter, created) VALUES (?, ?, ?, ?, 0, ?)').bind(found.id, used.user_id, found.x, found.y, now));
-  try { await env.CONTROL.batch(batch); } catch { return json(409, { error: 'passkey_exists' }); }
+  try { await env.CONTROL.batch(batch); } catch {
+    if (inviteId) await returnInvite(env, inviteId, used.user_id);
+    return json(409, { error: 'passkey_exists' });
+  }
   return json(201, { user_id: used.user_id, ...(code && { recovery_code: code, session: await startSession(env, used.user_id, now) }) });
 }
 
@@ -311,6 +329,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       if (path.endsWith('/portal')) return json(200, await portal(env, user, back, now, options.fetch));
       if (path.endsWith('/identity')) return json(200, await startIdentity(env, user, back, now, options.fetch));
       if (!Object.hasOwn(PLANS, body.plan)) return json(400, { error: 'invalid_plan' });
+      if (!(await mayUse(env, user))) return json(403, { error: 'invite_required' });
       // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.
       if ((await entitlement(env, user, now, options.fetch)).active) return json(409, { error: 'already_subscribed' });
       const cancel = body.cancel_url ? String(body.cancel_url) : back;
@@ -326,6 +345,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
     }
     if (post && path === '/account/sites') {
       if (await limited(env, request, 'billing', 30, now)) return json(429, { error: 'slow_down' });
+      if (!(await mayUse(env, user))) return json(403, { error: 'invite_required' });
       // A site exists only for an account that has paid; the answer is asked fresh, never trusted from earlier.
       const ent = await entitlement(env, user, now, options.fetch);
       if (!ent.active) return json(402, { error: 'payment_required' });
