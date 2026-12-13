@@ -16,6 +16,7 @@ import worker, { handle, forEachSite, sha256 } from './worker.js';
 import { serveSite } from './serve.js';
 import { account } from './accounts.js';
 import { recheckDomains } from './domains.js';
+import { moderation, report } from './moderation.js';
 import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
@@ -92,6 +93,8 @@ async function platform(request, env, url) {
   if (!good) return json(401, { error: 'unauthorized' });
   const made = await provision(request, env, url);
   if (made) return made;
+  const moderated = await moderation(request, env, url);
+  if (moderated) return moderated;
   if (url.pathname === '/platform/sites') {
     return json(200, { sites: (await env.CONTROL.prepare('SELECT site_id FROM sites ORDER BY site_id').all()).results.map((r) => r.site_id) });
   }
@@ -111,6 +114,7 @@ export default {
     // Visitors' requests arrive on each customer's own domain; the API and the backup calls on the platform's.
     if (env.PLATFORM_HOST && url.hostname.toLowerCase() !== env.PLATFORM_HOST) return serveSite(request, env, { waitUntil: ctx?.waitUntil?.bind(ctx) });
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
+    if (url.pathname === '/report') return report(request, env, Date.now());
     if (url.pathname.startsWith('/account/')) return account(request, env, url);
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));
     return handle(request, withTenants(env), ctx);

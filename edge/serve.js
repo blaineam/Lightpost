@@ -3,6 +3,7 @@
 // `pub/<site>/<rev>/<path>`. Nothing is logged and no cookie is set.
 
 import { decryptFile, encryptFile, encryptPath, parseKeys } from './crypt.js';
+import { removedPage, takedownFor } from './moderation.js';
 import { limitsFor, monthOf, recordTraffic } from './quota.js';
 import { s3Request } from './s3.js';
 
@@ -76,6 +77,9 @@ export async function serveSite(request, env, { now = Date.now(), fetch = global
   if (row.served >= limitsFor(env, row.settings).traffic) return text(503, 'This website has reached its monthly limit and is paused until next month.', { 'retry-after': '86400' });
   const tries = candidates(url.pathname);
   if (!tries) return text(400, 'Bad request');
+  // A file the operator took down stays down, even if it is published again.
+  const hidden = await takedownFor(env, row.site_id, tries);
+  if (hidden) return removedPage(hidden.kind);
   const base = `pub/${row.site_id}/${row.rev}`;
   for (const [index, path] of [...tries, '404.html'].entries()) {
     const found = await readFile(env, `${base}/${path}`, { now, fetch });

@@ -90,6 +90,14 @@ Identity: `POST /account/billing/identity` sends the owner to Stripe Identity th
 
 Verification-fee trial (Lightpost's side built; the checkout and Stripe objects are the Licensing service's): the checkout takes a one-time verification fee and puts the card on file under a short trial; passing identity ends the trial and starts the plan with the fee credited against the first payment; failing, cancelling or running out of time ends the entitlement and keeps the fee. Lightpost never starts a second checkout for an account that is subscribed or inside its window (`already_subscribed`), so the fee cannot be charged twice by a retry. `GET /account/billing/terms` returns the plain-words disclosure, with the fee and days read from the Licensing service's catalog (`GET /v1/plans/lightpost`, so there is one source), beside the optional-support note; the same disclosure is sent with checkout and shown on Stripe's page; `GET /account/billing` shows the trial window and the fee.
 
+### Moderation and takedowns (built: `edge/moderation.js`; policy in [MODERATION.md](MODERATION.md))
+
+- **Reports:** `GET /report` is a plain form and `POST /report` files a report (copyright, child-safety, illegal, phishing, abuse, other). No account is needed; reports are paced per caller and the reporter's contact is optional.
+- **Operator actions** (platform key only): list reports (child-safety first), take down one file or a whole site, restore, dismiss. A person decides every one; nothing is automatic and nothing scans content.
+- **Enforcement:** a file takedown is checked on every request by path and stays in force if the path is published again (451 for copyright/illegal/child-safety, 410 otherwise). A whole-site takedown suspends the site, and a renewal or sync never lifts it.
+- **Owners:** `GET /account/sites/<id>/notices` lists what was taken down and why; a copyright claim shows the claim and the claimant's contact so a counter-notice can answer it. `POST .../notices/<id>/counter` records a counter-notice or appeal (one per takedown). It changes nothing by itself: the operator decides.
+- **Audit trail:** every operator and owner action is appended to a hash-chained table; `GET /platform/audit` lists it and `GET /platform/audit/verify` shows whether any row was altered or removed.
+
 ### Self-serve domains (built: `edge/domains.js`)
 
 - An owner adds a host (`POST /account/sites/<id>/domains {host}`) and gets two DNS records to create: a TXT proof at `_lightpost-challenge.<host>` (`lightpost-site-verification=<random token>`) and a CNAME to the platform's target. Nothing is claimed until `POST .../domains/<host>/verify` sees the TXT over DNS-over-HTTPS (`DOH_URL`, default Cloudflare's resolver; a resolver failure is "try again", never a pass).

@@ -14,6 +14,7 @@ import { domainNote } from '../engine/domain-note.js';
 import { supportNote } from '../engine/support-note.js';
 import { verificationNote } from '../engine/verification-note.js';
 import { domainRoutes } from './domains.js';
+import { counterNotice, notices } from './moderation.js';
 import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
@@ -392,6 +393,15 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
     if (!site || site.status === 'closed') return finish(json(404, { error: 'not_found' }));
     if (request.method !== 'GET' && (await limited(env, request, 'domains', Number(env.DOMAIN_RATE_PER_MINUTE) || 30, now, user))) return finish(json(429, { error: 'slow_down' }));
     return finish(await domainRoutes(request, env, id, site, [host, action].filter(Boolean), now, options.fetch ?? globalThis.fetch));
+  }
+  const notice = /^\/account\/sites\/([^/]+)\/notices(?:\/([^/]+)\/counter)?$/.exec(path);
+  if (notice) {
+    const [, id, takedown] = notice;
+    const mine = SITE.test(id) && (await env.CONTROL.prepare('SELECT 1 AS x FROM site_owners WHERE site_id = ? AND user_id = ?').bind(id, user).first());
+    if (!mine) return finish(json(404, { error: 'not_found' }));
+    if (!takedown && request.method === 'GET') return finish(await notices(env, id));
+    if (takedown && post) return finish((await limited(env, request, 'counter', 5, now, user)) ? json(429, { error: 'slow_down' }) : await counterNotice(request, env, id, takedown, now));
+    return finish(json(404, { error: 'not_found' }));
   }
   const match = /^\/account\/sites\/([^/]+)\/project$/.exec(path);
   if (match && (request.method === 'GET' || request.method === 'PUT')) return finish(await project(request, env, user, match[1], now, options));

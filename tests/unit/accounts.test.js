@@ -834,3 +834,130 @@ test('the daily recheck releases a verified domain only after its proof has been
     assert.deepEqual(await recheckDomains(w.env, t0 + 6 * DAY), { checked: 1, dropped: [] });
   } finally { w.restore(); }
 });
+
+test('reports, takedowns, notices and the audit trail: a person decides, a taken-down file stays down, and the record cannot be quietly edited', async () => {
+  const w = await world();
+  try {
+    const me = await w.signUp(await authenticator(), '19.0.0.5');
+    const t = me.body.session;
+    w.licensing.entitled.add('acct_1');
+    w.licensing.verified.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    await w.platform(`/platform/sites/${id}/hosts`, { host: 'shop.example.org' });
+    const put = (rev, path, body) => w.call(`/publish/${id}/${rev}/${path}`, { method: 'PUT', token: t, bytes: body, origin: null });
+    const live = (rev) => w.call(`/publish/${id}/${rev}/live`, { token: t, body: { host: 'shop.example.org' }, origin: null });
+    for (const [path, body] of [['index.html', 'home'], ['secret.html', 'stolen photo page'], ['other.html', 'other page'], ['photos/a.html', 'a']]) assert.equal((await put('r1', path, body)).status, 201);
+    assert.equal((await live('r1')).status, 200);
+    const visit = (path, host = 'shop.example.org') => hosted.fetch(new Request(`https://${host}${path}`), w.env, {});
+    assert.equal(await (await visit('/secret')).text(), 'stolen photo page');
+    const op = (path, body, method = 'POST') => w.call(path, { method, token: PLATFORM, body, origin: null });
+    const ask = async (path) => (await w.call(path, { method: 'GET', token: PLATFORM, origin: null })).json();
+
+    // Anyone can open the form and send a report; bad ones are refused and the pace is limited.
+    const form = await w.call('/report', { method: 'GET', origin: null });
+    assert.equal(form.status, 200);
+    assert.match(await form.text(), /Report a page/);
+    assert.equal((await w.call('/report', { method: 'PUT', origin: null })).status, 405);
+    const send = (body, ip = '30.0.0.1') => w.call('/report', { body, origin: null, ip });
+    assert.equal((await send({ url: 'not a url', kind: 'dmca', details: 'x' })).status, 400);
+    assert.equal((await send({ url: 'ftp://shop.example.org/', kind: 'dmca', details: 'x' })).status, 400);
+    assert.equal((await send({ url: 'https://shop.example.org/', kind: 'nope', details: 'x' })).status, 400);
+    assert.equal((await send({ url: 'https://shop.example.org/', kind: 'dmca', details: '  ' })).status, 400);
+    assert.equal((await send('not json')).status, 400);
+    const copied = await (await send({ url: 'https://Shop.Example.org//secret.html', kind: 'dmca', details: 'That is my photograph', contact: 'me@claimant.example' }, '30.0.0.2')).json();
+    const abuse = await (await send({ url: 'https://shop.example.org/other.html', kind: 'abuse', details: 'Threats' }, '30.0.0.3')).json();
+    const grave = await (await send({ url: 'https://shop.example.org/photos/a.html', kind: 'csam', details: 'Report this first' }, '30.0.0.4')).json();
+    const stray = await (await send({ url: 'https://unknown.example.net/x', kind: 'phishing', details: 'Fake bank' }, '30.0.0.5')).json();
+    assert.match(copied.report_id, /^r-[a-z0-9]{12}$/);
+    for (let i = 0; i < 5; i += 1) await send({ url: 'https://shop.example.org/', kind: 'other', details: `n${i}` }, '30.0.0.9');
+    assert.equal((await send({ url: 'https://shop.example.org/', kind: 'other', details: 'again' }, '30.0.0.9')).status, 429);
+
+    // Only the operator sees reports; child-safety reports come first; a report about an unknown host is still kept.
+    assert.equal((await w.call('/platform/reports', { method: 'GET', origin: null })).status, 401);
+    assert.equal((await w.call('/platform/reports', { method: 'GET', token: t, origin: null })).status, 401);
+    const open = (await ask('/platform/reports')).reports;
+    assert.equal(open[0].report_id, grave.report_id);
+    assert.equal(open.find((r) => r.report_id === stray.report_id).site_id, null);
+    assert.equal(open.find((r) => r.report_id === copied.report_id).path, 'secret.html');
+    assert.equal((await ask('/platform/reports?status=dismissed')).reports.length, 0);
+
+    // A takedown of one file: a legal kind answers 451, others 410; it holds under every way to ask for it and when published again.
+    assert.equal((await op('/platform/takedowns', { site_id: 'no-such-site', kind: 'dmca' })).status, 404);
+    assert.equal((await op('/platform/takedowns', { site_id: id, kind: 'rude' })).status, 400);
+    assert.equal((await op('/platform/takedowns', { site_id: id, kind: 'dmca', path: '../x' })).status, 400);
+    assert.equal((await op('/platform/takedowns', { site_id: id, kind: 'dmca', path: 'a\\b' })).status, 400);
+    assert.equal((await op('/platform/takedowns', { site_id: id, kind: 'dmca', path: 'secret.html', report_id: 'r-missing' })).status, 404);
+    const dmca = await (await op('/platform/takedowns', { site_id: id, kind: 'dmca', path: '/secret.html', report_id: copied.report_id, note: 'valid notice', operator: 'blaine' })).json();
+    assert.deepEqual({ path: dmca.path, whole_site: dmca.whole_site }, { path: 'secret.html', whole_site: false });
+    for (const path of ['/secret', '/secret.html']) {
+      const res = await visit(path);
+      assert.equal(res.status, 451);
+      assert.equal(await res.text(), 'This page was removed after a report.');
+    }
+    assert.equal(await (await visit('/')).text(), 'home');
+    await put('r2', 'index.html', 'home 2'); await put('r2', 'secret.html', 'uploaded again');
+    await live('r2');
+    assert.equal((await visit('/secret.html')).status, 451);
+    const rude = await (await op('/platform/takedowns', { site_id: id, kind: 'abuse', path: 'other.html', report_id: abuse.report_id })).json();
+    assert.equal((await visit('/other.html')).status, 410);
+    assert.equal((await ask('/platform/reports')).reports.some((r) => r.report_id === copied.report_id), false);
+    assert.equal((await ask('/platform/reports?status=actioned')).reports.length, 2);
+    assert.equal((await ask(`/platform/takedowns?site_id=${id}`)).takedowns.length, 2);
+    assert.equal((await ask('/platform/takedowns')).takedowns.length, 2);
+
+    // The owner sees what was taken down and why; a copyright claim shows the claim, nothing else shows who reported.
+    const mine = (await (await w.call(`/account/sites/${id}/notices`, { method: 'GET', token: t })).json()).notices;
+    const claim = mine.find((n) => n.takedown_id === dmca.takedown_id);
+    assert.deepEqual({ scope: claim.scope, kind: claim.kind, active: claim.active, counter_sent: claim.counter_sent, claim: claim.claim, claimant_contact: claim.claimant_contact }, { scope: 'secret.html', kind: 'dmca', active: true, counter_sent: false, claim: 'That is my photograph', claimant_contact: 'me@claimant.example' });
+    assert.equal(JSON.stringify(mine.find((n) => n.takedown_id === rude.takedown_id)).includes('Threats'), false);
+    const other = await w.signUp(await authenticator(), '19.0.0.6');
+    assert.equal((await w.call(`/account/sites/${id}/notices`, { method: 'GET', token: other.body.session })).status, 404);
+    assert.equal((await w.call(`/account/sites/${id}/notices/${dmca.takedown_id}/counter`, { token: other.body.session, body: {} })).status, 404);
+    assert.equal((await w.call(`/account/sites/${id}/notices`, { method: 'PUT', token: t })).status, 404);
+    // A counter-notice needs the statement, a name, a contact and agreement; one per takedown; the operator decides.
+    const counter = (takedown, body) => w.call(`/account/sites/${id}/notices/${takedown}/counter`, { token: t, body });
+    assert.equal((await counter(dmca.takedown_id, { statement: 'It is mine', name: 'Rosa' })).status, 400);
+    assert.equal((await counter('t-nothing', { statement: 'x', name: 'x', contact: 'x', agree: true })).status, 404);
+    assert.equal((await counter(dmca.takedown_id, { statement: 'I own this photograph; I believe the removal is a mistake.', name: 'Rosa', contact: 'rosa@example.org', agree: true })).status, 200);
+    assert.equal((await counter(dmca.takedown_id, { statement: 'x', name: 'x', contact: 'x', agree: true })).status, 409);
+    assert.equal((await visit('/secret.html')).status, 451); // nothing changes until a person decides
+    assert.equal((await (await w.call(`/account/sites/${id}/notices`, { method: 'GET', token: t })).json()).notices.find((n) => n.takedown_id === dmca.takedown_id).counter_sent, true);
+    for (let i = 0; i < 4; i += 1) await counter(rude.takedown_id, {});
+    assert.equal((await counter(rude.takedown_id, {})).status, 429);
+
+    // Restoring puts the file back; a takedown can be restored once.
+    assert.equal((await op(`/platform/takedowns/${dmca.takedown_id}/restore`, { note: 'counter accepted' })).status, 200);
+    assert.equal(await (await visit('/secret.html')).text(), 'uploaded again');
+    assert.equal((await op(`/platform/takedowns/${dmca.takedown_id}/restore`, {})).status, 404);
+    assert.equal((await op('/platform/takedowns/t-none/restore', {})).status, 404);
+    await w.CONTROL.prepare('DELETE FROM rate').run();
+    assert.equal((await w.call(`/account/sites/${id}/notices/${dmca.takedown_id}/counter`, { token: t, body: {} })).status, 404);
+    assert.equal((await visit('/other.html')).status, 410);
+
+    // A whole-site takedown suspends the site; restoring brings it back only when no other whole-site takedown remains.
+    const whole1 = await (await op('/platform/takedowns', { site_id: id, kind: 'csam', report_id: grave.report_id })).json();
+    const whole2 = await (await op('/platform/takedowns', { site_id: id, kind: 'illegal' })).json();
+    assert.equal(whole1.whole_site, true);
+    assert.equal((await visit('/')).status, 503);
+    assert.equal((await op(`/platform/takedowns/${whole1.takedown_id}/restore`, {})).status, 200);
+    assert.equal((await visit('/')).status, 503);
+    assert.equal((await op(`/platform/takedowns/${whole2.takedown_id}/restore`, {})).status, 200);
+    assert.equal(await (await visit('/')).text(), 'home 2');
+    // Dismissing a report: once.
+    assert.equal((await op(`/platform/reports/${stray.report_id}/dismiss`, { note: 'not ours' })).status, 200);
+    assert.equal((await op(`/platform/reports/${stray.report_id}/dismiss`, {})).status, 404);
+    assert.equal((await op('/platform/nothing-here', {})).status, 404);
+    assert.equal((await op('/platform/reports', {}, 'DELETE')).status, 404);
+
+    // Every action is on the record, newest first, and the chain checks out until a row is altered.
+    const trail = (await ask('/platform/audit?limit=500')).entries;
+    assert.deepEqual(trail.map((e) => e.action).reverse(), ['takedown', 'takedown', 'counter_notice', 'restore', 'takedown', 'takedown', 'restore', 'restore', 'dismiss_report']);
+    assert.equal(trail.at(-1).actor, 'blaine');
+    assert.equal((await ask('/platform/audit?limit=2')).entries.length, 2);
+    assert.deepEqual(await ask('/platform/audit/verify'), { ok: true, entries: 9 });
+    await w.CONTROL.prepare("UPDATE audit SET detail = 'nothing happened' WHERE seq = 3").run();
+    assert.deepEqual(await ask('/platform/audit/verify'), { ok: false, entries: 9, broken_at: 3 });
+    await w.CONTROL.prepare('DELETE FROM audit WHERE seq = 5').run();
+    await w.CONTROL.prepare("UPDATE audit SET detail = (SELECT detail FROM audit WHERE seq = 3) WHERE seq = 3").run();
+  } finally { w.restore(); }
+});

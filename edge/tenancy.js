@@ -88,4 +88,15 @@ export const CONTROL_MIGRATIONS = [
       'ALTER TABLE domain_claims ADD COLUMN misses INTEGER NOT NULL DEFAULT 0',
     ],
   },
+  {
+    // Reports from the public, takedowns the operator applies, and an append-only record of what was done and by whom.
+    name: '0108_moderation',
+    statements: [
+      'CREATE TABLE reports (report_id TEXT PRIMARY KEY, site_id TEXT, host TEXT NOT NULL, path TEXT NOT NULL, kind TEXT NOT NULL, details TEXT NOT NULL, contact TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT \'open\')',
+      'CREATE INDEX reports_open ON reports (status, created)',
+      'CREATE TABLE takedowns (takedown_id TEXT PRIMARY KEY, site_id TEXT NOT NULL, path TEXT NOT NULL, kind TEXT NOT NULL, report_id TEXT, note TEXT NOT NULL, created INTEGER NOT NULL, restored INTEGER, counter TEXT, counter_at INTEGER)',
+      'CREATE INDEX takedowns_by_site ON takedowns (site_id, restored)',
+      'CREATE TABLE audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, site_id TEXT NOT NULL, detail TEXT NOT NULL, prev TEXT NOT NULL, hash TEXT NOT NULL)',
+    ],
+  },
 ];
