@@ -107,7 +107,8 @@ test('billing, terms, payment, portal and identity: the session is sent, the lan
   const terms = await hosted.terms('monthly');
   assert.equal(terms.note, NOTE);
   assert.equal(w.calls.at(-1).path, '/account/billing/terms?plan=monthly&lang=en');
-  assert.equal(w.calls.at(-1).auth, undefined);
+  // The service answers plan notes only to a signed-in owner, so the session goes along (the browser run found this).
+  assert.equal(w.calls.at(-1).auth, 'Bearer ls_session');
   assert.equal(await hosted.checkout('yearly', true), 'https://checkout.example/pay');
   assert.deepEqual(w.calls.at(-1).body, { plan: 'yearly', lang: 'en', accepted: true, return_url: 'https://wemiller.com/tools/lightpost/' });
   // Anything but a clear "shown" is sent as not accepted, and the service refuses.
@@ -254,4 +255,11 @@ test('the notice address: add it, see that it waits for confirmation, see where 
   w.state.email = { email: 'r•••@example.org', verified: true };
   const c = box(w);
   await until(() => c.text().includes('Notices go to r•••@example.org'), 'the confirmed address');
+});
+
+test('the editor page lets the browser call the Hosted service (its content security policy names the service address)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const page = await readFile(new URL('../../studio/index.html', import.meta.url), 'utf8');
+  const connect = /connect-src ([^;]*);/.exec(page)[1].split(' ');
+  assert.ok(connect.includes(new URL(HOSTED_API).origin), `connect-src must list ${new URL(HOSTED_API).origin}`);
 });

@@ -7,6 +7,7 @@ export default {
     coverage: { type: 'cmd', cmd: 'npm', args: ['run', 'coverage'], description: 'unit + DOM tests with the 100/100/95 coverage gate', tags: ['regression'] },
     build: { type: 'cmd', cmd: 'npm', args: ['run', 'build'], description: 'build the site', tags: ['regression'] },
     e2e: { type: 'cmd', cmd: 'npx', args: ['playwright', 'test', '--project=chromium'], lease: 'web', description: 'Playwright in Chromium', tags: ['regression'] },
+    hosted: { type: 'cmd', cmd: 'npx', args: ['playwright', 'test', 'hosted', '--project=chromium'], lease: 'web', description: 'the Lightpost Hosted box in Chromium with a virtual passkey, the real Worker and a pretend Licensing service', tags: ['regression'] },
     'e2e-all': { type: 'cmd', cmd: 'npx', args: ['playwright', 'test'], lease: 'web', description: 'Playwright on all three engines', tags: ['cross-browser'] },
     'hank-web': {
       tags: ['regression'], type: 'hank', flow: 'qa/sites.flow.json', out: 'soren-artifacts/hank-web', lease: 'web',
@@ -14,5 +15,5 @@ export default {
       serve: { cmd: 'node', args: ['tests/e2e/server.mjs', '{port}'], url: 'http://127.0.0.1:{port}', ready: '/ready.txt', readyTimeoutMs: 180000 },
     },
   },
-  release: { requireGreen: ['coverage', 'build', 'e2e', 'hank-web'] },
+  release: { requireGreen: ['coverage', 'build', 'e2e', 'hosted', 'hank-web'] },
 };

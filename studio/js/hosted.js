@@ -79,7 +79,7 @@ export function createHosted({ fetch, db, window, api = HOSTED_API, language = (
     notice: () => call('/account/email'),
     setNotice: (email) => call('/account/email', { method: 'POST', body: { email, lang: language() } }),
     removeNotice: () => call('/account/email', { method: 'DELETE' }),
-    terms: (plan) => call(`/account/billing/terms?plan=${plan}&lang=${encodeURIComponent(language())}`, { auth: false }),
+    terms: (plan) => call(`/account/billing/terms?plan=${plan}&lang=${encodeURIComponent(language())}`),
 
 
     /**
