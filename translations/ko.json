@@ -3598,5 +3598,8 @@
  "A request for that address already exists. Sign in instead, or wait for the approval email.": "해당 주소의 요청이 이미 있습니다. 로그인하거나 승인 이메일을 기다려 주세요.",
  "Too many requests right now. Try again later.": "지금은 요청이 너무 많습니다. 나중에 다시 시도하세요.",
  "This account is not approved yet.": "이 계정은 아직 승인되지 않았습니다.",
- "New plans and sites are not available for this account. What you already have keeps running.": "이 계정은 새 요금제와 사이트를 이용할 수 없습니다. 이미 가진 것은 계속 작동합니다."
+ "New plans and sites are not available for this account. What you already have keeps running.": "이 계정은 새 요금제와 사이트를 이용할 수 없습니다. 이미 가진 것은 계속 작동합니다.",
+ "Request an account": "계정 요청하기",
+ "Approval-only beta": "승인제 베타",
+ "Each request is approved by hand, and we email you when yours is.": "요청은 모두 직접 승인하며, 승인되면 이메일로 알려 드립니다."
 }

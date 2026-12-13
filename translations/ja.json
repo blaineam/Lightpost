@@ -3598,5 +3598,8 @@
  "A request for that address already exists. Sign in instead, or wait for the approval email.": "そのアドレスのリクエストはすでにあります。サインインするか、承認メールをお待ちください。",
  "Too many requests right now. Try again later.": "現在リクエストが多すぎます。しばらくしてからもう一度お試しください。",
  "This account is not approved yet.": "このアカウントはまだ承認されていません。",
- "New plans and sites are not available for this account. What you already have keeps running.": "このアカウントでは新しいプランやサイトは利用できません。すでにあるものは引き続き動作します。"
+ "New plans and sites are not available for this account. What you already have keeps running.": "このアカウントでは新しいプランやサイトは利用できません。すでにあるものは引き続き動作します。",
+ "Request an account": "アカウントをリクエスト",
+ "Approval-only beta": "承認制ベータ",
+ "Each request is approved by hand, and we email you when yours is.": "リクエストはすべて手作業で承認し、承認されたらメールでお知らせします。"
 }

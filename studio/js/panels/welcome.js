@@ -108,13 +108,14 @@ export function welcomeScreen(app, { published, hosted = false }) {
     field('Name for your new site', otherName),
     h('ul', { class: 'starters' }),
   );
+  const language = h('div', { class: 'welcome__language' }, app.languagePicker());
+  const heading = h('h1', {}, 'Let’s get your website online');
+  const lead = h('p', { class: 'lead' }, 'No code. No monthly fee. Choose your goal, pick a design, make it yours. You can change every choice later.');
   return h(
     'main',
     { class: hosted ? 'welcome welcome--hosted' : 'welcome', id: 'main' },
-    h('div', { class: 'welcome__language' }, app.languagePicker()),
-    h('h1', {}, 'Let’s get your website online'),
-    h('p', { class: 'lead' }, 'No code. No monthly fee. Choose your goal, pick a design, make it yours. You can change every choice later.'),
-    hosted ? hostedBox(app) : null,
+    // From the Hosted site the dark band holds the heading and the account box together, so no edge crosses the card.
+    ...(hosted ? [h('header', { class: 'welcome__hero' }, h('div', { class: 'welcome__inner' }, language, heading, lead, hostedBox(app)))] : [language, heading, lead]),
     existing,
     interviewBlock(app),
     goalPicker(app, name),

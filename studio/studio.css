@@ -490,25 +490,53 @@ a.linkbutton:focus-visible { outline: 3px solid var(--focus, currentColor); outl
 .versions .outline li { display: block; border: 0; padding: 0; }
 .pages li { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }
 
-/* Lightpost Hosted account screens: the same card, beam and pill look as the public site. */
-.hosted { position: relative; margin: 1rem 0; padding: 1.1rem 1.15rem 1.15rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--lift); overflow: hidden; isolation: isolate; }
+/* Lightpost Hosted account screens: one form system (the same tokens, beam, glass and pills as the public site). Light and dark follow the
+   editor; on the start screen it sits on the dark band, where the --h-* tokens switch to their on-ink values. */
+.hosted {
+  --h-text: var(--text); --h-muted: var(--muted); --h-field: var(--bg); --h-line: var(--control); --h-card: var(--card); --h-edge: var(--line); --h-pill: color-mix(in srgb, var(--accent) 12%, transparent);
+  position: relative; margin: 1rem 0; padding: 1.25rem 1.25rem 1.3rem; max-width: 34rem; color: var(--h-text); background: var(--h-card); border: 1px solid var(--h-edge); border-radius: var(--r-l); box-shadow: var(--lift); overflow: hidden; isolation: isolate;
+}
 .hosted::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #2dd4bf, #38bdf8, #8b5cf6); }
-.hosted::after { content: ""; position: absolute; z-index: -1; inset: -40% -20% auto auto; width: 70%; height: 14rem; background: radial-gradient(closest-side, color-mix(in srgb, #8b5cf6 16%, transparent), transparent); pointer-events: none; }
-.hosted h3 { margin: 0 0 .25rem; font-size: 1.15rem; letter-spacing: -0.01em; }
-.hosted h4 { margin: 1.1rem 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.hosted .help { padding: .55rem .75rem; background: color-mix(in srgb, var(--accent) 7%, transparent); border: 1px solid var(--line); border-radius: 12px; }
-.hosted .problem { padding: .55rem .75rem; background: var(--bad-bg); border-radius: 12px; }
-.hosted .note { margin: .4rem 0; padding: .55rem .75rem; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; font-size: .85rem; color: var(--muted); }
-.hosted [role="radiogroup"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
-.hosted [role="radiogroup"] label { display: flex; align-items: center; gap: .5rem; padding: .7rem .8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; font-weight: 600; }
-.hosted [role="radiogroup"] label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
-.hosted [role="radiogroup"] input { accent-color: var(--accent); }
-.hosted code { display: block; padding: .7rem .8rem; background: var(--bg); border: 1px dashed var(--control); border-radius: 12px; font-size: 1rem; letter-spacing: .08em; user-select: all; overflow-wrap: anywhere; }
-.hosted button.wide { width: 100%; padding-block: .7rem; }
-@media (prefers-reduced-motion: no-preference) { .hosted { transition: box-shadow .2s ease; } }
+.hosted::after { content: ""; position: absolute; z-index: -1; inset: -35% -25% auto auto; width: 75%; height: 14rem; background: radial-gradient(closest-side, color-mix(in srgb, #8b5cf6 18%, transparent), transparent); pointer-events: none; }
+.hosted h3 { margin: 0 0 .3rem; font-size: 1.2rem; letter-spacing: -0.01em; color: var(--h-text); }
+.hosted h4 { margin: 1.2rem 0 .35rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--h-muted); }
+.hosted .help { margin: 0 0 .9rem; padding: 0; font-size: .93rem; line-height: 1.5; color: var(--h-muted); }
+.hosted .pill { display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 1rem; padding: .28rem .7rem; font-size: .8rem; font-weight: 650; color: var(--h-text); background: var(--h-pill); border: 1px solid var(--h-edge); border-radius: 999px; }
+.hosted .pill i { width: .5rem; height: .5rem; border-radius: 50%; background: linear-gradient(135deg, #2dd4bf, #8b5cf6); }
+.hosted .fine { margin: .85rem 0 0; font-size: .82rem; line-height: 1.45; color: var(--h-muted); }
+.hosted .note { margin: .5rem 0; padding: .6rem .8rem; font-size: .85rem; line-height: 1.45; color: var(--h-muted); background: var(--h-field); border: 1px solid var(--h-edge); border-radius: 12px; }
+.hosted .problem { margin: .75rem 0 0; padding: .6rem .8rem; font-size: .9rem; color: var(--bad); background: var(--bad-bg); border-radius: 12px; }
+.hosted .field { margin: 0 0 .95rem; }
+.hosted .field > label { display: block; margin: 0 0 .4rem; font-size: .88rem; font-weight: 650; color: var(--h-text); }
+.hosted input[type="text"], .hosted input[type="email"] { display: block; width: 100%; max-width: none; height: 2.9rem; min-height: 2.9rem; padding: 0 .9rem; font-size: 1rem; color: var(--h-text); background: var(--h-field); border: 1px solid var(--h-line); border-radius: 12px; box-shadow: none; }
+.hosted input::placeholder { color: var(--h-muted); opacity: .8; }
+.hosted input:focus-visible, .hosted input:focus { outline: 3px solid color-mix(in srgb, #38bdf8 55%, transparent); outline-offset: 1px; border-color: #38bdf8; }
+.hosted input[aria-invalid="true"] { border-color: var(--bad); }
+.hosted .actions, .hosted .row { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.1rem 0 0; }
+.hosted .actions > button { flex: 1 1 10rem; height: 2.9rem; min-height: 2.9rem; padding: 0 1.2rem; font-size: 1rem; border-radius: 999px; }
+.hosted button.secondary { color: var(--h-text); background: transparent; border: 1px solid var(--h-line); box-shadow: none; }
+.hosted button.secondary:hover:not(:disabled) { background: var(--h-pill); border-color: var(--h-text); }
+.hosted button:focus-visible { outline: 3px solid color-mix(in srgb, #38bdf8 55%, transparent); outline-offset: 2px; }
+.hosted [role="radiogroup"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin: 0; }
+.hosted [role="radiogroup"] label { display: flex; align-items: center; gap: .55rem; min-height: 2.9rem; padding: 0 .9rem; font-weight: 650; background: var(--h-field); border: 1px solid var(--h-line); border-radius: 12px; cursor: pointer; }
+.hosted [role="radiogroup"] label:has(input:checked) { border-color: #38bdf8; background: color-mix(in srgb, #38bdf8 12%, var(--h-field)); box-shadow: 0 0 0 3px color-mix(in srgb, #38bdf8 25%, transparent); }
+.hosted [role="radiogroup"] input { accent-color: #38bdf8; }
+.hosted code { display: block; padding: .75rem .9rem; font-size: 1.05rem; letter-spacing: .08em; background: var(--h-field); border: 1px dashed var(--h-line); border-radius: 12px; user-select: all; overflow-wrap: anywhere; }
+.hosted button.wide { width: 100%; height: 2.9rem; padding: 0; border-radius: 999px; }
+@media (max-width: 40rem) { .hosted { max-width: none; padding: 1.1rem 1rem 1.15rem; } .hosted input[type="text"], .hosted input[type="email"], .hosted button { font-size: 1rem; } }
 
-/* The start screen when the visitor came from the Lightpost Hosted site: the account box leads, on the page colour, so the dark band is shorter. */
-.welcome--hosted { background: linear-gradient(180deg, var(--ink) 0, var(--ink-2) 14rem, var(--bg) 14rem); }
-.welcome--hosted > .hosted { margin-top: 1.5rem; box-shadow: var(--float); }
-.welcome--hosted .welcome__block > h2:first-child, .welcome--hosted h2.welcome__lead { color: var(--text); }
-.hosted .field input, .hosted input[type="email"], .hosted input[type="text"] { width: 100%; max-width: 26rem; }
+/* The start screen from the Hosted site: heading and card share one dark band and one left edge. */
+.welcome--hosted { background: var(--bg); }
+.welcome--hosted > .welcome__hero { max-width: none; margin-inline: -1.25rem; padding: 0.9rem 1.25rem 2.2rem; background: linear-gradient(180deg, var(--ink) 0, var(--ink-2) 100%); }
+.welcome--hosted .welcome__inner { max-width: 74rem; margin-inline: auto; }
+.welcome--hosted .welcome__inner > .hosted {
+  --h-text: var(--on-ink); --h-muted: var(--on-ink-muted); --h-field: rgb(255 255 255 / 0.07); --h-line: rgb(255 255 255 / 0.32); --h-card: rgb(255 255 255 / 0.06); --h-edge: rgb(255 255 255 / 0.16); --h-pill: rgb(255 255 255 / 0.09);
+  margin: 1.5rem 0 0; max-width: 34rem; box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7); backdrop-filter: blur(10px);
+}
+.welcome--hosted .welcome__inner > .hosted .problem { background: rgb(255 120 120 / 0.14); color: #ffc9c9; }
+@media (prefers-reduced-motion: no-preference) { .hosted button { transition: background-color .15s, border-color .15s, filter .15s; } }
+.welcome--hosted { padding-top: 0; }
+.welcome--hosted > .interview { margin-inline: max(0px, calc((100% - 74rem) / 2)) auto; }
+/* Below the dark band the first headings sit on the page colour, not on the band. */
+.welcome--hosted .welcome__block > h2:first-child, .welcome--hosted .interview h2 { color: var(--text); }
+.welcome--hosted > .interview { margin-top: 2rem; }

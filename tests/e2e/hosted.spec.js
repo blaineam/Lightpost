@@ -75,7 +75,7 @@ test('sign up with a passkey, read the fee note, tick it, pay, then verify ident
     expect(await audit(page), 'signed out').toEqual([]);
 
     // Create the account: the recovery code is shown once and must be dismissed.
-    await box.getByRole('button', { name: 'Create account' }).click();
+    await box.getByRole('button', { name: 'Request an account' }).click();
     await expect(box.getByRole('heading', { name: 'Your recovery code' })).toBeVisible();
     await expect(box.locator('code')).toHaveText(/^[a-z0-9]{5}(-[a-z0-9]{5}){2}$/i);
     await box.getByRole('button', { name: 'I saved it' }).click();
@@ -124,7 +124,7 @@ test('a returning owner signs out and signs in again with the same passkey', asy
     await passkey(context, page);
     await openPublish(page, baseURL);
     const box = () => page.locator('.hosted');
-    await box().getByRole('button', { name: 'Create account' }).click();
+    await box().getByRole('button', { name: 'Request an account' }).click();
     await box().getByRole('button', { name: 'I saved it' }).click();
     await box().getByRole('button', { name: 'Sign out' }).click();
     await expect(box().getByRole('button', { name: 'Sign in' })).toBeVisible();
@@ -141,7 +141,7 @@ test('the editor reaches the Hosted service when it is down: the box says so and
   await openPublish(page, baseURL);
   const box = page.locator('.hosted');
   await expect(box.getByRole('heading', { name: 'Lightpost Hosted (optional)' })).toBeVisible();
-  await box.getByRole('button', { name: 'Create account' }).click();
+  await box.getByRole('button', { name: 'Request an account' }).click();
   await expect(box.getByRole('alert')).toContainText('cannot be reached right now');
   // The free parts of the Publish tab are untouched.
   await expect(page.getByRole('button', { name: 'Download my website (.zip)' })).toBeVisible();

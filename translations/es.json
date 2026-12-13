@@ -3598,5 +3598,8 @@
  "A request for that address already exists. Sign in instead, or wait for the approval email.": "Ya existe una solicitud para esa dirección. Inicia sesión o espera el correo de aprobación.",
  "Too many requests right now. Try again later.": "Demasiadas solicitudes ahora mismo. Inténtalo más tarde.",
  "This account is not approved yet.": "Esta cuenta aún no está aprobada.",
- "New plans and sites are not available for this account. What you already have keeps running.": "Los planes y sitios nuevos no están disponibles para esta cuenta. Lo que ya tienes sigue funcionando."
+ "New plans and sites are not available for this account. What you already have keeps running.": "Los planes y sitios nuevos no están disponibles para esta cuenta. Lo que ya tienes sigue funcionando.",
+ "Request an account": "Solicitar una cuenta",
+ "Approval-only beta": "Beta con aprobación manual",
+ "Each request is approved by hand, and we email you when yours is.": "Cada solicitud se aprueba a mano y te escribimos por correo cuando se apruebe la tuya."
 }

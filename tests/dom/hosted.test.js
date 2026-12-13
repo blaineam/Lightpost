@@ -140,10 +140,10 @@ const box = (w) => {
 test('signed out: create an account, see the recovery code once, then the plans', async () => {
   const w = world();
   const b = box(w);
-  await until(() => b.has('Create account'), 'the sign-in buttons');
+  await until(() => b.has('Request an account'), 'the sign-in buttons');
   assert.match(b.text(), /Lightpost Hosted \(optional\)/);
   assert.match(b.text(), /Everything else in Lightpost stays free/);
-  b.press('Create account');
+  b.press('Request an account');
   await until(() => b.has('I saved it'), 'the recovery code');
   assert.match(b.text(), /aaaaa-bbbbb/);
   assert.match(b.text(), /shown once/);
@@ -193,7 +193,7 @@ test('a plan with no fee shows no fee note; a trial asks for identity; an active
   b.press('Manage billing');
   await until(() => w.assigned.includes('https://portal.example/p'), 'portal redirect');
   b.press('Sign out');
-  await until(() => b.has('Create account'), 'back to the start');
+  await until(() => b.has('Request an account'), 'back to the start');
   assert.equal(await w.db.get('hostedSession'), null);
 });
 
@@ -201,13 +201,13 @@ test('problems are said plainly and never leave a half-finished screen', async (
   const w = world();
   w.credentials.create = async () => { throw new Error('cancelled'); };
   let b = box(w);
-  await until(() => b.has('Create account'), 'the buttons');
-  b.press('Create account');
+  await until(() => b.has('Request an account'), 'the buttons');
+  b.press('Request an account');
   await until(() => b.text().includes('cancelled, or this device could not do it'), 'the cancel message');
-  assert.ok(b.has('Create account'));
+  assert.ok(b.has('Request an account'));
   w.state.down = true;
   b = box(w);
-  await until(() => b.has('Create account'), 'the buttons again');
+  await until(() => b.has('Request an account'), 'the buttons again');
   b.press('Sign in');
   await until(() => b.text().includes('cannot be reached'), 'the unreachable message');
   // A signed-in owner whose service is down sees the same plain words instead of the plans.
@@ -297,15 +297,15 @@ test('pending, rejected and unavailable accounts are told so plainly, with no pl
   }
 });
 
-test('typing an email and invite code in the signed-out box sends them with Create account', async () => {
+test('typing an email and invite code in the signed-out box sends them with Request an account', async () => {
   const w = world();
   const b = box(w);
-  await until(() => b.has('Create account'), 'the buttons');
+  await until(() => b.has('Request an account'), 'the buttons');
   const fields = [...b.el.querySelectorAll('input')];
   const type = (el, value) => { el.value = value; el.dispatchEvent(new w.dom.window.Event('input')); };
   type(fields.find((el) => el.type === 'email'), '  rosa@example.org ');
   type(fields.find((el) => el.type !== 'email'), ' LP-AAAA-BBBB-CCCC ');
-  b.press('Create account');
+  b.press('Request an account');
   await until(() => b.has('I saved it'), 'the recovery code');
   assert.deepEqual(w.calls.find((c) => c.path === '/account/register/options').body, { invite: 'LP-AAAA-BBBB-CCCC', email: 'rosa@example.org', lang: 'en' });
 });
