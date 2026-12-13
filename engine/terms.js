@@ -4,6 +4,8 @@
 // the place that shows them before payment. Who runs the service, how to reach them and the copyright agent are
 // filled in from configuration, and a line is left out when its setting is empty.
 
+import { HEAD_BITS, MARK, PAGE_CSS } from './shell.js';
+
 export const TERMS_VERSION = '2026-12-13';
 export const TERMS_LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-BR', 'zh-Hans'];
 
@@ -152,12 +154,12 @@ export function termsPage(lang, { operator = '', contact = '', copyrightAgent = 
     copyrightAgent && `<p>${escape(`Copyright notices go to our designated agent: ${copyrightAgent}.`)}</p>`,
     copyrightAgent && copyrightAddress && `<p>${escape(`Postal address for copyright notices: ${copyrightAddress}.`)}</p>`,
   ].filter(Boolean);
-  return `<!doctype html><html lang="${escape(key)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lightpost Hosted: terms of service and acceptable use</title>
-<style>body{font:16px/1.55 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#1b1b1b}h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:2rem}nav a{margin-right:.75rem}aside{background:#f3f5f7;padding:.25rem 1rem;border-radius:.5rem}small{color:#555}</style>
-<h1>Lightpost Hosted: terms of service and acceptable use</h1>
+  return `<!doctype html><html lang="${escape(key)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${HEAD_BITS}<title>Lightpost Hosted: terms of service and acceptable use</title><style>${PAGE_CSS}</style></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap"><a class="brand" href="/">${MARK}Lightpost <span style="font-weight:500;color:var(--faint)">Hosted</span></a></div></header>
+<div class="wrap"><div class="prose"><h1>Lightpost Hosted: terms of service and acceptable use</h1>
 <p><small>Version ${TERMS_VERSION}</small></p>
 <aside lang="${escape(key)}"><h2>${escape(summary.title)}</h2><ul>${summary.points.map((p) => `<li>${escape(p)}</li>`).join('')}</ul><p><small>${escape(summary.note)}</small></p></aside>
-<nav lang="en">${SECTIONS.map((s) => `<a href="#${s.id}">${escape(s.heading)}</a>`).join('')}</nav>
-<main lang="en">${SECTIONS.map((s) => `<section id="${s.id}"><h2>${escape(s.heading)}</h2>${s.body.map(block).join('')}</section>`).join('\n')}
-<section id="contact"><h2>Who we are and how to reach us</h2>${contactLines.join('')}</section></main></html>`;
+<nav class="toc" lang="en" aria-label="Sections">${SECTIONS.map((s) => `<a href="#${s.id}">${escape(s.heading)}</a>`).join('')}</nav>
+<main id="main" lang="en">${SECTIONS.map((s) => `<section id="${s.id}"><h2>${escape(s.heading)}</h2>${s.body.map(block).join('')}</section>`).join('\n')}
+<section id="contact"><h2>Who we are and how to reach us</h2>${contactLines.join('')}</section></main></div></div></body></html>`;
 }

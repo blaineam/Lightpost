@@ -8,6 +8,7 @@
 //
 // Nothing here scans content, and nothing is decided automatically: a person looks at each report.
 
+import { HEAD_BITS, MARK, PAGE_CSS } from '../engine/shell.js';
 import { limited } from './accounts.js';
 import { notify } from './notify.js';
 import { challengeOn, challengePassed, checkFormToken, formToken, overLimits, readCapped } from './report-guard.js';
@@ -50,8 +51,8 @@ export async function takedownFor(env, siteId, paths) {
 export const removedPage = (kind) => new Response('This page was removed after a report.', { status: LEGAL.has(kind) ? 451 : 410, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
 const htmlText = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const page = (token, siteKey, contact = '') => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report a page</title>
-<style>body{font:16px system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}label{display:block;margin:1rem 0 .25rem}input,select,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}</style>
+const page = (token, siteKey, contact = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${HEAD_BITS}<title>Report a page</title>
+<style>${PAGE_CSS}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}</style></head><body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap"><a class="brand" href="/">${MARK}Lightpost <span style="font-weight:500;color:var(--faint)">Hosted</span></a></div></header><div class="wrap"><main id="main" class="prose form">
 ${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
 <h1>Report a page</h1><p>Tell us about a page on a Lightpost site that is illegal, abusive or misleading. A person reads every report. If you are reporting child sexual abuse material, say so below: it is handled first.</p>${contact ? `<p>Copyright notices and other legal questions can also be sent to <a href="mailto:${htmlText(contact)}">${htmlText(contact)}</a>.</p>` : ''}
 <form id="f"><input type="hidden" name="t" value="${token}"><div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -62,9 +63,9 @@ ${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
 ${siteKey ? `<div class="cf-turnstile" data-sitekey="${siteKey}" data-action="report"></div>` : ''}
 <p><button>Send report</button></p><p id="m" role="status"></p></form>
 <script>const say={form_expired:'This form is too old. Reload the page and try again.',try_again:'That was sent too fast. Wait a moment and try again.',challenge_failed:'The check did not pass. Try again.',slow_down:'Too many reports from here. Try again later.',busy:'We are receiving many reports. Try again in a little while.'};
-f.onsubmit=async e=>{e.preventDefault();m.textContent='Sending…';const r=await fetch('/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});const d=await r.json().catch(()=>({}));m.textContent=r.ok?'Thank you. Your report was received.':say[d.error]||'Could not send the report. Check the address and try again.';if(!r.ok&&window.turnstile)turnstile.reset()}</script>`;
+f.onsubmit=async e=>{e.preventDefault();m.textContent='Sending…';const r=await fetch('/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});const d=await r.json().catch(()=>({}));m.textContent=r.ok?'Thank you. Your report was received.':say[d.error]||'Could not send the report. Check the address and try again.';if(!r.ok&&window.turnstile)turnstile.reset()}</script></main></div></body></html>`;
 
-const FORM_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
+const FORM_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; img-src 'self'; font-src 'self'; form-action 'self'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
 const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.]{2,63}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const escapeAttr = (v) => String(v).replace(/[^\w.-]/g, '');

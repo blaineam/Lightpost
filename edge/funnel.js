@@ -4,13 +4,14 @@
 // No scripts, strict CSP. The sign-up itself stays in the editor (EDITOR_URL).
 
 import { signupMode } from './invites.js';
+import { FUNNEL_FILES } from '../engine/funnel-assets.generated.js';
 import { FUNNEL_PAGES, funnelLanguage, funnelPage } from '../engine/funnel.js';
 import { planTrial } from './licensing.js';
 import { limitsFor } from './quota.js';
 
 const GiB = 1024 ** 3;
 const gb = (bytes) => `${Math.round(bytes / GiB)} GB`;
-const HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
+const HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
 
 let remembered = { at: 0, value: null };
 
@@ -44,4 +45,16 @@ export async function funnelRoute(request, env, url, now = Date.now(), fetch = g
   const facts = { monthly: env.PRICE_MONTHLY ?? '$5.99', yearly: env.PRICE_YEARLY ?? '$49.99', storage: gb(limits.storage), traffic: gb(limits.traffic), ...(await trialFacts(env, lang, now, fetch)) };
   const html = funnelPage(page, lang, { facts, editorUrl: env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/', origin: url.origin, gate: signupMode(env) === 'open' ? '' : signupMode(env), explicitLang: Boolean(queryLang), contact: env.CONTACT_EMAIL ?? '' });
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: { ...HEADERS, 'content-language': lang, vary: 'accept-language' } });
+}
+
+const BY_NAME = new Map(Object.values(FUNNEL_FILES).map((f) => [f.name, f]));
+const decoded = new Map();
+
+/** GET/HEAD /assets/<hashed name>: the display font and the pictures, from the Worker itself. Cached for good (the name carries a hash). */
+export function assetRoute(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  const file = BY_NAME.get(decodeURIComponent(url.pathname.slice('/assets/'.length)));
+  if (!file) return new Response('Not found', { status: 404 });
+  if (!decoded.has(file.name)) decoded.set(file.name, Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0)));
+  return new Response(request.method === 'HEAD' ? null : decoded.get(file.name), { status: 200, headers: { 'content-type': file.type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'content-length': String(decoded.get(file.name).length) } });
 }

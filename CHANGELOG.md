@@ -1,5 +1,10 @@
 # Changes
 
+
+## Unreleased: Lightpost Hosted site redesign
+- The public Hosted pages (home, features, pricing, compare, FAQ, terms, report form) are redesigned: a hero with real editor and phone captures, a how-it-works strip, a gallery of real starter sites, an editor-and-result pair, a "what you keep" grid, pricing and a closing call to action. Light and dark follow the device; no scripts, no third-party requests, strict policy kept (images and the display font are now served from the platform host itself under `/assets/`, cached for good).
+- Approval-only sign-up shows as a slim pill and one line beside the button, not a boxed notice.
+- New text in all nine languages. The captures are produced by `scripts/funnel-capture.mjs` and packed by `scripts/funnel-assets.mjs`; `scripts/funnel-guest.sh` runs browser scripts in a throwaway container off this computer.
 ## Paid options: proposal, hosted design, and the optional-support note
 
 - Cloudflare for SaaS runs on the `wemiller.com` zone itself: `docs/pro/DEPLOY.md` lists the DNS records and the five Worker routes in order (two exclusion routes first, so the `*/*` route reaches only customers' own domains), and the Worker passes any other name in `OWN_ZONE` straight to its normal origin, so a mistaken route cannot take the main website down. `PLATFORM_HOST`, `CNAME_TARGET` and `CF_ZONE_ID` are filled in.

@@ -30,12 +30,16 @@ test('every page in every language is a complete, script-free page with the fact
     for (const page of Object.values(FUNNEL_PAGES)) {
       const html = funnelPage(page, lang, OPTIONS);
       assert.match(html, new RegExp(`<html lang="${lang}">`), `${lang} ${page}`);
-      assert.equal((html.match(/<h1>/g) ?? []).length, 1, `${lang} ${page}`);
-      assert.ok(!/<script|javascript:|onclick=|<img|<iframe|<form/i.test(html), `${lang} ${page}`);
+      assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, `${lang} ${page}`);
+      assert.ok(!/<script|javascript:|onclick=|<iframe|<form|https?:\/\/(?!wemiller\.com|lightpost\.example)/i.test(html), `${lang} ${page}`);
+      for (const [, alt] of html.matchAll(/<img [^>]*alt="([^"]*)"/g)) assert.ok(alt.length > 10, `${lang} ${page} alt text`);
+      assert.equal((html.match(/<img /g) ?? []).length, (html.match(/<img [^>]*width="\d+" height="\d+"/g) ?? []).length, `${lang} ${page} image sizes`);
+      assert.match(html, /<a class="skip" href="#main">/);
+      assert.match(html, /<main id="main">/);
       assert.ok(!/\{(monthly|yearly|days|fee|storage|traffic)\}/.test(html), `${lang} ${page}`);
       assert.ok(html.includes(supportNote(lang).replace(/&/g, '&amp;').replace(/</g, '&lt;')), `${lang} ${page} support note`);
       assert.ok(html.includes('href="https://wemiller.com/tools/lightpost/"'), `${lang} ${page} start link`);
-      assert.match(html, /<nav aria-label="Main">/);
+      assert.match(html, /<nav class="main" aria-label="Main">/);
       assert.ok(!/yellow|gold|amber/i.test(html), `${lang} ${page}`);
     }
   }
@@ -48,8 +52,8 @@ test('the pages say what they should: prices and limits, the trial and its fee, 
   const compare = funnelPage('compare', 'en', OPTIONS);
   for (const text of ['Squarespace', 'Wix', 'WordPress.com', 'GitHub Pages', 'Netlify', 'Cloudflare Pages', 'Where the others are stronger', 'prices change']) assert.ok(compare.includes(text), text);
   assert.equal((compare.match(/<th scope="row">/g) ?? []).length, 8);
-  assert.match(funnelPage('faq', 'en', OPTIONS), /<details><summary>Do I need Lightpost Hosted/);
-  assert.equal((funnelPage('faq', 'en', OPTIONS).match(/<details>/g) ?? []).length, 9);
+  assert.match(funnelPage('faq', 'en', OPTIONS), /<details class="q"><summary>Do I need Lightpost Hosted/);
+  assert.equal((funnelPage('faq', 'en', OPTIONS).match(/<details class="q">/g) ?? []).length, 9);
   assert.equal((funnelPage('features', 'en', OPTIONS).match(/class="card"/g) ?? []).length, 8);
   assert.match(funnelPage('home', 'de', OPTIONS), /\$5\.99/);
 });
@@ -145,11 +149,11 @@ test('while sign-up is by invitation every page in every language says so plainl
   for (const lang of FUNNEL_LOCALES) {
     for (const page of Object.values(FUNNEL_PAGES)) {
       const html = funnelPage(page, lang, { ...OPTIONS, gate: 'invite' });
-      assert.match(html, new RegExp(`role="note"><strong>${FUNNEL_TEXT[lang].invite_badge}</strong>`), `${lang} ${page}`);
+      assert.match(html, new RegExp(`<i><\/i>${FUNNEL_TEXT[lang].invite_badge}<\/p>`), `${lang} ${page}`);
       assert.ok(html.includes(FUNNEL_TEXT[lang].invite_have), `${lang} ${page}`);
       assert.ok(!html.includes(FUNNEL_TEXT[lang].nav_start) || FUNNEL_TEXT[lang].nav_start === FUNNEL_TEXT[lang].invite_have, `${lang} ${page}`);
     }
-    assert.match(funnelPage('home', lang, { ...OPTIONS, gate: 'invite' }), new RegExp(`<a class="cta" href="[^"]+">${FUNNEL_TEXT[lang].invite_have}</a><a class="ghost"`), lang);
+    assert.match(funnelPage('home', lang, { ...OPTIONS, gate: 'invite' }), new RegExp(`<a class="btn primary" href="[^"]+">${FUNNEL_TEXT[lang].invite_have}<svg`), lang);
     assert.ok(!funnelPage('home', lang, OPTIONS).includes(FUNNEL_TEXT[lang].invite_badge), lang);
   }
   assert.match(FUNNEL_TEXT.en.invite_text, /not keeping a waiting list/);
@@ -162,7 +166,7 @@ test('approval-only pages say so in every language, name the request button, and
   for (const lang of FUNNEL_LOCALES) {
     for (const page of Object.values(FUNNEL_PAGES)) {
       const html = funnelPage(page, lang, { ...OPTIONS, gate: 'approval' });
-      assert.match(html, new RegExp(`role="note"><strong>${FUNNEL_TEXT[lang].approve_badge}</strong>`), `${lang} ${page}`);
+      assert.match(html, new RegExp(`<i><\/i>${FUNNEL_TEXT[lang].approve_badge}<\/p>`), `${lang} ${page}`);
       assert.ok(html.includes(FUNNEL_TEXT[lang].approve_have), `${lang} ${page}`);
       assert.ok(!html.includes(FUNNEL_TEXT[lang].invite_badge), `${lang} ${page}`);
     }
@@ -173,4 +177,23 @@ test('approval-only pages say so in every language, name the request button, and
   assert.match(await at({}), /Approval-only beta/);
   assert.match(await at({ SIGNUP: 'invite' }), /Invite-only beta/);
   assert.doesNotMatch(await at({ SIGNUP: 'open' }), /only beta/);
+});
+
+test('the packed pictures and font match the files in engine/funnel-assets, and the assets route serves them for good', async () => {
+  const { execFileSync } = await import('node:child_process');
+  assert.doesNotThrow(() => execFileSync('node', ['scripts/funnel-assets.mjs', '--check'], { stdio: 'pipe' }));
+  resetFunnelCache();
+  const env = {};
+  const href = funnelPage('home', 'en', OPTIONS).match(/href="(\/assets\/display-latin\.[^"]+\.woff2)"/)[1];
+  const { assetRoute } = await import('../../edge/funnel.js');
+  const res = assetRoute(get(href), new URL(`https://lightpost.example${href}`));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'font/woff2');
+  assert.match(res.headers.get('cache-control'), /immutable/);
+  assert.equal((await res.arrayBuffer()).byteLength, Number(res.headers.get('content-length')));
+  assert.equal(assetRoute(get(href), new URL(`https://lightpost.example${href}`)).status, 200);
+  assert.equal(assetRoute(new Request(`https://lightpost.example${href}`, { method: 'HEAD' }), new URL(`https://lightpost.example${href}`)).status, 200);
+  assert.equal(assetRoute(get('/assets/nope.png'), new URL('https://lightpost.example/assets/nope.png')).status, 404);
+  assert.equal(assetRoute(new Request('https://lightpost.example/assets/x', { method: 'POST' }), new URL('https://lightpost.example/assets/x')).status, 405);
+  void env;
 });

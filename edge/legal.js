@@ -9,5 +9,5 @@ export function termsRoute(request, env, url) {
   if (url.pathname === '/acceptable-use') return new Response(null, { status: 301, headers: { location: `/terms${url.search}#acceptable-use` } });
   const lang = termsLanguage(url.searchParams.get('lang'), request.headers.get('accept-language'));
   const html = termsPage(lang, { operator: env.OPERATOR_NAME, contact: env.CONTACT_EMAIL, copyrightAgent: env.DMCA_AGENT, copyrightAddress: env.DMCA_ADDRESS });
-  return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'content-language': lang, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' } });
+  return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'content-language': lang, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' } });
 }
