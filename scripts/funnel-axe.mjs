@@ -22,7 +22,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const out = [];
 for (const lang of LANGS) for (const scheme of ['light', 'dark']) for (const width of [1366, 390]) {
-  const page = await (await browser.newContext({ viewport: { width, height: 860 }, colorScheme: scheme, reducedMotion: 'reduce' })).newPage();
+  const page = await (await browser.newContext({ viewport: { width, height: 860 }, colorScheme: scheme })).newPage();
   for (const path of ['/', '/features', '/pricing', '/compare', '/faq', '/terms', '/report']) {
     await page.goto(`${base}${path}?lang=${lang}`);
     await page.evaluate(axeSource);

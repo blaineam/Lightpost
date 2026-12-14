@@ -77,7 +77,7 @@ test('sign up with a passkey, read the fee note, tick it, pay, then verify ident
     // Create the account: the recovery code is shown once and must be dismissed.
     await box.getByRole('button', { name: 'Request an account' }).click();
     await expect(box.getByRole('heading', { name: 'Your recovery code' })).toBeVisible();
-    await expect(box.locator('code')).toHaveText(/^[a-z0-9]{5}(-[a-z0-9]{5}){2}$/i);
+    await expect(box.locator('code')).toHaveText(/^[a-z0-9]{5}(-[a-z0-9]{5}){3}$/i);
     await box.getByRole('button', { name: 'I saved it' }).click();
 
     // The plan choice: the fee note, the domain note and the optional-support note are all on the page, in words.
@@ -96,7 +96,7 @@ test('sign up with a passkey, read the fee note, tick it, pay, then verify ident
     await box.getByRole('checkbox', { name: /agree to the terms of service/ }).check();
     await expect(pay).toBeEnabled();
     await pay.click();
-    await expect(page).toHaveURL(/^https:\/\/checkout\.example\/pay\/yearly$/);
+    await expect(page).toHaveURL(/^https:\/\/checkout\.example\/pay\/hosted-yearly$/);
     expect(service.calls.filter((c) => c.path === '/v1/checkout').at(-1).body.disclosure).toMatch(/\$2\.00 verification fee/);
     service.phase('trial');
 

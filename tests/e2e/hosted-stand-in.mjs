@@ -23,7 +23,7 @@ export async function standInHosted(context, origin) {
     CONTROL: sqliteD1(DatabaseSync, CONTROL_MIGRATIONS),
     RP_ID: new URL(origin).hostname, ACCOUNT_ORIGINS: origin, PLATFORM_HOST: new URL(HOSTED).hostname,
     PLATFORM_KEY_HASH: await sha256(PLATFORM), LICENSING_URL: `${LICENSING}/`, LICENSING_KEY: 'stand-in-key',
-    S3_ENDPOINT: 'https://s3.example', S3_BUCKET: 'lp', S3_REGION: 'us-east-1', S3_KEY_ID: 'id', S3_SECRET: 'secret',
+    SIGNUP: 'open', S3_ENDPOINT: 'https://s3.example', S3_BUCKET: 'lp', S3_REGION: 'us-east-1', S3_KEY_ID: 'id', S3_SECRET: 'secret',
   };
   const reply = (status, data) => new Response(JSON.stringify(data), { status });
   const licensing = async (url, init) => {
