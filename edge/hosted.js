@@ -27,7 +27,9 @@ import { syncAll } from './licensing.js';
 import { provision, publish } from './provision.js';
 import { MIGRATIONS, MIGRATION_DONE, MIGRATION_LIST, MIGRATION_TABLE } from './migrations.js';
 
-const READS = /^\s*(?:select|with|pragma)\b|\sreturning\s/i;
+const READ_STATEMENT = /^\s*(?:select|with|pragma)\b/i;
+const RETURNING = /\sreturning\s/i;
+const READS = { test: (sql) => READ_STATEMENT.test(sql) || RETURNING.test(sql) };
 const INSERT = /^\s*insert\b/i;
 
 /** One site's database: SQLite inside a Durable Object, migrated on first use. */

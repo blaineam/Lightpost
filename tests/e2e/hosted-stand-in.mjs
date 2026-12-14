@@ -44,7 +44,7 @@ export async function standInHosted(context, origin) {
   };
   // The Worker asks the Licensing service with the global fetch; everything else goes on as usual.
   const real = globalThis.fetch;
-  globalThis.fetch = (url, init) => (String(url).startsWith(LICENSING) ? licensing(url, init) : real(url, init));
+  globalThis.fetch = (url, init) => (new URL(String(url)).origin === new URL(LICENSING).origin ? licensing(url, init) : real(url, init));
   await context.route(`${HOSTED}/**`, async (route) => {
     const request = route.request();
     const headers = await request.allHeaders();

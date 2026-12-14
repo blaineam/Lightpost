@@ -23,7 +23,7 @@ function namespace() {
     const sql = {
       exec(text, ...args) {
         const stmt = sqlite.prepare(text);
-        const reading = /^\s*(select|with|pragma)\b|\sreturning\s/i.test(text);
+        const reading = /^\s*(select|with|pragma)\b/i.test(text) || /\sreturning\s/i.test(text);
         const rows = reading ? stmt.all(...args) : (stmt.run(...args), []);
         return { toArray: () => rows };
       },
@@ -127,6 +127,9 @@ test('the backup writes each site to a folder and hands it to rclone untouched b
     await assert.rejects(backupAll({ platform: 'https://edge.example', key: PLATFORM, remote: 'e2crypt:x', dir, fetch, now: NOW, run: async () => 3 }), /rclone did not finish/);
     await assert.rejects(backupAll({ platform: 'https://edge.example', key: 'wrong'.repeat(5), remote: 'e2crypt:x', dir, fetch, run: async () => 0 }), /401/);
     await assert.rejects(backupAll({ platform: '', key: '', remote: '', dir }), /Set LIGHTPOST_PLATFORM/);
+    // A site id that could climb out of the backup folder is refused before anything is written.
+    const evil = (url) => Promise.resolve(Response.json(String(url).endsWith('/platform/sites') ? { sites: ['../../escape'] } : {}));
+    await assert.rejects(backupAll({ platform: 'https://edge.example', key: PLATFORM, remote: 'e2crypt:x', dir, fetch: evil, run: async () => 0 }), /not safe/);
     await assert.rejects(backupAll({ platform: 'https://x', key: 'k', remote: '/tmp/plain', dir }), /rclone remote/);
     // The command line reads its settings from the environment.
     const out = [];

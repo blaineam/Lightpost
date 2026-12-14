@@ -42,7 +42,7 @@ test('the page picks a language from the request, falls back to English, escapes
   assert.doesNotMatch(bare, /Lightpost Hosted is run by|Questions about these|Copyright notices go to/);
   const full = termsPage('en', { operator: 'A & B <script>', contact: 'help@example.org', copyrightAgent: 'Agent "X"' });
   assert.match(full, /A &amp; B &lt;script&gt;/);
-  assert.doesNotMatch(full, /<script>/);
+  assert.doesNotMatch(full, /<script>/i);
   assert.match(full, /Questions about these terms or your account: help@example\.org\./);
   assert.match(full, /Copyright notices go to our designated agent: Agent &quot;X&quot;/);
   assert.match(full, /<a href="\/report">the report form<\/a>/);

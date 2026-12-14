@@ -9,7 +9,6 @@ import { sha256 } from '../../edge/worker.js';
 import { sqliteD1 } from '../edge-fakes.js';
 
 const { DatabaseSync } = await import('node:sqlite');
-const NOW = Date.UTC(2026, 11, 11, 12);
 const PLATFORM = `pk_${'p'.repeat(43)}`;
 const S3 = { S3_ENDPOINT: 'https://s3.example-e2.com', S3_BUCKET: 'lp', S3_REGION: 'us-east-1', S3_KEY_ID: 'AKID', S3_SECRET: 'secret' };
 

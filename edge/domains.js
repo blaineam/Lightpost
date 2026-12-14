@@ -11,7 +11,7 @@
 
 import { notify } from './notify.js';
 import { HOST, claimHost } from './serve.js';
-import { base64url, sha256 } from './worker.js';
+import { base64url } from './worker.js';
 
 export const MAX_DOMAINS = 5;
 export const RECHECK_AFTER_MS = 20 * 60 * 60 * 1000; // about daily

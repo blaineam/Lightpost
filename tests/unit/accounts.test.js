@@ -61,7 +61,7 @@ async function world() {
   let fail = false;
   const licensing = { mail: { sent: [], fail: false }, dns: new Map(), dnsStatus: 200, cf: { hosts: new Map(), fail: null, calls: [] }, calls: [], accounts: new Map(), entitled: new Set(), verified: new Set(), trial: { days: 7, fee_cents: 200, currency: 'USD' }, trialing: new Set(), failedIdentity: new Set(), attempts: 0, down: false };
   const fakeFetch = async (url, init) => {
-    if (String(url).startsWith('https://licensing.example')) {
+    if (new URL(String(url)).origin === 'https://licensing.example') {
       const u = new URL(url);
       const body = init.body ? JSON.parse(init.body) : {};
       licensing.calls.push({ method: init.method, path: u.pathname, auth: init.headers.authorization, body });
@@ -84,7 +84,7 @@ async function world() {
       licensing.mail.sent.push({ auth: init.headers.authorization, ...JSON.parse(init.body) });
       return new Response('{}', { status: 202 });
     }
-    if (String(url).startsWith('https://doh.example')) {
+    if (new URL(String(url)).origin === 'https://doh.example') {
       const name = new URL(url).searchParams.get('name');
       if (licensing.dnsStatus !== 200) return new Response('', { status: licensing.dnsStatus });
       const values = licensing.dns.get(name);
@@ -269,7 +269,7 @@ test('registrations are checked: relying party, flags, key type, origin, challen
     assert.equal(await checkAssertion({ response: {} }, 'c', { x: '', y: '', counter: 0 }, env), null);
     // A counter-less authenticator (always 0) is fine.
     const flat = await authenticator();
-    assert.equal(await checkAssertion(await flat.sign('c', { counter: 0 }), 'c', { ...(await (async () => { const o = await w.signUp(flat, '1.9.9.9'); return (await w.CONTROL.prepare('SELECT x, y FROM credentials WHERE cred_id = ?').bind(flat.id).first()); })()), counter: 0 }, env), 0);
+    assert.equal(await checkAssertion(await flat.sign('c', { counter: 0 }), 'c', { ...(await (async () => { await w.signUp(flat, '1.9.9.9'); return (await w.CONTROL.prepare('SELECT x, y FROM credentials WHERE cred_id = ?').bind(flat.id).first()); })()), counter: 0 }, env), 0);
   } finally { w.restore(); }
 });
 

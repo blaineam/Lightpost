@@ -14,6 +14,8 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { isMain } from './build.mjs';
 
+// The platform's site ids are lowercase letters, digits and dashes; anything else never becomes a path.
+const SITE_ID = /^[a-z0-9][a-z0-9-]{2,39}$/;
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /** Runs a program and says whether it finished well. */
@@ -34,6 +36,7 @@ export async function backupAll({ platform, key, remote, dir, fetch = globalThis
   const { sites } = await get('/platform/sites');
   const written = [];
   for (const id of sites) {
+    if (typeof id !== 'string' || !SITE_ID.test(id)) throw new Error('The platform sent a site id that is not safe to use as a folder name.');
     const data = await get(`/platform/export/${id}`);
     await mkdir(join(dir, id), { recursive: true });
     await writeFile(join(dir, id, `${day(now)}.json`), JSON.stringify(data));
