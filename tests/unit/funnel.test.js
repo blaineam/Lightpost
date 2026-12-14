@@ -234,3 +234,21 @@ test('the asset packer writes the module, and --check says so and exits 1 when t
     assert.notEqual(await check(join(root, 'engine/funnel-assets.generated.js'), await pack(root)), null);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test('robots.txt and sitemap.xml describe the public pages, and nothing else answers there', async () => {
+  const { robotsRoute } = await import('../../edge/funnel.js');
+  const url = (p) => new URL(`https://lightpost.example${p}`);
+  const robots = robotsRoute(new Request('https://lightpost.example/robots.txt'), url('/robots.txt'));
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers.get('content-type'), /^text\/plain/);
+  const text = await robots.text();
+  assert.match(text, /Allow: \//);
+  assert.match(text, /Disallow: \/platform\//);
+  assert.match(text, /Sitemap: https:\/\/lightpost\.example\/sitemap\.xml/);
+  const map = robotsRoute(new Request('https://lightpost.example/sitemap.xml'), url('/sitemap.xml'));
+  assert.match(map.headers.get('content-type'), /^application\/xml/);
+  const xml = await map.text();
+  for (const path of ['/', '/features', '/pricing', '/compare', '/faq']) assert.ok(xml.includes(`<loc>https://lightpost.example${path}</loc>`), path);
+  assert.equal(robotsRoute(new Request('https://lightpost.example/robots.txt', { method: 'HEAD' }), url('/robots.txt')).status, 200);
+  assert.equal(robotsRoute(new Request('https://lightpost.example/robots.txt', { method: 'POST' }), url('/robots.txt')).status, 405);
+});

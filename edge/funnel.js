@@ -51,6 +51,17 @@ const BY_NAME = new Map(Object.values(FUNNEL_FILES).map((f) => [f.name, f]));
 const decoded = new Map();
 
 /** GET/HEAD /assets/<hashed name>: the display font and the pictures, from the Worker itself. Cached for good (the name carries a hash). */
+// robots.txt and sitemap.xml for the public pages (the platform host sells the product, so crawlers are welcome on the funnel only).
+export function robotsRoute(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  const headers = { 'content-type': url.pathname === '/robots.txt' ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' };
+  const origin = url.origin;
+  const body = url.pathname === '/robots.txt'
+    ? `User-agent: *\nAllow: /\nDisallow: /platform/\nDisallow: /approve/\nDisallow: /report\nSitemap: ${origin}/sitemap.xml\n`
+    : `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(FUNNEL_PAGES).map((path) => `<url><loc>${origin}${path}</loc></url>`).join('\n')}\n</urlset>\n`;
+  return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
+}
+
 export function assetRoute(request, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const file = BY_NAME.get(decodeURIComponent(url.pathname.slice('/assets/'.length)));

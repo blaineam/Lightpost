@@ -18,7 +18,7 @@ import { account } from './accounts.js';
 import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
 import { termsRoute } from './legal.js';
-import { assetRoute, funnelRoute } from './funnel.js';
+import { assetRoute, funnelRoute, robotsRoute } from './funnel.js';
 import { approvePage, signupRoutes } from './approvals.js';
 import { inviteRoutes } from './invites.js';
 import { FUNNEL_PAGES } from '../engine/funnel.js';
@@ -135,6 +135,7 @@ export default {
     if (Object.hasOwn(FUNNEL_PAGES, url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname)) return funnelRoute(request, env, url);
     if (url.pathname.startsWith('/approve/')) return approvePage(request, env, url, Date.now());
     if (url.pathname.startsWith('/assets/')) return assetRoute(request, url);
+    if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return robotsRoute(request, url);
     if (url.pathname === '/report') return report(request, env, Date.now());
     if (url.pathname === '/terms' || url.pathname === '/acceptable-use') return termsRoute(request, env, url);
     if (url.pathname === '/notice/confirm' && request.method === 'GET') return confirmEmail(request, env, url);

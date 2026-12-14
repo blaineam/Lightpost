@@ -1,5 +1,8 @@
 # Changes
 
+## Unreleased: Hosted pages, Lighthouse pass
+- The platform host answers `/robots.txt` (crawlers welcome on the public pages, kept out of `/platform/`, `/approve/` and `/report`) and `/sitemap.xml`, so crawlers and Lighthouse no longer hit a 404. The pricing plans are no longer `h3` headings straight after the page's `h1` (heading order). The page entrance animation now only slides, so text is never partly transparent while contrast is measured.
+
 ## Unreleased: code-scanning cleanup
 - `scripts/hosted-backup.mjs` refuses a site id from the platform that is not a plain site id (lowercase letters, digits, dashes) before using it as a folder name, so a hostile or broken platform reply cannot make the backup write outside its folder. Test added.
 - The Hosted database's read-statement check is two plain patterns instead of one mixed-anchor pattern (same behaviour). Unused imports and variables and a few test patterns tidied.
