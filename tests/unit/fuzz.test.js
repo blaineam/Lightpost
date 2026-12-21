@@ -2,7 +2,7 @@
 // Each property must hold for any input, not only the examples in the other tests.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { esc, cleanUrl, slugify, safeJson } from '../../engine/safe.js';
 import { markdown, inline } from '../../engine/markdown.js';
 
