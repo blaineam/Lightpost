@@ -339,7 +339,9 @@ for (const [label, makeDb] of databases) {
 
   test(`${label}: the daily tidy-up deletes only old forms and old closed requests, and only when asked`, async () => {
     const day = 24 * 60 * 60 * 1000;
-    const time = { now: NOW - 100 * day };
+    // The scheduled job reads the real clock, so the records are dated from today, not from NOW.
+    const today = Date.now();
+    const time = { now: today - 100 * day };
     const first = await setup({ RETENTION_DAYS: '30' }, { time });
     const { call } = first;
     await call('POST', '/f/contact', { body: { fields: { Message: 'old' } } });
@@ -348,21 +350,21 @@ for (const [label, makeDb] of databases) {
     await make('old open');
     await admin({ call }, 'POST', '/admin/tickets/1/close');
     await call('POST', '/n', { body: { email: 'old@example.com', consent: true, consentText: 'x' } });
-    time.now = NOW - 10 * day;
+    time.now = today - 10 * day;
     await call('POST', '/f/contact', { body: { fields: { Message: 'recent' } } });
     await make('recent closed');
     await admin({ call }, 'POST', '/admin/tickets/3/close');
 
-    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: '' }, NOW), false);
-    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: '0' }, NOW), false);
-    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: 'x' }, NOW), false);
-    assert.equal(await cleanup({ RETENTION_DAYS: '30' }, NOW), false);
+    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: '' }, today), false);
+    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: '0' }, today), false);
+    assert.equal(await cleanup({ ...first.env, RETENTION_DAYS: 'x' }, today), false);
+    assert.equal(await cleanup({ RETENTION_DAYS: '30' }, today), false);
     assert.equal((await (await admin({ call }, 'GET', '/admin/forms')).json()).items.length, 2);
 
     const waiting = [];
     await worker.scheduled({}, first.env, { waitUntil: (p) => waiting.push(p) });
     await Promise.all(waiting);
-    assert.equal(await cleanup(first.env, NOW), true);
+    assert.equal(await cleanup(first.env, today), true);
     assert.deepEqual((await (await admin({ call }, 'GET', '/admin/forms')).json()).items.map((f) => f.fields.Message), ['recent']);
     const tickets = (await (await admin({ call }, 'GET', '/admin/tickets?status=all')).json()).items;
     assert.deepEqual(tickets.map((t) => t.subject).sort(), ['old open', 'recent closed']);

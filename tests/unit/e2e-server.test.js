@@ -11,7 +11,11 @@ test('the browser-test server builds every starter and starts listening', { time
   child.stdout.on('data', (d) => { out += d; });
   child.stderr.on('data', (d) => { out += d; });
   const ended = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
-  const result = await Promise.race([ended, new Promise((resolve) => { const t = setInterval(() => { if (out.includes(`e2e sites on ${port}`)) { clearInterval(t); resolve('up'); } }, 200); })]);
+  let poll;
+  const up = new Promise((resolve) => { poll = setInterval(() => { if (out.includes(`e2e sites on ${port}`)) resolve('up'); }, 200); });
+  const result = await Promise.race([ended, up]);
+  // Left running, the timer keeps the test process alive for ever when the server dies instead of starting.
+  clearInterval(poll);
   child.kill();
   assert.equal(result, 'up', out.slice(-800));
 });
