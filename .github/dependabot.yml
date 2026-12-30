@@ -10,6 +10,10 @@ updates:
       test-tools:
         patterns: ['*']
         update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
     ignore:
       # The browser test image in ci.yml must be the same version, so this one
       # is raised by hand together with the image tag.
@@ -22,5 +26,9 @@ updates:
     groups:
       actions:
         patterns: ['*']
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
     labels: [dependencies, ci]
     commit-message: { prefix: 'chore(ci)' }
