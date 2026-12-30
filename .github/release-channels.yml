@@ -9,6 +9,7 @@ tags:
   - prefix: helper-v
     variables: [{ STORE_SUBMIT: commit }]
     destinations:
+      - { name: next version on main, who: everyone, match: '^git -C \S+/main .*push -q origin HEAD:main' }
       - { name: GitHub pre-release, who: testers, match: '^gh release create .*--prerelease --latest=false' }
       - { name: GitHub release, who: everyone, match: '^gh release create .*--latest ' }
       - { name: Microsoft Store, who: everyone, match: 'store-submit .*mode=commit' }

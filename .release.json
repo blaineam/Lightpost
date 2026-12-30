@@ -1,0 +1,16 @@
+{
+  "tagPrefix": "helper-v",
+  "versions": [
+    { "file": "helper-app/src-tauri/Cargo.toml", "match": "^version = \"([\\d.]+)\"" },
+    { "file": "helper-app/src-tauri/tauri.conf.json", "match": "^  \"version\": \"([\\d.]+)\"" }
+  ],
+  "workflows": ["helper.yml"],
+  "stages": {
+    "lint": [{ "workflow": "ci.yml", "jobs": "test*", "always": true }],
+    "build": [{ "inside": "helper/mac" }, { "inside": "helper/windows" }, { "inside": "helper/linux" }],
+    "unit": [{ "workflow": "ci.yml", "jobs": "test*", "always": true }],
+    "qa": [{ "workflow": "ci.yml", "jobs": "browsers*", "always": true }],
+    "e2e": [{ "workflow": "ci.yml", "jobs": "browsers*", "always": true }],
+    "cross-device": "Lightpost runs on one computer at a time."
+  }
+}
