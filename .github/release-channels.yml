@@ -1,0 +1,14 @@
+# Where each release tag of this repository may go. The rule: a plain tag is for everyone, an rc is for testers only.
+# .github/workflows/release-rule.yml plays both kinds against the real workflows and fails when a tester tag reaches
+# anything marked "everyone", when a plain tag misses one, or when something is sent to a place not listed here.
+repository: blaineam/lightpost
+version: '99.0.0'
+files:
+  "helper/release": [helper/lightpost-helper-windows-x64.exe]
+tags:
+  - prefix: helper-v
+    variables: [{ STORE_SUBMIT: commit }]
+    destinations:
+      - { name: GitHub pre-release, who: testers, match: '^gh release create .*--prerelease --latest=false' }
+      - { name: GitHub release, who: everyone, match: '^gh release create .*--latest ' }
+      - { name: Microsoft Store, who: everyone, match: 'store-submit .*mode=commit' }

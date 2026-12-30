@@ -28,6 +28,22 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
+      # Only a build of a plain helper-vX.Y.Z tag may go to the Store, never a tester build or one from a branch.
+      - name: Which tag that run built
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::The run number must be digits only."; exit 1 ;; esac
+          echo "tag=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_branch)" >> "$GITHUB_OUTPUT"
+      - id: channel
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        with:
+          prefix: helper-v
+          ref: refs/tags/${{ steps.run.outputs.tag }}
+      - if: steps.channel.outputs.production != 'true'
+        run: echo "::error::That run built a tester version, and those never go to the Store."; exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false

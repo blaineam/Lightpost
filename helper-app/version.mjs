@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tag = process.argv[2] ?? '';
-const match = /^helper-v(\d+\.\d+\.\d+)$/.exec(tag);
+// A tester tag (helper-v0.3.1-rc.1) builds the version it is a candidate for.
+const match = /^helper-v(\d+\.\d+\.\d+)(?:-(?:rc|beta)\.\d+)?$/.exec(tag);
 if (!match) {
   console.log(`"${tag}" is not a release tag; the version stays as it is.`);
 } else {

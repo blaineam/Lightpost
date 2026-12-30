@@ -1,6 +1,9 @@
 # Builds the Lightpost Helper: a small desktop app (helper-app/, made with Tauri) that puts a
 # website on its owner's own domain, and builds and publishes one from a folder. Run it by
 # pushing a tag like helper-v1.0.0 (or from the Actions tab).
+# The tag decides who gets it, by the rule every app shares (blaineam/ark, release/): helper-v1.0.0 is for
+# everyone, helper-v1.0.0-rc.1 is a pre-release for testers and never goes to the Microsoft Store. Any other
+# tag is refused before anything is built.
 # The two Mac apps are signed and notarized when the signing secrets are set (see
 # docs/DEVELOPING.md), and the Windows program is signed by SignPath when it is set up
 # (see CODE_SIGNING.md); without them they are released unsigned.
@@ -19,7 +22,22 @@ env:
   TAURI_CLI: '@tauri-apps/cli@2.11.4'
 
 jobs:
+  channel:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release: ${{ steps.c.outputs.release }}
+      production: ${{ steps.c.outputs.production }}
+      testers: ${{ steps.c.outputs.testers }}
+    steps:
+      - id: c
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        with:
+          prefix: helper-v
+
   mac:
+    needs: channel
     strategy:
       fail-fast: false
       matrix:
@@ -111,6 +129,7 @@ jobs:
           path: helper/*
 
   windows:
+    needs: channel
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -137,6 +156,7 @@ jobs:
           path: helper/lightpost-helper-windows-x64.exe
 
   linux:
+    needs: channel
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -210,8 +230,10 @@ jobs:
 
   # The Microsoft Store package (see helper-msix/). Unsigned: the Store signs what it publishes.
   # It is an artifact to upload in Partner Center, not a download for people.
+  # A tester version has none: the Store takes only X.Y.Z, and only what is for everyone.
   msix:
-    needs: sign-windows
+    needs: [channel, sign-windows]
+    if: needs.channel.outputs.testers != 'true'
     runs-on: windows-latest
     env:
       LIGHTPOST_MSIX_NAME: ${{ vars.LIGHTPOST_MSIX_NAME }}
@@ -237,8 +259,8 @@ jobs:
           path: msix-out/*.msix
 
   release:
-    needs: [mac, linux, sign-windows]
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [channel, mac, linux, sign-windows]
+    if: needs.channel.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -251,6 +273,7 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TESTERS: ${{ needs.channel.outputs.testers }}
         run: |
           cd helper
           sha256sum lightpost-helper-* > SHA256SUMS.txt
@@ -263,7 +286,8 @@ jobs:
             printf '\n' >> ../notes.md
           fi
           printf '%s\n' "Open the file for your system: a disk image for Mac, a program for Windows, an AppImage for Linux. The Mac apps are notarized by Apple. The Windows program is signed through SignPath Foundation (free for open source); Windows may still warn you until it becomes well known. On Windows the Microsoft Store has it too. See docs/05-your-own-domain.md." >> ../notes.md
-          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
+          kind=(--latest); [ "$TESTERS" != true ] || kind=(--prerelease --latest=false)
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" "${kind[@]}" \
             --title "Lightpost Helper ${GITHUB_REF_NAME#helper-v}" \
             --notes-file ../notes.md
 
@@ -271,8 +295,8 @@ jobs:
   # "draft" (prepare the submission, finish it in Partner Center) or "commit" (send it to
   # certification). It needs the Partner Center API secrets (see docs/DEVELOPING.md).
   store:
-    needs: [msix, release]
-    if: ${{ startsWith(github.ref, 'refs/tags/') && vars.STORE_SUBMIT != '' }}
+    needs: [channel, msix, release]
+    if: ${{ needs.channel.outputs.production == 'true' && vars.STORE_SUBMIT != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
