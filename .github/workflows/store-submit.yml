@@ -38,7 +38,7 @@ jobs:
           case "$RUN_ID" in ''|*[!0-9]*) echo "::error::The run number must be digits only."; exit 1 ;; esac
           echo "tag=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_branch)" >> "$GITHUB_OUTPUT"
       - id: channel
-        uses: blaineam/ark/release@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
+        uses: blaineam/ark/release@fd33d924a71820aa5d0eb32feec3cf45dea3f5f6 # release-tags
         with:
           prefix: helper-v
           ref: refs/tags/${{ steps.run.outputs.tag }}
