@@ -1811,9 +1811,9 @@ test('notice mail: only an account that may use the service can ask for it, and 
       for (const email of ['rosa@example.org', 'Rosa@example.org', 'rosa@EXAMPLE.org']) assert.equal((await ask(me.body.session, email)).status, 202, email);
       assert.equal((await ask(other.body.session, 'rosa@example.org')).status, 429);
       // One account: ten a day.
-      for (let i = 0; i < 6; i += 1) assert.equal((await ask(me.body.session, `n${i}@example.org`)).status, 202, `n${i}`);
+      for (let i = 0; i < 7; i += 1) assert.equal((await ask(me.body.session, `n${i}@example.org`)).status, 202, `n${i}`);
       assert.equal((await ask(me.body.session, 'last@example.org')).status, 429);
-      assert.equal(w.licensing.mail.sent.length, 9);
+      assert.equal(w.licensing.mail.sent.length, 10);
     } finally { Date.now = realNow; }
   } finally { w.restore(); }
 });
