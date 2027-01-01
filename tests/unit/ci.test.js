@@ -35,3 +35,11 @@ test('dependency updates merge only from this repository, verified, at the commi
     assert.doesNotMatch(workflow, /workflow_run:|pull_request_target:|gh pr list [^\n]*--head/, name);
   }
 });
+
+test('the Helper keeps at least the fixed versions of the libraries that had advisories', async () => {
+  const lock = await readFile(new URL('../../helper-app/src-tauri/Cargo.lock', import.meta.url), 'utf8');
+  for (const [name, fixed] of [['serde_json', '1.0.157'], ['zbus', '5.19.3'], ['zvariant', '5.15.2']]) {
+    const found = [...lock.matchAll(new RegExp(`name = "${name}"\\nversion = "([^"]+)"`, 'g'))].map((m) => m[1]);
+    assert.ok(found.length && found.every((v) => v.localeCompare(fixed, 'en', { numeric: true }) >= 0), `${name} ${found}`);
+  }
+});

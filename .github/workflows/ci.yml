@@ -43,6 +43,17 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node scripts/build-locales.mjs && git diff --exit-code -- studio/locales engine/locales-site.js scripts/locales-helper.mjs
 
+  # The Helper's locked dependencies still match its manifest (nothing is built here).
+  helper-lock:
+    if: github.repository == 'blaineam/lightpost' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: cargo metadata --locked --format-version 1 --manifest-path helper-app/src-tauri/Cargo.toml > /dev/null
+
   # The same browser tests on each engine people use: Chrome (Chromium), Safari (WebKit) and
   # Firefox. One job per engine, so they run side by side and a failure names its browser.
   browsers:
