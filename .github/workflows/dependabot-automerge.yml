@@ -19,12 +19,7 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write   # start the AFTER_MERGE workflows
-  issues: write    # report a default branch that fails after a merge
-  checks: read
-  statuses: read
+  contents: read
 
 concurrency:
   group: dependabot-automerge-${{ github.event.pull_request.number }}
@@ -32,6 +27,13 @@ concurrency:
 
 jobs:
   automerge:
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write   # start the AFTER_MERGE workflows
+      issues: write    # report a default branch that fails after a merge
+      checks: read
+      statuses: read
     if: >-
       github.repository == 'blaineam/lightpost' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&

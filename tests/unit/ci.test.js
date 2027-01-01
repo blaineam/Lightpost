@@ -33,6 +33,8 @@ test('dependency updates merge only from this repository, verified, at the commi
   for (const name of await readdir(workflows)) {
     const workflow = await readFile(new URL(name, workflows), 'utf8');
     assert.doesNotMatch(workflow, /workflow_run:|pull_request_target:|gh pr list [^\n]*--head/, name);
+    // Write access is given to the one job that needs it, never to a whole workflow.
+    assert.doesNotMatch(/^permissions:.*\n(?: +.*\n)*/m.exec(workflow)?.[0] ?? '', /write/, name);
   }
 });
 
