@@ -126,7 +126,7 @@ test('a returning owner signs out and signs in again with the same passkey', asy
     const box = () => page.locator('.hosted');
     await box().getByRole('button', { name: 'Request an account' }).click();
     await box().getByRole('button', { name: 'I saved it' }).click();
-    await box().getByRole('button', { name: 'Sign out' }).click();
+    await box().getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(box().getByRole('button', { name: 'Sign in' })).toBeVisible();
 
     await box().getByRole('button', { name: 'Sign in' }).click();
