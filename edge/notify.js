@@ -13,6 +13,10 @@ import { base64url, sha256 } from './worker.js';
 
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const BATCH = 50;
+const DAY_MINUTES = 24 * 60;
+/** Confirmation mails in one day: from one account, and to one address from all accounts. */
+const PER_ACCOUNT_DAY = 10;
+const PER_ADDRESS_DAY = 3;
 const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.]{2,63}$/;
 const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const smtpReady = (env) => Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.NOTICE_MAIL_FROM);
@@ -88,6 +92,8 @@ export async function emailRoutes(request, env, user, now, fetch = globalThis.fe
   const email = String(body?.email ?? '').trim();
   if (email.length > 254 || !EMAIL.test(email)) return json(400, { error: 'invalid_email' });
   if (await limited(env, request, 'email', 3, now, user)) return json(429, { error: 'slow_down' });
+  if (await limited(env, request, 'email-day', PER_ACCOUNT_DAY, now, user, DAY_MINUTES)) return json(429, { error: 'slow_down' });
+  if (await limited(env, request, 'email-to', PER_ADDRESS_DAY, now, await sha256(`email|${email.toLowerCase()}`), DAY_MINUTES)) return json(429, { error: 'slow_down' });
   const lang = String(body.lang ?? 'en').slice(0, 12);
   const token = base64url(crypto.getRandomValues(new Uint8Array(24)));
   await env.CONTROL.prepare('INSERT INTO notice_contacts (user_id, email, lang, token_hash, verified, created) VALUES (?, ?, ?, ?, 0, ?) ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, lang = excluded.lang, token_hash = excluded.token_hash, verified = 0').bind(user, email, lang, await sha256(token), now).run();

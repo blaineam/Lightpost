@@ -48,10 +48,16 @@ export async function screenRequest(request, env, body, now) {
   if (await limited(env, request, 'signup', 5, now, undefined, 60)) return { error: json(429, { error: 'slow_down' }) };
   if (await limited(env, request, 'signup-email', 3, now, hash, 1440)) return { error: json(429, { error: 'slow_down' }) };
   if ((await env.CONTROL.prepare("SELECT COUNT(*) AS n FROM signup_requests WHERE status = 'pending'").first()).n >= MAX_PENDING) return { error: json(429, { error: 'busy' }) };
-  if (await env.CONTROL.prepare('SELECT email_hash FROM signup_blocks WHERE email_hash = ?').bind(hash).first()) return { error: json(403, { error: 'not_available' }) };
-  if (await env.CONTROL.prepare('SELECT user_id FROM signup_requests WHERE email_hash = ?').bind(hash).first()) return { error: json(409, { error: 'already_requested' }) };
+  // With mail, every address gets the same answer here: whether it already asked, or is blocked, is told only to whoever
+  // opens the link sent to it (confirmPage). Without mail there is no such link, so the answer has to be given now.
+  if (!mailReady(env)) {
+    if (await isBlocked(env, hash)) return { error: json(403, { error: 'not_available' }) };
+    if (await env.CONTROL.prepare('SELECT user_id FROM signup_requests WHERE email_hash = ?').bind(hash).first()) return { error: json(409, { error: 'already_requested' }) };
+  }
   return { email, lang: String(body?.lang ?? '').slice(0, 12) };
 }
+
+const isBlocked = (env, hash) => env.CONTROL.prepare('SELECT email_hash FROM signup_blocks WHERE email_hash = ?').bind(hash).first();
 
 const newToken = () => randomLetters('ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789', 40);
 
@@ -76,7 +82,8 @@ export async function requestStatements(env, userId, { email, lang }, now) {
 
 /** After the account is made: send the link that confirms the address. A failure never fails the sign-up. */
 export async function askToConfirm(env, { email, lang, confirm }, fetch = globalThis.fetch, smtp) {
-  if (!confirm || !env.PLATFORM_HOST) return;
+  // A blocked address gets no mail.
+  if (!confirm || !env.PLATFORM_HOST || await isBlocked(env, await emailHash(email))) return;
   const mail = approvalMail('confirm', lang, { link: `https://${env.PLATFORM_HOST}/confirm/${confirm}` });
   await sendMail(env, email, mail.subject, mail.text, fetch, smtp);
 }
@@ -167,7 +174,7 @@ export async function confirmPage(request, env, url, now, fetch, smtp) {
   if (!row) return answer('<h1>Not found</h1><p>This link is not valid any more.</p>', 404);
   if (request.method === 'GET') return answer(`<h1>Confirm your email address</h1><p>${escape(row.email)} was given to ask for a Lightpost Hosted account. Confirm only if you asked for it yourself.</p><form method="post"><button>Confirm</button></form>`);
   if (request.method !== 'POST') return answer('<h1>Not allowed</h1>', 405);
-  const blocked = await env.CONTROL.prepare('SELECT email_hash FROM signup_blocks WHERE email_hash = ?').bind(await emailHash(row.email)).first();
+  const blocked = await isBlocked(env, await emailHash(row.email));
   const made = await requestStatement(env, row.user_id, row, true, now);
   // One request for each address: the first one confirmed is it.
   const added = !blocked && (await made.statement.run()).meta.changes === 1;

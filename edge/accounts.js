@@ -336,6 +336,11 @@ async function project(request, env, user, id, now, options) {
 // ---- Billing (through the Licensing service) and site creation ----
 const siteId = () => `s-${random(8).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
 
+/** Is this address a page on one of the editor's own origins? */
+function ownPage(env, address) {
+  try { return String(env.ACCOUNT_ORIGINS).split(',').includes(new URL(address).origin); } catch { return false; }
+}
+
 async function billingRoutes(request, env, path, user, now, options, origin) {
   if (!configured(env)) return json(503, { error: 'billing_off' });
   const post = request.method === 'POST';
@@ -363,9 +368,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       const body = await readJson(request);
       // Pages Stripe sends people back to must be this editor's own origins.
       const back = String(body.return_url ?? origin ?? '');
-      let backOrigin = '';
-      try { backOrigin = new URL(back).origin; } catch { /* refused below */ }
-      if (!String(env.ACCOUNT_ORIGINS).split(',').includes(backOrigin)) return json(400, { error: 'invalid_return_url' });
+      if (!ownPage(env, back)) return json(400, { error: 'invalid_return_url' });
       if (path.endsWith('/portal')) return json(200, await portal(env, user, back, now, options.fetch));
       // Verification belongs to publishing: it starts once the account is approved, not while applying.
       if (path.endsWith('/identity')) return (await mayUse(env, user)) ? json(200, await startIdentity(env, user, back, now, options.fetch)) : refused(env, user);
@@ -374,6 +377,7 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
       // One verification fee per account: someone already subscribed or in their verification window is not sent to pay again.
       if ((await entitlement(env, user, now, options.fetch)).active) return json(409, { error: 'already_subscribed' });
       const cancel = body.cancel_url ? String(body.cancel_url) : back;
+      if (!ownPage(env, cancel)) return json(400, { error: 'invalid_return_url' });
       // A plan with a verification fee is shown to the customer in plain words on Lightpost's own page before
       // they are sent to pay (Stripe's page cannot carry it under Managed Payments): checkout waits until the
       // page says it showed the note, and the note is handed back so it can.
@@ -462,6 +466,8 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
     return finish(json(200, { user_id: user, passkeys, sites }));
   }
   if (path.startsWith('/account/billing') || (post && path === '/account/sites')) return finish(await billingRoutes(request, env, path, user, now, options, origin));
+  // Only an account that may use the service can have mail sent to an address; reading and removing stay open to all.
+  if (post && path === '/account/email' && !(await mayUse(env, user))) return finish(await refused(env, user));
   if (path === '/account/email') return finish(await emailRoutes(request, env, user, now, options.fetch ?? globalThis.fetch));
   const usage = /^\/account\/sites\/([^/]+)\/usage$/.exec(path);
   if (usage && request.method === 'GET') return finish(await usageOf(env, user, usage[1], now));

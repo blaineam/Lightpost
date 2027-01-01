@@ -494,6 +494,7 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'lifetime' } })).status, 400);
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, return_url: 'https://evil.example/x' } })).status, 400);
     assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, return_url: 'not a url' } })).status, 400);
+    for (const cancel of ['https://evil.example/x', 'not a url']) assert.equal((await w.call('/account/billing/checkout', { token: t, body: { plan: 'monthly', accepted: true, return_url: `${ORIGIN}/done`, cancel_url: cancel } })).status, 400, cancel);
     // No portal until they have paid; the service's own reason is passed on.
     const early = await w.call('/account/billing/portal', { token: t, body: { return_url: `${ORIGIN}/me` } });
     assert.equal(early.status, 409);
@@ -1519,8 +1520,10 @@ test('approval-only sign-up: anyone may ask, nothing is usable until the owner a
     const pay = { plan: 'monthly', return_url: `${ORIGIN}/app/`, accepted: true };
     assert.deepEqual(await (await w.call('/account/billing/checkout', { token: account.session, body: pay })).json(), { error: 'approval_required', access: 'pending' });
     assert.deepEqual(await (await w.call('/account/sites', { token: account.session, body: { name: 'rosa' } })).json(), { error: 'approval_required', access: 'pending' });
-    // The same address cannot ask twice, even from somewhere else.
-    assert.deepEqual((await ask({ email: 'rosa@example.org' }, '10.0.0.2')).data, { error: 'already_requested' });
+    // Asking again with the same address looks like any other ask: the answer says nothing about who asked before.
+    const repeat = await ask({ email: 'rosa@example.org' }, '10.0.0.2');
+    assert.equal(repeat.res.status, 200);
+    assert.ok(repeat.data.publicKey.challenge);
     // The owner's private link: a look changes nothing; a decision needs the button; wrong tokens are not found.
     const look = await hosted.fetch(new Request(`https://edge.example/approve/${link}`), w.env);
     assert.equal(look.status, 200);
@@ -1570,7 +1573,11 @@ test('approval-only sign-up: anyone may ask, nothing is usable until the owner a
     assert.equal(mail.sent.length, before + 3);
     assert.equal((await act(tomDone.user_id, 'reject')).status, 200);
     assert.equal(mail.sent.length, before + 3);
-    assert.deepEqual((await ask({ email: 'TOM@example.org' }, '10.0.0.4')).data, { error: 'not_available' });
+    const blockedAsk = await ask({ email: 'TOM@example.org' }, '10.0.0.4');
+    const sentSoFar = mail.sent.length;
+    const blockedDone = await w.call('/account/register/verify', { ip: '10.0.0.4', body: { credential: (await authenticator()).create(blockedAsk.data.publicKey.challenge) } });
+    assert.deepEqual([blockedDone.status, (await blockedDone.json()).access], [201, 'pending']);
+    assert.equal(mail.sent.length, sentSoFar); // a blocked address gets no mail
     assert.equal((await (await w.call('/account/billing', { method: 'GET', token: tomDone.session })).json()).access, 'rejected');
     assert.equal((await (await w.call('/platform/signups', { method: 'GET', token: PLATFORM, origin: null })).json()).signups.length, 0);
     assert.equal((await act(tomDone.user_id, 'approve')).status, 200);
@@ -1630,7 +1637,8 @@ test('a request counts only once its address is confirmed with the link sent to 
     assert.equal((await open(linkIn(mail.sent[0]), 'POST')).status, 409);
     assert.equal((await billing(first.session)).access, 'none');
     assert.equal((await listed()).length, 1);
-    assert.deepEqual(await ask('rosa@example.org'), { error: 'already_requested' });
+    assert.equal((await ask('rosa@example.org')).access, 'pending');
+    assert.equal((await listed()).length, 1);
 
     // An address that was rejected meanwhile cannot be confirmed; one that waited too long has to ask again.
     const late = await ask('tom@example.org');
@@ -1656,6 +1664,9 @@ test('a request counts only once its address is confirmed with the link sent to 
     const plain = await ask('leo@example.org');
     assert.equal(plain.access, 'pending');
     assert.deepEqual((await listed()).filter((r) => r.user_id === plain.user_id).map((r) => [r.confirmed, r.status]), [[false, 'pending']]);
+    assert.deepEqual(await ask('leo@example.org'), { error: 'already_requested' });
+    await w.CONTROL.prepare('INSERT INTO signup_blocks (email_hash, created) VALUES (?, 1)').bind(await sha256('email|max@example.org')).run();
+    assert.deepEqual(await ask('max@example.org'), { error: 'not_available' });
   } finally { w.restore(); }
 });
 
@@ -1692,7 +1703,10 @@ test('a rejected request keeps its address for 30 days and an unanswered one for
     assert.deepEqual(await rows(), { [no.user_id]: 'rejected ', [yes.user_id]: 'approved yes@example.org' });
 
     // The rejected address stays blocked, the unanswered one may ask again, and the owner can still change their mind.
-    assert.deepEqual(await ask('no@example.org'), { error: 'not_available' });
+    const mailed = w.licensing.mail.sent.length;
+    assert.equal((await ask('no@example.org')).access, 'pending');
+    assert.equal(w.licensing.mail.sent.length, mailed);
+    assert.equal((await rows())[no.user_id], 'rejected ');
     assert.equal((await ask('waiting@example.org')).access, 'pending');
     assert.match(await (await hosted.fetch(new Request(`https://edge.example/approve/${links[0]}`), w.env)).text(), /address no longer kept[\s\S]*Status: rejected/);
     const before = w.licensing.mail.sent.length;
@@ -1770,5 +1784,34 @@ test('applying is free and never touches identity; publishing needs an approved 
     const put = await hosted.fetch(new Request(`https://edge.example/publish/${site}/r1/index.html`, { method: 'PUT', headers: { authorization: `Bearer ${done.session}` }, body: 'hi' }), w.env);
     assert.equal(put.status, 403);
     assert.deepEqual(await put.json(), { error: 'identity_required' });
+  } finally { w.restore(); }
+});
+
+test('notice mail: only an account that may use the service can ask for it, and each account and each address has a daily limit', async () => {
+  const w = await world();
+  try {
+    Object.assign(w.env, { NOTICE_MAIL_URL: 'https://mail.example/send', NOTICE_MAIL_KEY: 'mail-key', NOTICE_MAIL_FROM: 'Lightpost <notices@example.org>' });
+    const me = await w.signUp(await authenticator(), '31.0.0.1');
+    const other = await w.signUp(await authenticator(), '31.0.0.2');
+    const ask = (token, email) => w.call('/account/email', { token, body: { email } });
+    // Each ask is a minute apart, so only the daily limits are in play.
+    const realNow = Date.now;
+    let now = (Math.floor(realNow() / 86_400_000) + 1) * 86_400_000 + 3_600_000; // early in a day, so no limit window turns over
+    Date.now = () => (now += 61_000);
+    try {
+      w.env.SIGNUP = 'approval';
+      const refused = await ask(me.body.session, 'rosa@example.org');
+      assert.deepEqual([refused.status, (await refused.json()).error], [403, 'approval_required']);
+      assert.equal((await w.call('/account/email', { method: 'GET', token: me.body.session })).status, 200);
+      assert.equal(w.licensing.mail.sent.length, 0);
+      w.env.SIGNUP = 'open';
+      // One address, whoever asks and however it is typed: three a day.
+      for (const email of ['rosa@example.org', 'Rosa@example.org', 'rosa@EXAMPLE.org']) assert.equal((await ask(me.body.session, email)).status, 202, email);
+      assert.equal((await ask(other.body.session, 'rosa@example.org')).status, 429);
+      // One account: ten a day.
+      for (let i = 0; i < 6; i += 1) assert.equal((await ask(me.body.session, `n${i}@example.org`)).status, 202, `n${i}`);
+      assert.equal((await ask(me.body.session, 'last@example.org')).status, 429);
+      assert.equal(w.licensing.mail.sent.length, 9);
+    } finally { Date.now = realNow; }
   } finally { w.restore(); }
 });

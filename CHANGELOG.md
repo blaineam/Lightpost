@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased: Hosted accounts and takedowns
+- **Mail and sign-up:** a notice address needs an approved account and has daily limits; asking for an account answers the same for every address; both checkout return pages must be the editor\'s own.
 - **Accounts:** you can remove a passkey, and signing in with the recovery code signs your other devices out. A new account request is confirmed with a click in an email first.
 - **Plans that end:** the site stays online, read-only, for 30 days.
 - **Takedowns** cover every address of a page and stay in place when a plan changes.
