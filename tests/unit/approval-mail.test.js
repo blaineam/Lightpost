@@ -15,6 +15,11 @@ test('both notes exist in all nine languages; the approval note opens with the e
     if (lang !== 'en') assert.notEqual(got.subject, approvalMail('received', 'en').subject, lang);
   }
   assert.equal(approvalMail('received', 'xx').subject, approvalMail('received', 'en').subject);
+  for (const lang of APPROVAL_LOCALES) {
+    const confirm = approvalMail('confirm', lang, { link: 'https://edge.example/confirm/x' });
+    assert.ok(confirm.subject && confirm.text.includes('\n\nhttps://edge.example/confirm/x\n\n'), lang);
+    assert.doesNotMatch(confirm.text, /undefined/);
+  }
   assert.match(approvalMail('received', 'en').text, /cannot say how long/);
   assert.doesNotMatch(approvalMail('approved', 'en').text, /undefined/);
 });

@@ -19,7 +19,7 @@ import { recheckDomains } from './domains.js';
 import { moderation, report } from './moderation.js';
 import { termsRoute } from './legal.js';
 import { assetRoute, funnelRoute, robotsRoute } from './funnel.js';
-import { approvePage, signupRoutes } from './approvals.js';
+import { approvePage, confirmPage, expireRequests, signupRoutes } from './approvals.js';
 import { inviteRoutes } from './invites.js';
 import { FUNNEL_PAGES } from '../engine/funnel.js';
 import { confirmEmail, deliverNotices, mailTest } from './notify.js';
@@ -134,6 +134,7 @@ export default {
     if (url.pathname.startsWith('/platform/')) return platform(request, env, url);
     if (Object.hasOwn(FUNNEL_PAGES, url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname)) return funnelRoute(request, env, url);
     if (url.pathname.startsWith('/approve/')) return approvePage(request, env, url, Date.now());
+    if (url.pathname.startsWith('/confirm/')) return confirmPage(request, env, url, Date.now());
     if (url.pathname.startsWith('/assets/')) return assetRoute(request, url);
     if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return robotsRoute(request, url);
     if (url.pathname === '/report') return report(request, env, Date.now());
@@ -143,7 +144,7 @@ export default {
     if (url.pathname.startsWith('/publish/')) return publish(request, env, url).then((r) => r ?? new Response('Not found', { status: 404 }));
     return handle(request, withTenants(env), ctx);
   },
-  scheduled: async (event, env, ctx) => { await worker.scheduled(event, withTenants(env), ctx); const now = Date.now(); await syncAll(env, now); await recheckDomains(env, now); await deliverNotices(env, now); },
+  scheduled: async (event, env, ctx) => { await worker.scheduled(event, withTenants(env), ctx); const now = Date.now(); await syncAll(env, now); await recheckDomains(env, now); await expireRequests(env, now); await deliverNotices(env, now); },
 };
 
 export { forEachSite };

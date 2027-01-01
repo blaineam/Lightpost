@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased: Hosted accounts and takedowns
+- **Accounts:** you can remove a passkey, and signing in with the recovery code signs your other devices out. A new account request is confirmed with a click in an email first.
+- **Plans that end:** the site stays online, read-only, for 30 days.
+- **Takedowns** cover every address of a page and stay in place when a plan changes.
+- **Terms (2026-12-31):** "What we keep" lists everything.
+
 ## Unreleased: Hosted pages, Lighthouse pass
 - The platform host answers `/robots.txt` (crawlers welcome on the public pages, kept out of `/platform/`, `/approve/` and `/report`) and `/sitemap.xml`, so crawlers and Lighthouse no longer hit a 404. The pricing plans are no longer `h3` headings straight after the page's `h1` (heading order). The page entrance animation now only slides, so text is never partly transparent while contrast is measured.
 

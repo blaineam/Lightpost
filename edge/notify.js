@@ -16,7 +16,7 @@ const BATCH = 50;
 const EMAIL = /^[^\s@<>(),;:"\\]{1,64}@[^\s@<>(),;:"\\]{1,190}\.[^\s@<>(),;:"\\.]{2,63}$/;
 const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const smtpReady = (env) => Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.NOTICE_MAIL_FROM);
-const mailReady = (env) => smtpReady(env) || Boolean(env.NOTICE_MAIL_URL && env.NOTICE_MAIL_KEY && env.NOTICE_MAIL_FROM);
+export const mailReady = (env) => smtpReady(env) || Boolean(env.NOTICE_MAIL_URL && env.NOTICE_MAIL_KEY && env.NOTICE_MAIL_FROM);
 const editorUrl = (env) => env.EDITOR_URL ?? 'https://wemiller.com/tools/lightpost/studio/';
 
 /** 'ok', 'unconfigured' or 'failed'. */
@@ -32,7 +32,7 @@ export async function sendMail(env, to, subject, text, fetch = globalThis.fetch,
   } catch { return 'failed'; }
 }
 
-const masked = (email) => email.replace(/^(.).*(@.*)$/, '$1•••$2');
+export const masked = (email) => email.replace(/^(.).*(@.*)$/, '$1•••$2');
 
 /** Send what is waiting to confirmed addresses. Anything unsent after two weeks is dropped. */
 export async function deliverNotices(env, now, fetch = globalThis.fetch) {

@@ -112,14 +112,14 @@ The platform host (`lightpost.wemiller.com`) serves the sales pages itself: `/` 
 
 ## Approval-only sign-up (the default)
 
-`SIGNUP = "approval"`: anyone can ask for an account with an email address; the account cannot pay or make a site until you approve it. Apply migration `0112_approvals` before deploying (existing accounts keep working). Set `OWNER_EMAIL` (or rely on `CONTACT_EMAIL`) and the SMTP secrets so you get a mail with a private approve/reject link for each request. With the platform key:
+`SIGNUP = "approval"`: anyone can ask for an account with an email address; the account cannot pay or make a site until you approve it. Apply migrations `0112_approvals` and `0115_signup_confirm` before deploying (existing accounts and requests keep working). The person first confirms the address with a link sent to it (`/confirm/<token>`, 7 days); until then it is not a request, you are not told and it is not on the list. With no mail set up nobody can confirm, so requests go straight to the list with `confirmed: false`; look twice at who is asking. Set `OWNER_EMAIL` (or rely on `CONTACT_EMAIL`) and the SMTP secrets so you get a mail with a private approve/reject link for each request. With the platform key:
 
 ```bash
 curl -s "https://lightpost.wemiller.com/platform/signups?status=pending" -H "authorization: Bearer $PLATFORM_KEY"      # pending, approved, rejected, revoked or all
 curl -s -X POST https://lightpost.wemiller.com/platform/signups/<user_id>/approve -H "authorization: Bearer $PLATFORM_KEY"   # also reject, revoke
 ```
 
-Approve emails the person. Reject is silent and blocks that address (approving later lifts the block). Revoke stops new plans and sites and any further publishing for that account; what is already live keeps being served. Applying never asks for identity verification: that happens at publish, and a site goes live only for an approved account whose owner is verified. Identity verification still comes before a site goes live.
+Approve emails the person. Reject is silent and blocks that address (approving later lifts the block). A rejected request's email address is deleted after 30 days and only its hash stays, for the block; a request nobody answered is deleted after 90 days, and that person may ask again. Revoke stops new plans and sites and any further publishing for that account; what is already live keeps being served. Applying never asks for identity verification: that happens at publish, and a site goes live only for an approved account whose owner is verified. Identity verification still comes before a site goes live.
 
 ## Invite codes (optional)
 

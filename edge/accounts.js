@@ -9,7 +9,7 @@
 // Bindings (besides CONTROL and the storage in serve.js): RP_ID (the domain passkeys belong to: wemiller.com, the
 // editor's own site) and ACCOUNT_ORIGINS (comma-separated origins allowed to sign in and to call this API).
 
-import { PLANS, MAX_SITES, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
+import { PLANS, MAX_SITES, READ_ONLY_MS, checkout, configured, entitlement, planTrial, portal, startIdentity, syncSites } from './licensing.js';
 import { domainNote } from '../engine/domain-note.js';
 import { supportNote } from '../engine/support-note.js';
 import { TERMS_VERSION } from '../engine/terms.js';
@@ -20,7 +20,7 @@ import { emailRoutes } from './notify.js';
 import { limitsFor, monthOf, storageUsed } from './quota.js';
 import { deleteFile, readFile, writeFile } from './serve.js';
 import { base64url, sha256 } from './worker.js';
-import { accessOf, announce, requestStatements, screenRequest } from './approvals.js';
+import { accessOf, askToConfirm, confirming, requestStatements, screenRequest } from './approvals.js';
 import { findInvite, inviteOnly, mayUse, returnInvite, signupMode, takeInvite } from './invites.js';
 
 export const MAX_PROJECT_BYTES = 20 * 1024 * 1024;
@@ -155,8 +155,10 @@ async function startSession(env, userId, now) {
 
 const recoveryCode = () => random(15).replace(/[-_]/g, 'x').match(/.{1,5}/g).join('-');
 
+const sessionToken = (request) => /^Bearer (ls_[A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+
 export async function currentUser(request, env, now) {
-  const given = /^Bearer (ls_[A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+  const given = sessionToken(request);
   if (!given) return null;
   const row = await env.CONTROL.prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires > ?').bind(await sha256(given), now).first();
   return row?.user_id ?? null;
@@ -243,7 +245,7 @@ async function register(request, env, url, now, options = {}) {
     if (inviteId) await returnInvite(env, inviteId, used.user_id);
     return json(409, { error: 'passkey_exists' });
   }
-  if (asked) await announce(env, { email: requestEmail, lang: requestLang, token: asked.token }, options.fetch);
+  if (asked) await askToConfirm(env, { email: requestEmail, lang: requestLang, confirm: asked.confirm }, options.fetch);
   return json(201, { user_id: used.user_id, ...(asked && { access: 'pending' }), ...(code && { recovery_code: code, session: await startSession(env, used.user_id, now) }) });
 }
 
@@ -270,10 +272,25 @@ async function recover(request, env, now) {
   const code = String((await readJson(request)).recovery_code ?? '').trim();
   const row = code ? await env.CONTROL.prepare('SELECT user_id FROM users WHERE recovery_hash = ?').bind(await sha256(code)).first() : null;
   if (!row) return json(401, { error: 'invalid' });
-  // A recovery code works once; the next one is shown here.
+  // A recovery code works once; the next one is shown here. Everyone signed in before is signed out.
   const next = recoveryCode();
-  await env.CONTROL.prepare('UPDATE users SET recovery_hash = ? WHERE user_id = ?').bind(await sha256(next), row.user_id).run();
+  await env.CONTROL.batch([
+    env.CONTROL.prepare('UPDATE users SET recovery_hash = ? WHERE user_id = ?').bind(await sha256(next), row.user_id),
+    env.CONTROL.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id),
+  ]);
   return json(200, { user_id: row.user_id, recovery_code: next, session: await startSession(env, row.user_id, now) });
+}
+
+/** Remove one of the account's passkeys and sign out everywhere else. The last one stays: add another first. */
+async function removePasskey(request, env, user, id) {
+  const gone = await env.CONTROL.prepare('DELETE FROM credentials WHERE cred_id = ? AND user_id = ? AND (SELECT COUNT(*) FROM credentials WHERE user_id = ?) > 1').bind(id, user, user).run();
+  if (gone.meta.changes !== 1) {
+    const mine = await env.CONTROL.prepare('SELECT 1 AS x FROM credentials WHERE cred_id = ? AND user_id = ?').bind(id, user).first();
+    return mine ? json(409, { error: 'last_passkey' }) : json(404, { error: 'not_found' });
+  }
+  // A session does not say which passkey opened it, so all but the one asking end.
+  await env.CONTROL.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').bind(user, await sha256(sessionToken(request))).run();
+  return json(200, { removed: true });
 }
 
 // ---- Project storage ----
@@ -325,11 +342,12 @@ async function billingRoutes(request, env, path, user, now, options, origin) {
   try {
     if (request.method === 'GET' && path === '/account/billing') {
       const ent = await entitlement(env, user, now, options.fetch);
-      await syncSites(env, user, ent);
+      await syncSites(env, user, ent, now);
       const owned = (await env.CONTROL.prepare('SELECT count(*) AS n FROM site_owners WHERE user_id = ?').bind(user).first()).n;
       const access = await accessOf(env, user);
       const allowed = access === 'approved';
-      return json(200, { ...ent, access, can_create_site: allowed && ent.active && owned < MAX_SITES, can_publish: allowed && ent.active && ent.identity.status === 'verified' });
+      const confirm = access === 'pending' ? await confirming(env, user) : null;
+      return json(200, { ...ent, access, ...(confirm && { confirm_email: confirm }), can_create_site: allowed && ent.active && owned < MAX_SITES, can_publish: allowed && ent.active && ent.identity.status === 'verified' });
     }
     if (request.method === 'GET' && path === '/account/billing/terms') {
       // The fee and the days are read from the Licensing service's catalog, the same numbers it charges.
@@ -427,13 +445,20 @@ export async function account(request, env, url, { now = Date.now(), fetch } = {
   const user = await currentUser(request, env, now);
   if (!user) return finish(json(401, { error: 'unauthorized' }));
   if (post && path === '/account/logout') {
-    const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')[1];
-    await env.CONTROL.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+    await env.CONTROL.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(sessionToken(request))).run();
     return finish(json(200, { ok: true }));
   }
+  if (post && path === '/account/logout/everywhere') {
+    await env.CONTROL.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user).run();
+    return finish(json(200, { ok: true }));
+  }
+  const passkey = /^\/account\/passkeys\/([A-Za-z0-9_-]+)$/.exec(path);
+  if (passkey && request.method === 'DELETE') return finish(await removePasskey(request, env, user, passkey[1]));
   if (request.method === 'GET' && path === '/account/me') {
     const passkeys = (await env.CONTROL.prepare('SELECT cred_id, created FROM credentials WHERE user_id = ? ORDER BY created').bind(user).all()).results;
-    const sites = (await env.CONTROL.prepare('SELECT o.site_id, s.status FROM site_owners o JOIN sites s ON s.site_id = o.site_id WHERE o.user_id = ? ORDER BY o.site_id').bind(user).all()).results;
+    const sites = (await env.CONTROL.prepare('SELECT o.site_id, s.status, s.lapsed_at FROM site_owners o JOIN sites s ON s.site_id = o.site_id WHERE o.user_id = ? ORDER BY o.site_id').bind(user).all()).results
+      // A site whose plan has ended says until when it stays online.
+      .map(({ lapsed_at: since, ...site }) => ({ ...site, ...(site.status === 'lapsed' && since !== null && { read_only_until: since + READ_ONLY_MS }) }));
     return finish(json(200, { user_id: user, passkeys, sites }));
   }
   if (path.startsWith('/account/billing') || (post && path === '/account/sites')) return finish(await billingRoutes(request, env, path, user, now, options, origin));

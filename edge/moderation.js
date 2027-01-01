@@ -10,6 +10,7 @@
 
 import { HEAD_BITS, MARK, PAGE_CSS } from '../engine/shell.js';
 import { limited } from './accounts.js';
+import { syncSite } from './licensing.js';
 import { notify } from './notify.js';
 import { challengeOn, challengePassed, checkFormToken, formToken, overLimits, readCapped } from './report-guard.js';
 import { base64url, sha256 } from './worker.js';
@@ -42,10 +43,34 @@ async function verifyAudit(env) {
   return { ok: true, entries: rows.length };
 }
 
+/**
+ * One name for a page, however it is asked for or stored: `login`, `login/`, `login.html` and `login/index.html` are all `login`,
+ * and the home page is `/`. Any other file keeps its own name.
+ */
+export function pageKey(path) {
+  const file = cleanPath(path.endsWith('/') ? `${path}index.html` : path);
+  return file === 'index' || file === 'index.html' ? '/' : file.replace(/\.html$/, '').replace(/\/index$/, '');
+}
+
+/** The names a takedown covers: its path as written and, for one copied from an address, with the percent-encoding undone. */
+function coveredBy(path) {
+  let plain = path;
+  try { plain = decodeURIComponent(path); } catch { /* a name with a bare % in it */ }
+  return [pageKey(path), pageKey(plain)];
+}
+
 /** The takedown that hides a requested file, if any: whole-site ones suspend the site instead, so only files are checked. */
 export async function takedownFor(env, siteId, paths) {
-  const marks = paths.map(() => '?').join(', ');
-  return env.CONTROL.prepare(`SELECT kind FROM takedowns WHERE site_id = ? AND restored IS NULL AND path != '' AND path IN (${marks}) LIMIT 1`).bind(siteId, ...paths).first();
+  const asked = new Set(paths.map(pageKey));
+  const rows = (await env.CONTROL.prepare("SELECT path, kind FROM takedowns WHERE site_id = ? AND restored IS NULL AND path != '' ORDER BY created").bind(siteId).all()).results;
+  return rows.find((r) => coveredBy(r.path).some((key) => asked.has(key))) ?? null;
+}
+
+/** The files of the site's live copies that a takedown path covers. */
+async function liveFiles(env, siteId, path) {
+  const keys = coveredBy(path);
+  const rows = (await env.CONTROL.prepare('SELECT DISTINCT f.path FROM site_files f JOIN domains d ON d.site_id = f.site_id AND d.rev = f.rev WHERE f.site_id = ? ORDER BY f.path').bind(siteId).all()).results;
+  return rows.map((r) => r.path).filter((p) => keys.includes(pageKey(p)));
 }
 
 export const removedPage = (kind) => new Response('This page was removed after a report.', { status: LEGAL.has(kind) ? 451 : 410, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
@@ -60,6 +85,7 @@ ${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
 <label>What is wrong<select name="kind"><option value="csam">Child sexual abuse material</option><option value="dmca">My work was copied (copyright)</option><option value="illegal">Illegal content</option><option value="phishing">Phishing or malware</option><option value="abuse">Hateful, abusive or threatening</option><option value="other">Something else</option></select></label>
 <label>Details<textarea name="details" rows="5" required maxlength="4000"></textarea></label>
 <label>Your email (optional; needed for a copyright report)<input name="contact" type="email" maxlength="200"></label>
+<p><small>For a copyright report, the site’s owner is shown this address so that they can reply.</small></p>
 ${siteKey ? `<div class="cf-turnstile" data-sitekey="${siteKey}" data-action="report"></div>` : ''}
 <p><button>Send report</button></p><p id="m" role="status"></p></form>
 <script>const say={form_expired:'This form is too old. Reload the page and try again.',try_again:'That was sent too fast. Wait a moment and try again.',challenge_failed:'The check did not pass. Try again.',slow_down:'Too many reports from here. Try again later.',busy:'We are receiving many reports. Try again in a little while.'};
@@ -98,7 +124,7 @@ export async function report(request, env, now) {
   const host = where.hostname.toLowerCase();
   const over = await overLimits(env, request, now, { host, child });
   if (over) return over.error ? json(over.status, { error: over.error }) : json(over.status, { received: true });
-  const path = cleanPath(where.pathname);
+  const path = cleanPath(where.pathname) || 'index.html'; // an empty path would mean the whole site
   // The same report again within a day is the one already on the list, not a new one.
   const same = await env.CONTROL.prepare('SELECT report_id FROM reports WHERE host = ? AND path = ? AND kind = ? AND details = ? AND created > ? LIMIT 1').bind(host, path, kind, details, now - DAY_MS).first();
   if (same) return json(200, { report_id: same.report_id });
@@ -142,18 +168,21 @@ export async function moderation(request, env, url, now = Date.now(), fetch = gl
     const kind = String(body.kind ?? '');
     if (!SITE.test(site) || !(await env.CONTROL.prepare('SELECT 1 AS x FROM sites WHERE site_id = ?').bind(site).first())) return json(404, { error: 'unknown_site' });
     if (!KINDS.includes(kind)) return json(400, { error: 'invalid_kind' });
-    const file = cleanPath(body.path);
+    // No path means the whole site; `/` is the home page.
+    const file = cleanPath(body.path) || (String(body.path ?? '').trim() ? 'index.html' : '');
     if (file.includes('..') || file.includes('\\')) return json(400, { error: 'invalid_path' });
     const reportId = body.report_id ? String(body.report_id) : null;
     if (reportId && !(await env.CONTROL.prepare('SELECT 1 AS x FROM reports WHERE report_id = ?').bind(reportId).first())) return json(404, { error: 'unknown_report' });
     const takedown = id('t');
     await env.CONTROL.prepare('INSERT INTO takedowns (takedown_id, site_id, path, kind, report_id, note, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(takedown, site, file, kind, reportId, clip(body.note, 1000), now).run();
     // A whole-site takedown stops the site answering; a file one hides only that path, even if it is published again.
-    if (!file) await env.CONTROL.prepare("UPDATE sites SET status = 'suspended' WHERE site_id = ? AND status = 'active'").bind(site).run();
+    if (!file) await env.CONTROL.prepare("UPDATE sites SET status = 'suspended' WHERE site_id = ? AND status != 'closed'").bind(site).run();
     if (reportId) await env.CONTROL.prepare("UPDATE reports SET status = 'actioned' WHERE report_id = ?").bind(reportId).run();
     await audit(env, actor, 'takedown', site, { takedown, path: file || '(whole site)', kind, report: reportId, note: clip(body.note, 500) }, now);
     await notify(env, site, 'takedown', { path: file }, now, fetch);
-    return json(201, { takedown_id: takedown, site_id: site, path: file, whole_site: !file });
+    const files = file ? await liveFiles(env, site, file) : [];
+    // A takedown holds for a page published later too, so one that matches nothing now is kept, and said to match nothing.
+    return json(201, { takedown_id: takedown, site_id: site, path: file, whole_site: !file, ...(file && { files, published: files.length > 0, ...(!files.length && { note: 'No live file of this site has that address. Check the path.' }) }) });
   }
   const restore = /^\/platform\/takedowns\/([^/]+)\/restore$/.exec(path);
   if (restore) {
@@ -162,7 +191,11 @@ export async function moderation(request, env, url, now = Date.now(), fetch = gl
     await env.CONTROL.prepare('UPDATE takedowns SET restored = ? WHERE takedown_id = ?').bind(now, restore[1]).run();
     if (!row.path) {
       const other = await env.CONTROL.prepare("SELECT 1 AS x FROM takedowns WHERE site_id = ? AND path = '' AND restored IS NULL").bind(row.site_id).first();
-      if (!other) await env.CONTROL.prepare("UPDATE sites SET status = 'active' WHERE site_id = ? AND status = 'suspended'").bind(row.site_id).run();
+      if (!other) {
+        await env.CONTROL.prepare("UPDATE sites SET status = 'active' WHERE site_id = ? AND status = 'suspended'").bind(row.site_id).run();
+        // The plan may have ended or been renewed meanwhile; the daily pass does this too when the service cannot be asked now.
+        await syncSite(env, row.site_id, now, fetch).catch(() => {});
+      }
     }
     await audit(env, actor, 'restore', row.site_id, { takedown: restore[1], note: clip(body.note, 500) }, now);
     await notify(env, row.site_id, 'restored', { path: row.path }, now, fetch);

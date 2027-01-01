@@ -125,6 +125,12 @@ async function world() {
   return { env, files, licensing, call, platform, signUp, signIn, CONTROL, restore: () => { globalThis.fetch = real; }, fail: (v) => { fail = v; } };
 }
 
+/** Press Confirm on the page behind the newest confirmation link in a mailbox. */
+async function confirmNewest(w) {
+  const link = w.licensing.mail.sent.map((m) => /https:\/\/edge\.example\/confirm\/[A-Za-z0-9]{40}/.exec(m.text)?.[0]).filter(Boolean).at(-1);
+  return hosted.fetch(new Request(link, { method: 'POST' }), w.env);
+}
+
 test('CBOR reads what authenticators send', () => {
   assert.deepEqual(cbor(new Uint8Array([0x83, 1, 0x38, 0x18, 0x61, 0x61])).value, [1, -25, 'a']);
   assert.equal(cbor(new Uint8Array([0xf5])).value, true);
@@ -185,6 +191,54 @@ test('a passkey creates an account, signs in, adds another, and recovers', async
     assert.equal((await w.call('/account/recover', { body: { recovery_code: body.recovery_code } })).status, 401);
     assert.equal((await w.call('/account/recover', { body: {} })).status, 401);
     assert.equal((await w.call('/account/me', { method: 'GET', token: recovered.session })).status, 200);
+  } finally { w.restore(); }
+});
+
+test('a lost device: its passkey can be removed, every session can be ended, and the recovery code ends them all', async () => {
+  const w = await world();
+  try {
+    const [phone, laptop] = [await authenticator(), await authenticator()];
+    const account = (await w.signUp(phone, '22.0.0.1')).body;
+    const works = async (token) => (await w.call('/account/me', { method: 'GET', token })).status === 200;
+    const remove = (id, token) => w.call(`/account/passkeys/${id}`, { method: 'DELETE', token });
+    // The only passkey cannot be removed, and nobody else's can be touched or told apart from one that does not exist.
+    const last = await remove(phone.id, account.session);
+    assert.equal(last.status, 409);
+    assert.deepEqual(await last.json(), { error: 'last_passkey' });
+    const other = (await w.signUp(await authenticator(), '22.0.0.2')).body;
+    const spare = await authenticator();
+    const add = async (device, token) => {
+      const { publicKey } = await (await w.call('/account/register/options', { token })).json();
+      return w.call('/account/register/verify', { token, body: { credential: device.create(publicKey.challenge) } });
+    };
+    await add(spare, other.session);
+    assert.equal((await remove(phone.id, other.session)).status, 404);
+    assert.equal((await remove('nothing', account.session)).status, 404);
+    assert.equal((await remove(phone.id)).status, 401);
+
+    // Removing the phone's passkey ends the sessions elsewhere, keeps this one, and the phone cannot sign in again.
+    assert.equal((await add(laptop, account.session)).status, 201);
+    const onPhone = (await w.signIn(phone, '22.0.0.3')).body.session;
+    const onLaptop = (await w.signIn(laptop, '22.0.0.4')).body.session;
+    assert.equal((await remove(phone.id, onLaptop)).status, 200);
+    assert.deepEqual([await works(onPhone), await works(account.session), await works(onLaptop), await works(other.session)], [false, false, true, true]);
+    assert.equal((await w.signIn(phone, '22.0.0.5')).res.status, 401);
+    assert.deepEqual((await (await w.call('/account/me', { method: 'GET', token: onLaptop })).json()).passkeys.map((p) => p.cred_id), [laptop.id]);
+
+    // Signing out everywhere ends this session too; nobody else's.
+    const second = (await w.signIn(laptop, '22.0.0.6')).body.session;
+    assert.equal((await w.call('/account/logout/everywhere', { token: second })).status, 200);
+    assert.deepEqual([await works(second), await works(onLaptop), await works(other.session)], [false, false, true]);
+
+    // The recovery code ends what was open and opens one new session; the passkey stays until it is removed.
+    const before = (await w.signIn(laptop, '22.0.0.7')).body.session;
+    const back = await (await w.call('/account/recover', { ip: '22.0.0.8', body: { recovery_code: account.recovery_code } })).json();
+    assert.deepEqual([await works(before), await works(back.session), await works(other.session)], [false, true, true]);
+    const fresh = await authenticator();
+    assert.equal((await add(fresh, back.session)).status, 201);
+    assert.equal((await remove(laptop.id, back.session)).status, 200);
+    assert.equal((await w.signIn(laptop, '22.0.0.9')).res.status, 401);
+    assert.equal((await w.signIn(fresh, '22.0.0.10')).res.status, 200);
   } finally { w.restore(); }
 });
 
@@ -479,7 +533,7 @@ test('nobody gets a site without paying: the Licensing service decides', async (
     for (let i = 0; i < 2; i += 1) assert.equal((await w.call('/account/sites', { token: t, body: {} })).status, 201);
     assert.equal((await w.call('/account/sites', { token: t, body: {} })).status, 409);
     assert.equal((await (await billing(t)).json()).can_create_site, false);
-    // The subscription lapses: every site goes offline (kept, not deleted) and nothing can be published.
+    // The subscription lapses: every site becomes read-only (kept, not deleted) and nothing can be published.
     w.licensing.entitled.delete('acct_1');
     assert.equal((await (await billing(t)).json()).active, false);
     assert.deepEqual((await w.CONTROL.prepare('SELECT DISTINCT status FROM sites').all()).results.map((r) => r.status), ['lapsed']);
@@ -531,6 +585,83 @@ test('the Licensing service being away never reads as not paid', async () => {
     assert.deepEqual(await (async () => { const { syncAll } = await import('../../edge/licensing.js'); return syncAll(w.env, 1); })(), []);
     assert.equal((await w.call('/account/billing/nothing', { method: 'GET', token: t, origin: null })).status, 503);
   } finally { w.restore(); }
+});
+
+test('a cancelled site stays online, read-only, for 30 days in a row from the day its plan ended', async () => {
+  const w = await world();
+  try {
+    const { serveSite } = await import('../../edge/serve.js');
+    const { syncAll } = await import('../../edge/licensing.js');
+    const DAY = 24 * 60 * 60 * 1000;
+    const t = (await w.signUp(await authenticator(), '21.0.0.1')).body.session;
+    w.licensing.entitled.add('acct_1');
+    w.licensing.verified.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    await w.platform(`/platform/sites/${id}/hosts`, { host: 'shop.example.org' });
+    await w.call(`/publish/${id}/r1/index.html`, { method: 'PUT', token: t, bytes: 'home', origin: null });
+    await w.call(`/publish/${id}/r1/live`, { token: t, body: { host: 'shop.example.org' }, origin: null });
+    assert.equal((await w.call(`/account/sites/${id}/project`, { method: 'PUT', token: t, headers: { 'if-match': '0' }, bytes: 'project' })).status, 200);
+    const visit = async (now) => (await serveSite(new Request('https://shop.example.org/'), w.env, { now })).status;
+    const site = () => w.CONTROL.prepare('SELECT status, lapsed_at FROM sites WHERE site_id = ?').bind(id).first();
+    const me = async () => (await (await w.call('/account/me', { method: 'GET', token: t })).json()).sites[0];
+    const T = Date.now();
+    assert.deepEqual(await me(), { site_id: id, status: 'active' });
+
+    // The plan ends. The date is stored once, however often the plan is looked at.
+    w.licensing.entitled.clear();
+    await syncAll(w.env, T);
+    await syncAll(w.env, T + DAY);
+    await w.call('/account/billing', { method: 'GET', token: t });
+    assert.deepEqual({ ...(await site()) }, { status: 'lapsed', lapsed_at: T });
+    assert.deepEqual(await me(), { site_id: id, status: 'lapsed', read_only_until: T + 30 * DAY });
+    // Visitors see it for 30 days; the owner can export it but change nothing.
+    assert.equal(await visit(T), 200);
+    assert.equal(await visit(T + 30 * DAY - 1), 200);
+    assert.equal(await visit(T + 30 * DAY), 503);
+    assert.equal(await (await w.call(`/account/sites/${id}/project`, { method: 'GET', token: t })).text(), 'project');
+    assert.equal((await w.call(`/account/sites/${id}/project`, { method: 'PUT', token: t, headers: { 'if-match': '1' }, bytes: 'x' })).status, 403);
+    assert.equal((await w.call(`/publish/${id}/r2/index.html`, { method: 'PUT', token: t, bytes: 'x', origin: null })).status, 403);
+    assert.equal((await w.call(`/publish/${id}/r1/live`, { token: t, body: { host: 'shop.example.org' }, origin: null })).status, 403);
+
+    // A renewal clears the date, so the next time counts from its own start.
+    w.licensing.entitled.add('acct_1');
+    await syncAll(w.env, T + 20 * DAY);
+    assert.deepEqual({ ...(await site()) }, { status: 'active', lapsed_at: null });
+    w.licensing.entitled.clear();
+    await syncAll(w.env, T + 40 * DAY);
+    assert.equal((await site()).lapsed_at, T + 40 * DAY);
+    assert.equal(await visit(T + 69 * DAY), 200);
+
+    // An answer that says nothing is not "not paid": nothing changes.
+    w.licensing.entitled.add('acct_1');
+    await syncAll(w.env, T + 41 * DAY);
+    for (const odd of ['<html>ok</html>', '{}', '{"active":"no"}']) {
+      assert.deepEqual(await syncAll(w.env, T + 42 * DAY, async () => new Response(odd, { status: 200 })), []);
+      assert.equal((await site()).status, 'active');
+    }
+    // A takedown still decides while a site is read-only.
+    w.licensing.entitled.clear();
+    await syncAll(w.env, T + 43 * DAY);
+    await w.CONTROL.prepare("INSERT INTO takedowns (takedown_id, site_id, path, kind, note, created) VALUES ('t-1', ?, '', 'illegal', '', 1)").bind(id).run();
+    assert.equal(await visit(T + 44 * DAY), 503);
+  } finally { w.restore(); }
+});
+
+test('sites that had lapsed before the date was kept start counting on the day of the update', async () => {
+  const at = CONTROL_MIGRATIONS.findIndex((m) => m.name === '0114_lapsed_at');
+  const db = sqliteD1(DatabaseSync, CONTROL_MIGRATIONS.slice(0, at));
+  for (const status of ['active', 'lapsed', 'suspended']) await db.prepare("INSERT INTO sites (site_id, status, salt, admin_key_hash, created) VALUES (?, ?, 's', 'k', 1)").bind(status, status).run();
+  const before = Date.now() - 1000;
+  for (const statement of CONTROL_MIGRATIONS[at].statements) await db.prepare(statement).run();
+  const rows = Object.fromEntries((await db.prepare('SELECT site_id, lapsed_at FROM sites').all()).results.map((r) => [r.site_id, r.lapsed_at]));
+  assert.deepEqual([rows.active, rows.suspended], [null, null]);
+  assert.ok(rows.lapsed >= before && rows.lapsed <= Date.now());
+  // One that still has no date is given one by the daily pass, never taken for an old one.
+  const { syncSites } = await import('../../edge/licensing.js');
+  await db.prepare("UPDATE sites SET lapsed_at = NULL").run();
+  await db.prepare("INSERT INTO site_owners (site_id, user_id) VALUES ('lapsed', 'u')").run();
+  await syncSites({ CONTROL: db }, 'u', { active: false }, NOW);
+  assert.equal((await db.prepare("SELECT lapsed_at FROM sites WHERE site_id = 'lapsed'").first()).lapsed_at, NOW);
 });
 
 test('the identity gate: off switch, service outage, and sites with no owner', async () => {
@@ -653,8 +784,9 @@ test('owners see their usage against the limits, and saved projects count toward
     const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
     const other = await w.signUp(await authenticator(), '18.0.0.2');
     const usage = (token, site = id) => w.call(`/account/sites/${site}/usage`, { method: 'GET', token });
+    const month = new Date().toISOString().slice(0, 7);
     const fresh = await (await usage(t)).json();
-    assert.deepEqual(fresh, { month: '2026-12', storage: { used: 0, limit: 5 * 1024 ** 3, files: 0, max_files: 10000 }, traffic: { used: 0, limit: 100 * 1024 ** 3 } });
+    assert.deepEqual(fresh, { month, storage: { used: 0, limit: 5 * 1024 ** 3, files: 0, max_files: 10000 }, traffic: { used: 0, limit: 100 * 1024 ** 3 } });
     assert.equal((await usage(other.body.session)).status, 404);
     assert.equal((await usage(t, 'Bad%20Id')).status, 404);
     // A small allowance for this site: the project counts toward it, and the answer says how much is used.
@@ -666,7 +798,7 @@ test('owners see their usage against the limits, and saved projects count toward
     assert.deepEqual(await over.json(), { error: 'storage_quota', used: 40, limit: 50 });
     assert.equal((await put(1, 45)).status, 200); // replacing the project replaces its bytes
     assert.equal((await (await usage(t)).json()).storage.used, 45);
-    await w.CONTROL.prepare("INSERT INTO traffic (site_id, month, bytes) VALUES (?, '2026-12', 123)").bind(id).run();
+    await w.CONTROL.prepare("INSERT INTO traffic (site_id, month, bytes) VALUES (?, ?, 123)").bind(id, month).run();
     assert.equal((await (await usage(t)).json()).traffic.used, 123);
     // Saves are paced per account.
     w.env.PROJECT_RATE_PER_MINUTE = '2';
@@ -1001,6 +1133,153 @@ test('reports, takedowns, notices and the audit trail: a person decides, a taken
   } finally { w.restore(); }
 });
 
+test('a whole-site takedown holds while the plan ends and is renewed, and restoring gives back the status the plan calls for', async () => {
+  const w = await world();
+  try {
+    const t = (await w.signUp(await authenticator(), '20.0.0.1')).body.session;
+    w.licensing.entitled.add('acct_1');
+    w.licensing.verified.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    await w.platform(`/platform/sites/${id}/hosts`, { host: 'shop.example.org' });
+    await w.call(`/publish/${id}/r1/index.html`, { method: 'PUT', token: t, bytes: 'home', origin: null });
+    await w.call(`/publish/${id}/r1/live`, { token: t, body: { host: 'shop.example.org' }, origin: null });
+    const visit = async () => (await hosted.fetch(new Request('https://shop.example.org/'), w.env, {})).status;
+    const status = async () => (await w.CONTROL.prepare('SELECT status FROM sites WHERE site_id = ?').bind(id).first()).status;
+    const sync = () => w.call('/account/billing', { method: 'GET', token: t });
+    const take = async () => (await (await w.platform('/platform/takedowns', { site_id: id, kind: 'illegal' })).json()).takedown_id;
+    assert.equal(await visit(), 200);
+
+    // Taken down while the plan has ended: a renewal does not bring it back.
+    w.licensing.entitled.clear();
+    await sync();
+    assert.equal(await status(), 'lapsed');
+    const first = await take();
+    assert.equal(await status(), 'suspended');
+    w.licensing.entitled.add('acct_1');
+    await sync();
+    assert.equal(await status(), 'suspended');
+    assert.equal(await visit(), 503);
+    // Only restoring lifts it, and a paid plan brings the site back at once.
+    const set = await w.platform(`/platform/sites/${id}/status`, { status: 'active' });
+    assert.equal(set.status, 409);
+    assert.deepEqual(await set.json(), { error: 'taken_down' });
+    await w.platform(`/platform/takedowns/${first}/restore`, {});
+    assert.equal(await status(), 'active');
+    assert.equal(await visit(), 200);
+
+    // The plan ended while the site was taken down: restoring gives it back as lapsed, not as active.
+    const second = await take();
+    w.licensing.entitled.clear();
+    await w.platform(`/platform/takedowns/${second}/restore`, {});
+    assert.equal(await status(), 'lapsed');
+    // With the service away, restoring still works; the daily pass puts the status right later.
+    w.licensing.entitled.add('acct_1');
+    await sync();
+    const third = await take();
+    w.licensing.down = true;
+    assert.equal((await w.platform(`/platform/takedowns/${third}/restore`, {})).status, 200);
+    assert.equal(await status(), 'active');
+    w.licensing.down = false;
+
+    // A takedown decides on its own, whatever the status says, and a sync leaves such a site alone.
+    await take();
+    for (const said of ['active', 'lapsed']) {
+      await w.CONTROL.prepare('UPDATE sites SET status = ? WHERE site_id = ?').bind(said, id).run();
+      await sync();
+      assert.equal(await status(), said);
+      assert.equal(await visit(), 503);
+    }
+    // The update step puts sites from before it right, and a closed site stays closed.
+    const step = CONTROL_MIGRATIONS.find((m) => m.name === '0113_takedown_status').statements[0];
+    await w.CONTROL.prepare(step).run();
+    assert.equal(await status(), 'suspended');
+    await w.platform(`/platform/sites/${id}/status`, { status: 'closed' });
+    await take();
+    await w.CONTROL.prepare(step).run();
+    assert.equal(await status(), 'closed');
+  } finally { w.restore(); }
+});
+
+test('a page is taken down under every address it has, older takedowns included, and the answer says which live files it covers', async () => {
+  const w = await world();
+  try {
+    const t = (await w.signUp(await authenticator(), '20.0.0.2')).body.session;
+    w.licensing.entitled.add('acct_1');
+    w.licensing.verified.add('acct_1');
+    const id = (await (await w.call('/account/sites', { token: t, body: {} })).json()).site_id;
+    await w.platform(`/platform/sites/${id}/hosts`, { host: 'shop.example.org' });
+    for (const path of ['index.html', 'login/index.html', 'about.html', 'caf%C3%A9.html', 'login2.html', 'photo.jpg', 'index/index.html', '404.html', '100%25.html']) assert.equal((await w.call(`/publish/${id}/r1/${path}`, { method: 'PUT', token: t, bytes: `file ${path}`, origin: null })).status, 201);
+    await w.call(`/publish/${id}/r1/live`, { token: t, body: { host: 'shop.example.org' }, origin: null });
+    const visit = async (path) => (await hosted.fetch(new Request(`https://shop.example.org${path}`), w.env, {})).status;
+    const take = async (path) => (await w.platform('/platform/takedowns', { site_id: id, kind: 'phishing', path })).json();
+    const restore = (taken) => w.platform(`/platform/takedowns/${taken.takedown_id}/restore`, {});
+    const LOGIN = ['/login', '/login/', '/login/index.html', '/login.html', '//login//', '/%6Cogin', '/login%2F', '/login/index'];
+    const OTHERS = ['/', '/index.html', '/about', '/caf%C3%A9', '/login2', '/photo.jpg', '/index/', '/100%25.html'];
+    const all = async (paths) => Object.fromEntries(await Promise.all(paths.map(async (p) => [p, await visit(p)])));
+    const each = (paths, status) => Object.fromEntries(paths.map((p) => [p, status]));
+
+    for (const path of ['login', 'login/', '/login/', 'login.html', 'login/index.html', '/%6cogin/', 'login%2Findex.html']) {
+      const taken = await take(path);
+      assert.deepEqual({ whole_site: taken.whole_site, files: taken.files, published: taken.published, note: taken.note }, { whole_site: false, files: ['login/index.html'], published: true, note: undefined }, path);
+      assert.deepEqual(await all(LOGIN), each(LOGIN, 410), path);
+      assert.deepEqual(await all(OTHERS), each(OTHERS, 200), path);
+      await restore(taken);
+    }
+    assert.equal(await visit('/login/'), 200);
+    // The home page alone: not the whole site, and nothing else goes with it.
+    for (const path of ['/', 'index.html', '/index.html', 'index']) {
+      const home = await take(path);
+      assert.deepEqual({ whole_site: home.whole_site, files: home.files }, { whole_site: false, files: ['index.html'] }, path);
+      assert.deepEqual(await all(['/', '/index.html', '/index', '//']), each(['/', '/index.html', '/index', '//'], 410), path);
+      assert.deepEqual(await all([...OTHERS.slice(2), '/login/']), each([...OTHERS.slice(2), '/login/'], 200), path);
+      await restore(home);
+    }
+    // A name copied from an address, a name with a % of its own, and a picture.
+    for (const [path, file, asked] of [['caf%C3%A9', 'café.html', '/caf%C3%A9.html'], ['café.html', 'café.html', '/caf%C3%A9/'], ['100%.html', '100%.html', '/100%25.html'], ['photo.jpg', 'photo.jpg', '/photo.jpg']]) {
+      const taken = await take(path);
+      assert.deepEqual(taken.files, [file]);
+      assert.equal(await visit(asked), 410);
+      await restore(taken);
+    }
+    // A path that covers nothing is kept, and said to cover nothing; it holds once such a page is published.
+    const early = await take('logn');
+    assert.deepEqual({ files: early.files, published: early.published }, { files: [], published: false });
+    assert.match(early.note, /Check the path/);
+    assert.equal(await visit('/login'), 200);
+    await w.call(`/publish/${id}/r1/logn.html`, { method: 'PUT', token: t, bytes: 'x', origin: null });
+    assert.equal(await visit('/logn/'), 410);
+    // The page shown for a missing address can be taken down too.
+    const lost = await hosted.fetch(new Request('https://shop.example.org/nothing'), w.env, {});
+    assert.equal(await lost.text(), 'file 404.html');
+    await take('404.html');
+    const plain = await hosted.fetch(new Request('https://shop.example.org/nothing'), w.env, {});
+    assert.equal(plain.status, 404);
+    assert.equal(await plain.text(), 'Not found');
+    // A takedown stored by an earlier version, exactly as it was written then.
+    await w.CONTROL.prepare("INSERT INTO takedowns (takedown_id, site_id, path, kind, note, created) VALUES ('t-old', ?, 'about/', 'illegal', '', 1)").bind(id).run();
+    assert.deepEqual(await all(['/about', '/about.html', '/about/']), each(['/about', '/about.html', '/about/'], 451));
+    // A report about the home page names the home page, so acting on it does not mean the whole site.
+    const sent = await w.call('/report', { body: { t: await formToken(w.env, Date.now() - 10000), url: 'https://shop.example.org/', kind: 'abuse', details: 'x' }, origin: null, ip: '30.1.0.1' });
+    assert.equal(sent.status, 201);
+    assert.equal((await w.CONTROL.prepare('SELECT path FROM reports').first()).path, 'index.html');
+    // No path at all is still the whole site.
+    const whole = await take();
+    assert.equal(whole.whole_site, true);
+    assert.equal(await visit('/login2'), 503);
+  } finally { w.restore(); }
+});
+
+test('restoring a site that has no owner brings it back without asking about a plan', async () => {
+  const w = await world();
+  try {
+    await w.platform('/platform/sites', { site_id: 'alpha', origins: [{ origin: 'https://alpha.example', kind: 'site' }] });
+    const { takedown_id: id } = await (await w.platform('/platform/takedowns', { site_id: 'alpha', kind: 'other' })).json();
+    await w.platform(`/platform/takedowns/${id}/restore`, {});
+    assert.equal((await w.CONTROL.prepare('SELECT status FROM sites').first()).status, 'active');
+    assert.equal(w.licensing.calls.length, 0);
+  } finally { w.restore(); }
+});
+
 test('email notices: an optional confirmed address hears about takedowns, restores and domain problems, and nothing else', async () => {
   const w = await world();
   try {
@@ -1225,11 +1504,13 @@ test('approval-only sign-up: anyone may ask, nothing is usable until the owner a
     const account = await done.json();
     assert.equal(done.status, 201);
     assert.equal(account.access, 'pending');
-    assert.deepEqual(mail.sent.map((m) => m.to), ['rosa@example.org', 'policies@example.org']);
-    assert.match(mail.sent[0].subject, /Lightpost-Hosted-Anfrage/);
-    const link = /https:\/\/edge\.example\/approve\/([A-Za-z0-9]{40})/.exec(JSON.stringify(mail.sent[1]))?.[1];
+    assert.deepEqual(mail.sent.map((m) => m.to), ['rosa@example.org']);
+    assert.equal((await confirmNewest(w)).status, 200);
+    assert.deepEqual(mail.sent.map((m) => m.to), ['rosa@example.org', 'rosa@example.org', 'policies@example.org']);
+    assert.match(mail.sent[1].subject, /Lightpost-Hosted-Anfrage/);
+    const link = /https:\/\/edge\.example\/approve\/([A-Za-z0-9]{40})/.exec(JSON.stringify(mail.sent[2]))?.[1];
     assert.ok(link);
-    assert.match(mail.sent[1].text ?? JSON.stringify(mail.sent[1]), /rosa@example\.org/);
+    assert.match(mail.sent[2].text ?? JSON.stringify(mail.sent[2]), /rosa@example\.org/);
     // Pending: no checkout, no site, and the editor is told why.
     const state = async () => (await (await w.call('/account/billing', { method: 'GET', token: account.session })).json());
     const pending = await state();
@@ -1285,14 +1566,144 @@ test('approval-only sign-up: anyone may ask, nothing is usable until the owner a
     const tom = await authenticator();
     const tomAsk = await ask({ email: 'tom@example.org' }, '10.0.0.3');
     const tomDone = await (await w.call('/account/register/verify', { ip: '10.0.0.3', body: { credential: tom.create(tomAsk.data.publicKey.challenge) } })).json();
-    assert.equal(mail.sent.length, before + 2);
+    await confirmNewest(w);
+    assert.equal(mail.sent.length, before + 3);
     assert.equal((await act(tomDone.user_id, 'reject')).status, 200);
-    assert.equal(mail.sent.length, before + 2);
+    assert.equal(mail.sent.length, before + 3);
     assert.deepEqual((await ask({ email: 'TOM@example.org' }, '10.0.0.4')).data, { error: 'not_available' });
     assert.equal((await (await w.call('/account/billing', { method: 'GET', token: tomDone.session })).json()).access, 'rejected');
     assert.equal((await (await w.call('/platform/signups', { method: 'GET', token: PLATFORM, origin: null })).json()).signups.length, 0);
     assert.equal((await act(tomDone.user_id, 'approve')).status, 200);
     assert.equal((await (await w.call('/account/billing', { method: 'GET', token: tomDone.session })).json()).access, 'approved');
+  } finally { w.restore(); }
+});
+
+test('a request counts only once its address is confirmed with the link sent to it: until then the owner is not told and nobody else is held up', async () => {
+  const w = await world();
+  try {
+    const { expireRequests } = await import('../../edge/approvals.js');
+    Object.assign(w.env, { NOTICE_MAIL_URL: 'https://mail.example/send', NOTICE_MAIL_KEY: 'mail-key', NOTICE_MAIL_FROM: 'Lightpost <notices@example.org>', CONTACT_EMAIL: 'policies@example.org' });
+    delete w.env.SIGNUP;
+    const mail = w.licensing.mail;
+    let place = 0;
+    const ask = async (email) => {
+      const ip = `23.0.0.${++place}`;
+      const res = await w.call('/account/register/options', { ip, body: { email, lang: 'de' } });
+      const data = await res.json();
+      if (!res.ok) return data;
+      return (await w.call('/account/register/verify', { ip, body: { credential: (await authenticator()).create(data.publicKey.challenge) } })).json();
+    };
+    const linkIn = (m) => /https:\/\/edge\.example\/confirm\/[A-Za-z0-9]{40}/.exec(m.text)[0];
+    const open = (link, method = 'GET') => hosted.fetch(new Request(link, { method }), w.env);
+    const listed = async () => (await (await w.call('/platform/signups?status=all', { method: 'GET', token: PLATFORM, origin: null })).json()).signups;
+    const billing = async (token) => (await w.call('/account/billing', { method: 'GET', token })).json();
+
+    // Two accounts ask with one address. Neither is a request yet: one mail each, to that address only.
+    const first = await ask('rosa@example.org');
+    const second = await ask('rosa@example.org');
+    assert.deepEqual(mail.sent.map((m) => m.to), ['rosa@example.org', 'rosa@example.org']);
+    assert.match(mail.sent[0].text, /If you did not ask for an account, ignore this message/);
+    assert.equal((await listed()).length, 0);
+    const waiting = await billing(second.session);
+    assert.deepEqual([waiting.access, waiting.confirm_email, waiting.can_create_site], ['pending', 'r•••@example.org', false]);
+    assert.equal((await w.call(`/platform/signups/${second.user_id}/approve`, { token: PLATFORM, origin: null })).status, 409);
+    // Opening the link changes nothing (a mail scanner does that); the button confirms.
+    const link = linkIn(mail.sent[1]);
+    const look = await open(link);
+    assert.equal(look.status, 200);
+    assert.equal(look.headers.get('referrer-policy'), 'no-referrer');
+    assert.match(await look.text(), /rosa@example\.org[\s\S]*Confirm only if you asked for it yourself[\s\S]*<button>Confirm/);
+    assert.equal((await listed()).length, 0);
+    assert.equal((await open(link, 'PUT')).status, 405);
+    assert.equal((await open(`https://edge.example/confirm/${'A'.repeat(40)}`, 'POST')).status, 404);
+    assert.equal((await open('https://edge.example/confirm/short', 'POST')).status, 404);
+    assert.equal((await open(link, 'POST')).status, 200);
+    // Now it is a request: the person hears that it arrived, the owner is told, and the list says it is confirmed.
+    assert.deepEqual(mail.sent.slice(2).map((m) => m.to), ['rosa@example.org', 'policies@example.org']);
+    assert.deepEqual((await listed()).map((r) => [r.user_id, r.email, r.confirmed, r.status]), [[second.user_id, 'rosa@example.org', true, 'pending']]);
+    const after = await billing(second.session);
+    assert.deepEqual([after.access, 'confirm_email' in after], ['pending', false]);
+    const approve = /https:\/\/edge\.example\/approve\/[A-Za-z0-9]{40}/.exec(mail.sent.at(-1).text)[0];
+    assert.match(await (await open(approve)).text(), /Address confirmed: yes/);
+    assert.equal((await open(link, 'POST')).status, 404);
+    // The first confirmed request for an address is the one; the other account gets no further.
+    assert.equal((await open(linkIn(mail.sent[0]), 'POST')).status, 409);
+    assert.equal((await billing(first.session)).access, 'none');
+    assert.equal((await listed()).length, 1);
+    assert.deepEqual(await ask('rosa@example.org'), { error: 'already_requested' });
+
+    // An address that was rejected meanwhile cannot be confirmed; one that waited too long has to ask again.
+    const late = await ask('tom@example.org');
+    const [lateLink] = [linkIn(mail.sent.at(-1))];
+    await w.CONTROL.prepare('INSERT INTO signup_blocks (email_hash, created) VALUES (?, 1)').bind(await sha256('email|tom@example.org')).run();
+    assert.equal((await open(lateLink, 'POST')).status, 403);
+    assert.equal((await billing(late.session)).access, 'none');
+    await ask('ann@example.org');
+    const old = linkIn(mail.sent.at(-1));
+    const DAY = 24 * 60 * 60 * 1000;
+    await expireRequests(w.env, Date.now() + 6 * DAY);
+    assert.equal((await open(old)).status, 200);
+    await w.CONTROL.prepare('UPDATE signup_confirmations SET created = created - ?').bind(8 * DAY).run();
+    assert.equal((await open(old, 'POST')).status, 404);
+    await expireRequests(w.env, Date.now());
+    assert.equal((await w.CONTROL.prepare('SELECT COUNT(*) AS n FROM signup_confirmations').first()).n, 0);
+
+    // Addresses nobody confirmed never close sign-up for others.
+    await w.CONTROL.prepare("INSERT INTO signup_confirmations (user_id, email, lang, token_hash, created) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 250) SELECT 'u' || i, 'x' || i, 'en', 't' || i, 1 FROM n").run();
+    assert.equal((await ask('eva@example.org')).access, 'pending');
+    // With no mail set up nothing can be confirmed: the request goes straight to the list and says so.
+    delete w.env.NOTICE_MAIL_URL;
+    const plain = await ask('leo@example.org');
+    assert.equal(plain.access, 'pending');
+    assert.deepEqual((await listed()).filter((r) => r.user_id === plain.user_id).map((r) => [r.confirmed, r.status]), [[false, 'pending']]);
+  } finally { w.restore(); }
+});
+
+test('a rejected request keeps its address for 30 days and an unanswered one for 90; approved ones stay', async () => {
+  const w = await world();
+  try {
+    const { expireRequests } = await import('../../edge/approvals.js');
+    Object.assign(w.env, { NOTICE_MAIL_URL: 'https://mail.example/send', NOTICE_MAIL_KEY: 'mail-key', NOTICE_MAIL_FROM: 'Lightpost <notices@example.org>', CONTACT_EMAIL: 'policies@example.org' });
+    delete w.env.SIGNUP;
+    const DAY = 24 * 60 * 60 * 1000;
+    let place = 0;
+    const ask = async (email) => {
+      const ip = `12.0.0.${++place}`;
+      const res = await w.call('/account/register/options', { ip, body: { email } });
+      const data = await res.json();
+      if (!res.ok) return data;
+      const made = await (await w.call('/account/register/verify', { ip, body: { credential: (await authenticator()).create(data.publicKey.challenge) } })).json();
+      await confirmNewest(w);
+      return made;
+    };
+    const act = (id, what) => w.call(`/platform/signups/${id}/${what}`, { token: PLATFORM, origin: null });
+    const rows = async () => Object.fromEntries((await w.CONTROL.prepare('SELECT user_id, email, status FROM signup_requests').all()).results.map((r) => [r.user_id, `${r.status} ${r.email}`]));
+    const T = Date.now();
+    const [no, waiting, yes] = [await ask('no@example.org'), await ask('waiting@example.org'), await ask('yes@example.org')];
+    const links = w.licensing.mail.sent.map((m) => /approve\/([A-Za-z0-9]{40})/.exec(m.text)?.[1]).filter(Boolean);
+    await act(no.user_id, 'reject');
+    await act(yes.user_id, 'approve');
+
+    await expireRequests(w.env, T + 29 * DAY);
+    assert.deepEqual(await rows(), { [no.user_id]: 'rejected no@example.org', [waiting.user_id]: 'pending waiting@example.org', [yes.user_id]: 'approved yes@example.org' });
+    await expireRequests(w.env, T + 31 * DAY);
+    assert.deepEqual(await rows(), { [no.user_id]: 'rejected ', [waiting.user_id]: 'pending waiting@example.org', [yes.user_id]: 'approved yes@example.org' });
+    await expireRequests(w.env, T + 91 * DAY);
+    assert.deepEqual(await rows(), { [no.user_id]: 'rejected ', [yes.user_id]: 'approved yes@example.org' });
+
+    // The rejected address stays blocked, the unanswered one may ask again, and the owner can still change their mind.
+    assert.deepEqual(await ask('no@example.org'), { error: 'not_available' });
+    assert.equal((await ask('waiting@example.org')).access, 'pending');
+    assert.match(await (await hosted.fetch(new Request(`https://edge.example/approve/${links[0]}`), w.env)).text(), /address no longer kept[\s\S]*Status: rejected/);
+    const before = w.licensing.mail.sent.length;
+    assert.equal((await act(no.user_id, 'approve')).status, 200);
+    assert.equal(w.licensing.mail.sent.length, before);
+    assert.equal((await (await w.call('/account/billing', { method: 'GET', token: no.session })).json()).access, 'approved');
+
+    // The daily job does it.
+    await w.CONTROL.prepare("UPDATE signup_requests SET created = 1 WHERE status = 'pending'").run();
+    await hosted.scheduled({}, w.env, { waitUntil() {} });
+    assert.equal(Object.values(await rows()).filter((r) => r.startsWith('pending')).length, 0);
   } finally { w.restore(); }
 });
 

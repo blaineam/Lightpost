@@ -16,7 +16,7 @@ const NOTE = 'Today you pay a one-time $2.00 verification fee, and your card is 
 function world({ signedIn = false } = {}) {
   const dom = setupDom();
   const calls = [];
-  const state = { billing: { active: false, trial: null }, fail: null, down: false, token: 'ls_session' };
+  const state = { billing: { active: false, trial: null }, fail: null, down: false, token: 'ls_session', passkeys: [{ cred_id: 'cred-a', created: Date.UTC(2026, 0, 5, 9) }] };
   const reply = (status, data) => new Response(JSON.stringify(data), { status });
   const fetch = async (url, init) => {
     if (state.down) throw new TypeError('network');
@@ -29,6 +29,10 @@ function world({ signedIn = false } = {}) {
     if (path === '/account/login/options') return reply(200, { publicKey: { challenge: b64('c2'), rpId: 'wemiller.com', allowCredentials: [] } });
     if (path === '/account/login/verify') return reply(200, { user_id: 'u-1', session: state.token });
     if (path === '/account/logout') return reply(200, { ok: true });
+    if (path === '/account/logout/everywhere') return reply(200, { ok: true });
+    if (path === '/account/me') return reply(200, { user_id: 'u-1', passkeys: state.passkeys, sites: [] });
+    if (path === '/account/recover') return body.recovery_code === 'aaaaa-bbbbb' ? reply(200, { user_id: 'u-1', recovery_code: 'ccccc-ddddd', session: state.token }) : reply(401, { error: 'invalid' });
+    if (path.startsWith('/account/passkeys/')) { state.passkeys = state.passkeys.filter((p) => p.cred_id !== path.split('/').pop()); return reply(200, { removed: true }); }
     if (path === '/account/billing') return reply(200, state.billing);
     if (path === '/account/email') {
       if (init.method === 'DELETE') { state.email = null; return reply(200, { removed: true }); }
@@ -308,4 +312,57 @@ test('typing an email and invite code in the signed-out box sends them with Requ
   b.press('Request an account');
   await until(() => b.has('I saved it'), 'the recovery code');
   assert.deepEqual(w.calls.find((c) => c.path === '/account/register/options').body, { invite: 'LP-AAAA-BBBB-CCCC', email: 'rosa@example.org', lang: 'en' });
+});
+
+test('passkeys: listed by when they were made, one more can be added, one can be removed but not the last, and every session can be ended', async () => {
+  const w = world({ signedIn: true });
+  w.state.billing = { active: true, trial: null };
+  const b = box(w);
+  const removers = () => [...b.el.querySelectorAll('button')].filter((x) => /^Remove .*2026/.test(x.textContent));
+  await until(() => b.has('Sign out everywhere'), 'the passkeys');
+  assert.equal(removers().length, 1);
+  assert.equal(removers()[0].disabled, true);
+  b.press('Add');
+  await until(() => w.calls.some((c) => c.path === '/account/register/verify'), 'the new passkey');
+  for (const c of w.calls.filter((x) => x.path.startsWith('/account/register/'))) assert.equal(c.auth, 'Bearer ls_session'); // added to this account, not a new one
+  w.state.passkeys = [...w.state.passkeys, { cred_id: 'cred-b', created: Date.UTC(2026, 5, 7, 9) }];
+  const c = box(w);
+  const [first, second] = await until(() => { const all = [...c.el.querySelectorAll('button')].filter((x) => /^Remove .*2026/.test(x.textContent)); return all.length === 2 && all; }, 'two passkeys');
+  assert.equal(first.disabled || second.disabled, false);
+  second.click();
+  await until(() => w.calls.some((x) => x.method === 'DELETE' && x.path === '/account/passkeys/cred-b'), 'the removal');
+  // When it cannot be done the owner stays signed in and is told; when it works they are signed out here too.
+  await until(() => c.has('Sign out everywhere'), 'the list again');
+  w.state.fail = { '/account/logout/everywhere': [500, null] };
+  c.press('Sign out everywhere');
+  await until(() => c.text().includes('Something went wrong'), 'the problem');
+  assert.equal(await w.db.get('hostedSession'), 'ls_session');
+  w.state.fail = null;
+  c.press('Sign out everywhere');
+  await until(() => c.has('Request an account'), 'signed out');
+  assert.equal(await w.db.get('hostedSession'), null);
+});
+
+test('the recovery code signs in without a passkey and the next code is shown once', async () => {
+  const w = world();
+  const b = box(w);
+  await until(() => b.has('Request an account'), 'the buttons');
+  const type = (value) => { const el = [...b.el.querySelectorAll('input')].at(-1); el.value = value; el.dispatchEvent(new w.dom.window.Event('input')); };
+  type('wrong');
+  b.press('Sign in');
+  await until(() => b.text().includes('Something went wrong'), 'the refusal');
+  type(' aaaaa-bbbbb ');
+  b.press('Sign in');
+  await until(() => b.has('I saved it'), 'the next code');
+  assert.match(b.text(), /ccccc-ddddd/);
+  assert.equal(w.credentials.got.length, 0);
+  assert.equal(await w.db.get('hostedSession'), 'ls_session');
+});
+
+test('an account whose address is not confirmed yet is told where to look', async () => {
+  const w = world({ signedIn: true });
+  w.state.billing = { active: false, trial: null, access: 'pending', confirm_email: 'r•••@example.org' };
+  const b = box(w);
+  await until(() => b.text().includes('Check your inbox at r•••@example.org and open the link to confirm.'), 'where the link went');
+  assert.equal(b.text().includes('waiting for approval'), false);
 });

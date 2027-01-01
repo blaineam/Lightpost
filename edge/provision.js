@@ -61,6 +61,8 @@ export async function provision(request, env, url, now = Date.now()) {
   const body = await readJson(request);
   if (action === 'status') {
     if (!STATUSES.includes(body.status)) return json(400, { error: 'invalid_status' });
+    // A whole-site takedown is lifted by restoring it, so that the record says who did and why.
+    if (body.status === 'active' && await control.prepare("SELECT 1 AS x FROM takedowns WHERE site_id = ? AND path = '' AND restored IS NULL").bind(id).first()) return json(409, { error: 'taken_down' });
     await control.prepare('UPDATE sites SET status = ? WHERE site_id = ?').bind(body.status, id).run();
     return json(200, { site_id: id, status: body.status });
   }

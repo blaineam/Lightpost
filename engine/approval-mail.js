@@ -1,10 +1,10 @@
-// The two notes a person gets while their Lightpost Hosted account waits for the owner: that the request arrived, and that it was approved.
-// Plain text, nine languages, with the optional-support note on the one that opens the service.
+// The notes a person gets about their Lightpost Hosted account request: a link to confirm the address (English only until it is
+// translated), that the request arrived, and that it was approved. Plain text, nine languages, with the optional-support note on the one that opens the service.
 
 import { supportNote } from './support-note.js';
 
 const TEXT = {
-  en: { received: ['We received your Lightpost Hosted request', 'Thanks for asking for a Lightpost Hosted account. Each request is approved by hand while we test the service, and nothing is available until yours is. We will email you here when it is approved, and we cannot say how long that will take.'], approved: ['Your Lightpost Hosted account is approved', 'Your Lightpost Hosted account is approved. Open the editor and sign in with your passkey to get started:'] },
+  en: { confirm: ['Confirm your email address for Lightpost Hosted', 'This address was given to ask for a Lightpost Hosted account. If you asked for it, open this link and press Confirm. The request is looked at after that:'], confirmEnd: 'The link works for 7 days. If you did not ask for an account, ignore this message and do not confirm: nothing happens without it.', received: ['We received your Lightpost Hosted request', 'Thanks for asking for a Lightpost Hosted account. Each request is approved by hand while we test the service, and nothing is available until yours is. We will email you here when it is approved, and we cannot say how long that will take.'], approved: ['Your Lightpost Hosted account is approved', 'Your Lightpost Hosted account is approved. Open the editor and sign in with your passkey to get started:'] },
   de: { received: ['Wir haben deine Lightpost-Hosted-Anfrage erhalten', 'Danke für deine Anfrage für ein Lightpost-Hosted-Konto. Jede Anfrage wird in der Testphase von Hand freigegeben, und bis dahin ist nichts verfügbar. Wir schreiben dir an diese Adresse, sobald deine freigegeben ist; wie lange das dauert, können wir nicht sagen.'], approved: ['Dein Lightpost-Hosted-Konto ist freigegeben', 'Dein Lightpost-Hosted-Konto ist freigegeben. Öffne den Editor und melde dich mit deinem Passkey an:'] },
   es: { received: ['Recibimos tu solicitud de Lightpost Hosted', 'Gracias por pedir una cuenta de Lightpost Hosted. Cada solicitud se aprueba a mano mientras probamos el servicio, y hasta entonces no hay nada disponible. Te escribiremos a esta dirección cuando se apruebe la tuya; no podemos decir cuánto tardará.'], approved: ['Tu cuenta de Lightpost Hosted está aprobada', 'Tu cuenta de Lightpost Hosted está aprobada. Abre el editor e inicia sesión con tu passkey para empezar:'] },
   fr: { received: ['Nous avons reçu votre demande Lightpost Hosted', 'Merci d\'avoir demandé un compte Lightpost Hosted. Chaque demande est approuvée à la main pendant la phase de test, et rien n\'est disponible avant. Nous vous écrirons à cette adresse dès que la vôtre le sera ; nous ne pouvons pas dire combien de temps cela prendra.'], approved: ['Votre compte Lightpost Hosted est approuvé', 'Votre compte Lightpost Hosted est approuvé. Ouvrez l\'éditeur et connectez-vous avec votre passkey pour commencer :'] },
@@ -17,11 +17,12 @@ const TEXT = {
 
 export const APPROVAL_LOCALES = Object.keys(TEXT);
 
-/** @param {'received'|'approved'} kind */
-export function approvalMail(kind, lang, { editorUrl = '' } = {}) {
+/** @param {'confirm'|'received'|'approved'} kind */
+export function approvalMail(kind, lang, { editorUrl = '', link = '' } = {}) {
   const code = TEXT[lang] ? lang : 'en';
-  const [subject, body] = TEXT[code][kind];
+  const [subject, body] = TEXT[code][kind] ?? TEXT.en[kind];
   const parts = [body];
+  if (kind === 'confirm') parts.push(link, TEXT[code].confirmEnd ?? TEXT.en.confirmEnd);
   if (kind === 'approved') parts.push(editorUrl, supportNote(code));
   return { subject, text: parts.join('\n\n') };
 }

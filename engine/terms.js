@@ -6,7 +6,7 @@
 
 import { HEAD_BITS, MARK, PAGE_CSS } from './shell.js';
 
-export const TERMS_VERSION = '2026-12-13';
+export const TERMS_VERSION = '2026-12-31';
 export const TERMS_LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-BR', 'zh-Hans'];
 
 export const SUMMARY = {
@@ -114,7 +114,8 @@ export const SECTIONS = [
     'Your site cannot go live until your identity is verified. The check is run by Stripe, and we are told only whether it passed.',
     'You can cancel at any time from the billing page in the editor. Your site then stays online read-only for 30 days, during which you can export everything, and is removed after that.'] },
   { id: 'privacy', heading: 'What we keep', body: [
-    'Only what running the service needs: your passkey’s public key, your sites and their files, whether your plan is active and your identity verified, and the optional address for notices. For visitors we count bytes served, never who they are. A report’s sender is never stored with the report.'] },
+    'Only what running the service needs: your passkey’s public key, the email address you gave when you asked for an account, your sites and their files, whether your plan is active and your identity verified, and the optional address for notices. For visitors we count bytes served, never who they are.',
+    'If you report a page, we keep what you wrote and, only if you gave it, your email address, so that we can answer you. For a copyright report the site’s owner is shown that address, because they need it to reply. For any other report the owner is not told who sent it.'] },
   { id: 'service', heading: 'The service and our responsibility', body: [
     'We work to keep Lightpost Hosted running and your sites safe, but we cannot promise it will never be interrupted or lose data, so keep your own copy: your project also lives in your editor, and you can export it whenever you like.',
     'The service is provided as it is. As far as the law allows, we are not responsible for indirect or lost-profit losses, and our responsibility for any claim is limited to what you paid us for Lightpost Hosted in the twelve months before it. Nothing here limits what the law does not let us limit.'] },

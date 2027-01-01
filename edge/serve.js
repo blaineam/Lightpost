@@ -3,6 +3,7 @@
 // `pub/<site>/<rev>/<path>`. Nothing is logged and no cookie is set.
 
 import { decryptFile, encryptFile, encryptPath, parseKeys } from './crypt.js';
+import { READ_ONLY_MS } from './licensing.js';
 import { removedPage, takedownFor } from './moderation.js';
 import { limitsFor, monthOf, recordTraffic } from './quota.js';
 import { s3Request } from './s3.js';
@@ -70,9 +71,11 @@ export async function deleteFile(env, path, options) {
 export async function serveSite(request, env, { now = Date.now(), fetch = globalThis.fetch, waitUntil } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' });
   const url = new URL(request.url);
-  const row = await env.CONTROL.prepare('SELECT d.site_id, d.rev, s.status, s.settings, COALESCE(t.bytes, 0) AS served FROM domains d JOIN sites s ON s.site_id = d.site_id LEFT JOIN traffic t ON t.site_id = d.site_id AND t.month = ? WHERE d.host = ?').bind(monthOf(now), url.hostname.toLowerCase()).first();
+  const row = await env.CONTROL.prepare("SELECT d.site_id, d.rev, s.status, s.lapsed_at, s.settings, COALESCE(t.bytes, 0) AS served, EXISTS (SELECT 1 FROM takedowns k WHERE k.site_id = d.site_id AND k.path = '' AND k.restored IS NULL) AS down FROM domains d JOIN sites s ON s.site_id = d.site_id LEFT JOIN traffic t ON t.site_id = d.site_id AND t.month = ? WHERE d.host = ?").bind(monthOf(now), url.hostname.toLowerCase()).first();
   if (!row || !row.rev) return text(404, 'Not found');
-  if (row.status !== 'active') return text(503, 'This website is offline.');
+  // A site whose plan has ended stays online, read-only, for the time the terms promise.
+  const readOnly = row.status === 'lapsed' && row.lapsed_at !== null && now < row.lapsed_at + READ_ONLY_MS;
+  if (!(row.status === 'active' || readOnly) || row.down) return text(503, 'This website is offline.');
   // Fair use: a site that has served its month's allowance pauses until the month turns.
   if (row.served >= limitsFor(env, row.settings).traffic) return text(503, 'This website has reached its monthly limit and is paused until next month.', { 'retry-after': '86400' });
   const tries = candidates(url.pathname);
@@ -82,10 +85,11 @@ export async function serveSite(request, env, { now = Date.now(), fetch = global
   if (hidden) return removedPage(hidden.kind);
   const base = `pub/${row.site_id}/${row.rev}`;
   for (const [index, path] of [...tries, '404.html'].entries()) {
+    const missing = index === tries.length;
+    if (missing && await takedownFor(env, row.site_id, [path])) break;
     const found = await readFile(env, `${base}/${path}`, { now, fetch });
     // A key that is not there is a 404 on most S3 services and a 403 on some.
     if (found.status === 404 || found.status === 403) continue;
-    const missing = index === tries.length;
     if (!found.ok) return text(502, 'Try again in a moment.');
     const html = path.endsWith('.html');
     const size = Number(found.headers.get('content-length') ?? 0);

@@ -133,4 +133,26 @@ export const CONTROL_MIGRATIONS = [
       'CREATE TABLE signup_blocks (email_hash TEXT PRIMARY KEY, created INTEGER NOT NULL)',
     ],
   },
+  {
+    // A site with a whole-site takedown in force is suspended, whatever its plan was doing when the takedown was made.
+    name: '0113_takedown_status',
+    statements: ["UPDATE sites SET status = 'suspended' WHERE status IN ('active', 'lapsed') AND site_id IN (SELECT site_id FROM takedowns WHERE path = '' AND restored IS NULL)"],
+  },
+  {
+    // When a site's plan ended: it stays online, read-only, for 30 days from then. Sites already lapsed start counting today.
+    name: '0114_lapsed_at',
+    statements: [
+      'ALTER TABLE sites ADD COLUMN lapsed_at INTEGER',
+      "UPDATE sites SET lapsed_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE status = 'lapsed'",
+    ],
+  },
+  {
+    // An address waits here until the person confirms it with the link sent to it; only then does it become a request. Requests from
+    // before this step stay as they are, marked as not confirmed.
+    name: '0115_signup_confirm',
+    statements: [
+      'CREATE TABLE signup_confirmations (user_id TEXT PRIMARY KEY, email TEXT NOT NULL, lang TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL)',
+      'ALTER TABLE signup_requests ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0',
+    ],
+  },
 ];

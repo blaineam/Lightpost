@@ -44,20 +44,25 @@ export function createHosted({ fetch, db, window, api = HOSTED_API, language = (
     try { return await make(); } catch { throw new HostedError('passkey_cancelled', 0); }
   }
 
+  /** Make a passkey on this device: for a new account, or (with the session sent along) one more for this account. */
+  async function makePasskey(body, auth) {
+    const { publicKey } = await call('/account/register/options', { method: 'POST', body, auth });
+    const created = await ask(() => credentials().create({ publicKey: {
+      ...publicKey,
+      challenge: toBytes(publicKey.challenge),
+      user: { ...publicKey.user, id: new TextEncoder().encode(publicKey.user.id) },
+      excludeCredentials: (publicKey.excludeCredentials ?? []).map((c) => ({ ...c, id: toBytes(c.id) })),
+    } }));
+    return call('/account/register/verify', { method: 'POST', auth, body: { credential: { id: created.id, response: { clientDataJSON: toText(created.response.clientDataJSON), attestationObject: toText(created.response.attestationObject) } } } });
+  }
+
   return {
     async signedIn() { await loaded; return Boolean(session); },
 
     /** A new account: a passkey made on this device. Returns the recovery code, shown once. */
     async signUp(invite = '', email = '') {
       const body = { ...(invite && { invite }), ...(email && { email, lang: language() }) };
-      const { publicKey } = await call('/account/register/options', { method: 'POST', body, auth: false });
-      const created = await ask(() => credentials().create({ publicKey: {
-        ...publicKey,
-        challenge: toBytes(publicKey.challenge),
-        user: { ...publicKey.user, id: new TextEncoder().encode(publicKey.user.id) },
-        excludeCredentials: (publicKey.excludeCredentials ?? []).map((c) => ({ ...c, id: toBytes(c.id) })),
-      } }));
-      const done = await call('/account/register/verify', { method: 'POST', auth: false, body: { credential: { id: created.id, response: { clientDataJSON: toText(created.response.clientDataJSON), attestationObject: toText(created.response.attestationObject) } } } });
+      const done = await makePasskey(body, false);
       await save(done.session);
       return done.recovery_code;
     },
@@ -74,6 +79,22 @@ export function createHosted({ fetch, db, window, api = HOSTED_API, language = (
       try { await call('/account/logout', { method: 'POST', body: {} }); } catch { /* the token is dropped either way */ }
       await save(null);
     },
+
+    /** Sign in with the recovery code. Returns the next one, shown once. Every other session ends. */
+    async recover(code) {
+      const done = await call('/account/recover', { method: 'POST', body: { recovery_code: code }, auth: false });
+      await save(done.session);
+      return done.recovery_code;
+    },
+    /** End every session of this account, this one too. Unlike signOut, a failure is told: the others would still be open. */
+    async signOutEverywhere() {
+      await call('/account/logout/everywhere', { method: 'POST', body: {} });
+      await save(null);
+    },
+    /** This account: its passkeys and its sites. */
+    me: () => call('/account/me'),
+    addPasskey: () => makePasskey({}, true),
+    removePasskey: (id) => call(`/account/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
     billing: () => call('/account/billing'),
     /** The address for notices: masked, and whether it has been confirmed. */

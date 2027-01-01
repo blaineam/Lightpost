@@ -2,7 +2,7 @@
 // fee means, and only then go to pay. The editor and publishing to GitHub or your own server stay free.
 
 import { button, check, field, h, input } from '../dom.js';
-import { tr, uiLanguage } from '../i18n.js';
+import { raw, tr, uiLanguage } from '../i18n.js';
 import { PRICES, createHosted } from '../hosted.js';
 
 const say = (text, bad = false) => h('p', { class: bad ? 'problem' : 'help', role: bad ? 'alert' : 'status' }, text);
@@ -68,12 +68,26 @@ export function hostedBox(app) {
     return parts;
   }
 
+  /** The account's passkeys, each by the day and time it was made, and the way to end every session. */
+  async function passkeys() {
+    const { passkeys: list = [] } = await hosted.me();
+    return [
+      h('h4', {}, 'Sign in'),
+      h('ul', {}, list.map((one) => {
+        const made = new Date(one.created).toLocaleString(uiLanguage());
+        return h('li', {}, raw(`${made} `), button(tr('Remove {0}', made), () => run(() => hosted.removePasskey(one.cred_id)), { class: 'quiet', disabled: list.length < 2 }));
+      })),
+      button('Add', () => run(() => hosted.addPasskey())),
+      button('Sign out everywhere', () => run(() => hosted.signOutEverywhere()), { class: 'quiet' }),
+    ];
+  }
+
   async function account() {
     const status = await hosted.billing();
     const parts = [];
     if (status.access === 'revoked') parts.push(h('p', { class: 'help' }, tr('New plans and sites are not available for this account. What you already have keeps running.')));
     if (status.access === 'pending') {
-      parts.push(h('p', { class: 'help' }, tr('Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.')));
+      parts.push(h('p', { class: 'help' }, status.confirm_email ? tr('Check your inbox at {0} and open the link to confirm.', status.confirm_email) : tr('Your request is waiting for approval. We will email you when it is approved; until then nothing here is available.')));
     } else if (status.access === 'rejected' || status.access === 'none') {
       parts.push(h('p', { class: 'help' }, tr(status.access === 'rejected' ? 'This account was not approved.' : 'Access for this account is not available.')));
     } else if (status.active && status.trial) {
@@ -86,12 +100,14 @@ export function hostedBox(app) {
       parts.push(...(await offer()));
     }
     parts.push(...(await notices()));
+    parts.push(...(await passkeys()));
     parts.push(button('Sign out', () => run(() => hosted.signOut()), { class: 'quiet' }));
     return parts;
   }
 
   let inviteCode = '';
   let requestEmail = '';
+  let recoveryCode = '';
   async function draw() {
     const parts = [h('h3', {}, 'Lightpost Hosted (optional)'), h('p', { class: 'help' }, 'We host your website on your own domain. Everything else in Lightpost stays free, and so does publishing to GitHub or your own server.')];
     try {
@@ -109,7 +125,8 @@ export function hostedBox(app) {
           h('p', { class: 'pill' }, h('i', { 'aria-hidden': 'true' }), tr('Approval-only beta')),
           field(tr('Your email address'), input(requestEmail, (v) => { requestEmail = v; }, { type: 'email', autocomplete: 'email', inputmode: 'email' })),
           field(tr('Invite code (only if you were given one)'), input(inviteCode, (v) => { inviteCode = v; }, { autocomplete: 'off' })),
-          h('div', { class: 'actions' }, button('Request an account', () => run(async () => { recovery = await hosted.signUp(inviteCode.trim(), requestEmail.trim()); inviteCode = ''; requestEmail = ''; }), { class: 'primary' }), button('Sign in', () => run(() => hosted.signIn()), { class: 'secondary' })),
+          h('div', { class: 'actions' }, button('Request an account', () => run(async () => { recovery = await hosted.signUp(inviteCode.trim(), requestEmail.trim()); inviteCode = ''; requestEmail = ''; }), { class: 'primary' }), button('Sign in', () => run(async () => { if (recoveryCode.trim()) recovery = await hosted.recover(recoveryCode.trim()); else await hosted.signIn(); recoveryCode = ''; }), { class: 'secondary' })),
+          field('Your recovery code', input(recoveryCode, (v) => { recoveryCode = v; }, { autocomplete: 'off' })),
           h('p', { class: 'fine' }, tr('Each request is approved by hand, and we email you when yours is.')),
         );
       }

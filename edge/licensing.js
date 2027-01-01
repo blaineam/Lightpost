@@ -10,6 +10,8 @@ import { mayUse } from './invites.js';
 export const PRODUCT = 'lightpost';
 export const PLANS = { monthly: 'hosted-monthly', yearly: 'hosted-yearly' };
 export const MAX_SITES = 3;
+/** How long a site stays online, read-only, after its plan has ended (the terms promise 30 days). */
+export const READ_ONLY_MS = 30 * 24 * 60 * 60 * 1000;
 
 async function call(env, method, path, body, fetch = globalThis.fetch) {
   const res = await fetch(`${String(env.LICENSING_URL).replace(/\/+$/, '')}${path}`, {
@@ -37,6 +39,8 @@ export async function accountFor(env, user, now, fetch) {
 export async function entitlement(env, user, now, fetch) {
   const account = await accountFor(env, user, now, fetch);
   const e = await call(env, 'GET', `/v1/accounts/${encodeURIComponent(account)}/entitlement?product=${PRODUCT}`, undefined, fetch);
+  // An answer that does not say is no answer: it must never read as "not paid".
+  if (typeof e.active !== 'boolean') throw Object.assign(new Error('licensing_error'), { status: 502, code: '' });
   const id = e.identity ?? {};
   const identity = { status: String(id.status ?? 'none'), error: id.error_code ?? null, attempts: Number(id.attempts ?? 0) };
   // Verified is final, so it is remembered: publishing does not ask the service every time.
@@ -83,13 +87,23 @@ export async function portal(env, user, returnUrl, now, fetch) {
 }
 
 /**
- * Keep a user's sites in step with what they pay for: a lapsed entitlement takes their sites offline
- * (status `lapsed`: nothing deleted), a renewed one brings back only the sites that billing took offline.
- * A site a moderator suspended stays suspended. Never changes anything unless the service answered.
+ * Keep a user's sites in step with what they pay for: a lapsed entitlement makes their sites read-only (status `lapsed`,
+ * with the date in `lapsed_at`: served for READ_ONLY_MS from then, nothing deleted), a renewed one brings back only those.
+ * A site a moderator suspended stays suspended, and so does one with a whole-site takedown in force.
+ * Never changes anything unless the service answered.
  */
-export async function syncSites(env, user, ent) {
-  if (ent.active) await env.CONTROL.prepare("UPDATE sites SET status = 'active' WHERE status = 'lapsed' AND site_id IN (SELECT site_id FROM site_owners WHERE user_id = ?)").bind(user).run();
-  else await env.CONTROL.prepare("UPDATE sites SET status = 'lapsed' WHERE status = 'active' AND site_id IN (SELECT site_id FROM site_owners WHERE user_id = ?)").bind(user).run();
+export async function syncSites(env, user, ent, now) {
+  if (ent.active) await env.CONTROL.prepare("UPDATE sites SET status = 'active', lapsed_at = NULL WHERE status = 'lapsed' AND site_id IN (SELECT site_id FROM site_owners WHERE user_id = ?) AND site_id NOT IN (SELECT site_id FROM takedowns WHERE path = '' AND restored IS NULL)").bind(user).run();
+  else {
+    // The date is set once, when the plan is first seen to have ended; a lapsed site without one starts counting now.
+    await env.CONTROL.prepare("UPDATE sites SET status = 'lapsed', lapsed_at = ? WHERE (status = 'active' OR (status = 'lapsed' AND lapsed_at IS NULL)) AND site_id IN (SELECT site_id FROM site_owners WHERE user_id = ?)").bind(now, user).run();
+  }
+}
+
+/** The same for one site, by asking about its owner. A platform-made site has no owner and no plan. */
+export async function syncSite(env, siteId, now, fetch) {
+  const owner = configured(env) && await env.CONTROL.prepare('SELECT user_id FROM site_owners WHERE site_id = ?').bind(siteId).first();
+  if (owner) await syncSites(env, owner.user_id, await entitlement(env, owner.user_id, now, fetch), now);
 }
 
 /** The daily pass: every account with sites. One account failing never stops the rest. */
@@ -98,7 +112,7 @@ export async function syncAll(env, now, fetch) {
   const users = (await env.CONTROL.prepare('SELECT DISTINCT user_id FROM site_owners ORDER BY user_id').all()).results;
   const done = [];
   for (const { user_id: user } of users) {
-    try { await syncSites(env, user, await entitlement(env, user, now, fetch)); done.push(user); } catch { /* try again tomorrow */ }
+    try { await syncSites(env, user, await entitlement(env, user, now, fetch), now); done.push(user); } catch { /* try again tomorrow */ }
   }
   return done;
 }

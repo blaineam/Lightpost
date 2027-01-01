@@ -21,7 +21,8 @@ test('the summary exists in the same nine languages as the other notes, each dif
 test('the English text covers what the product actually does and promises nothing it does not', () => {
   const text = JSON.stringify(SECTIONS);
   assert.deepEqual(SECTIONS.map((s) => s.id), ['scope', 'account', 'content', 'acceptable-use', 'reports', 'limits', 'domains', 'payment', 'privacy', 'service', 'changes']);
-  for (const phrase of ['passkey', 'recovery code', 'We do not scan your content', 'child', 'pornography', 'gambling', 'drugs', 'phishing', 'counter-notice', 'stays down', 'tamper-evident', 'never charge for going over', 'does not include a domain', 'three checks', 'verification fee', 'not refunded', '30 days', 'we never see your card number', 'never who they are']) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ['passkey', 'recovery code', 'We do not scan your content', 'child', 'pornography', 'gambling', 'drugs', 'phishing', 'counter-notice', 'stays down', 'tamper-evident', 'never charge for going over', 'does not include a domain', 'three checks', 'verification fee', 'not refunded', '30 days', 'we never see your card number', 'never who they are', 'the email address you gave when you asked for an account', 'only if you gave it, your email address', 'the site’s owner is shown that address']) assert.ok(text.includes(phrase), phrase);
+  assert.doesNotMatch(text, /sender is never stored/);
   // Prices, the fee and the days live in the catalog, never in this text.
   assert.doesNotMatch(text, /\$\s?\d|\d+\s?(?:USD|EUR)/);
   assert.doesNotMatch(text, /margin|lifetime|revenue/i);
