@@ -1800,6 +1800,8 @@ test('notice mail: only an account that may use the service can ask for it, and 
     Date.now = () => (now += 61_000);
     try {
       w.env.SIGNUP = 'approval';
+      // Open sign-up granted use; take that away to have an account nobody approved.
+      await w.CONTROL.prepare('DELETE FROM invite_grants WHERE user_id = ?').bind(me.body.user_id).run();
       const refused = await ask(me.body.session, 'rosa@example.org');
       assert.deepEqual([refused.status, (await refused.json()).error], [403, 'approval_required']);
       assert.equal((await w.call('/account/email', { method: 'GET', token: me.body.session })).status, 200);
